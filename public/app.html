@@ -108,7 +108,12 @@ table.in td.calc{color:var(--mute);font-size:12px}
 /* 단위수량 탭: 세 표의 이름 칸·삭제 칸·입력 높이 통일 */
 #unitTable td:first-child,#etcTable td:first-child,#auxTable td:first-child{width:180px}
 #unitTable input,#etcTable input,#auxTable input{height:30px;box-sizing:border-box}
-#unitTable input.t,#auxTable input.t{width:170px}
+#unitTable input.t{width:170px}
+#auxTable{table-layout:fixed}
+#auxTable td:first-child{width:auto}
+#auxTable input.t{width:100%}
+#auxTable td:nth-child(2),#auxTable th:nth-child(2){width:110px}
+#auxTable input.a{width:100%}
 #etcTable{table-layout:fixed}
 #etcTable td:first-child{width:auto}
 #etcTable input.t{width:100%}
@@ -478,12 +483,12 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
     <h2>기타 작업 (TYPE 외 선택 항목)</h2>
     <p class="hint">일일 입력의 시공 TYPE 드롭다운에 함께 나오는 항목입니다. 굴진량·숏크리트 설계량은 0으로 계산됩니다.</p>
     <div class="scroll"><table class="in" id="etcTable"></table></div>
-    <div class="row" style="margin-top:10px"><button class="btn g" id="btnAddEtc">+ 기타 작업 추가</button></div>
+    <div class="row ubar" style="margin-top:10px"><button class="btn g" id="btnAddEtc">+ 기타 작업 추가</button></div>
   </div>
   <div class="card">
-    <h2>보조공법 범례 <span class="hint">— 일일 입력의 보조공법 드롭다운 목록으로 쓰입니다 (선택 시 약어가 저장·표시됨)</span></h2>
+    <h2>보조공법 <span class="hint">— 일일 입력의 보조공법 드롭다운 목록으로 쓰입니다 (선택 시 약어가 저장·표시됨)</span></h2>
     <div class="scroll"><table class="in" id="auxTable"></table></div>
-    <div class="row" style="margin-top:10px"><button class="btn g" id="btnAddAux">+ 보조공법 추가</button></div>
+    <div class="row ubar" style="margin-top:10px"><button class="btn g" id="btnAddAux">+ 보조공법 추가</button></div>
   </div>
 </section>
 
@@ -1127,9 +1132,9 @@ function renderEtc() {
 }
 /* 기타 작업 표 폭 = 단위수량 표 폭 (화면보다 넓으면 화면 폭) */
 function fitEtc() {
-  const u = document.getElementById('unitTable'), e = document.getElementById('etcTable');
+  const u = document.getElementById('unitTable');
   if (!u.offsetWidth) return;
-  e.style.width = Math.min(u.offsetWidth, e.parentElement.clientWidth) + 'px';
+  ['etcTable', 'auxTable'].forEach(id => { const e = document.getElementById(id); e.style.width = Math.min(u.offsetWidth, e.parentElement.clientWidth) + 'px'; });
 }
 window.addEventListener('resize', fitEtc);
 document.getElementById('etcTable').addEventListener('change', e => { const i = e.target.dataset.e; if (i == null) return; S.etcTypes[i] = e.target.value.trim(); save(); });

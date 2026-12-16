@@ -459,7 +459,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
     <p class="hint">계획/시공 굴진량은 비워두면 단위수량 기준으로 자동 계산(회색 글씨)되고, 직접 입력하면 주황색으로 표시됩니다. 방향 제목·사용 여부는 ⚙️ 설정에서 바꿀 수 있습니다.</p>
     <div class="dcsv"><button class="btn g" id="btnDayCsv" title="입력한 일일 기록 전체를 CSV로 저장">⬇️ CSV 내보내기</button><label class="btn g" title="CSV의 날짜·구분 행을 일일 입력에 반영">📂 CSV 불러오기<input type="file" id="fileDayCsv" accept=".csv,text/csv" hidden></label></div>
   </div>
-  <p class="hint dcsv-h noprint">CSV 열 순서: 방향, 날짜(YYYY-MM-DD), 구분(상반/하반), 시공TYPE, 설계TYPE, 계획굴진(m), 시공굴진(m), 숏크리트 시공(m³), 락볼트 시공(개), 보조공법, 미달사유 · 불러오면 CSV에 있는 날짜·구분만 바뀌고 나머지 날짜는 그대로입니다 · 엑셀은 ‘CSV UTF-8’로 저장</p>
+  <p class="hint dcsv-h noprint">같은 날짜·구분이 여러 행이면 시공TYPE은 첫 행, 굴진·숏크리트·락볼트는 합계로 합쳐집니다 · CSV 열 순서: 방향, 날짜(YYYY-MM-DD), 구분(상반/하반), 시공TYPE, 설계TYPE, 계획굴진(m), 시공굴진(m), 숏크리트 시공(m³), 락볼트 시공(개), 보조공법, 미달사유 · 불러오면 CSV에 있는 날짜·구분만 바뀌고 나머지 날짜는 그대로입니다 · 엑셀은 ‘CSV UTF-8’로 저장</p>
   <div id="dirCards"></div>
   <datalist id="typeList"></datalist>
   <datalist id="auxList"></datalist>
@@ -1300,17 +1300,34 @@ document.getElementById('fileDayCsv').onchange = e => {
       if (!sd) { errs.push(`${line}행: 구분 '${sv}'은 상반 또는 하반이어야 함`); return; }
       const v = DAY_CSV_F.map((f, i) => String(r[i + 3] ?? '').trim());
       for (const i of [2, 3, 4, 5]) { v[i] = v[i].replace(/,/g, ''); if (v[i] !== '' && !(isFinite(+v[i]) && +v[i] >= 0)) { errs.push(`${line}행 ${d} ${SIDES[sd]}: ${DAY_CSV_HEAD[i + 3]} 값 '${v[i]}'이 숫자가 아님`); return; } }
-      const key = `${k}|${d}|${sd}`;
-      if (items.has(key)) { errs.push(`${line}행: ${dirTitle(k)} ${d} ${SIDES[sd]} 중복`); return; }
-      items.set(key, { k, d, sd, rec: Object.fromEntries(DAY_CSV_F.map((f, i) => [f, v[i]])) });
+      const key = `${k}|${d}|${sd}`, rec = Object.fromEntries(DAY_CSV_F.map((f, i) => [f, v[i]]));
+      if (items.has(key)) items.get(key).recs.push(rec); else items.set(key, { k, d, sd, recs: [rec] });
+    });
+    /* 같은 방향·날짜·구분이 여러 행이면 하나로 합침:
+       시공TYPE = 첫 행, 계획·시공 굴진 = 행마다 실제 값(비우면 단위수량 자동값)의 합, 숏크리트·락볼트 = 합,
+       설계TYPE·보조공법 = 처음 채워진 값, 미달사유 = 서로 다른 내용을 ' / '로 이음 */
+    let dupRows = 0, dupKeys = 0;
+    const r4 = x => +x.toFixed(4);
+    items.forEach(it => {
+      const R = it.recs;
+      if (R.length === 1) { it.rec = R[0]; return; }
+      dupKeys++; dupRows += R.length;
+      const C = R.map(r => calcSide(it.sd, r));
+      const first = f => (R.find(r => r[f] !== '') || {})[f] || '';
+      const sum = f => R.every(r => r[f] === '') ? '' : r4(R.reduce((a, r) => a + (num(r[f]) || 0), 0));
+      it.rec = { type: R[0].type, design: first('design'),
+        plan: r4(C.reduce((a, c) => a + c.plan, 0)), act: r4(C.reduce((a, c) => a + c.act, 0)),
+        sc: sum('sc'), rb: sum('rb'), aux: first('aux'),
+        reason: [...new Set(R.map(r => r.reason).filter(Boolean))].join(' / ') };
     });
     if (errs.length) { alert('CSV를 불러오지 못했습니다.\n\n' + errs.slice(0, 10).join('\n') + (errs.length > 10 ? `\n… 외 ${errs.length - 10}건` : '')); return; }
     if (!items.size) { alert('CSV에 일일 기록이 없습니다.'); return; }
     const L = [...items.values()], dates = L.map(x => x.d).sort();
     const over = L.filter(x => { const o = S.dirs[x.k].days[x.d]?.[x.sd]; return o && DAY_CSV_F.some(f => o[f] !== '' && o[f] != null); }).length;
-    const unk = [...new Set(L.flatMap(x => [x.rec.type, x.rec.design]).filter(t => t && !unitOf(t) && !(S.etcTypes || []).some(e => String(e).trim() === t)))];
+    const unk = [...new Set(L.flatMap(x => x.recs.flatMap(r => [r.type, r.design])).filter(t => t && !unitOf(t) && !(S.etcTypes || []).some(e => String(e).trim() === t)))];
     const off = [...new Set(L.filter(x => !S.dirs[x.k].enabled).map(x => dirTitle(x.k)))];
     let msg = `CSV ${L.length}행 (${dates[0]} ~ ${dates[dates.length - 1]})을 일일 입력에 반영합니다.\n새로 입력 ${L.length - over}행 · 기존 값 덮어쓰기 ${over}행`;
+    if (dupKeys) msg += `\n\n🔁 같은 날짜·구분 중복 ${dupRows}행 → ${dupKeys}행으로 합침 (시공TYPE은 첫 행, 계획·시공 굴진·숏크리트·락볼트는 합계)`;
     if (unk.length) msg += `\n\n⚠️ 단위수량·기타 작업에 없는 TYPE: ${unk.slice(0, 8).join(', ')}${unk.length > 8 ? ' …' : ''} (설계량 0으로 계산)`;
     if (off.length) msg += `\n⚠️ 사용 안 함으로 설정된 방향: ${off.join(', ')} (⚙️ 설정에서 켜야 보입니다)`;
     if (!await askYesNo(msg + '\n\n계속하시겠습니까?')) { toast('취소되었습니다.'); return; }

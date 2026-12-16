@@ -14,6 +14,18 @@
 .sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(560px,100%),1fr));gap:14px}
 .site-card{min-width:0}
 .mini{min-width:0}
+/* 폰: 집계 기간 한 줄 / 시작일·종료일 한 줄 / 현장·인쇄·새로고침 한 줄 */
+@media (max-width:760px){
+  #ovBar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}
+  #ovBar>.f{min-width:0;width:100%;grid-column:span 2}
+  #ovBar>.f-mode{grid-column:1/-1}
+  #ovBar>.sp{display:none}
+  #ovBar>.btn{width:100%;min-width:0;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+  #ovBar input,#ovBar select{width:100%!important;min-width:0;height:34px}
+  #ovBar input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-align:left;line-height:32px;background:#fff}
+  #ovBar input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+  #ovBar input[type=date]:disabled{background:#f2f4f7;color:#8a94a3}
+}
 @media (max-width:760px){.mini{font-size:11px}.mini th,.mini td{padding:3px 3px}.site-card .hd{flex-wrap:wrap}}
 .site-card{margin:0}
 .site-card .hd{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}
@@ -73,12 +85,12 @@ body.pmode .scroll{overflow:visible!important;max-height:none!important}
 <div id="shell"></div>
 <main>
   <div class="card noprint">
-    <div class="toolbar">
-      <div class="f"><span class="fl">집계 기간</span>
+    <div class="toolbar" id="ovBar">
+      <div class="f f-mode"><span class="fl">집계 기간</span>
         <select id="mode"><option value="site">각 현장의 시공 기간 (설정값)</option><option value="custom">직접 지정</option></select></div>
       <div class="f"><span class="fl">시작일</span><input type="date" id="from"></div>
       <div class="f"><span class="fl">종료일</span><input type="date" id="to"></div>
-      <div class="f"><span class="fl">현장</span><select id="active"><option value="1">사용 중인 현장만</option><option value="0">전체 현장</option></select></div>
+      <div class="f f-site"><span class="fl">현장</span><select id="active"><option value="1">사용 중인 현장만</option><option value="0">전체 현장</option></select></div>
       <div class="sp"></div>
       <button class="btn" id="bPrint">🖨️ 인쇄</button>
       <button class="btn p" id="bReload">↻ 새로고침</button>

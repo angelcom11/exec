@@ -519,7 +519,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   </div>
   <div class="card">
     <h2>방향 설정 · 기초값</h2>
-    <p class="hint">방향 제목은 일일 입력 화면의 구역 제목, 관리도 제목은 관리도 왼쪽 세로 제목으로 쓰입니다. ‘사용’을 끄면 일일 입력과 관리도에서 숨겨집니다. ‘기초 누계’는 이 웹에 입력하기 전까지의 누계입니다. 전월까지 = 기초 누계 + 관리 기간 이전에 입력된 일일 기록 합계 (자동).</p>
+    <p class="hint">방향 제목은 일일 입력 화면의 구역 제목, 관리도 제목은 관리도 왼쪽 세로 제목으로 쓰입니다. ‘사용’을 끄면 일일 입력과 관리도에서 숨겨집니다. ‘기초 누계’는 이 웹에 입력하기 전까지의 누계입니다. 굴착관리도의 전월까지 = 기초 누계 + 최초 기록일부터 관리 기간 마지막 날까지의 일일 기록 합계 (자동, 총누계와 같은 값).</p>
     <div class="scroll"><table class="in" id="baseTable"></table></div>
   </div>
   <div class="card">
@@ -751,6 +751,13 @@ function prevTotals(dirKey) {
   const D = S.dirs[dirKey], b = D.base;
   const before = Object.keys(D.days).filter(d => d < S.periodStart).sort();
   const t = totals(dirKey, before);
+  for (const k in t) t[k] += num(b[k]) || 0;
+  return t;
+}
+// 굴착관리도 '전월까지' = 기초 누계 + 최초 기록일 ~ 관리 기간 마지막 날까지 합계 (총누계와 같은 값)
+function cumTotals(dirKey, endDate) {
+  const D = S.dirs[dirKey], b = D.base;
+  const t = totals(dirKey, Object.keys(D.days).filter(d => d <= endDate).sort());
   for (const k in t) t[k] += num(b[k]) || 0;
   return t;
 }
@@ -1001,7 +1008,7 @@ function buildReport() {
   const block = (dirKey) => {
     const D = S.dirs[dirKey];
     const C = dates.map(d => dayCalc(dirKey, d));
-    const m = totals(dirKey, dates), p = prevTotals(dirKey);
+    const m = totals(dirKey, dates), p = cumTotals(dirKey, dates[N - 1]);   // 전월까지 = 총누계 (최초 기록일 ~ 관리 기간 마지막 날)
     const head = `<tr class="r-h1"><td class="hd" colspan="4" rowspan="2">구 분</td><td class="hd" rowspan="2">전월까지</td>
       <td class="hd" colspan="${N}">일 자 별 실 적</td><td class="hd" rowspan="2">월 계</td><td class="hd" rowspan="2">총누계</td><td class="hd" rowspan="2">비 고</td></tr>
       <tr class="r-h2">${dates.map(d => { const w = parse(d).getDay(); const dt = parse(d);
@@ -1031,18 +1038,18 @@ function buildReport() {
     h += txtRow(`<td class="lb" colspan="2" rowspan="2">시공 TYPE</td>`, '상반', c => c.u.type);
     h += txtRow('', '하반', c => c.l.type);
     const lab3 = (a, b, c, rs) => (a ? `<td class="lb" rowspan="${rs}">${a}</td><td class="lb" rowspan="${rs}">${b}</td>` : '') + `<td class="lb">${c}</td>`;
-    h += numRow(lab3('계획','굴진량','상부',2), C.map(c => c.u.plan), p.planU, m.planU, { dp: 2, total: p.planU + m.planU });
-    h += numRow(lab3('', '', '하부'), C.map(c => c.l.plan), p.planL, m.planL, { dp: 2, total: p.planL + m.planL });
-    h += numRow(lab3('시공','굴진량','상부',2), C.map(c => c.u.act), p.actU, m.actU, { dp: 2, total: p.actU + m.actU });
-    h += numRow(lab3('', '', '하부'), C.map(c => c.l.act), p.actL, m.actL, { dp: 2, total: p.actL + m.actL });
-    h += numRow(lab3('대비','굴진량','상부',2), C.map(c => c.u.act - c.u.plan), p.actU - p.planU, m.actU - m.planU, { dp: 2, total: (p.actU+m.actU) - (p.planU+m.planU) });
-    h += numRow(lab3('', '', '하부'), C.map(c => c.l.act - c.l.plan), p.actL - p.planL, m.actL - m.planL, { dp: 2, total: (p.actL+m.actL) - (p.planL+m.planL) });
+    h += numRow(lab3('계획','굴진량','상부',2), C.map(c => c.u.plan), p.planU, m.planU, { dp: 2, total: p.planU });
+    h += numRow(lab3('', '', '하부'), C.map(c => c.l.plan), p.planL, m.planL, { dp: 2, total: p.planL });
+    h += numRow(lab3('시공','굴진량','상부',2), C.map(c => c.u.act), p.actU, m.actU, { dp: 2, total: p.actU });
+    h += numRow(lab3('', '', '하부'), C.map(c => c.l.act), p.actL, m.actL, { dp: 2, total: p.actL });
+    h += numRow(lab3('대비','굴진량','상부',2), C.map(c => c.u.act - c.u.plan), p.actU - p.planU, m.actU - m.planU, { dp: 2, total: p.actU - p.planU });
+    h += numRow(lab3('', '', '하부'), C.map(c => c.l.act - c.l.plan), p.actL - p.planL, m.actL - m.planL, { dp: 2, total: p.actL - p.planL });
     h += `<tr class="r-num"><td class="lb" colspan="3">보 조 공 법</td><td></td>${C.map(c => `<td class="tx aux">${esc([c.u.aux, c.l.aux].filter(Boolean).join('/'))}</td>`).join('')}<td></td><td></td><td></td></tr>`;
     const lab2 = (a, b, u, rs) => (a ? `<td class="lb" rowspan="${rs}">${a}</td>` : '') + `<td class="lb">${b}</td><td class="lb">${u}</td>`;
-    h += numRow(lab2('숏크리트','설계','M3',3), C.map(c => c.u.scD + c.l.scD), p.scD, m.scD, { dp: 2, total: p.scD + m.scD });
-    h += numRow(lab2('', '시공', 'M3'), C.map(c => c.u.scA + c.l.scA), p.scA, m.scA, { dp: 2, total: p.scA + m.scA });
+    h += numRow(lab2('숏크리트','설계','M3',3), C.map(c => c.u.scD + c.l.scD), p.scD, m.scD, { dp: 2, total: p.scD });
+    h += numRow(lab2('', '시공', 'M3'), C.map(c => c.u.scA + c.l.scA), p.scA, m.scA, { dp: 2, total: p.scA });
     const rt = (a, b) => b ? a / b : null;
-    h += numRow(lab2('', '대비', '%'), C.map(c => rt(c.u.scA + c.l.scA, c.u.scD + c.l.scD)), null, rt(m.scA, m.scD), { ratio: true, total: rt(p.scA + m.scA, p.scD + m.scD) });
+    h += numRow(lab2('', '대비', '%'), C.map(c => rt(c.u.scA + c.l.scA, c.u.scD + c.l.scD)), null, rt(m.scA, m.scD), { ratio: true, total: rt(p.scA, p.scD) });
     return h;
   };
 

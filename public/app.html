@@ -87,6 +87,11 @@ table.in.fit td.calc{font-size:.92em;overflow:hidden;text-overflow:ellipsis}
 table.in.fit .btn.s{padding:3px 4px;width:100%}
 @media (max-width:1100px){ .cp-t{display:none} }
 table.in td.calc{color:var(--mute);font-size:12px}
+/* 단위수량 버튼 줄: 높이 34px, CSV 두 버튼 같은 폭, 글자 가운데 */
+.ubar{gap:8px;align-items:center}
+.ubar .btn{height:34px;box-sizing:border-box;margin:0;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1;white-space:nowrap;vertical-align:middle}
+.ubar .btn.ucsv{width:138px;padding:0}
+@media (max-width:560px){.ubar .sp{display:none}.ubar .btn.ucsv{flex:1 1 0;width:auto;min-width:0}.ubar #btnAddUnit{flex:1 1 100%}}
 /* 단위수량 탭: 세 표의 이름 칸·삭제 칸·입력 높이 통일 */
 #unitTable td:first-child,#etcTable td:first-child,#auxTable td:first-child{width:180px}
 #unitTable input,#etcTable input,#auxTable input{height:30px;box-sizing:border-box}
@@ -442,11 +447,11 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
     <h2>단위수량 (TYPE별 1회 굴진 기준)</h2>
     <p class="hint">계획 굴진량 = 굴진장, 숏크리트 설계량 = 숏크리트 단위수량 × 계획 굴진량, 락볼트 = 1일 시공 개수. TYPE에 없는 작업명(굴착준비·Shutdown 등)은 0으로 계산됩니다.</p>
     <div class="scroll"><table class="in" id="unitTable"></table></div>
-    <div class="row" style="margin-top:10px">
+    <div class="row ubar" style="margin-top:10px">
       <button class="btn g" id="btnAddUnit">+ TYPE 추가</button>
       <div class="sp" style="flex:1"></div>
-      <button class="btn g" id="btnUnitCsv">⬇️ CSV 내보내기</button>
-      <label class="btn g ro-hide" style="cursor:pointer">📂 CSV 불러오기<input type="file" id="fileUnitCsv" accept=".csv,text/csv" hidden></label>
+      <button class="btn g ucsv" id="btnUnitCsv">⬇️ CSV 내보내기</button>
+      <label class="btn g ucsv ro-hide" style="cursor:pointer">📂 CSV 불러오기<input type="file" id="fileUnitCsv" accept=".csv,text/csv" hidden></label>
     </div>
     <p class="hint" style="margin:8px 0 0">CSV 열 순서: TYPE, 굴진장 상반, 굴진장 하반, 숏크리트 상반, 숏크리트 하반, 락볼트 상반, 락볼트 하반 (첫 줄 제목). 엑셀에서 고친 뒤 ‘CSV UTF-8’로 저장해 불러오면 표 전체가 바뀝니다.</p>
   </div>

@@ -100,6 +100,11 @@ table.in td.calc{color:var(--mute);font-size:12px}
   .rbar>.btn:first-child{grid-column:1/-1}
   .rbar .hint{grid-column:1/-1}
 }
+/* 백업·복원 버튼: 모두 같은 크기 (PC 170×34 한 줄, 폰 2열) */
+.bkbar{display:grid;grid-template-columns:repeat(4,170px);gap:8px;align-items:center}
+.bkbar .btn{width:100%;height:34px;box-sizing:border-box;margin:0;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.ro .bkbar{grid-template-columns:repeat(2,170px)}
+@media (max-width:760px){.bkbar,body.ro .bkbar{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* 단위수량 버튼 줄: 높이 34px, CSV 두 버튼 같은 폭, 글자 가운데 */
 .ubar{gap:8px;align-items:center}
 .ubar .btn{height:34px;box-sizing:border-box;margin:0;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1;white-space:nowrap;vertical-align:middle}
@@ -509,7 +514,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   </div>
   <div class="card">
     <h2>백업 · 복원</h2>
-    <div class="row">
+    <div class="row bkbar">
       <button class="btn" id="btnExport">💾 JSON 백업 다운로드</button>
       <label class="btn g ro-hide" style="cursor:pointer">📂 JSON 복원<input type="file" id="fileImport" accept=".json" hidden></label>
       <button class="btn g" id="btnCsv">CSV(일일 기록) 내보내기</button>

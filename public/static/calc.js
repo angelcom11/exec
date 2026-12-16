@@ -46,7 +46,9 @@
     function sta(k, to) {
       const D = S.dirs[k];
       const t = sum(k, null, to);
-      return { u: (num(D.staStart.u) || 0) + t.actU, l: (num(D.staStart.l) || 0) + t.actL };
+      // 방향 제목이 '시점방향'이면 STA가 줄어드는 방향 → 시작 STA에서 누적 시공을 뺌
+      const sg = String(dirTitle(k) || '').replace(/\s+/g, '') === '시점방향' ? -1 : 1;
+      return { u: (num(D.staStart.u) || 0) + sg * t.actU, l: (num(D.staStart.l) || 0) + sg * t.actL };
     }
     const lastDate = k => Object.keys(S.dirs[k].days).filter(d => { const c = S.dirs[k].days[d];
       return ['u', 'l'].some(s => c[s] && Object.values(c[s]).some(v => v !== '' && v != null)); }).sort().pop() || '';

@@ -754,12 +754,13 @@ function prevTotals(dirKey) {
   for (const k in t) t[k] += num(b[k]) || 0;
   return t;
 }
-// STA: 시작 STA + 누적 시공 굴진량 (원본은 계획 굴진량으로 누적)
+// STA: 시작 STA ± 누적 시공 굴진량 (방향 제목이 '시점방향'이면 STA가 줄어드는 방향 → 뺌)
+const staSign = k => String(dirTitle(k) || '').replace(/\s+/g, '') === '시점방향' ? -1 : 1;
 function staMap(dirKey) {
-  const D = S.dirs[dirKey]; const out = {};
+  const D = S.dirs[dirKey]; const out = {}, sg = staSign(dirKey);
   let cu = num(D.staStart.u) || 0, cl = num(D.staStart.l) || 0;
   Object.keys(D.days).sort().forEach(d => { const c = dayCalc(dirKey, d);
-    const su = cu, sl = cl; cu += c.u.act; cl += c.l.act;
+    const su = cu, sl = cl; cu += sg * c.u.act; cl += sg * c.l.act;
     out[d] = { u: [su, cu], l: [sl, cl] }; });
   return out;
 }

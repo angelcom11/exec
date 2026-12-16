@@ -59,6 +59,37 @@ body.pmode table.t td.l{white-space:normal;word-break:keep-all;min-width:64px;ma
 body.pmode table.t .noprint{display:none!important}
 body.pmode .tag{padding:0 4px;font-size:7pt}
 body.pmode .scroll{overflow:visible!important;max-height:none!important}
+/* 요약 카드 보기 (자동/카드/표) — 인쇄는 항상 표 */
+.sh2{flex-wrap:wrap}
+.sh2 .seg{margin-left:auto;display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;height:30px}
+.sh2 .seg button{border:0;background:#fff;padding:0 12px;cursor:pointer;font-family:inherit;font-size:13px}
+.sh2 .seg button+button{border-left:1px solid var(--line)}
+.sh2 .seg button.on{background:var(--pri);color:#fff;font-weight:700}
+.ocards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:10px;align-items:start}
+.ocards[hidden]{display:none}
+.oc{border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:8px;background:#fff}
+.oc.e{border-left-color:#1b8a4b}
+.oc.tot{border-left-color:#13294b;background:#f6f8fb}
+.oc>summary{list-style:none;cursor:pointer;padding:10px 12px;display:flex;align-items:center;gap:8px;min-height:46px}
+.oc>summary::-webkit-details-marker{display:none}
+.oc>summary::after{content:'▾';color:var(--mute);font-size:14px;transition:transform .15s;flex:0 0 auto}
+.oc[open]>summary::after{transform:rotate(180deg)}
+.oc[open]>summary{border-bottom:1px solid var(--line)}
+.oc .sm{flex:1 1 auto;min-width:0}
+.oc .t1{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc .t2{font-size:12px;color:var(--mute);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc .tg{display:flex;gap:4px;flex:0 0 auto}
+.oc .bd{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.oc .gt{display:grid;grid-template-columns:52px repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:12px}
+.oc .gt>div{padding:5px 4px;text-align:right;font-variant-numeric:tabular-nums;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc .gt>.h{background:#eef2f7;font-weight:700;text-align:center;border-top:0;color:var(--mute)}
+.oc .gt>.r{text-align:center;font-weight:700;background:#fafbfc}
+.oc .gt>.neg{color:var(--bad)}
+.oc .act{display:flex}
+.oc .act .btn{flex:1;height:34px;display:inline-flex;align-items:center;justify-content:center}
+.oc .hint{font-size:12px}
+@media (max-width:760px){.sh2 .seg{margin-left:0;flex:1 1 100%}.sh2 .seg button{flex:1 1 0;padding:0 6px}}
+@media print{#sumTblWrap[hidden]{display:block!important}}
 @media print{
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   html,body{width:auto}
@@ -100,8 +131,10 @@ body.pmode .scroll{overflow:visible!important;max-height:none!important}
   <div class="kpis" id="kpis" style="margin-bottom:14px"></div>
 
   <div class="card">
-    <h2>📋 전 현장 굴착관리도 요약 <span class="hint" id="sumHint"></span></h2>
-    <div class="scroll"><table class="t" id="tSum"></table></div>
+    <h2 class="sh2">📋 전 현장 굴착관리도 요약 <span class="hint" id="sumHint"></span>
+      <span class="seg noprint" id="sumView" title="자동: 화면 크기에 맞춰 카드/표 선택"><button type="button" data-v="auto">자동</button><button type="button" data-v="card">📱 카드</button><button type="button" data-v="table">📋 표</button></span></h2>
+    <div class="scroll" id="sumTblWrap"><table class="t" id="tSum"></table></div>
+    <div class="ocards noprint" id="cSum" hidden></div>
   </div>
 
   <h2 class="pr-sec" style="margin:18px 0 10px">🏗️ 현장별 굴착관리도 <span class="hint">— 일자별 시공 굴진(막대)과 계획(회색) · ‘관리도 열기’로 해당 현장 편집 화면 이동</span></h2>
@@ -195,7 +228,60 @@ function renderSummary(R) {
     <td colspan="4"></td><td class="n">${fx(tot.scD)}</td><td class="n">${fx(tot.scA)}</td><td class="n">${fp(pct(tot.scA, tot.scD))}</td>
     <td class="n">${fx(tot.rbD, 1)}</td><td class="n">${fx(tot.rbA, 0)}</td><td class="n">${tot.short || '-'}</td><td colspan="2"></td></tr></tfoot>`;
   $('tSum').innerHTML = h;
+  renderSumCards(R, tot);
 }
+/* 요약 카드: 현장 × 방향 한 장씩, 접혀 있고 누르면 펼쳐짐 */
+const sumOpen = new Set();
+let sumView = localStorage.getItem('gtx.sumView') || 'auto';
+function renderSumCards(R, tot) {
+  const row = (lab, a, b, c, d, neg) => `<div class="r">${lab}</div><div>${a}</div><div>${b}</div><div${neg ? ' class="neg"' : ''}>${c}</div><div>${d}</div>`;
+  const grid = (m, extra) => `<div class="gt"><div class="h"></div><div class="h">계획</div><div class="h">시공</div><div class="h">대비</div><div class="h">달성</div>
+      ${row('상반', fx(m.planU), fx(m.actU), fd(m.actU - m.planU), fp(pct(m.actU, m.planU)), m.actU < m.planU - 1e-9)}
+      ${row('하반', fx(m.planL), fx(m.actL), fd(m.actL - m.planL), fp(pct(m.actL, m.planL)), m.actL < m.planL - 1e-9)}
+      <div class="h"></div><div class="h">설계</div><div class="h">시공</div><div class="h">비율</div><div class="h"></div>
+      ${row('S/C', fx(m.scD), fx(m.scA), fp(pct(m.scA, m.scD)), '', pct(m.scA, m.scD) > 130)}
+      ${row('R/B', fx(m.rbD, 1), fx(m.rbA, 0), fp(pct(m.rbA, m.rbD)), '')}
+      ${extra || ''}</div>`;
+  const achieve = m => { const pl = m.planU + m.planL, ac = m.actU + m.actL; return pct(ac, pl); };
+  let h = '';
+  R.forEach(r => {
+    const key = r.site.id + '|' + (r.k || '-');
+    const stop = r.site.isActive ? '' : '<span class="tag off">중지</span>';
+    if (!r.k) {
+      h += `<details class="oc" data-k="${key}"${sumOpen.has(key) ? ' open' : ''}><summary><div class="sm"><div class="t1">${esc(r.site.name)}</div>
+        <div class="t2">${r.S ? '사용 중인 방향이 없습니다' : '아직 입력된 데이터가 없습니다'}</div></div><div class="tg">${stop}</div></summary>
+        <div class="bd"><div class="act"><button class="btn s" data-open="${r.site.id}">관리도 열기</button></div></div></details>`;
+      return;
+    }
+    const m = r.m, a = achieve(m), stale = !r.last || r.last < addDays(today, -3);
+    h += `<details class="oc${r.k === 'e' ? ' e' : ''}" data-k="${key}"${sumOpen.has(key) ? ' open' : ''}><summary><div class="sm">
+        <div class="t1">${esc(r.site.name)}</div>
+        <div class="t2">${esc(r.S.dirs[r.k].name || r.C.dirTitle(r.k))} · ${md(r.from)} ~ ${md(r.to)} · 최근 ${r.last ? md(r.last) : '-'}</div></div>
+        <div class="tg">${stop}${stale ? '<span class="tag w" title="최근 3일간 입력 없음">입력 !</span>' : ''}<span class="tag ${a != null && a < 100 - 1e-9 ? 'off' : 'ok'}">달성 ${fp(a)}</span></div></summary>
+      <div class="bd">
+        ${grid(m, `<div class="h"></div><div class="h">총누계</div><div class="h">STA</div><div class="h">미달</div><div class="h">최근</div>
+          ${row('상반', fx(r.t.actU), fx(r.sta.u), m.short ? m.short + '일' : '-', r.last ? md(r.last) : '-', m.short)}
+          ${row('하반', fx(r.t.actL), fx(r.sta.l), '', '')}`)}
+        <div class="act"><button class="btn s" data-open="${r.site.id}">관리도 열기</button></div>
+      </div></details>`;
+  });
+  if (R.some(r => r.k)) {
+    const a = achieve(tot);
+    h += `<details class="oc tot" data-k="tot"${sumOpen.has('tot') ? ' open' : ''}><summary><div class="sm"><div class="t1">합 계</div>
+      <div class="t2">${R.filter(r => r.k).length}개 방향 · 미달 ${tot.short || 0}일</div></div><div class="tg"><span class="tag ${a != null && a < 100 - 1e-9 ? 'off' : 'ok'}">달성 ${fp(a)}</span></div></summary>
+      <div class="bd">${grid(tot)}</div></details>`;
+  }
+  $('cSum').innerHTML = h || '<div class="empty">표시할 현장이 없습니다.</div>';
+  applySumView();
+}
+function applySumView() {
+  const card = sumView === 'auto' ? (innerWidth <= 760 || (matchMedia('(pointer:coarse)').matches && innerWidth < 1100)) : sumView === 'card';
+  $('cSum').hidden = !card; $('sumTblWrap').hidden = card;
+  document.querySelectorAll('#sumView button').forEach(b => b.classList.toggle('on', b.dataset.v === sumView));
+}
+$('sumView').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (!v) return; sumView = v; localStorage.setItem('gtx.sumView', v); applySumView(); });
+$('cSum').addEventListener('toggle', e => { const k = e.target.dataset?.k; if (k) e.target.open ? sumOpen.add(k) : sumOpen.delete(k); }, true);
+addEventListener('resize', applySumView);
 
 // 일자별 막대 그래프 (상반/하반 시공, 회색 = 계획)
 function chart(r) {

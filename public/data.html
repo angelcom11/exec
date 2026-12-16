@@ -20,11 +20,19 @@ td.sat{color:var(--pri)}
 tr.short td{background:#fff6f6}
 .cnt{font-size:13px;color:var(--mute);margin-left:auto}
 #filters input[type=date]{min-width:0}
+.sseg{display:inline-flex;height:34px;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:#fff}
+.sseg button{border:0;background:#fff;padding:0 12px;font-family:inherit;font-size:13px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
+.sseg button+button{border-left:1px solid var(--line)}
+.sseg button.on{background:var(--pri);color:#fff;font-weight:700}
+#tbl th.sortable{cursor:pointer;user-select:none}
+#tbl th.sortable:hover{background:#dfe7f2}
 /* 폰: 필터를 2열 격자로 (현장|방향, 시작일|종료일, 구분|조건, 검색, 버튼) */
 @media (max-width:760px){
   #filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
   #filters>.f{width:100%;min-width:0}
-  #filters>.f.fq{grid-column:1/-1}
+  #filters>.f.fq,#filters>.f.fsort{grid-column:1/-1}
+  #filters .sseg{display:flex;width:100%}
+  #filters .sseg button{flex:1 1 0;min-width:0}
   #filters>.btn{width:100%;display:inline-flex;align-items:center;justify-content:center}
   #filters input,#filters select{width:100%!important;min-width:0;height:34px}
   #filters input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-align:left;line-height:32px;background:#fff}
@@ -48,6 +56,7 @@ tr.short td{background:#fff6f6}
       <div class="f fd"><span class="fl">종료일</span><input type="date" id="fTo"></div>
       <div class="f fd"><span class="fl">구분</span><select id="fSide"><option value="">상반+하반</option><option value="u">상반</option><option value="l">하반</option></select></div>
       <div class="f fd"><span class="fl">조건</span><select id="fCond"><option value="">전체 기록</option><option value="short">계획 미달만</option><option value="dig">굴진 있는 날만</option></select></div>
+      <div class="f fd fsort"><span class="fl">날짜 정렬</span><div class="sseg" id="fSort"><button type="button" data-v="asc" title="오래된 날짜부터">▲ 오름차순</button><button type="button" data-v="desc" title="최근 날짜부터">▼ 내림차순</button></div></div>
       <div class="f fq"><span class="fl">검색</span><input id="fQ" placeholder="TYPE·보조공법·사유" style="width:170px"></div>
       <div class="sp"></div>
       <button class="btn" id="bCsv">⬇️ CSV 내보내기</button>
@@ -69,6 +78,7 @@ const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').
 const fx = (v, dp = 2) => (v == null || v === '' || Math.abs(v) < 1e-9) ? '' : (+v).toFixed(dp);
 const SIDE = { u: '상반', l: '하반' };
 let ALL = [], view = 'daily', lastRows = { head: [], rows: [] };
+let sortDir = localStorage.getItem('gtx.dataSort') === 'asc' ? 'asc' : 'desc';   // 날짜 정렬 (기본: 최근 순)
 
 const sitesShown = () => ALL.filter(x => x.state && (!$('fSite').value || String(x.site.id) === $('fSite').value));
 
@@ -96,13 +106,14 @@ function dailyRows() {
       });
     });
   });
-  return out.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : a.site.id - b.site.id || (a.k < b.k ? -1 : 1) || (a.s === 'u' ? -1 : 1));
+  const sg = sortDir === 'asc' ? 1 : -1;
+  return out.sort((a, b) => (a.d < b.d ? -sg : a.d > b.d ? sg : 0) || a.site.id - b.site.id || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0) || (a.s === 'u' ? -1 : 1));
 }
 function renderDaily() {
   const R = dailyRows(), LIMIT = 3000;
   const head = ['현장', '날짜', '방향(관리도 제목)', '구분', '시공 TYPE', '설계 TYPE', '계획(m)', '시공(m)', '차이(m)', 'S/C 설계(m³)', 'S/C 시공(m³)', 'R/B 설계(개)', 'R/B 시공(개)', '보조공법', '미달 사유'];
   const t = { plan: 0, act: 0, scD: 0, scA: 0, rbD: 0, rbA: 0 };
-  let h = `<thead><tr>${head.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>`;
+  let h = `<thead><tr>${head.map(x => x === '날짜' ? `<th class="sortable" data-sort title="누르면 정렬 순서가 바뀝니다">날짜 ${sortDir === 'asc' ? '▲' : '▼'}</th>` : `<th>${x}</th>`).join('')}</tr></thead><tbody>`;
   R.forEach((r, i) => {
     const x = r.x; t.plan += x.plan; t.act += x.act; t.scD += x.scD; t.scA += x.scA; t.rbD += x.rbD; t.rbA += x.rbA;
     if (i >= LIMIT) return;
@@ -117,7 +128,7 @@ function renderDaily() {
   h += `</tbody><tfoot><tr><td colspan="6">합 계 (${R.length}건)</td><td class="n">${t.plan.toFixed(2)}</td><td class="n">${t.act.toFixed(2)}</td><td class="n ${t.act < t.plan - 1e-9 ? 'neg' : ''}">${(t.act - t.plan).toFixed(2)}</td>
     <td class="n">${t.scD.toFixed(3)}</td><td class="n">${t.scA.toFixed(2)}</td><td class="n">${t.rbD.toFixed(1)}</td><td class="n">${t.rbA.toFixed(0)}</td><td colspan="2"></td></tr></tfoot>`;
   $('tbl').innerHTML = h;
-  $('cnt').textContent = `${R.length.toLocaleString()}건${R.length > LIMIT ? ` (화면에는 최근 ${LIMIT}건, CSV는 전체)` : ''}`;
+  $('cnt').textContent = `${R.length.toLocaleString()}건${R.length > LIMIT ? ` (화면에는 ${sortDir === 'asc' ? '앞쪽' : '최근'} ${LIMIT}건, CSV는 전체)` : ''}`;
   lastRows = { head, rows: R.map(r => [r.site.name, r.d, r.dname, SIDE[r.s], r.x.type, r.x.design, r.x.plan, r.x.act, +(r.x.act - r.x.plan).toFixed(3),
     +r.x.scD.toFixed(4), r.x.scA, +r.x.rbD.toFixed(3), r.x.rbA, r.x.aux, r.reason]) };
 }
@@ -167,6 +178,10 @@ async function load() {
 $('tabs').onclick = e => { const v = e.target.dataset.v; if (!v) return; view = v;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); render(); };
 ['fSite', 'fDir', 'fFrom', 'fTo', 'fSide', 'fCond'].forEach(id => $(id).onchange = render);
+function setSort(v) { sortDir = v; localStorage.setItem('gtx.dataSort', v); document.querySelectorAll('#fSort button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); render(); }
+document.querySelectorAll('#fSort button').forEach(b => b.classList.toggle('on', b.dataset.v === sortDir));
+$('fSort').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) setSort(v); };
+$('tbl').addEventListener('click', e => { if (e.target.closest('th[data-sort]')) setSort(sortDir === 'asc' ? 'desc' : 'asc'); });
 $('fQ').oninput = () => { clearTimeout($('fQ')._t); $('fQ')._t = setTimeout(render, 250); };
 $('bReload').onclick = () => load().catch(e => alert(e.message));
 $('bCsv').onclick = () => {

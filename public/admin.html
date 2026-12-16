@@ -69,12 +69,22 @@ tr.cur td{background:#f5f9ff}
 .seg button.on{background:var(--pri);color:#fff;font-weight:700}
 .scards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:10px}
 .scards[hidden]{display:none}
-.scard{border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:8px;padding:12px;background:#fff;display:flex;flex-direction:column;gap:10px}
+.scards{align-items:start}
+.scard{border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:8px;background:#fff}
+.scard>summary{list-style:none;cursor:pointer;padding:10px 12px;display:flex;align-items:center;gap:8px;min-height:46px}
+.scard>summary::-webkit-details-marker{display:none}
+.scard>summary::after{content:'▾';margin-left:6px;color:var(--mute);font-size:14px;transition:transform .15s;flex:0 0 auto}
+.scard[open]>summary::after{transform:rotate(180deg)}
+.scard[open]>summary{border-bottom:1px solid var(--line)}
+.sc-sum{flex:1 1 auto;min-width:0}
+.sc-sum .t1{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-sum .t2{font-size:12px;color:var(--mute);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-tags{display:flex;gap:4px;flex:0 0 auto}
+.sc-body{padding:12px;display:flex;flex-direction:column;gap:10px}
+.sc-row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sc-act.n4{grid-template-columns:repeat(2,minmax(0,1fr))}
 .scard.cur{background:#f5f9ff}
 .scard.off{border-left-color:#b9c2cf}
-.sc-hd{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px}
-.sc-hd .code{font-weight:700;word-break:break-all}
-.sc-hd .tag{margin-left:auto}
 .scard label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--mute)}
 .scard input,.scard select{height:34px;border:1px solid var(--line);border-radius:5px;padding:0 8px;font-family:inherit;font-size:14px;width:100%;color:var(--ink);background:#fff}
 .sc-st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:6px;overflow:hidden}
@@ -107,8 +117,10 @@ tr.cur td{background:#f5f9ff}
   </div>
 
   <div class="card">
-    <h2>👤 사용자</h2>
-    <div class="scroll"><table id="tUsers"></table></div>
+    <h2 class="sh2">👤 사용자
+      <span class="vw"><span class="vl">보기</span><span class="seg" id="userView" title="자동: 화면 크기에 맞춰 카드/표 선택"><button type="button" data-v="auto">자동</button><button type="button" data-v="card">📱 카드</button><button type="button" data-v="table">📋 표</button></span></span></h2>
+    <div class="scroll" id="usersTblWrap"><table id="tUsers"></table></div>
+    <div class="scards" id="cUsers" hidden></div>
     <form class="form" id="fUser">
       <label>아이디<input name="username" required pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,39}" style="width:150px"></label>
       <label>이름<input name="displayName" style="width:140px"></label>
@@ -151,9 +163,10 @@ function renderSites() {
       <td><select data-f="active"><option value="1"${s.is_active ? ' selected' : ''}>사용</option><option value="0"${s.is_active ? '' : ' selected'}>중지</option></select></td>
       <td><div class="acts"><button class="btn p" data-a="open">열기</button><button class="btn" data-a="save">저장</button><button class="btn d" data-a="del">삭제</button></div></td></tr>`).join('')
     || '<tr><td colspan="8" class="hint">등록된 현장이 없습니다.</td></tr>'}</tbody>`;
-  $('cSites').innerHTML = sites.map(s => `<div class="scard${s.id === curSite ? ' cur' : ''}${s.is_active ? '' : ' off'}" data-id="${s.id}">
-      <div class="sc-hd"><span class="code">${esc(s.code)}</span>${s.id === curSite ? '<span class="tag cur" style="margin-left:0">선택됨</span>' : ''}
-        ${s.is_active ? '<span class="tag on">사용</span>' : '<span class="tag off">중지</span>'}</div>
+  $('cSites').innerHTML = sites.map(s => `<details class="scard${s.id === curSite ? ' cur' : ''}${s.is_active ? '' : ' off'}" data-id="${s.id}" data-k="s${s.id}"${openCards.has('s' + s.id) ? ' open' : ''}>
+      <summary><div class="sc-sum"><div class="t1">${esc(s.name)}</div><div class="t2"><span class="code">${esc(s.code)}</span> · 사용자 ${s.users}명 · 기록 ${s.record_days}일</div></div>
+        <div class="sc-tags">${s.id === curSite ? '<span class="tag cur">선택됨</span>' : ''}${s.is_active ? '<span class="tag on">사용</span>' : '<span class="tag off">중지</span>'}</div></summary>
+      <div class="sc-body">
       <label>현장 이름<input data-f="name" value="${esc(s.name)}"></label>
       <div class="sc-st">
         <div><div class="k">사용자</div><div class="v">${s.users}명</div></div>
@@ -163,23 +176,29 @@ function renderSites() {
       </div>
       <label>상태<select data-f="active"><option value="1"${s.is_active ? ' selected' : ''}>사용</option><option value="0"${s.is_active ? '' : ' selected'}>중지</option></select></label>
       <div class="sc-act"><button class="btn p" data-a="open">열기</button><button class="btn" data-a="save">저장</button><button class="btn d" data-a="del">삭제</button></div>
-    </div>`).join('') || '<div class="hint">등록된 현장이 없습니다.</div>';
+      </div>
+    </details>`).join('') || '<div class="hint">등록된 현장이 없습니다.</div>';
   applySiteView();
   $('newSite').innerHTML = siteOptions('');
 }
-/* 현장 보기: 자동(폰·태블릿 터치 → 카드) / 카드 / 표 */
-let siteView = localStorage.getItem('gtx.siteView') || 'auto';
-function siteCardMode() {
-  if (siteView !== 'auto') return siteView === 'card';
-  return innerWidth <= 760 || (matchMedia('(pointer:coarse)').matches && innerWidth < 1100);
+/* 현장·사용자 보기: 자동(폰·태블릿 터치 → 카드) / 카드 / 표. 카드는 접혀 있고 누르면 펼쳐짐 */
+const openCards = new Set();
+const VIEWS = { site: { seg: 'siteView', card: 'cSites', tbl: 'sitesTblWrap', key: 'gtx.siteView' }, user: { seg: 'userView', card: 'cUsers', tbl: 'usersTblWrap', key: 'gtx.userView' } };
+Object.values(VIEWS).forEach(V => { V.v = localStorage.getItem(V.key) || 'auto'; });
+const autoCard = () => innerWidth <= 760 || (matchMedia('(pointer:coarse)').matches && innerWidth < 1100);
+function applyViews() {
+  Object.values(VIEWS).forEach(V => {
+    const card = V.v === 'auto' ? autoCard() : V.v === 'card';
+    $(V.card).hidden = !card; $(V.tbl).hidden = card;
+    document.querySelectorAll(`#${V.seg} button`).forEach(b => b.classList.toggle('on', b.dataset.v === V.v));
+  });
 }
-function applySiteView() {
-  const card = siteCardMode();
-  $('cSites').hidden = !card; $('sitesTblWrap').hidden = card;
-  document.querySelectorAll('#siteView button').forEach(b => b.classList.toggle('on', b.dataset.v === siteView));
-}
-$('siteView').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (!v) return; siteView = v; localStorage.setItem('gtx.siteView', v); applySiteView(); });
-addEventListener('resize', applySiteView);
+const applySiteView = applyViews;
+Object.values(VIEWS).forEach(V => {
+  $(V.seg).addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (!v) return; V.v = v; localStorage.setItem(V.key, v); applyViews(); });
+  $(V.card).addEventListener('toggle', e => { const k = e.target.dataset?.k; if (k) e.target.open ? openCards.add(k) : openCards.delete(k); }, true);
+});
+addEventListener('resize', applyViews);
 function renderUsers() {
   $('tUsers').innerHTML = `<thead><tr><th>아이디</th><th>이름</th><th>역할</th><th>현장</th><th>상태</th><th>최근 로그인</th><th style="width:330px">동작</th></tr></thead><tbody>${
     users.map(u => `<tr data-id="${u.id}">
@@ -190,6 +209,20 @@ function renderUsers() {
       <td><select data-f="active"><option value="1"${u.is_active ? ' selected' : ''}>사용</option><option value="0"${u.is_active ? '' : ' selected'}>중지</option></select></td>
       <td>${esc(u.last_login_at || '-')}</td>
       <td><div class="acts"><button class="btn" data-a="save">저장</button><button class="btn" data-a="setpw">비번 지정</button><button class="btn" data-a="pw" title="임시 비밀번호 발급">임시 비번</button>${u.id === me.id ? '' : '<button class="btn d" data-a="del">삭제</button>'}</div></td></tr>`).join('')}</tbody>`;
+  const siteName = id => { const x = sites.find(s => s.id === +id); return x ? x.name : '— (전체 관리자)'; };
+  $('cUsers').innerHTML = users.map(u => `<details class="scard${u.is_active ? '' : ' off'}" data-id="${u.id}" data-k="u${u.id}"${openCards.has('u' + u.id) ? ' open' : ''}>
+      <summary><div class="sc-sum"><div class="t1">${esc(u.username)}${u.display_name ? ' <span style="font-weight:400;color:var(--mute)">· ' + esc(u.display_name) + '</span>' : ''}</div><div class="t2">${esc(ROLE_NAME[u.role] || u.role)} · ${esc(u.site_id ? siteName(u.site_id) : '전체 현장')}</div></div>
+        <div class="sc-tags">${u.must_change_pw ? '<span class="tag off">임시 비번</span>' : ''}${u.is_active ? '<span class="tag on">사용</span>' : '<span class="tag off">중지</span>'}</div></summary>
+      <div class="sc-body">
+      <div class="sc-row2"><label>아이디<input data-f="username" value="${esc(u.username)}"></label><label>이름<input data-f="displayName" value="${esc(u.display_name)}"></label></div>
+      <div class="sc-row2"><label>역할<select data-f="role">${Object.entries(ROLE_NAME).map(([k, v]) => `<option value="${k}"${u.role === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label>상태<select data-f="active"><option value="1"${u.is_active ? ' selected' : ''}>사용</option><option value="0"${u.is_active ? '' : ' selected'}>중지</option></select></label></div>
+      <label>현장<select data-f="siteId">${siteOptions(u.site_id, true)}</select></label>
+      <div class="hint">최근 로그인: ${esc(u.last_login_at || '-')}</div>
+      <div class="sc-act n4"><button class="btn p" data-a="save">저장</button><button class="btn" data-a="setpw">비번 지정</button><button class="btn" data-a="pw">임시 비번</button>${u.id === me.id ? '<button class="btn" disabled title="본인 계정은 삭제할 수 없습니다">삭제</button>' : '<button class="btn d" data-a="del">삭제</button>'}</div>
+      </div>
+    </details>`).join('');
+  applyViews();
 }
 async function loadAll() {
   const [s, u, l] = await Promise.all([api('GET', '/api/admin/sites'), api('GET', '/api/admin/users'), api('GET', '/api/admin/audit')]);
@@ -217,9 +250,9 @@ async function onSiteAction(e) {
 }
 $('tSites').addEventListener('click', onSiteAction);
 $('cSites').addEventListener('click', onSiteAction);
-$('tUsers').addEventListener('click', async e => {
+async function onUserAction(e) {
   const a = e.target.dataset.a; if (!a) return;
-  const tr = e.target.closest('tr'), id = +tr.dataset.id, u = users.find(x => x.id === id);
+  const tr = e.target.closest('[data-id]'), id = +tr.dataset.id, u = users.find(x => x.id === id);
   const v = f => tr.querySelector(`[data-f=${f}]`).value;
   try {
     if (a === 'setpw') return setPwDialog(u);
@@ -227,7 +260,9 @@ $('tUsers').addEventListener('click', async e => {
     if (a === 'pw') { if (!confirm(`'${u.username}'의 비밀번호를 초기화할까요?`)) return; const r = await api('POST', `/api/admin/users/${id}/reset-password`); showPw(u.username, r.tempPassword); loadAll(); }
     if (a === 'del') { if (!confirm(`사용자 '${u.username}'를 삭제할까요?`)) return; await api('DELETE', `/api/admin/users/${id}`); toast('삭제했습니다.'); loadAll(); }
   } catch (err) { fail(err); }
-});
+}
+$('tUsers').addEventListener('click', onUserAction);
+$('cUsers').addEventListener('click', onUserAction);
 $('fSite').onsubmit = async e => {
   e.preventDefault(); const f = e.target;
   try { await api('POST', '/api/admin/sites', { code: f.code.value.trim(), name: f.name.value.trim(), template: f.template.value }); f.reset(); toast('현장을 추가했습니다.'); loadAll(); }

@@ -519,7 +519,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   </div>
   <div class="card">
     <h2>방향 설정 · 기초값</h2>
-    <p class="hint">방향 제목은 일일 입력 화면의 구역 제목, 관리도 제목은 관리도 왼쪽 세로 제목으로 쓰입니다. ‘사용’을 끄면 일일 입력과 관리도에서 숨겨집니다. ‘기초 누계’는 이 웹에 입력하기 전까지의 누계입니다. 굴착관리도의 전월까지 = 기초 누계 + 최초 기록일부터 관리 기간 마지막 날까지의 일일 기록 합계 (자동, 총누계와 같은 값).</p>
+    <p class="hint">방향 제목은 일일 입력 화면의 구역 제목, 관리도 제목은 관리도 왼쪽 세로 제목으로 쓰입니다. ‘사용’을 끄면 일일 입력과 관리도에서 숨겨집니다. <b>방향 3·4는 예비 데이터</b>로 저장만 되고 일일 입력·관리도·통합 현황에는 쓰이지 않습니다. ‘기초 누계’는 이 웹에 입력하기 전까지의 누계입니다. 굴착관리도의 전월까지 = 기초 누계 + 최초 기록일부터 관리 기간 마지막 날까지의 일일 기록 합계 (자동, 총누계와 같은 값).</p>
     <div class="scroll"><table class="in" id="baseTable"></table></div>
   </div>
   <div class="card">
@@ -572,6 +572,10 @@ const KEY = 'gtx-b2-2-ws3-excavation-v1';
 const DIRS = { s: '시점방향', e: '종점방향' };
 const SIDES = { u: '상반', l: '하반' };
 
+/* 방향 3·4 — 예비 데이터 (설정에만 보관, 일일 입력·관리도·통합 현황에는 쓰지 않음) */
+const SPARE = { 3: '방향 3', 4: '방향 4' };
+const spareBlank = () => Object.fromEntries(Object.keys(SPARE).map(k => [k, { title: '', name: '', staStart: { u: '', l: '' },
+  base: { planU: '', planL: '', actU: '', actL: '', scD: '', scA: '' } }]));
 function seed() {
   const days = {};
   const put = (d, u, l) => { days[d] = { u: Object.assign(blankSide(), u || {}), l: Object.assign(blankSide(), l || {}) }; };
@@ -622,6 +626,8 @@ function migrate(j) {
   delete j.site;
   if (!Array.isArray(j.etcTypes)) j.etcTypes = seed().etcTypes;
   Object.keys(DIRS).forEach(k => { if (j.dirs[k] && j.dirs[k].title == null) j.dirs[k].title = DIRS[k]; });
+  const sb = spareBlank(); j.spareDirs = j.spareDirs || {};
+  Object.keys(SPARE).forEach(k => { j.spareDirs[k] = Object.assign(sb[k], j.spareDirs[k] || {}); });
   return j;
 }
 const dirTitle = k => (S.dirs[k] && S.dirs[k].title) || DIRS[k];
@@ -637,6 +643,7 @@ function emptyState() {
     periodStart: iso(first), periodDays: Math.round((next - first) / 864e5),
     approvals: [], units: [], etcTypes: [], aux: [],
     dirs: { s: emptyDir('', true), e: emptyDir('', false) },
+    spareDirs: spareBlank(),
   };
 }
 function askYesNo(msg) {
@@ -665,7 +672,8 @@ let syncTimer = null, syncing = false, again = false, retryTimer = null;
 const canMaster = () => ROLE === 'admin' || ROLE === 'manager';
 const partSettings = X => JSON.stringify({ siteName: X.siteName, month: X.month, periodStart: X.periodStart, periodDays: X.periodDays,
   approvals: X.approvals, dirs: Object.fromEntries(Object.keys(DIRS).map(k => { const D = X.dirs[k] || {};
-    return [k, { title: D.title, name: D.name, enabled: D.enabled, staStart: D.staStart, base: D.base }]; })) });
+    return [k, { title: D.title, name: D.name, enabled: D.enabled, staStart: D.staStart, base: D.base }]; })),
+  spareDirs: X.spareDirs || spareBlank() });
 const partUnits = X => JSON.stringify({ units: X.units, etcTypes: X.etcTypes, aux: X.aux });
 const partDays = X => { const m = {};
   Object.keys(DIRS).forEach(k => Object.entries((X.dirs[k] || {}).days || {}).forEach(([d, r]) => { m[k + '|' + d] = JSON.stringify(r); }));
@@ -1236,11 +1244,15 @@ function renderSettings() {
   Object.keys(DIRS).forEach(k => { const D = S.dirs[k];
     const val = key => key === 'title' ? dirTitle(k) : key === 'name' ? D.name : key === 'staU' ? D.staStart.u : key === 'staL' ? D.staStart.l : D.base[key];
     h += `<tr><td class="d">${k === 's' ? '방향 1' : '방향 2'}</td><td><input type="checkbox" data-en="${k}" ${D.enabled ? 'checked' : ''} style="width:auto"></td>${F.map(x => `<td><input class="${x[2]||''}" data-b="${k}|${x[0]}" value="${esc(val(x[0]))}"></td>`).join('')}</tr>`; });
+  if (!S.spareDirs) S.spareDirs = spareBlank();
+  Object.keys(SPARE).forEach(k => { const D = S.spareDirs[k];
+    const val = key => key === 'title' ? D.title : key === 'name' ? D.name : key === 'staU' ? D.staStart.u : key === 'staL' ? D.staStart.l : D.base[key];
+    h += `<tr class="spare"><td class="d">${SPARE[k]}<br><small class="hint">예비</small></td><td class="hint" style="text-align:center" title="예비 데이터는 일일 입력·관리도에 쓰이지 않습니다">예비</td>${F.map(x => `<td><input class="${x[2]||''}" data-b="${k}|${x[0]}" value="${esc(val(x[0]))}"></td>`).join('')}</tr>`; });
   document.getElementById('baseTable').innerHTML = h + '</tbody>';
 }
 document.getElementById('baseTable').addEventListener('change', e => {
-  const k = e.target.dataset.b; if (!k) return; const [d, key] = k.split('|'); const D = S.dirs[d]; const v = e.target.value.trim();
-  if (key === 'title') D.title = v || DIRS[d]; else if (key === 'name') D.name = v; else if (key === 'staU') D.staStart.u = v; else if (key === 'staL') D.staStart.l = v; else D.base[key] = v;
+  const k = e.target.dataset.b; if (!k) return; const [d, key] = k.split('|'); const D = S.dirs[d] || S.spareDirs[d]; const v = e.target.value.trim();
+  if (key === 'title') D.title = S.dirs[d] ? (v || DIRS[d]) : v; else if (key === 'name') D.name = v; else if (key === 'staU') D.staStart.u = v; else if (key === 'staL') D.staStart.l = v; else D.base[key] = v;
   save();
 });
 document.getElementById('baseTable').addEventListener('click', e => {

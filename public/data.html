@@ -161,6 +161,10 @@ function renderSettings() {
     Object.keys(S.dirs).forEach((k, i) => { const D = S.dirs[k], b = D.base;
       rows.push([site.name, S.siteName, S.month, S.periodStart ? `${S.periodStart} (${S.periodDays}일)` : '', S.approvals.map(a => a.replace(/\s+/g, '')).join(' · '),
         i ? '방향 2' : '방향 1', D.enabled ? '✅' : '—', D.title, D.name, `${D.staStart.u} / ${D.staStart.l}`, `${b.planU} / ${b.planL}`, `${b.actU} / ${b.actL}`, `${b.scD} / ${b.scA}`]); });
+    Object.entries(S.spareDirs || {}).forEach(([k, D]) => { const b = D.base || {};   // 예비 방향 3·4
+      if (![D.title, D.name, D.staStart.u, D.staStart.l, ...Object.values(b)].some(v => v !== '' && v != null)) return;
+      rows.push([site.name, S.siteName, S.month, S.periodStart ? `${S.periodStart} (${S.periodDays}일)` : '', S.approvals.map(a => a.replace(/\s+/g, '')).join(' · '),
+        `방향 ${k}`, '예비', D.title, D.name, `${D.staStart.u} / ${D.staStart.l}`, `${b.planU} / ${b.planL}`, `${b.actU} / ${b.actL}`, `${b.scD} / ${b.scA}`]); });
   });
   table(head, rows, []);
 }

@@ -171,7 +171,7 @@ function renderSummary(R) {
   const tot = { planU: 0, actU: 0, planL: 0, actL: 0, scD: 0, scA: 0, rbD: 0, rbA: 0, short: 0 };
   R.forEach(r => {
     const first = prevSite !== r.site.id; prevSite = r.site.id;
-    const siteCell = `<td class="l"><b>${esc(r.site.name)}</b><div class="hint">${esc(r.site.code)}${r.site.isActive ? '' : ' <span class="tag off">중지</span>'}</div></td>`;
+    const siteCell = `<td class="l"><b>${esc(r.site.name)}</b>${r.site.isActive ? '' : '<div class="hint"><span class="tag off">중지</span></div>'}</td>`;
     const open = `<td class="noprint"><button class="btn s" data-open="${r.site.id}">관리도 열기</button></td>`;
     if (!r.k) { h += `<tr class="${first ? 'grp' : ''}">${siteCell}<td colspan="20" class="hint">${r.S ? '사용 중인 방향이 없습니다' : '아직 입력된 데이터가 없습니다'}</td>${open}</tr>`; return; }
     const m = r.m; Object.keys(tot).forEach(x => tot[x] += m[x]);
@@ -225,7 +225,7 @@ function renderCards(R) {
   by.forEach(list => {
     const s = list[0].site;
     h += `<div class="card site-card"><div class="hd"><div><h3>🏗️ ${esc(s.name)} ${s.isActive ? '' : '<span class="tag off">중지</span>'}</h3>
-      <div class="meta">${esc(s.code)}${list[0].S ? ' · 현장명: ' + esc(list[0].S.siteName || '-') : ''}</div></div><div class="sp"></div>
+      ${list[0].S ? '<div class="meta">현장명: ' + esc(list[0].S.siteName || '-') + '</div>' : ''}</div><div class="sp"></div>
       <button class="btn s noprint" data-open="${s.id}">관리도 열기</button></div>`;
     list.forEach(r => {
       if (!r.k) { h += `<div class="empty">${r.S ? '사용 중인 방향이 없습니다' : '아직 입력된 데이터가 없습니다'}</div>`; return; }

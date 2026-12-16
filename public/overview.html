@@ -34,7 +34,12 @@
 .site-card .hd .sp{flex:1}
 .dir{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
 .dir:first-of-type{border-top:0;margin-top:0}
-.dir-t{font-size:13px;font-weight:700;margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.dir-t{font-size:13px;font-weight:700;margin-bottom:6px;display:flex;flex-direction:column;gap:2px;align-items:flex-start}
+.dir-t .dl1{line-height:1.3}
+.dir-t .dl2{font-size:12px;font-weight:400;line-height:1.35}
+.dir-t .dl2 .nw{white-space:nowrap}
+.dir-t .sh{display:none}
+@media (max-width:760px){.dir-t .lg{display:none}.dir-t .sh{display:inline}}
 .mini{border-collapse:collapse;width:100%;font-size:12px;table-layout:fixed}
 .mini th,.mini td{border:1px solid var(--line);padding:3px 5px;text-align:center}
 .mini th{background:#eef2f7;font-weight:700}
@@ -319,8 +324,8 @@ function renderCards(R) {
       const row = (k, lab, a, b, c) => `<tr><td class="k">${lab}</td><td class="n">${fx(a)}</td><td class="n">${fx(b)}</td><td class="n">${fx(c)}</td></tr>`;
       const reasons = Object.keys(r.S.dirs[r.k].days).filter(d => d >= r.from && d <= r.to).sort().map(d => ({ d, c: r.C.day(r.k, d) }))
         .filter(x => x.c.u.act < x.c.u.plan - 1e-9 || x.c.l.act < x.c.l.plan - 1e-9);
-      h += `<div class="dir"><div class="dir-t">🧭 ${esc(r.S.dirs[r.k].name || r.C.dirTitle(r.k))}
-          <span class="hint">${r.from} ~ ${r.to} · STA 상반 ${fx(r.sta.u)} / 하반 ${fx(r.sta.l)} · 최근 입력 ${r.last ? md(r.last) : '-'}</span></div>
+      h += `<div class="dir"><div class="dir-t"><span class="dl1">🧭 ${esc(r.S.dirs[r.k].name || r.C.dirTitle(r.k))}</span>
+          <span class="hint dl2"><span class="nw lg">${r.from} ~ ${r.to}</span><span class="nw sh">${md(r.from)} ~ ${md(r.to)}</span> · <span class="nw">STA 상반 ${fx(r.sta.u)} / 하반 ${fx(r.sta.l)}</span> · <span class="nw"><span class="lg">최근 입력</span><span class="sh">최근</span> ${r.last ? md(r.last) : '-'}</span></span></div>
         <table class="mini"><colgroup><col style="width:28%"><col><col><col></colgroup>
           <thead><tr><th>구 분</th><th>전월까지</th><th>기간 계</th><th>총누계</th></tr></thead><tbody>
           ${row('', '상반 계획 (m)', p.planU, m.planU, t.planU)}${row('', '상반 시공 (m)', p.actU, m.actU, t.actU)}

@@ -948,8 +948,10 @@ function buildReport() {
       const dp = opts.dp ?? 2;
       const fx = v => (v == null || Math.abs(v) < 1e-9) ? '' : (+v).toFixed(dp);
       const fmt = opts.ratio ? (v => v == null ? '' : (v*100).toFixed(0) + '%') : fx;
-      return `<tr class="r-num">${lab}<td class="num">${prev == null ? '' : fx(prev)}</td>${vals.map(v => `<td class="num ${v < 0 ? 'neg' : ''}">${fmt(v)}</td>`).join('')}
-        <td class="num sum ${month < 0 ? 'neg' : ''}">${fmt(month)}</td><td class="num sum ${opts.total < 0 ? 'neg' : ''}">${opts.total == null ? '' : fmt(opts.total)}</td><td></td></tr>`;
+      // 대비(%) : 100% 초과 빨강, 100% 이하 파랑 (인라인 색상 → 화면·인쇄·엑셀 모두 적용)
+      const pc = v => { if (!opts.ratio || v == null) return ''; return Math.round(v * 100) > 100 ? ' style="color:#c62828;font-weight:700"' : ' style="color:#1f5fbf;font-weight:700"'; };
+      return `<tr class="r-num">${lab}<td class="num">${prev == null ? '' : fx(prev)}</td>${vals.map(v => `<td class="num ${v < 0 ? 'neg' : ''}"${pc(v)}>${fmt(v)}</td>`).join('')}
+        <td class="num sum ${month < 0 ? 'neg' : ''}"${pc(month)}>${fmt(month)}</td><td class="num sum ${opts.total < 0 ? 'neg' : ''}"${pc(opts.total)}>${opts.total == null ? '' : fmt(opts.total)}</td><td></td></tr>`;
     };
     const R = 16; // 블록 행 수
     const first = `<td class="lb vname" rowspan="${R}">${esc(D.name)}</td>`;

@@ -61,7 +61,7 @@ else document.documentElement.classList.add('embed');
   <div class="card">
     <div class="toolbar" id="filters">
       <div class="f"><span class="fl">현장</span><select id="fSite"><option value="">전체 현장</option></select></div>
-      <div class="f fd"><span class="fl">방향</span><select id="fDir"><option value="">전체</option><option value="s">방향 1 (시점)</option><option value="e">방향 2 (종점)</option></select></div>
+      <div class="f fd"><span class="fl">방향</span><select id="fDir"><option value="">전체</option><option value="s">방향 1 (시점)</option><option value="e">방향 2 (종점)</option><option value="c">방향 3</option><option value="d">방향 4</option></select></div>
       <div class="f fd"><span class="fl">시작일</span><input type="date" id="fFrom"></div>
       <div class="f fd"><span class="fl">종료일</span><input type="date" id="fTo"></div>
       <div class="f fd"><span class="fl">구분</span><select id="fSide"><option value="">상반+하반</option><option value="u">상반</option><option value="l">하반</option></select></div>
@@ -79,7 +79,7 @@ else document.documentElement.classList.add('embed');
   </div>
 </main>
 <script src="/static/common.js?v=12"></script>
-<script src="/static/calc.js?v=12"></script>
+<script src="/static/calc.js?v=13"></script>
 <script>
 const { api } = GTX;
 const { make, parse, WD, iso } = ExCalc;
@@ -160,11 +160,7 @@ function renderSettings() {
   sitesShown().forEach(({ site, state: S }) => {
     Object.keys(S.dirs).forEach((k, i) => { const D = S.dirs[k], b = D.base;
       rows.push([site.name, S.siteName, S.month, S.periodStart ? `${S.periodStart} (${S.periodDays}일)` : '', S.approvals.map(a => a.replace(/\s+/g, '')).join(' · '),
-        i ? '방향 2' : '방향 1', D.enabled ? '✅' : '—', D.title, D.name, `${D.staStart.u} / ${D.staStart.l}`, `${b.planU} / ${b.planL}`, `${b.actU} / ${b.actL}`, `${b.scD} / ${b.scA}`]); });
-    Object.entries(S.spareDirs || {}).forEach(([k, D]) => { const b = D.base || {};   // 예비 방향 3·4
-      if (![D.title, D.name, D.staStart.u, D.staStart.l, ...Object.values(b)].some(v => v !== '' && v != null)) return;
-      rows.push([site.name, S.siteName, S.month, S.periodStart ? `${S.periodStart} (${S.periodDays}일)` : '', S.approvals.map(a => a.replace(/\s+/g, '')).join(' · '),
-        `방향 ${k}`, '예비', D.title, D.name, `${D.staStart.u} / ${D.staStart.l}`, `${b.planU} / ${b.planL}`, `${b.actU} / ${b.actL}`, `${b.scD} / ${b.scA}`]); });
+        `방향 ${i + 1}`, D.enabled ? '✅' : '—', D.title, D.name, `${D.staStart.u} / ${D.staStart.l}`, `${b.planU} / ${b.planL}`, `${b.actU} / ${b.actL}`, `${b.scD} / ${b.scA}`]); });
   });
   table(head, rows, []);
 }

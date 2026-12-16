@@ -6,7 +6,7 @@
   const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
   const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
-  const DIRS = { s: '시점방향', e: '종점방향' };
+  const DIRS = { s: '시점방향', e: '종점방향', c: '방향 3', d: '방향 4' };
 
   function make(S) {
     const unitOf = t => (S.units || []).find(u => String(u.type).trim() === String(t || '').trim());

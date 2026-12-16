@@ -17,8 +17,7 @@ if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 32) {
 }
 
 /* ------------------------------------------------------------------ 공통 유틸 */
-const DIR_KEYS = ['s', 'e'];
-const SPARE_KEYS = ['3', '4'];   // 방향 3·4: 예비 데이터 (설정에만 저장, 일일 입력·관리도에는 쓰지 않음)
+const DIR_KEYS = ['s', 'e', 'c', 'd'];   // 방향 1(시점) · 2(종점) · 3 · 4
 const SIDE_KEYS = ['u', 'l'];
 const RE_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const RE_MONTH = /^\d{4}-\d{2}$/;
@@ -153,7 +152,6 @@ app.post('/api/password', auth(null, { allowPwChange: true }), wrap(async (req, 
 const blankSide = () => ({ type: '', design: '', plan: '', act: '', sc: '', rb: '', aux: '', reason: '' });
 const blankDir = k => ({ title: '', name: '', enabled: k === 's', staStart: { u: '', l: '' },
   base: { planU: '', planL: '', actU: '', actL: '', scD: '', scA: '' }, days: {} });
-const blankSpare = () => ({ title: '', name: '', staStart: { u: '', l: '' }, base: { planU: '', planL: '', actU: '', actL: '', scD: '', scA: '' } });
 
 async function loadState(siteId) {
   const q = (sql) => pool.query(sql, [siteId]).then(r => r[0]);
@@ -173,15 +171,9 @@ async function loadState(siteId) {
     units: units.map(u => ({ type: u.type_name, adv: [out(u.adv_u), out(u.adv_l)], sc: [out(u.sc_u), out(u.sc_l)], rb: [out(u.rb_u), out(u.rb_l)] })),
     etcTypes: etc.map(e => e.name),
     aux: aux.map(a => [a.name, a.code]),
-    dirs: { s: blankDir('s'), e: blankDir('e') },
-    spareDirs: Object.fromEntries(SPARE_KEYS.map(k => [k, blankSpare()])),
+    dirs: Object.fromEntries(DIR_KEYS.map(k => [k, blankDir(k)])),
   };
   dirs.forEach(d => {
-    if (SPARE_KEYS.includes(d.dir_key)) {
-      Object.assign(S.spareDirs[d.dir_key], { title: d.title, name: d.block_name, staStart: { u: out(d.sta_start_u), l: out(d.sta_start_l) },
-        base: { planU: out(d.base_plan_u), planL: out(d.base_plan_l), actU: out(d.base_act_u), actL: out(d.base_act_l), scD: out(d.base_sc_design), scA: out(d.base_sc_actual) } });
-      return;
-    }
     if (!S.dirs[d.dir_key]) return;
     Object.assign(S.dirs[d.dir_key], {
       title: d.title, name: d.block_name, enabled: !!d.enabled,
@@ -223,14 +215,12 @@ app.put('/api/state/settings', canEditMaster, needSite, wrap(async (req, res) =>
       period_days=VALUES(period_days), updated_by=VALUES(updated_by)`, [req.siteId, str(b.siteName, 200), month, start, days, req.user.id]);
     await c.query('DELETE FROM site_approvals WHERE site_id = ?', [req.siteId]);
     if (appr.length) await c.query('INSERT INTO site_approvals (site_id, seq, label) VALUES ?', [appr.map((a, i) => [req.siteId, i + 1, a])]);
-    // 예비 방향(3·4)은 보낸 경우에만 저장 (예전 화면에서 저장해도 지워지지 않게)
-    const spare = b.spareDirs && typeof b.spareDirs === 'object' ? SPARE_KEYS : [];
-    for (const k of [...DIR_KEYS, ...spare]) {
-      const isSpare = SPARE_KEYS.includes(k);
-      const d = (isSpare ? b.spareDirs : (b.dirs || {}))[k] || {}; const base = d.base || {}; const sta = d.staStart || {};
+    for (const k of DIR_KEYS) {
+      if (!(b.dirs || {})[k] && k !== 's' && k !== 'e') continue;   // 방향 3·4를 모르는 예전 화면이 저장해도 지워지지 않게
+      const d = (b.dirs || {})[k] || {}; const base = d.base || {}; const sta = d.staStart || {};
       await c.query(`REPLACE INTO directions (site_id, dir_key, title, block_name, enabled, sta_start_u, sta_start_l,
         base_plan_u, base_plan_l, base_act_u, base_act_l, base_sc_design, base_sc_actual) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        [req.siteId, k, str(d.title, 100), str(d.name, 200), !isSpare && d.enabled ? 1 : 0, dec(sta.u), dec(sta.l),
+        [req.siteId, k, str(d.title, 100), str(d.name, 200), d.enabled ? 1 : 0, dec(sta.u), dec(sta.l),
          dec(base.planU), dec(base.planL), dec(base.actU), dec(base.actL), dec(base.scD), dec(base.scA)]);
     }
     await c.query('UPDATE sites SET initialized = 1 WHERE id = ?', [req.siteId]);

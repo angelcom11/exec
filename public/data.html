@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/svg+xml" href="/static/icons/favicon.svg?v=1">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png?v=1">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png?v=1">
+<meta name="theme-color" content="#13294b">
+<title>전체 데이터 · 굴착관리도</title>
+<link rel="stylesheet" href="/static/admin-pages.css?v=11">
+<style>
+.tabs{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{height:34px;padding:0 16px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;font-weight:700;font-family:inherit;font-size:13px}
+.tabs button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.scroll.big{max-height:68vh}
+td.we{color:var(--bad)}
+td.sat{color:var(--pri)}
+tr.short td{background:#fff6f6}
+.cnt{font-size:13px;color:var(--mute);margin-left:auto}
+</style>
+</head>
+<body>
+<div id="shell"></div>
+<main>
+  <div class="tabs" id="tabs">
+    <button data-v="daily" class="on">📅 일일 입력</button>
+    <button data-v="units">📐 단위수량</button>
+    <button data-v="settings">🔧 설정</button>
+  </div>
+  <div class="card">
+    <div class="toolbar" id="filters">
+      <div class="f"><span class="fl">현장</span><select id="fSite"><option value="">전체 현장</option></select></div>
+      <div class="f fd"><span class="fl">방향</span><select id="fDir"><option value="">전체</option><option value="s">방향 1 (시점)</option><option value="e">방향 2 (종점)</option></select></div>
+      <div class="f fd"><span class="fl">시작일</span><input type="date" id="fFrom"></div>
+      <div class="f fd"><span class="fl">종료일</span><input type="date" id="fTo"></div>
+      <div class="f fd"><span class="fl">구분</span><select id="fSide"><option value="">상반+하반</option><option value="u">상반</option><option value="l">하반</option></select></div>
+      <div class="f fd"><span class="fl">조건</span><select id="fCond"><option value="">전체 기록</option><option value="short">계획 미달만</option><option value="dig">굴진 있는 날만</option></select></div>
+      <div class="f"><span class="fl">검색</span><input id="fQ" placeholder="TYPE·보조공법·사유" style="width:170px"></div>
+      <div class="sp"></div>
+      <button class="btn" id="bCsv">⬇️ CSV 내보내기</button>
+      <button class="btn p" id="bReload">↻ 새로고침</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2 id="title">📅 일일 입력 <span class="cnt" id="cnt"></span></h2>
+    <div class="scroll big"><table class="t" id="tbl"></table></div>
+  </div>
+</main>
+<script src="/static/common.js?v=11"></script>
+<script src="/static/calc.js?v=11"></script>
+<script>
+const { api } = GTX;
+const { make, parse, WD, iso } = ExCalc;
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const fx = (v, dp = 2) => (v == null || v === '' || Math.abs(v) < 1e-9) ? '' : (+v).toFixed(dp);
+const SIDE = { u: '상반', l: '하반' };
+let ALL = [], view = 'daily', lastRows = { head: [], rows: [] };
+
+const sitesShown = () => ALL.filter(x => x.state && (!$('fSite').value || String(x.site.id) === $('fSite').value));
+
+/* ---------- 일일 입력 ---------- */
+function dailyRows() {
+  const out = [], q = $('fQ').value.trim().toLowerCase();
+  sitesShown().forEach(({ site, state: S }) => {
+    const C = make(S);
+    Object.keys(S.dirs).forEach(k => {
+      if ($('fDir').value && $('fDir').value !== k) return;
+      Object.keys(S.dirs[k].days).sort().forEach(d => {
+        if (($('fFrom').value && d < $('fFrom').value) || ($('fTo').value && d > $('fTo').value)) return;
+        const c = C.day(k, d), raw = S.dirs[k].days[d];
+        ['u', 'l'].forEach(s => {
+          if ($('fSide').value && $('fSide').value !== s) return;
+          const x = c[s], r = raw[s] || {};
+          if (!Object.values(r).some(v => v !== '' && v != null)) return;          // 빈 칸은 제외
+          const short = x.act < x.plan - 1e-9;
+          if ($('fCond').value === 'short' && !short) return;
+          if ($('fCond').value === 'dig' && !(x.act > 0 || x.plan > 0)) return;
+          const reason = s === 'u' ? x.reason : (raw.u || {}).reason || '';
+          if (q && ![x.type, x.design, x.aux, reason].join(' ').toLowerCase().includes(q)) return;
+          out.push({ site, k, dname: S.dirs[k].name || C.dirTitle(k), d, s, x, short, reason: s === 'u' ? reason : '' });
+        });
+      });
+    });
+  });
+  return out.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : a.site.id - b.site.id || (a.k < b.k ? -1 : 1) || (a.s === 'u' ? -1 : 1));
+}
+function renderDaily() {
+  const R = dailyRows(), LIMIT = 3000;
+  const head = ['현장', '날짜', '방향(관리도 제목)', '구분', '시공 TYPE', '설계 TYPE', '계획(m)', '시공(m)', '차이(m)', 'S/C 설계(m³)', 'S/C 시공(m³)', 'R/B 설계(개)', 'R/B 시공(개)', '보조공법', '미달 사유'];
+  const t = { plan: 0, act: 0, scD: 0, scA: 0, rbD: 0, rbA: 0 };
+  let h = `<thead><tr>${head.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>`;
+  R.forEach((r, i) => {
+    const x = r.x; t.plan += x.plan; t.act += x.act; t.scD += x.scD; t.scA += x.scA; t.rbD += x.rbD; t.rbA += x.rbA;
+    if (i >= LIMIT) return;
+    const wd = parse(r.d).getDay();
+    h += `<tr class="${r.short ? 'short' : ''}"><td class="l">${esc(r.site.name)}</td><td class="${wd === 0 ? 'we' : wd === 6 ? 'sat' : ''}" style="white-space:nowrap">${r.d} (${WD[wd]})</td>
+      <td class="l">${esc(r.dname)}</td><td>${SIDE[r.s]}</td><td>${esc(x.type)}</td><td>${esc(x.design)}</td>
+      <td class="n">${fx(x.plan)}</td><td class="n">${fx(x.act)}</td><td class="n ${r.short ? 'neg' : ''}">${fx(x.act - x.plan)}</td>
+      <td class="n">${fx(x.scD, 3)}</td><td class="n">${fx(x.scA)}</td><td class="n">${fx(x.rbD, 1)}</td><td class="n">${fx(x.rbA, 0)}</td>
+      <td>${esc(x.aux)}</td><td class="l">${esc(r.reason)}</td></tr>`;
+  });
+  if (!R.length) h += `<tr><td colspan="${head.length}" class="empty">조건에 맞는 기록이 없습니다.</td></tr>`;
+  h += `</tbody><tfoot><tr><td colspan="6">합 계 (${R.length}건)</td><td class="n">${t.plan.toFixed(2)}</td><td class="n">${t.act.toFixed(2)}</td><td class="n ${t.act < t.plan - 1e-9 ? 'neg' : ''}">${(t.act - t.plan).toFixed(2)}</td>
+    <td class="n">${t.scD.toFixed(3)}</td><td class="n">${t.scA.toFixed(2)}</td><td class="n">${t.rbD.toFixed(1)}</td><td class="n">${t.rbA.toFixed(0)}</td><td colspan="2"></td></tr></tfoot>`;
+  $('tbl').innerHTML = h;
+  $('cnt').textContent = `${R.length.toLocaleString()}건${R.length > LIMIT ? ` (화면에는 최근 ${LIMIT}건, CSV는 전체)` : ''}`;
+  lastRows = { head, rows: R.map(r => [r.site.name, r.d, r.dname, SIDE[r.s], r.x.type, r.x.design, r.x.plan, r.x.act, +(r.x.act - r.x.plan).toFixed(3),
+    +r.x.scD.toFixed(4), r.x.scA, +r.x.rbD.toFixed(3), r.x.rbA, r.x.aux, r.reason]) };
+}
+/* ---------- 단위수량 ---------- */
+function renderUnits() {
+  const head = ['현장', '구분', 'TYPE / 작업명 / 공법명', '굴진장 상반(m)', '굴진장 하반(m)', '숏크리트 상반(m³/m)', '숏크리트 하반(m³/m)', '락볼트 상반(개/일)', '락볼트 하반(개/일)', '약어'];
+  const rows = [];
+  sitesShown().forEach(({ site, state: S }) => {
+    S.units.forEach(u => rows.push([site.name, '단위수량 TYPE', u.type, u.adv[0], u.adv[1], u.sc[0], u.sc[1], u.rb[0], u.rb[1], '']));
+    S.etcTypes.forEach(e => rows.push([site.name, '기타 작업(굴진 0)', e, '', '', '', '', '', '', '']));
+    S.aux.forEach(a => rows.push([site.name, '보조공법', a[0], '', '', '', '', '', '', a[1]]));
+  });
+  table(head, rows, [3, 4, 5, 6, 7, 8]);
+}
+/* ---------- 설정 ---------- */
+function renderSettings() {
+  const head = ['현장', '현장명', '제목 연월', '시공 기간', '결재란', '방향', '사용', '방향 제목', '관리도 제목', '시작 STA 상/하', '기초 계획 상/하', '기초 시공 상/하', '기초 S/C 설계/시공'];
+  const rows = [];
+  sitesShown().forEach(({ site, state: S }) => {
+    Object.keys(S.dirs).forEach((k, i) => { const D = S.dirs[k], b = D.base;
+      rows.push([site.name, S.siteName, S.month, S.periodStart ? `${S.periodStart} (${S.periodDays}일)` : '', S.approvals.map(a => a.replace(/\s+/g, '')).join(' · '),
+        i ? '방향 2' : '방향 1', D.enabled ? '✅' : '—', D.title, D.name, `${D.staStart.u} / ${D.staStart.l}`, `${b.planU} / ${b.planL}`, `${b.actU} / ${b.actL}`, `${b.scD} / ${b.scA}`]); });
+  });
+  table(head, rows, []);
+}
+function table(head, rows, numCols) {
+  $('tbl').innerHTML = `<thead><tr>${head.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${
+    rows.map((r, i) => `<tr class="${i && r[0] !== rows[i - 1][0] ? 'grp' : ''}">${r.map((v, j) => `<td class="${numCols.includes(j) ? 'n' : j < 3 ? 'l' : ''}">${esc(v)}</td>`).join('')}</tr>`).join('')
+    || `<tr><td colspan="${head.length}" class="empty">데이터가 없습니다.</td></tr>`}</tbody>`;
+  $('cnt').textContent = `${rows.length}건`;
+  lastRows = { head, rows };
+}
+const TITLES = { daily: '📅 일일 입력', units: '📐 단위수량', settings: '🔧 설정' };
+function render() {
+  document.querySelectorAll('.fd').forEach(el => el.hidden = view !== 'daily');
+  $('title').firstChild.textContent = TITLES[view] + ' ';
+  if (view === 'daily') renderDaily(); else if (view === 'units') renderUnits(); else renderSettings();
+}
+async function load() {
+  const r = await api('GET', '/api/admin/all-states');
+  ALL = r.sites;
+  const cur = $('fSite').value;
+  $('fSite').innerHTML = '<option value="">전체 현장</option>' + ALL.map(x => `<option value="${x.site.id}">${esc(x.site.name)}${x.site.isActive ? '' : ' (중지)'}</option>`).join('');
+  $('fSite').value = cur;
+  render();
+}
+$('tabs').onclick = e => { const v = e.target.dataset.v; if (!v) return; view = v;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); render(); };
+['fSite', 'fDir', 'fFrom', 'fTo', 'fSide', 'fCond'].forEach(id => $(id).onchange = render);
+$('fQ').oninput = () => { clearTimeout($('fQ')._t); $('fQ')._t = setTimeout(render, 250); };
+$('bReload').onclick = () => load().catch(e => alert(e.message));
+$('bCsv').onclick = () => {
+  const csv = '\ufeff' + [lastRows.head, ...lastRows.rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `전체현장_${TITLES[view].slice(3)}_${iso(new Date())}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+api('GET', '/api/me').then(r => { GTX.mountShell('data', r.user, r.site); return load(); }).catch(e => alert(e.message));
+</script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+'use strict';
+// MySQL 연결 풀 + 스키마 생성
+const mysql = require('mysql2/promise');
+
+const env = process.env;
+const dbConfig = {
+  host: env.DB_HOST || 'MySQL',
+  port: +env.DB_PORT || 3306,
+  user: env.DB_USER,
+  password: env.DB_PASSWORD,
+  database: env.DB_NAME || 'gtx_excavation',
+  // MySQL 8+ 기본 인증(caching_sha2_password)은 TLS 연결이 필요함 → 서버 자체 인증서로 암호화 연결
+  // (같은 도커 네트워크 안이라 인증서 검증은 생략, DB_SSL=0 이면 비활성)
+  ...(env.DB_SSL === '0' ? {} : { ssl: { rejectUnauthorized: false } }),
+};
+
+const pool = mysql.createPool({
+  ...dbConfig,
+  connectionLimit: 10,
+  dateStrings: true,      // DATE/DATETIME 을 문자열 그대로 (시간대 변환 없음)
+  decimalNumbers: true,   // DECIMAL → number
+  charset: 'utf8mb4',
+  timezone: '+09:00',
+});
+
+const T = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+const D = 'DECIMAL(14,4) NULL';
+
+const SCHEMA = [
+  // 현장
+  `CREATE TABLE IF NOT EXISTS sites (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    code VARCHAR(40) NOT NULL UNIQUE COMMENT '현장 코드(로그인/URL 식별용)',
+    name VARCHAR(200) NOT NULL COMMENT '현장 이름(관리용)',
+    template VARCHAR(20) NOT NULL DEFAULT 'empty' COMMENT 'empty | sample (첫 접속 시 초기 데이터)',
+    initialized TINYINT(1) NOT NULL DEFAULT 0 COMMENT '첫 데이터 저장 여부',
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  ) ${T} COMMENT='현장'`,
+  // 사용자
+  `CREATE TABLE IF NOT EXISTS users (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    site_id INT UNSIGNED NULL COMMENT 'NULL = 전체 관리자',
+    username VARCHAR(40) NOT NULL UNIQUE,
+    password_hash VARCHAR(100) NOT NULL,
+    display_name VARCHAR(60) NOT NULL DEFAULT '',
+    role ENUM('admin','manager','worker') NOT NULL DEFAULT 'worker' COMMENT 'admin=전체관리자, manager=현장관리자, worker=일일입력',
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    must_change_pw TINYINT(1) NOT NULL DEFAULT 1,
+    last_login_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_users_site FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+  ) ${T} COMMENT='사용자'`,
+  // ---- 설정 ----
+  `CREATE TABLE IF NOT EXISTS site_settings (
+    site_id INT UNSIGNED PRIMARY KEY,
+    site_name VARCHAR(200) NOT NULL DEFAULT '' COMMENT '관리도 상단 현장명',
+    title_month CHAR(7) NOT NULL DEFAULT '' COMMENT '관리도 제목 연월 YYYY-MM',
+    period_start DATE NULL COMMENT '시공 기간 시작일',
+    period_days SMALLINT UNSIGNED NOT NULL DEFAULT 31,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    updated_by INT UNSIGNED NULL,
+    CONSTRAINT fk_settings_site FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+  ) ${T} COMMENT='설정 - 현장 정보'`,
+  `CREATE TABLE IF NOT EXISTS site_approvals (
+    site_id INT UNSIGNED NOT NULL,
+    seq SMALLINT UNSIGNED NOT NULL,
+    label VARCHAR(30) NOT NULL,
+    PRIMARY KEY (site_id, seq),
+    CONSTRAINT fk_appr_site FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+  ) ${T} COMMENT='설정 - 결재란'`,
+  `CREATE TABLE IF NOT EXISTS directions (
+    site_id INT UNSIGNED NOT NULL,
+    dir_key CHAR(1) NOT NULL COMMENT 's=방향1(시점) e=방향2(종점)',
+    title VARCHAR(100) NOT NULL DEFAULT '' COMMENT '방향 제목',
+    block_name VARCHAR(200) NOT NULL DEFAULT '' COMMENT '관리도 제목',
+    enabled TINYINT(1) NOT NULL DEFAULT 0,
+    sta_start_u ${D}, sta_start_l ${D},
+    base_plan_u ${D}, base_plan_l ${D}, base_act_u ${D}, base_act_l ${D},
+    base_sc_design ${D}, base_sc_actual ${D},
+    PRIMARY KEY (site_id, dir_key),
+    CONSTRAINT fk_dir_site FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+  ) ${T} COMMENT='설정 - 방향 설정 / 기초값'`,
+  // ---- 단위수량 ----
+  `CREATE TABLE IF NOT EXISTS unit_types (
+    site_id INT UNSIGNED NOT NULL,
+    seq SMALLINT UNSIGNED NOT NULL,
+    type_name VARCHAR(100) NOT NULL DEFAULT '',
+    adv_u ${D}, adv_l ${D}, sc_u ${D}, sc_l ${D}, rb_u ${D}, rb_l ${D},
+    PRIMARY KEY (site_id, seq),
+    CONSTRAINT fk_unit_site FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+  ) ${T} COMMENT='단위수량 - TYPE별 굴진장(m)/숏크리트(m3/m)/락볼트(개/일)'`,
+  `CREATE TABLE IF NOT EXISTS etc_types (
+    site_id INT UNSIGNED NOT NULL,
+    seq SMALLINT UNSIGNED NOT NULL,
+    name VARCHAR(100) NOT NULL DEFAULT '',
+    PRIMARY KEY (site_id, seq),
+    CONSTRAINT fk_etc_site FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+  ) ${T} COMMENT='단위수량 - 기타 작업(굴진 0)'`,
+  `CREATE TABLE IF NOT EXISTS aux_methods (
+    site_id INT UNSIGNED NOT NULL,
+    seq SMALLINT UNSIGNED NOT NULL,
+    name VARCHAR(100) NOT NULL DEFAULT '',
+    code VARCHAR(30) NOT NULL DEFAULT '',
+    PRIMARY KEY (site_id, seq),
+    CONSTRAINT fk_aux_site FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+  ) ${T} COMMENT='단위수량 - 보조공법 범례'`,
+  // ---- 일일 입력 ----
+  `CREATE TABLE IF NOT EXISTS daily_records (
+    site_id INT UNSIGNED NOT NULL,
+    dir_key CHAR(1) NOT NULL,
+    work_date DATE NOT NULL,
+    side CHAR(1) NOT NULL COMMENT 'u=상반 l=하반',
+    work_type VARCHAR(100) NOT NULL DEFAULT '' COMMENT '시공 TYPE',
+    design_type VARCHAR(100) NOT NULL DEFAULT '' COMMENT '설계 TYPE',
+    plan_m DECIMAL(10,3) NULL COMMENT '계획 굴진(m) NULL=단위수량 자동',
+    act_m DECIMAL(10,3) NULL COMMENT '시공 굴진(m) NULL=계획과 동일',
+    sc_m3 DECIMAL(12,3) NULL COMMENT '숏크리트 시공(m3)',
+    rb_ea DECIMAL(10,2) NULL COMMENT '락볼트 시공(개)',
+    aux VARCHAR(50) NOT NULL DEFAULT '' COMMENT '보조공법 약어',
+    reason VARCHAR(2000) NOT NULL DEFAULT '' COMMENT '미달 사유',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    updated_by INT UNSIGNED NULL,
+    PRIMARY KEY (site_id, dir_key, work_date, side),
+    KEY idx_date (site_id, work_date),
+    CONSTRAINT fk_daily_site FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+  ) ${T} COMMENT='일일 입력'`,
+  // ---- 작업 이력 ----
+  `CREATE TABLE IF NOT EXISTS audit_log (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    site_id INT UNSIGNED NULL,
+    user_id INT UNSIGNED NULL,
+    username VARCHAR(40) NOT NULL DEFAULT '',
+    action VARCHAR(40) NOT NULL,
+    detail VARCHAR(1000) NOT NULL DEFAULT '',
+    ip VARCHAR(45) NOT NULL DEFAULT '',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_site_time (site_id, created_at)
+  ) ${T} COMMENT='작업 이력'`,
+];
+
+async function waitForDb(tries = 30) {
+  for (let i = 1; ; i++) {
+    try { await pool.query('SELECT 1'); return; }
+    catch (e) {
+      if (i >= tries) throw e;
+      console.log(`DB 연결 대기 중 (${i}/${tries}): ${e.code || e.message}`);
+      await new Promise(r => setTimeout(r, 2000));
+    }
+  }
+}
+
+async function hasColumn(table, col) {
+  const [r] = await pool.query('SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?', [table, col]);
+  return r.length > 0;
+}
+async function migrate() {
+  await waitForDb();
+  for (const sql of SCHEMA) await pool.query(sql);
+  // v2: 초기 설정 마법사 완료 여부
+  if (!await hasColumn('sites', 'setup_done')) {
+    await pool.query("ALTER TABLE sites ADD COLUMN setup_done TINYINT(1) NOT NULL DEFAULT 0 COMMENT '현장 관리자 초기 설정 마법사 완료' AFTER initialized");
+    // 이미 현장명과 단위수량이 들어 있는 현장은 완료로 처리
+    await pool.query(`UPDATE sites s SET setup_done = 1 WHERE EXISTS (SELECT 1 FROM unit_types u WHERE u.site_id = s.id)
+      AND EXISTS (SELECT 1 FROM site_settings t WHERE t.site_id = s.id AND t.site_name <> '')`);
+    console.log('마이그레이션: sites.setup_done 추가');
+  }
+  // 현장 이름 일치: 관리 화면의 현장 이름(sites.name)을 기준으로 현장정보 현장명 맞춤
+  const [r] = await pool.query('UPDATE site_settings t JOIN sites s ON s.id = t.site_id SET t.site_name = s.name WHERE t.site_name <> s.name');
+  if (r.affectedRows) console.log(`현장명 동기화: ${r.affectedRows}개 현장`);
+}
+
+// 트랜잭션 헬퍼
+async function tx(fn) {
+  const c = await pool.getConnection();
+  try {
+    await c.beginTransaction();
+    const r = await fn(c);
+    await c.commit();
+    return r;
+  } catch (e) {
+    await c.rollback().catch(() => {});
+    throw e;
+  } finally {
+    c.release();
+  }
+}
+
+module.exports = { pool, dbConfig, migrate, tx };

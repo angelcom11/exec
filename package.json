@@ -1,0 +1,16 @@
+{
+  "name": "gtx-excavation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GTX 굴착관리도 웹 서비스 (현장별 로그인 + MySQL)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
+    "express-mysql-session": "^3.0.3",
+    "express-session": "^1.18.1",
+    "mysql2": "^3.11.5"
+  }
+}

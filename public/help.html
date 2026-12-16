@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/svg+xml" href="/static/icons/favicon.svg?v=1">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png?v=1">
+<meta name="theme-color" content="#13294b">
+<title>사용법 · 굴착관리도</title>
+<style>
+:root{--bg:#f4f6f9;--line:#d5dbe3;--ink:#1d2533;--mute:#6b7685;--pri:#1f5fbf;--pri2:#e8f0fc;--ok:#1b8a4b;--bad:#c62828;--warn:#b26a00}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:15px;line-height:1.7}
+/* 비로그인/일반 사용자용 머리글 (전체 관리자는 공통 머리글+탭 사용) */
+.h-head{background:#13294b;color:#fff;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.h-head h1{font-size:18px;margin:0}
+.h-head .sub{opacity:.75;font-size:13px}
+.h-head .sp{flex:1}
+.h-head a{color:#fff;background:#ffffff1a;border:1px solid #ffffff40;border-radius:5px;height:30px;padding:0 12px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
+.h-head a:hover{background:#ffffff33}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 40px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:start}
+.toc{position:sticky;top:16px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 10px;max-height:calc(100vh - 32px);overflow:auto}
+.toc b{display:block;font-size:13px;color:var(--mute);padding:0 8px 6px}
+.toc a{display:block;padding:5px 8px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.4}
+.toc a:hover{background:var(--pri2)}
+.toc a.on{background:var(--pri2);color:var(--pri);font-weight:700}
+.toc a.s2{padding-left:22px;font-size:13px;color:#4a5563}
+.toc summary{display:none}
+article{min-width:0}
+section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px 26px;margin-bottom:16px}
+section>h2{margin:0 0 12px;font-size:20px;display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:2px solid #eef1f5}
+h3{font-size:16px;margin:22px 0 8px;color:#13294b}
+h3:first-of-type{margin-top:6px}
+p{margin:6px 0 10px}
+ul,ol{margin:6px 0 12px;padding-left:22px}
+li{margin:3px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0 14px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#eef2f7;white-space:nowrap;font-weight:700}
+.tw{overflow-x:auto}
+code,.k{background:#eef2f7;border:1px solid #dde3eb;border-radius:4px;padding:0 6px;font-size:13px;font-family:inherit;white-space:nowrap}
+.btnx{display:inline-block;border:1px solid var(--line);background:#fff;border-radius:5px;padding:0 8px;font-size:13px;font-weight:700;white-space:nowrap;line-height:1.7}
+.tip,.warn,.note{border-radius:8px;padding:10px 14px;margin:10px 0 14px;font-size:14px}
+.tip{background:#e9f7ef;border:1px solid #b9e2c8}
+.warn{background:#fff4e5;border:1px solid #f3cf95}
+.note{background:var(--pri2);border:1px solid #c3d5f3}
+.tip b:first-child,.warn b:first-child,.note b:first-child{margin-right:4px}
+.steps{counter-reset:s;list-style:none;padding-left:0}
+.steps>li{counter-increment:s;position:relative;padding-left:36px;margin:10px 0}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#13294b;color:#ffd54a;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0 14px}
+.cards>div{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:#fafbfc}
+.cards>div b{display:block;margin-bottom:4px}
+.cards>div span{font-size:13px;color:var(--mute)}
+.formula{background:#f7f9fc;border-left:4px solid var(--pri);padding:8px 14px;margin:8px 0;font-size:14px;border-radius:0 6px 6px 0}
+.ov{background:#fff3e0;border:1px solid #f0a040;border-radius:4px;padding:0 6px}
+.auto{color:#8a94a3;border:1px solid var(--line);border-radius:4px;padding:0 6px;background:#fff}
+.faq dt{font-weight:700;margin-top:14px}
+.faq dt::before{content:'Q. ';color:var(--pri)}
+.faq dd{margin:4px 0 0 0;padding-left:24px}
+.faq dd::before{content:'A. ';color:var(--ok);font-weight:700;margin-left:-24px}
+.top{display:inline-block;margin-top:6px;font-size:13px;color:var(--mute);text-decoration:none}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 0 20px}
+@media (max-width:900px){
+  .wrap{grid-template-columns:1fr;padding:12px 10px 30px;gap:12px}
+  .toc{position:static;max-height:none;padding:0}
+  .toc summary{display:block;padding:12px 14px;font-weight:700;cursor:pointer;list-style:none}
+  .toc summary::-webkit-details-marker{display:none}
+  .toc summary::after{content:' ▾';color:var(--mute)}
+  .toc details[open] summary::after{content:' ▴'}
+  .toc nav{padding:0 10px 12px}
+  .toc b{display:none}
+  section{padding:16px 14px}
+  section>h2{font-size:18px}
+  body{font-size:15px}
+  th,td{padding:6px 8px;font-size:13px}
+  .h-head{padding:8px 12px}.h-head h1{font-size:16px}.h-head .sub{display:none}
+}
+@media print{.h-head,.toc,.g-head,.g-tabs,.top{display:none!important}.wrap{display:block}section{break-inside:avoid;border-color:#999}}
+</style>
+</head>
+<body>
+<div id="shell"></div>
+<header class="h-head" id="hHead">
+  <div><h1>⛏️ 굴착관리도 · 사용법</h1><div class="sub">처음 쓰는 분도 이 페이지만 보면 사용할 수 있도록 정리했습니다</div></div>
+  <div class="sp"></div>
+  <a href="/" id="hBack">← 프로그램으로</a>
+</header>
+
+<div class="wrap">
+<aside class="toc"><details id="tocBox" open><summary>📑 목차</summary><nav id="toc">
+  <b>목차</b>
+  <a href="#start">1. 시작하기</a>
+  <a href="#roles" class="s2">계정과 권한</a>
+  <a href="#screen">2. 화면 구성</a>
+  <a href="#wizard">3. 초기 설정 마법사</a>
+  <a href="#daily">4. 일일 입력</a>
+  <a href="#daily-calc" class="s2">자동 계산과 색 표시</a>
+  <a href="#daily-mobile" class="s2">폰에서 입력하기</a>
+  <a href="#report">5. 굴착관리도</a>
+  <a href="#units">6. 단위수량</a>
+  <a href="#settings">7. 설정 · 백업</a>
+  <a href="#formula">8. 계산 규칙 한눈에</a>
+  <a href="#admin">9. 전체 관리자 기능</a>
+  <a href="#admin-users" class="s2">현장 · 사용자 관리</a>
+  <a href="#faq">10. 자주 묻는 질문</a>
+</nav></details></aside>
+
+<article>
+<!-- ============================== 1 ============================== -->
+<section id="start">
+  <h2>🚀 1. 시작하기</h2>
+  <p>굴착관리도는 터널 굴진 실적(굴진량·숏크리트·락볼트·보조공법)을 날짜별로 입력하면 <b>월간 굴착관리도가 자동으로 만들어지는</b> 웹 프로그램입니다. 엑셀 파일을 주고받지 않아도, 같은 현장 계정으로 로그인하면 사무실 PC·현장 폰 어디서든 같은 데이터를 봅니다.</p>
+  <h3>접속과 로그인</h3>
+  <ol class="steps">
+    <li>인터넷 브라우저(크롬·엣지·사파리·삼성 인터넷)에서 안내받은 주소로 접속합니다.</li>
+    <li>관리자에게 받은 <b>아이디</b>와 <b>임시 비밀번호</b>를 입력하고 <span class="btnx">로그인</span>을 누릅니다.</li>
+    <li>처음 로그인하면 <b>비밀번호 변경</b> 화면이 나옵니다. 8자 이상의 새 비밀번호로 바꾸면 프로그램이 열립니다.</li>
+    <li>현장 관리자가 처음 들어가면 <a href="#wizard">초기 설정 마법사</a>가 열립니다.</li>
+  </ol>
+  <div class="tip"><b>💡</b>폰 홈 화면에 바로가기를 만들어 두면 앱처럼 쓸 수 있습니다. (아이폰: 사파리 공유 → 홈 화면에 추가 / 안드로이드: 메뉴 → 홈 화면에 추가)</div>
+  <div class="warn"><b>⚠️</b>비밀번호를 10번 틀리면 15분 동안 로그인이 막힙니다. 비밀번호를 잊었으면 전체 관리자에게 <b>비밀번호 초기화</b>를 요청하세요.</div>
+
+  <h3 id="roles">계정과 권한</h3>
+  <div class="tw"><table>
+    <tr><th>계정 종류</th><th>할 수 있는 일</th></tr>
+    <tr><td><b>작업자</b></td><td>소속 현장의 <b>일일 입력</b>만 저장할 수 있습니다. 굴착관리도는 보기·인쇄 가능, 단위수량·설정은 보기만 됩니다.</td></tr>
+    <tr><td><b>현장 관리자</b></td><td>소속 현장의 일일 입력·단위수량·설정을 모두 편집합니다. 처음 로그인하면 초기 설정 마법사가 열립니다.</td></tr>
+    <tr><td><b>전체 관리자</b></td><td>모든 권한. 모든 현장의 데이터 보기·편집, 현장·사용자 추가, 아이디·비밀번호 변경, 통합 현황·전체 데이터·작업 이력 보기.</td></tr>
+  </table></div>
+  <p>로그인 상태는 마지막 사용 후 <b>12시간</b> 동안 유지됩니다. 공용 PC에서는 다 쓴 뒤 오른쪽 위 <span class="btnx">로그아웃</span>을 눌러 주세요.</p>
+  <a class="top" href="#">▲ 맨 위로</a>
+</section>
+
+<!-- ============================== 2 ============================== -->
+<section id="screen">
+  <h2>🧭 2. 화면 구성</h2>
+  <p>맨 위 남색 줄에는 현장 이름, 저장 상태, 내 계정, <span class="btnx">❓ 사용법</span> <span class="btnx">비밀번호 변경</span> <span class="btnx">로그아웃</span>이 있습니다. 그 아래 탭으로 화면을 바꿉니다.</p>
+  <div class="cards">
+    <div><b>📊 굴착관리도</b><span>월간 관리도(보고서). 인쇄·엑셀 내보내기</span></div>
+    <div><b>📝 일일 입력</b><span>날짜별 굴진·숏크리트·락볼트 입력</span></div>
+    <div><b>📐 단위수량</b><span>TYPE별 기준 수량, 기타 작업, 보조공법</span></div>
+    <div><b>⚙️ 설정 · 백업</b><span>현장 정보, 결재란, 방향 설정, 백업</span></div>
+  </div>
+  <h3>저장 상태 표시</h3>
+  <p>입력하면 <b>자동으로 서버에 저장</b>됩니다. 저장 버튼은 따로 없습니다. 머리글의 표시를 확인하세요.</p>
+  <div class="tw"><table>
+    <tr><th>표시</th><th>뜻</th></tr>
+    <tr><td><code>저장 중…</code></td><td>입력 내용을 서버로 보내는 중입니다.</td></tr>
+    <tr><td><code>✅ 서버에 저장됨 오후 2:30:15</code></td><td>저장이 끝났습니다.</td></tr>
+    <tr><td><code style="color:var(--bad)">⚠️ 저장 실패 — … (5초 후 다시 시도)</code></td><td>통신이 끊겼습니다. 연결되면 자동으로 다시 저장합니다. 이 상태에서 창을 닫으면 경고가 나옵니다.</td></tr>
+  </table></div>
+  <a class="top" href="#">▲ 맨 위로</a>
+</section>
+
+<!-- ============================== 3 ============================== -->
+<section id="wizard">
+  <h2>🧙 3. 초기 설정 마법사 <span style="font-size:13px;font-weight:400;color:var(--mute)">(현장 관리자)</span></h2>
+  <p>새 현장의 현장 관리자가 처음 로그인하면 자동으로 열립니다. 4단계만 입력하면 바로 일일 입력을 시작할 수 있습니다.</p>
+  <div class="tw"><table>
+    <tr><th>단계</th><th>입력 내용</th></tr>
+    <tr><td>① 현장 정보</td><td><b>현장명</b> — 관리도 상단 “현장명 : …”에 표시되며, 현장·사용자 관리의 현장 이름도 같은 이름으로 바뀝니다.</td></tr>
+    <tr><td>② 방향 설정</td><td>방향 1·2 각각 <b>사용</b> 여부, <b>방향 제목</b>(일일 입력 구역 제목), <b>관리도 제목</b>(관리도 왼쪽 세로 제목), <b>상반·하반 시작 STA</b>. 한 방향만 굴진하면 방향 2의 ‘사용’을 끕니다.</td></tr>
+    <tr><td>③ 단위수량</td><td>TYPE별 <b>굴진장</b>(m), <b>숏크리트</b>(m³/m), <b>락볼트</b>(개/일) 상반·하반 값과 <b>보조공법</b>(공법명·약어). 보조공법 8종은 미리 채워져 있으니 필요 없는 것만 ✕로 지우세요.</td></tr>
+    <tr><td>④ 기본 설정·확인</td><td>시공 기간 시작일·일수, 관리도 제목 연월, 결재란을 확인하고 <span class="btnx">✅ 설정 완료</span>.</td></tr>
+  </table></div>
+  <div class="note"><b>ℹ️</b>빨간 테두리 칸은 빠졌거나 잘못 입력된 칸입니다. 아래 빨간 글씨 안내를 보고 고치면 다음 단계로 넘어갑니다.</div>
+  <p><span class="btnx">나중에 하기</span>를 누르면 닫히고, 화면 위 <span class="btnx">설정 마법사 열기</span>나 설정 탭의 <span class="btnx">🧙 초기 설정 마법사</span>로 언제든 다시 열 수 있습니다. 다시 열면 저장된 값이 채워져 있어 수정용으로도 쓸 수 있습니다.</p>
+  <a class="top" href="#">▲ 맨 위로</a>
+</section>
+
+<!-- ============================== 4 ============================== -->
+<section id="daily">
+  <h2>📝 4. 일일 입력</h2>
+  <p>매일 작업이 끝나면 방향별로 상반·하반 실적을 입력합니다. 입력한 값은 굴착관리도에 바로 반영됩니다.</p>
+  <h3>위쪽 도구 줄</h3>
+  <div class="tw"><table>
+    <tr><th>항목</th><th>설명</th></tr>
+    <tr><td>방향</td><td>누르면 해당 방향 입력표로 이동합니다.</td></tr>
+    <tr><td>관리 기간 시작 · 일수</td><td>관리도에 표시할 기간입니다. 예) 11/21부터 31일 → 11/21~12/21</td></tr>
+    <tr><td>입력 화면</td><td><b>자동</b>(화면 크기에 맞춤) · <b>📱 카드</b> · <b>📋 표</b> 중 선택. 기기마다 기억합니다.</td></tr>
+    <tr><td>◀ 이전 기간 / 다음 기간 ▶</td><td>기간을 한 달씩 옮깁니다. 관리도 제목 연월도 같이 바뀝니다.</td></tr>
+  </table></div>
+  <h3>입력 항목 (상반·하반 각각)</h3>
+  <div class="tw"><table>
+    <tr><th>항목</th><th>입력 방법</th></tr>
+    <tr><td><b>시공 TYPE</b></td><td>목록에서 선택. 단위수량의 TYPE과 <b>기타 작업</b>(발파준비·Shutdown 등, 굴진 0)이 나옵니다. TYPE을 고르면 계획 굴진·설계 수량이 자동으로 채워집니다.</td></tr>
+    <tr><td>설계 TYPE</td><td>설계상 TYPE이 시공 TYPE과 다를 때만 입력합니다. 비우면 시공 TYPE과 같다고 봅니다.</td></tr>
+    <tr><td>계획 (m)</td><td>비워 두면 단위수량의 굴진장이 자동으로 들어갑니다. 다르게 계획했을 때만 입력하세요.</td></tr>
+    <tr><td>시공 (m)</td><td>비워 두면 <b>계획대로 시공</b>한 것으로 계산합니다. 덜 나갔거나 더 나갔을 때 실제 값을 입력합니다. 못 나갔으면 <code>0</code>을 입력하세요.</td></tr>
+    <tr><td>STA</td><td>자동 계산 (시작 STA + 누적 시공 굴진량). 입력하지 않습니다.</td></tr>
+    <tr><td>S/C 설계 · R/B 설계</td><td>자동 계산 (단위수량 기준).</td></tr>
+    <tr><td><b>S/C 시공</b> (m³)</td><td>실제 타설한 숏크리트 양을 입력합니다.</td></tr>
+    <tr><td><b>R/B 시공</b> (개)</td><td>실제 시공한 락볼트 개수를 입력합니다.</td></tr>
+    <tr><td>보조공법</td><td>목록에서 선택 (단위수량의 보조공법 범례). 관리도에는 약어로 표시됩니다.</td></tr>
+    <tr><td><b>미달 사유</b></td><td>시공이 계획보다 적은 날은 사유를 적어 주세요. 관리도 하단 ‘발파계획 미달 사유’ 표에 자동으로 모입니다.</td></tr>
+    <tr><td>⧉ 전날</td><td>전날의 TYPE·설계 TYPE·계획·보조공법을 복사합니다. 시공 굴진·S/C·R/B·미달 사유는 비워집니다.</td></tr>
+  </table></div>
+
+  <h3 id="daily-calc">자동 계산과 색 표시</h3>
+  <ul>
+    <li><span class="auto">1.20</span> 회색 글씨 = 비워 둔 칸에 자동으로 들어갈 값(미리 보기)입니다.</li>
+    <li><span class="ov">1.50</span> 주황색 칸 = 자동값 대신 직접 입력한 값입니다. 지우면 다시 자동으로 돌아갑니다.</li>
+    <li>오늘 날짜 줄은 노란색으로 표시됩니다. 토·일요일 날짜는 빨간색입니다.</li>
+    <li>위쪽 요약 카드에서 기간 합계(상반·하반 굴진, 총누계, 숏크리트·락볼트 시공/설계 비율)를 바로 확인할 수 있습니다. 숏크리트가 설계의 130%를 넘으면 <b style="color:var(--bad)">⚠️ 과다</b>로 표시됩니다.</li>
+  </ul>
+
+  <h3 id="daily-mobile">폰에서 입력하기</h3>
+  <p>폰·태블릿에서는 자동으로 <b>날짜별 카드</b> 화면이 나옵니다.</p>
+  <ol class="steps">
+    <li>날짜 줄을 누르면 펼쳐집니다. 접힌 줄에도 TYPE과 상·하반 시공 굴진이 요약되어 보이고, 미달한 날은 <b style="color:var(--bad)">미달</b>로 표시됩니다.</li>
+    <li>상반·하반 칸을 채웁니다. 숫자 칸을 누르면 숫자 키패드가 뜹니다.</li>
+    <li>칸에서 빠져나오면 바로 저장됩니다. 저장해도 펼친 카드는 닫히지 않습니다.</li>
+  </ol>
+  <div class="tip"><b>💡</b>폰에서도 표로 보고 싶으면 ‘입력 화면’에서 <b>📋 표</b>를 고르세요. 표는 옆으로 밀어서 봅니다.</div>
+  <a class="top" href="#">▲ 맨 위로</a>
+</section>
+
+<!-- ============================== 5 ============================== -->
+<section id="report">
+  <h2>📊 5. 굴착관리도</h2>
+  <p>일일 입력과 단위수량·설정을 바탕으로 원본 엑셀과 같은 양식의 월간 관리도를 자동으로 만듭니다.</p>
+  <div class="tw"><table>
+    <tr><th>부분</th><th>내용</th></tr>
+    <tr><td>상단</td><td>왼쪽 현장명·시공 기간, 가운데 제목(○○○○년 ○○월), 오른쪽 결재란</td></tr>
+    <tr><td>본문 (방향별)</td><td>날짜별 시공 TYPE, 계획·시공 굴진량(상반·하반), 계획 대비, 숏크리트 설계·시공·대비, 보조공법 / 전월까지 · 월계 · 총누계</td></tr>
+    <tr><td>하단</td><td>발파계획 미달 사유 표(날짜·구분·계획·시공·차이·사유)와 보조공법 범례</td></tr>
+  </table></div>
+  <h3>버튼</h3>
+  <ul>
+    <li><span class="btnx">🖨️ 인쇄 / PDF 저장 (A3 가로)</span> — 인쇄 창에서 용지 <b>A3, 가로</b>를 고르세요. ‘PDF로 저장’을 고르면 PDF 파일이 됩니다.</li>
+    <li><span class="btnx">📥 엑셀(.xls)로 내보내기</span> — 관리도를 엑셀 파일로 받습니다.</li>
+    <li><span class="btnx">종점방향 블록 표시</span> — 방향 2를 관리도에 함께 표시할지 정합니다.</li>
+    <li><span class="btnx">🔍 원래 크기로 보기</span> / <span class="btnx">↔ 화면에 맞추기</span> — 기본은 화면 폭에 맞춰 줄여서 보여 줍니다. 폰에서 글씨가 작으면 ‘원래 크기로 보기’를 누르고 옆으로 밀어서 보세요.</li>
+  </ul>
+  <a class="top" href="#">▲ 맨 위로</a>
+</section>
+
+<!-- ============================== 6 ============================== -->
+<section id="units">
+  <h2>📐 6. 단위수량 <span style="font-size:13px;font-weight:400;color:var(--mute)">(현장 관리자 편집)</span></h2>
+  <h3>단위수량 (TYPE별 1회 굴진 기준)</h3>
+  <div class="tw"><table>
+    <tr><th>항목</th><th>단위</th><th>쓰이는 곳</th></tr>
+    <tr><td>굴진장 상반·하반</td><td>m</td><td>일일 입력의 계획 굴진 자동값</td></tr>
+    <tr><td>숏크리트 상반·하반</td><td>m³/m</td><td>S/C 설계 = 이 값 × 계획 굴진</td></tr>
+    <tr><td>락볼트 상반·하반</td><td>개/일</td><td>R/B 설계 (굴진이 있는 날만)</td></tr>
+  </table></div>
+  <p><span class="btnx">+ TYPE 추가</span>로 줄을 늘리고 <span class="btnx">삭제</span>로 지웁니다. TYPE 이름을 바꾸면 <b>기존 일일 기록의 TYPE도 함께 바꿀지</b> 묻습니다.</p>
+  <h3>기타 작업 (굴진 0)</h3>
+  <p>연결통로 굴착준비, 발파준비, Shutdown, 암판정처럼 굴진이 없는 작업입니다. 일일 입력의 시공 TYPE 목록에 함께 나오고 굴진량은 0으로 계산됩니다.</p>
+  <h3>보조공법 범례</h3>
+  <p>공법명과 약어를 입력합니다. 일일 입력의 보조공법 목록에 <code>약어 · 공법명</code>으로 나오고, 관리도에는 약어로 표시됩니다.</p>
+  <a class="top" href="#">▲ 맨 위로</a>
+</section>
+
+<!-- ============================== 7 ============================== -->
+<section id="settings">
+  <h2>⚙️ 7. 설정 · 백업 <span style="font-size:13px;font-weight:400;color:var(--mute)">(현장 관리자 편집)</span></h2>
+  <h3>현장 정보</h3>
+  <ul>
+    <li><b>현장명</b> — 관리도 상단에 표시. 현장·사용자 관리의 현장 이름과 항상 같습니다.</li>
+    <li><b>관리도 제목 연월</b> — 관리도 제목의 ‘○○○○년 ○○월’.</li>
+    <li><b>결재란</b> — 쉼표로 구분해 입력합니다. 예) <code>담 당, 공 사, 공 무, 관 리, 소 장</code></li>
+  </ul>
+  <h3>방향 설정 · 기초값</h3>
+  <div class="tw"><table>
+    <tr><th>항목</th><th>설명</th></tr>
+    <tr><td>사용</td><td>끄면 일일 입력과 관리도에서 숨깁니다.</td></tr>
+    <tr><td>방향 제목 / 관리도 제목</td><td>일일 입력 구역 제목 / 관리도 왼쪽 세로 제목</td></tr>
+    <tr><td>상반·하반 시작 STA</td><td>STA 자동 계산의 출발점</td></tr>
+    <tr><td>기초 계획·시공·S/C</td><td>이 프로그램을 쓰기 <b>전</b>까지의 누계입니다. 관리도의 ‘전월까지’ = 기초 누계 + 관리 기간 이전 일일 기록 합계.</td></tr>
+  </table></div>
+  <h3>백업 · 복원</h3>
+  <ul>
+    <li><span class="btnx">💾 JSON 백업 다운로드</span> — 현장의 모든 데이터를 파일 하나로 받습니다. 월말마다 받아 두기를 권합니다.</li>
+    <li><span class="btnx">📂 JSON 복원</span> — 백업 파일로 현장 데이터를 <b>통째로 바꿉니다</b>.</li>
+    <li><span class="btnx">CSV(일일 기록) 내보내기</span> — 일일 기록을 엑셀에서 열 수 있는 CSV로 받습니다.</li>
+    <li><span class="btnx" style="color:var(--bad)">초기 데이터로 되돌리기</span> — 일일 입력·단위수량·설정을 <b>모두 지웁니다</b>. ‘예/아니오’ 확인 창이 뜨고, ‘아니오’를 누르면 취소됩니다.</li>
+  </ul>
+  <div class="warn"><b>⚠️</b>복원과 초기화는 되돌릴 수 없습니다. 실행하기 전에 꼭 JSON 백업을 받아 두세요.</div>
+  <a class="top" href="#">▲ 맨 위로</a>
+</section>
+
+<!-- ============================== 8 ============================== -->
+<section id="formula">
+  <h2>🧮 8. 계산 규칙 한눈에</h2>
+  <div class="formula"><b>계획 굴진</b> = 직접 입력값, 비우면 단위수량의 굴진장 (기타 작업은 0)</div>
+  <div class="formula"><b>시공 굴진</b> = 직접 입력값, 비우면 계획 굴진과 같음</div>
+  <div class="formula"><b>계획 대비</b> = 시공 굴진 − 계획 굴진 (음수면 미달)</div>
+  <div class="formula"><b>STA</b> = 시작 STA + 그날까지의 누적 시공 굴진량</div>
+  <div class="formula"><b>숏크리트 설계</b> = 단위수량 숏크리트(m³/m) × 계획 굴진</div>
+  <div class="formula"><b>락볼트 설계</b> = 단위수량 락볼트(개/일), 계획 굴진이 있는 날만</div>
+  <div class="formula"><b>전월까지</b> = 기초 누계 + 관리 기간 시작 전 일일 기록 합계 &nbsp;·&nbsp; <b>총누계</b> = 전월까지 + 월계</div>
+  <a class="top" href="#">▲ 맨 위로</a>
+</section>
+
+<!-- ============================== 9 ============================== -->
+<section id="admin">
+  <h2>🛡️ 9. 전체 관리자 기능</h2>
+  <p>전체 관리자로 로그인하면 위쪽에 관리자 탭이 나옵니다.</p>
+  <div class="tw"><table>
+    <tr><th>탭</th><th>내용</th></tr>
+    <tr><td><b>📊 통합 현황</b></td><td>전 현장 굴착관리도 요약. 요약 카드(기간 굴진·달성률·숏크리트·락볼트·미달 일수·최근 3일 입력 없는 현장), 현장별 요약표와 합계, 현장별 미니 관리도(일자별 막대그래프, 미달 사유). 집계 기간은 ‘각 현장의 시공 기간’ 또는 ‘직접 지정’.</td></tr>
+    <tr><td><b>🗂️ 전체 데이터</b></td><td>모든 현장의 일일 입력·단위수량·설정을 표 하나로 조회. 현장·방향·기간·상하반·미달만·검색으로 거르고 CSV로 받기.</td></tr>
+    <tr><td><b>🏗️ 현장 관리도</b></td><td>선택한 현장의 관리도·일일 입력·단위수량·설정 화면 (현장 관리자와 같은 화면, 편집 가능)</td></tr>
+    <tr><td><b>⚙️ 현장·사용자 관리</b></td><td>현장·사용자 추가와 수정, 작업 이력</td></tr>
+  </table></div>
+  <p>통합 현황이나 관리 화면에서 <span class="btnx">관리도 열기</span> / <span class="btnx">열기</span>를 누르면 그 현장이 ‘🏗️ 현장 관리도’ 탭에 열립니다.</p>
+
+  <h3 id="admin-users">현장 · 사용자 관리</h3>
+  <ol class="steps">
+    <li><b>현장 추가</b> — 현장 코드(영문 소문자·숫자·-), 현장 이름, 초기 데이터(빈 현장/예시 데이터)를 넣고 <span class="btnx">+ 현장 추가</span>.</li>
+    <li><b>사용자 추가</b> — 아이디, 이름, 역할, 현장을 고르고 <span class="btnx">+ 사용자 추가</span>. 화면에 <b>임시 비밀번호</b>가 한 번만 나오니 사용자에게 전달하세요. 첫 로그인 때 새 비밀번호로 바꾸게 됩니다.</li>
+    <li>현장 관리자가 처음 로그인하면 초기 설정 마법사가 열립니다. 현장 표의 ‘초기 설정’ 열에서 <b>✅ 완료 / ⏳ 대기</b>를 확인할 수 있습니다.</li>
+  </ol>
+  <div class="tw"><table>
+    <tr><th>작업</th><th>방법</th></tr>
+    <tr><td>아이디·이름·역할·현장 변경</td><td>사용자 표에서 고친 뒤 <span class="btnx">저장</span></td></tr>
+    <tr><td>비밀번호 직접 지정</td><td><span class="btnx">비번 지정</span> → 새 비밀번호 두 번 입력 (‘다음 로그인 때 바꾸게 하기’ 선택 가능)</td></tr>
+    <tr><td>임시 비밀번호 발급</td><td><span class="btnx">임시 비번</span> → 화면에 나온 임시 비밀번호 전달</td></tr>
+    <tr><td>사용 중지</td><td>상태를 ‘중지’로 바꾸고 저장 (현장을 중지하면 그 현장 계정 모두 로그인 불가)</td></tr>
+    <tr><td>현장 삭제</td><td><span class="btnx">삭제</span> → 현장 코드를 정확히 입력해야 삭제됩니다. 소속 사용자와 모든 데이터가 함께 지워집니다.</td></tr>
+  </table></div>
+  <p><b>📜 작업 이력</b>에는 최근 200건의 로그인·저장·계정 변경 기록(시각·현장·사용자·IP)이 남습니다.</p>
+  <a class="top" href="#">▲ 맨 위로</a>
+</section>
+
+<!-- ============================== 10 ============================== -->
+<section id="faq">
+  <h2>❓ 10. 자주 묻는 질문</h2>
+  <dl class="faq">
+    <dt>입력했는데 저장이 됐는지 모르겠어요.</dt>
+    <dd>머리글 오른쪽에 <code>✅ 서버에 저장됨 (시각)</code>이 보이면 저장된 것입니다. 다른 PC에서 새로고침하면 같은 내용이 보입니다.</dd>
+    <dt>다른 사람이 입력한 내용이 안 보여요.</dt>
+    <dd>화면은 열 때의 데이터를 보여 줍니다. 새로고침(F5, 폰은 당겨서 새로고침)하면 최신 내용이 나옵니다. 두 사람이 같은 날 같은 칸을 동시에 고치면 나중에 저장한 값이 남습니다.</dd>
+    <dt>계획 굴진이 회색으로 이미 들어가 있어요.</dt>
+    <dd>단위수량 기준 자동값입니다. 그대로 두면 됩니다. 다르게 계획했을 때만 입력하세요.</dd>
+    <dt>발파를 못 해서 굴진이 0이에요.</dt>
+    <dd>시공 칸에 <code>0</code>을 입력하고 미달 사유를 적으세요. 작업 자체가 없던 날은 시공 TYPE에서 <b>Shutdown</b>·<b>발파준비</b> 같은 기타 작업을 고르면 계획도 0이 됩니다.</dd>
+    <dt>TYPE 목록에 원하는 TYPE이 없어요.</dt>
+    <dd>현장 관리자가 단위수량 탭에서 TYPE을 추가하면 바로 목록에 나옵니다.</dd>
+    <dt>단위수량·설정을 고칠 수 없어요.</dt>
+    <dd>작업자 계정은 보기만 됩니다. 현장 관리자에게 요청하세요.</dd>
+    <dt>관리도를 인쇄하면 잘려요.</dt>
+    <dd>인쇄 창에서 용지를 <b>A3</b>, 방향을 <b>가로</b>로 고르세요. 여백은 ‘기본값’ 또는 ‘최소’를 권장합니다.</dd>
+    <dt>폰에서 화면이 이상하게 보여요.</dt>
+    <dd>브라우저를 새로고침하거나 탭을 닫았다가 다시 열어 주세요. 계속되면 기종과 화면 캡처를 관리자에게 보내 주세요.</dd>
+    <dt>비밀번호를 잊어버렸어요.</dt>
+    <dd>전체 관리자에게 비밀번호 초기화를 요청하세요. 받은 임시 비밀번호로 로그인하면 새 비밀번호로 바꾸는 화면이 나옵니다.</dd>
+  </dl>
+  <a class="top" href="#">▲ 맨 위로</a>
+</section>
+<footer>⛏️ 굴착관리도 · 만든이 : 박순환</footer>
+</article>
+</div>
+<script src="/static/common.js?v=11"></script>
+<script>
+// 로그인한 전체 관리자는 공통 머리글+탭, 그 외에는 사용법 전용 머리글
+fetch('/api/me').then(r => r.ok ? r.json() : null).then(me => {
+  const back = document.getElementById('hBack');
+  if (!me) { back.textContent = '🔑 로그인'; back.href = '/login'; return; }
+  if (me.user.role === 'admin' && !me.user.mustChangePassword) {
+    document.getElementById('hHead').remove();
+    GTX.mountShell('help', me.user, me.site);
+  }
+}).catch(() => {});
+// 목차: 현재 보고 있는 구역 강조
+const links = [...document.querySelectorAll('#toc a')];
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id));
+}), { rootMargin: '-10% 0px -80% 0px' });
+document.querySelectorAll('section[id], h3[id]').forEach(s => io.observe(s));
+// 폰: 목차를 접어서 시작, 항목을 누르면 닫힘
+if (matchMedia('(max-width:900px)').matches) document.getElementById('tocBox').open = false;
+links.forEach(a => a.addEventListener('click', () => { if (matchMedia('(max-width:900px)').matches) document.getElementById('tocBox').open = false; }));
+</script>
+</body>
+</html>

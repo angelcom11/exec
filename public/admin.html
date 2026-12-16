@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/svg+xml" href="/static/icons/favicon.svg?v=1">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png?v=1">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png?v=1">
+<meta name="theme-color" content="#13294b">
+<title>관리자 · 굴착관리도</title>
+<style>
+:root{--bg:#f4f6f9;--line:#d5dbe3;--ink:#1d2533;--mute:#6b7685;--pri:#1f5fbf;--pri2:#e8f0fc;--ok:#1b8a4b;--bad:#c62828}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:14px}
+main{max-width:1600px;margin:18px auto;padding:0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:16px}
+h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+h2 .hint{font-weight:400}
+.hint{font-size:12px;color:var(--mute)}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--line);padding:5px 7px;text-align:center;vertical-align:middle}
+th{background:#eef2f7;font-size:13px;white-space:nowrap}
+td input,td select{height:30px;border:1px solid var(--line);border-radius:4px;padding:0 6px;font-family:inherit;font-size:13px;width:100%}
+.btn{height:30px;padding:0 12px;border-radius:5px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:700;font-family:inherit;font-size:13px;white-space:nowrap}
+.btn.p{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.d{color:var(--bad)}
+.acts{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+.form{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700}
+.form input,.form select{height:34px;border:1px solid var(--line);border-radius:5px;padding:0 8px;font-family:inherit;font-size:14px}
+.form .btn{height:34px}
+.tag{display:inline-block;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:700}
+.tag.on{background:#e3f5ea;color:var(--ok)}.tag.off{background:#fde8e8;color:var(--bad)}.tag.cur{background:var(--pri2);color:var(--pri)}
+tr.cur td{background:#f5f9ff}
+.log td{font-size:12px;text-align:left}
+.log td:first-child{white-space:nowrap}
+.scroll{max-height:380px;overflow:auto}
+.pw-show{background:#fff8e1;border:1px solid #f1d58a;border-radius:6px;padding:10px 12px;margin-top:10px;font-size:13px}
+.pw-show code{font-size:15px;font-weight:700;background:#fff;padding:2px 6px;border-radius:4px;border:1px solid #f1d58a;user-select:all}
+.dlg-bg{position:fixed;inset:0;background:rgba(15,25,45,.45);display:flex;align-items:center;justify-content:center;z-index:100}
+.dlg{background:#fff;border-radius:10px;padding:22px 24px;width:min(380px,92vw);box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.dlg h3{margin:0 0 12px;font-size:16px}
+.dlg label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;margin-top:10px}
+.dlg label.chk{flex-direction:row;align-items:center;gap:6px;font-weight:400;font-size:13px}
+.dlg input[type=password]{height:36px;border:1px solid var(--line);border-radius:5px;padding:0 8px;font-size:14px}
+.dlg .e{color:var(--bad);font-size:12px;min-height:16px;margin-top:8px}
+.dlg .b{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.scroll{overflow:auto}
+.form input,.form select{max-width:100%}
+@media (max-width:760px){
+  main{margin:10px auto;padding:0 10px}
+  .card{padding:12px}
+  .form label{flex:1 1 100%}
+  .form input,.form select{width:100%!important}
+  .form .btn{flex:1 1 100%}
+  #tSites,#tUsers{min-width:760px}
+  .log{min-width:640px}
+}
+@media (pointer:coarse) and (max-width:1024px){input,select,textarea{font-size:16px!important}}
+.toast{position:fixed;bottom:18px;right:18px;background:#13294b;color:#fff;padding:9px 14px;border-radius:6px;font-size:13px;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="shell"></div>
+<main>
+  <div class="card">
+    <h2>🏗️ 현장 <span class="hint">— ‘열기’를 누르면 해당 현장이 ‘🏗️ 현장 관리도’ 탭에 열립니다</span></h2>
+    <div class="scroll"><table id="tSites"></table></div>
+    <form class="form" id="fSite">
+      <label title="영문 소문자·숫자·- 2~40자">현장 코드<input name="code" placeholder="영문 소문자·숫자·- (예: gtx-b2-2-ws3)" required pattern="[a-z0-9][a-z0-9_\-]{1,39}" style="width:200px"></label>
+      <label title="현장정보의 현장명과 같은 이름으로 쓰입니다">현장 이름 (= 현장명)<input name="name" placeholder="예: GTX B2-2공구 작업구#3 연결통로" required style="width:320px"></label>
+      <label>초기 데이터<select name="template"><option value="empty">빈 현장</option><option value="sample">예시 데이터(GTX 작업구#3 엑셀)</option></select></label>
+      <button class="btn p">+ 현장 추가</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>👤 사용자</h2>
+    <div class="scroll"><table id="tUsers"></table></div>
+    <form class="form" id="fUser">
+      <label>아이디<input name="username" required pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,39}" style="width:150px"></label>
+      <label>이름<input name="displayName" style="width:140px"></label>
+      <label>역할<select name="role" id="newRole"><option value="manager">현장 관리자</option><option value="worker">작업자(일일 입력)</option><option value="admin">전체 관리자</option></select></label>
+      <label>현장<select name="siteId" id="newSite" style="width:260px"></select></label>
+      <button class="btn p">+ 사용자 추가</button>
+    </form>
+    <div id="pwShow"></div>
+    <p class="hint">역할 — <b>전체 관리자</b>: 모든 권한 (모든 현장 데이터 보기·편집, 현장·사용자 관리, 아이디·비밀번호 변경, 작업 이력) / <b>현장 관리자</b>: 소속 현장의 일일 입력·단위수량·설정 편집 / <b>작업자</b>: 소속 현장의 일일 입력만 편집 (단위수량·설정은 보기만)</p>
+  </div>
+
+  <div class="card">
+    <h2>📜 작업 이력 <span class="hint">— 최근 200건</span></h2>
+    <div class="scroll"><table class="log" id="tLog"></table></div>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<script src="/static/common.js?v=11"></script>
+<script>
+const { api, ROLE_NAME } = GTX;
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); };
+const fail = e => alert(e.message);
+let sites = [], users = [], me = null, curSite = null;
+
+const ACTIONS = { login: '로그인', login_fail: '로그인 실패', password_change: '비밀번호 변경', save_settings: '설정 저장', setup_done: '초기 설정 완료', save_units: '단위수량 저장',
+  save_days: '일일 입력 저장', site_create: '현장 추가', site_update: '현장 수정', site_delete: '현장 삭제', user_create: '사용자 추가',
+  user_update: '사용자 수정', user_reset_pw: '임시 비밀번호 발급', user_set_pw: '비밀번호 지정', user_delete: '사용자 삭제' };
+
+function siteOptions(sel, withNone) {
+  return (withNone ? '<option value="">— (전체 관리자)</option>' : '') + sites.map(s => `<option value="${s.id}"${+sel === s.id ? ' selected' : ''}>${esc(s.name)} (${esc(s.code)})</option>`).join('');
+}
+function renderSites() {
+  $('tSites').innerHTML = `<thead><tr><th>코드</th><th>현장 이름</th><th>사용자</th><th>기록 일수</th><th>최근 기록일</th><th>초기 설정</th><th>상태</th><th style="width:250px">동작</th></tr></thead><tbody>${
+    sites.map(s => `<tr class="${s.id === curSite ? 'cur' : ''}" data-id="${s.id}">
+      <td><b>${esc(s.code)}</b>${s.id === curSite ? ' <span class="tag cur">선택됨</span>' : ''}</td>
+      <td><input data-f="name" value="${esc(s.name)}"></td>
+      <td>${s.users}</td><td>${s.record_days}</td><td>${esc(s.last_date || '-')}</td><td>${s.setup_done ? '<span class="tag on">✅ 완료</span>' : '<span class="tag off" title="현장 관리자가 처음 로그인하면 설정 마법사가 열립니다">⏳ 대기</span>'}</td>
+      <td><select data-f="active"><option value="1"${s.is_active ? ' selected' : ''}>사용</option><option value="0"${s.is_active ? '' : ' selected'}>중지</option></select></td>
+      <td><div class="acts"><button class="btn p" data-a="open">열기</button><button class="btn" data-a="save">저장</button><button class="btn d" data-a="del">삭제</button></div></td></tr>`).join('')
+    || '<tr><td colspan="8" class="hint">등록된 현장이 없습니다.</td></tr>'}</tbody>`;
+  $('newSite').innerHTML = siteOptions('');
+}
+function renderUsers() {
+  $('tUsers').innerHTML = `<thead><tr><th>아이디</th><th>이름</th><th>역할</th><th>현장</th><th>상태</th><th>최근 로그인</th><th style="width:330px">동작</th></tr></thead><tbody>${
+    users.map(u => `<tr data-id="${u.id}">
+      <td><input data-f="username" value="${esc(u.username)}" title="아이디 변경 후 ‘저장’">${u.must_change_pw ? '<div><span class="tag off" title="다음 로그인 시 비밀번호 변경">임시 비번</span></div>' : ''}</td>
+      <td><input data-f="displayName" value="${esc(u.display_name)}"></td>
+      <td><select data-f="role">${Object.entries(ROLE_NAME).map(([k, v]) => `<option value="${k}"${u.role === k ? ' selected' : ''}>${v}</option>`).join('')}</select></td>
+      <td><select data-f="siteId">${siteOptions(u.site_id, true)}</select></td>
+      <td><select data-f="active"><option value="1"${u.is_active ? ' selected' : ''}>사용</option><option value="0"${u.is_active ? '' : ' selected'}>중지</option></select></td>
+      <td>${esc(u.last_login_at || '-')}</td>
+      <td><div class="acts"><button class="btn" data-a="save">저장</button><button class="btn" data-a="setpw">비번 지정</button><button class="btn" data-a="pw" title="임시 비밀번호 발급">임시 비번</button>${u.id === me.id ? '' : '<button class="btn d" data-a="del">삭제</button>'}</div></td></tr>`).join('')}</tbody>`;
+}
+async function loadAll() {
+  const [s, u, l] = await Promise.all([api('GET', '/api/admin/sites'), api('GET', '/api/admin/users'), api('GET', '/api/admin/audit')]);
+  sites = s.sites; curSite = s.currentSiteId; users = u.users;
+  renderSites(); renderUsers();
+  $('tLog').innerHTML = `<thead><tr><th>시각</th><th>현장</th><th>사용자</th><th>작업</th><th>내용</th><th>IP</th></tr></thead><tbody>${
+    l.logs.map(x => `<tr><td>${esc(x.created_at)}</td><td>${esc(x.site || '')}</td><td>${esc(x.username)}</td><td>${esc(ACTIONS[x.action] || x.action)}</td><td>${esc(x.detail)}</td><td>${esc(x.ip)}</td></tr>`).join('')}</tbody>`;
+}
+function showPw(username, pw) {
+  $('pwShow').innerHTML = `<div class="pw-show">🔑 <b>${esc(username)}</b> 임시 비밀번호: <code>${esc(pw)}</code> — 이 화면에서 한 번만 보입니다. 사용자에게 전달하세요. 첫 로그인 때 새 비밀번호로 바꾸게 됩니다.</div>`;
+}
+
+$('tSites').addEventListener('click', async e => {
+  const a = e.target.dataset.a; if (!a) return;
+  const tr = e.target.closest('tr'), id = +tr.dataset.id, s = sites.find(x => x.id === id);
+  try {
+    if (a === 'open') { await api('POST', '/api/admin/select-site', { siteId: id }); location.href = '/'; }
+    if (a === 'save') { await api('PUT', `/api/admin/sites/${id}`, { name: tr.querySelector('[data-f=name]').value, isActive: tr.querySelector('[data-f=active]').value === '1' }); toast('저장했습니다.'); loadAll(); }
+    if (a === 'del') {
+      const c = prompt(`현장 '${s.name}'과(와) 소속 사용자·모든 데이터가 삭제됩니다. 되돌릴 수 없습니다.\n삭제하려면 현장 코드(${s.code})를 입력하세요.`);
+      if (c == null) return toast('취소되었습니다.');
+      await api('DELETE', `/api/admin/sites/${id}`, { confirmCode: c.trim() }); toast('삭제했습니다.'); loadAll();
+    }
+  } catch (err) { fail(err); }
+});
+$('tUsers').addEventListener('click', async e => {
+  const a = e.target.dataset.a; if (!a) return;
+  const tr = e.target.closest('tr'), id = +tr.dataset.id, u = users.find(x => x.id === id);
+  const v = f => tr.querySelector(`[data-f=${f}]`).value;
+  try {
+    if (a === 'setpw') return setPwDialog(u);
+    if (a === 'save') { await api('PUT', `/api/admin/users/${id}`, { username: v('username').trim(), displayName: v('displayName'), role: v('role'), siteId: v('siteId'), isActive: v('active') === '1' }); toast('저장했습니다.'); loadAll(); }
+    if (a === 'pw') { if (!confirm(`'${u.username}'의 비밀번호를 초기화할까요?`)) return; const r = await api('POST', `/api/admin/users/${id}/reset-password`); showPw(u.username, r.tempPassword); loadAll(); }
+    if (a === 'del') { if (!confirm(`사용자 '${u.username}'를 삭제할까요?`)) return; await api('DELETE', `/api/admin/users/${id}`); toast('삭제했습니다.'); loadAll(); }
+  } catch (err) { fail(err); }
+});
+$('fSite').onsubmit = async e => {
+  e.preventDefault(); const f = e.target;
+  try { await api('POST', '/api/admin/sites', { code: f.code.value.trim(), name: f.name.value.trim(), template: f.template.value }); f.reset(); toast('현장을 추가했습니다.'); loadAll(); }
+  catch (err) { fail(err); }
+};
+$('fUser').onsubmit = async e => {
+  e.preventDefault(); const f = e.target;
+  try {
+    const r = await api('POST', '/api/admin/users', { username: f.username.value.trim(), displayName: f.displayName.value.trim(), role: f.role.value, siteId: f.siteId.value });
+    showPw(f.username.value.trim(), r.tempPassword); f.reset(); loadAll();
+  } catch (err) { fail(err); }
+};
+// 관리자가 비밀번호 직접 지정
+function setPwDialog(u) {
+  const bg = document.createElement('div'); bg.className = 'dlg-bg';
+  bg.innerHTML = `<form class="dlg"><h3>🔑 비밀번호 지정 — <span></span></h3>
+    <label>새 비밀번호 (8자 이상)<input type="password" name="p1" autocomplete="new-password" minlength="8" required></label>
+    <label>새 비밀번호 확인<input type="password" name="p2" autocomplete="new-password" minlength="8" required></label>
+    <label class="chk"><input type="checkbox" name="must"> 다음 로그인 때 사용자가 직접 바꾸게 하기</label>
+    <div class="e"></div><div class="b"><button type="button" class="btn" data-x>취소</button><button class="btn p">지정</button></div></form>`;
+  bg.querySelector('h3 span').textContent = u.username;     // textContent: 사용자 값 이스케이프
+  document.body.appendChild(bg);
+  const f = bg.querySelector('form'), e = bg.querySelector('.e'), close = () => bg.remove();
+  bg.querySelector('[data-x]').onclick = () => { close(); toast('취소되었습니다.'); };
+  f.onsubmit = async ev => {
+    ev.preventDefault(); e.textContent = '';
+    if (f.p1.value !== f.p2.value) { e.textContent = '비밀번호가 서로 다릅니다.'; return; }
+    try { await api('POST', `/api/admin/users/${u.id}/password`, { password: f.p1.value, mustChange: f.must.checked }); close(); toast(`'${u.username}' 비밀번호를 지정했습니다.`); loadAll(); }
+    catch (err) { e.textContent = err.message; }
+  };
+  f.p1.focus();
+}
+$('newRole').onchange = e => { $('newSite').disabled = e.target.value === 'admin'; };
+
+api('GET', '/api/me').then(r => { me = r.user; GTX.mountShell('admin', r.user, r.site); return loadAll(); }).catch(fail);
+</script>
+</body>
+</html>

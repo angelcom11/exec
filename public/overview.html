@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/svg+xml" href="/static/icons/favicon.svg?v=1">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png?v=1">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png?v=1">
+<meta name="theme-color" content="#13294b">
+<title>전체 현장 통합 현황 · 굴착관리도</title>
+<link rel="stylesheet" href="/static/admin-pages.css?v=11">
+<style>
+.sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(560px,100%),1fr));gap:14px}
+.site-card{min-width:0}
+.mini{min-width:0}
+@media (max-width:760px){.mini{font-size:11px}.mini th,.mini td{padding:3px 3px}.site-card .hd{flex-wrap:wrap}}
+.site-card{margin:0}
+.site-card .hd{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}
+.site-card .hd h3{margin:0;font-size:15px}
+.site-card .hd .meta{font-size:12px;color:var(--mute);margin-top:3px}
+.site-card .hd .sp{flex:1}
+.dir{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+.dir:first-of-type{border-top:0;margin-top:0}
+.dir-t{font-size:13px;font-weight:700;margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.mini{border-collapse:collapse;width:100%;font-size:12px;table-layout:fixed}
+.mini th,.mini td{border:1px solid var(--line);padding:3px 5px;text-align:center}
+.mini th{background:#eef2f7;font-weight:700}
+.mini td.n{text-align:right;font-variant-numeric:tabular-nums}
+.mini td.k{background:#f8fafc;font-weight:700}
+.chart{width:100%;height:110px;display:block;margin-top:6px}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--mute);margin-top:2px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.reasons{margin:6px 0 0;padding:0;list-style:none;font-size:12px}
+.reasons li{padding:3px 0;border-top:1px solid #eef1f5}
+.reasons b{color:var(--bad);margin-right:6px}
+.bar{height:8px;background:#eef2f7;border-radius:4px;overflow:hidden;min-width:60px}
+.bar>span{display:block;height:100%;background:var(--pri)}
+/* ===== 인쇄: A4 세로 한 장 폭에 표 전체가 들어가게 ===== */
+@page{size:A4 portrait;margin:8mm}
+/* 인쇄 직전(beforeprint)에 body.pmode 를 붙여 인쇄용 표 크기로 측정·축소 */
+body.pmode table.t{min-width:0!important;width:auto;font-size:8pt;table-layout:auto}
+body.pmode #tSum{min-width:0!important}
+body.pmode table.t th,body.pmode table.t td{padding:2px 3px;position:static}
+body.pmode table.t th{font-size:7.5pt;white-space:normal;word-break:keep-all;line-height:1.2}
+body.pmode table.t td.l{white-space:normal;word-break:keep-all;min-width:64px;max-width:120px}
+body.pmode table.t .noprint{display:none!important}
+body.pmode .tag{padding:0 4px;font-size:7pt}
+body.pmode .scroll{overflow:visible!important;max-height:none!important}
+@media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{width:auto}
+  main{max-width:none;margin:0;padding:0}
+  .scroll{overflow:visible!important;max-height:none!important}
+  .card{padding:6px 8px;margin-bottom:8px;break-inside:auto}
+  h2{font-size:13px;margin:0 0 6px}
+  .kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px;margin-bottom:8px!important}
+  .kpi{padding:5px 8px}.kpi .t{font-size:9px}.kpi .v{font-size:14px}.kpi .v small{font-size:9px}.kpi .d{font-size:9px}
+  .sites{grid-template-columns:1fr!important;gap:8px}
+  .site-card{break-inside:auto}
+  .site-card .hd{break-after:avoid}
+  .dir{break-inside:avoid}
+  .chart,.mini{break-inside:avoid}
+  .mini{font-size:7.5pt}.mini th,.mini td{padding:1px 3px}
+  .chart{height:80px}
+  .legend{font-size:7pt}
+  .reasons{font-size:8pt}
+  h2.pr-sec{break-before:auto;break-after:avoid;margin:10px 0 6px!important}
+}
+</style>
+</head>
+<body>
+<div id="shell"></div>
+<main>
+  <div class="card noprint">
+    <div class="toolbar">
+      <div class="f"><span class="fl">집계 기간</span>
+        <select id="mode"><option value="site">각 현장의 시공 기간 (설정값)</option><option value="custom">직접 지정</option></select></div>
+      <div class="f"><span class="fl">시작일</span><input type="date" id="from"></div>
+      <div class="f"><span class="fl">종료일</span><input type="date" id="to"></div>
+      <div class="f"><span class="fl">현장</span><select id="active"><option value="1">사용 중인 현장만</option><option value="0">전체 현장</option></select></div>
+      <div class="sp"></div>
+      <button class="btn" id="bPrint">🖨️ 인쇄</button>
+      <button class="btn p" id="bReload">↻ 새로고침</button>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis" style="margin-bottom:14px"></div>
+
+  <div class="card">
+    <h2>📋 전 현장 굴착관리도 요약 <span class="hint" id="sumHint"></span></h2>
+    <div class="scroll"><table class="t" id="tSum"></table></div>
+  </div>
+
+  <h2 class="pr-sec" style="margin:18px 0 10px">🏗️ 현장별 굴착관리도 <span class="hint">— 일자별 시공 굴진(막대)과 계획(회색) · ‘관리도 열기’로 해당 현장 편집 화면 이동</span></h2>
+  <div class="sites" id="cards"></div>
+</main>
+<div class="toast" id="toast"></div>
+<script src="/static/common.js?v=11"></script>
+<script src="/static/calc.js?v=11"></script>
+<script>
+const { api } = GTX;
+const { make, addDays, parse, WD, iso } = ExCalc;
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const fx = (v, dp = 2) => (v == null || Math.abs(v) < 1e-9) ? '-' : (+v).toFixed(dp);
+const fd = (v, dp = 2) => { if (v == null || Math.abs(v) < 1e-9) return '<span class="hint">0.00</span>'; const c = v < 0 ? 'neg' : 'pos'; return `<span class="${c}">${v > 0 ? '+' : ''}${(+v).toFixed(dp)}</span>`; };
+const pct = (a, b) => b > 1e-9 ? a / b * 100 : null;
+const fp = p => p == null ? '-' : p.toFixed(0) + '%';
+const md = d => d ? `${+d.slice(5, 7)}/${+d.slice(8)}` : '';
+let ALL = [];
+const today = iso(new Date());
+
+function rangeFor(C) {
+  if ($('mode').value === 'custom') return [$('from').value, $('to').value];
+  return C.period();
+}
+// 화면에 쓸 행 계산: 현장 × 사용 중인 방향
+function rows() {
+  const out = [];
+  ALL.forEach(({ site, state: S }) => {
+    if ($('active').value === '1' && !site.isActive) return;
+    if (!S) { out.push({ site, S: null }); return; }
+    const C = make(S); const [from, to] = rangeFor(C);
+    const dirs = Object.keys(S.dirs).filter(k => S.dirs[k].enabled);
+    if (!dirs.length) { out.push({ site, S, C, from, to, k: null }); return; }
+    dirs.forEach(k => out.push({ site, S, C, from, to, k,
+      m: C.sum(k, from, to), p: C.before(k, from), t: C.upto(k, to), sta: C.sta(k, to), last: C.lastDate(k) }));
+  });
+  return out;
+}
+
+function renderKpis(R) {
+  const live = R.filter(r => r.k);
+  const sites = new Set(R.map(r => r.site.id));
+  const s = live.reduce((a, r) => { ['planU','planL','actU','actL','scD','scA','rbD','rbA','short'].forEach(x => a[x] = (a[x] || 0) + r.m[x]); return a; }, {});
+  const stale = [...new Set(live.filter(r => !r.last || r.last < addDays(today, -3)).map(r => r.site.id))].length;
+  const plan = (s.planU || 0) + (s.planL || 0), act = (s.actU || 0) + (s.actL || 0);
+  $('kpis').innerHTML = `
+    <div class="kpi"><div class="t">현장 / 관리 방향</div><div class="v">${sites.size} <small>현장 · ${live.length} 방향</small></div></div>
+    <div class="kpi"><div class="t">기간 시공 굴진 (상반+하반)</div><div class="v">${fx(act)} <small>/ 계획 ${fx(plan)} m</small></div>
+      <div class="d ${act < plan - 1e-9 ? 'neg' : 'pos'}">달성률 ${fp(pct(act, plan))} · 대비 ${act - plan >= 0 ? '+' : ''}${(act - plan).toFixed(2)} m</div></div>
+    <div class="kpi"><div class="t">숏크리트 (시공 / 설계)</div><div class="v">${fx(s.scA, 1)} <small>/ ${fx(s.scD, 1)} m³</small></div>
+      <div class="d ${pct(s.scA, s.scD) > 130 ? 'neg' : ''}">시공/설계 ${fp(pct(s.scA, s.scD))}${pct(s.scA, s.scD) > 130 ? ' ⚠️ 과다' : ''}</div></div>
+    <div class="kpi"><div class="t">락볼트 (시공 / 설계)</div><div class="v">${fx(s.rbA, 0)} <small>/ ${fx(s.rbD, 1)} 개</small></div>
+      <div class="d">시공/설계 ${fp(pct(s.rbA, s.rbD))}</div></div>
+    <div class="kpi"><div class="t">계획 미달 일수</div><div class="v ${s.short ? 'neg' : 'pos'}">${s.short || 0} <small>일</small></div></div>
+    <div class="kpi"><div class="t">최근 3일 입력 없는 현장</div><div class="v ${stale ? 'warn' : 'pos'}">${stale} <small>현장</small></div></div>`;
+}
+
+function renderSummary(R) {
+  $('sumHint').textContent = $('mode').value === 'custom' ? `— ${$('from').value} ~ ${$('to').value}` : '— 각 현장 설정의 시공 기간 기준';
+  let h = `<thead><tr><th rowspan="2">현장</th><th rowspan="2">관리도 제목</th><th rowspan="2">집계 기간</th>
+    <th colspan="4">상반 굴진 (m)</th><th colspan="4">하반 굴진 (m)</th><th colspan="2">총누계 시공 (m)</th><th colspan="2">현재 STA</th>
+    <th colspan="3">숏크리트 (m³)</th><th colspan="2">락볼트 (개)</th><th rowspan="2">미달<br>일수</th><th rowspan="2">최근<br>입력</th><th rowspan="2" class="noprint"></th></tr>
+    <tr><th>계획</th><th>시공</th><th>대비</th><th>달성</th><th>계획</th><th>시공</th><th>대비</th><th>달성</th><th>상반</th><th>하반</th><th>상반</th><th>하반</th>
+    <th>설계</th><th>시공</th><th>비율</th><th>설계</th><th>시공</th></tr></thead><tbody>`;
+  let prevSite = null;
+  const tot = { planU: 0, actU: 0, planL: 0, actL: 0, scD: 0, scA: 0, rbD: 0, rbA: 0, short: 0 };
+  R.forEach(r => {
+    const first = prevSite !== r.site.id; prevSite = r.site.id;
+    const siteCell = `<td class="l"><b>${esc(r.site.name)}</b><div class="hint">${esc(r.site.code)}${r.site.isActive ? '' : ' <span class="tag off">중지</span>'}</div></td>`;
+    const open = `<td class="noprint"><button class="btn s" data-open="${r.site.id}">관리도 열기</button></td>`;
+    if (!r.k) { h += `<tr class="${first ? 'grp' : ''}">${siteCell}<td colspan="20" class="hint">${r.S ? '사용 중인 방향이 없습니다' : '아직 입력된 데이터가 없습니다'}</td>${open}</tr>`; return; }
+    const m = r.m; Object.keys(tot).forEach(x => tot[x] += m[x]);
+    const stale = !r.last || r.last < addDays(today, -3);
+    h += `<tr class="${first ? 'grp' : ''}">${siteCell}
+      <td class="l">${esc(r.S.dirs[r.k].name || r.C.dirTitle(r.k))}</td>
+      <td style="white-space:nowrap">${md(r.from)} ~ ${md(r.to)}</td>
+      <td class="n">${fx(m.planU)}</td><td class="n">${fx(m.actU)}</td><td class="n">${fd(m.actU - m.planU)}</td><td class="n">${fp(pct(m.actU, m.planU))}</td>
+      <td class="n">${fx(m.planL)}</td><td class="n">${fx(m.actL)}</td><td class="n">${fd(m.actL - m.planL)}</td><td class="n">${fp(pct(m.actL, m.planL))}</td>
+      <td class="n">${fx(r.t.actU)}</td><td class="n">${fx(r.t.actL)}</td>
+      <td class="n">${fx(r.sta.u)}</td><td class="n">${fx(r.sta.l)}</td>
+      <td class="n">${fx(m.scD)}</td><td class="n">${fx(m.scA)}</td><td class="n ${pct(m.scA, m.scD) > 130 ? 'neg' : ''}">${fp(pct(m.scA, m.scD))}</td>
+      <td class="n">${fx(m.rbD, 1)}</td><td class="n">${fx(m.rbA, 0)}</td>
+      <td class="n ${m.short ? 'neg' : ''}">${m.short || '-'}</td>
+      <td>${r.last ? md(r.last) : '-'}${stale ? ' <span class="tag w" title="최근 3일간 입력 없음">!</span>' : ''}</td>${first ? open : '<td class="noprint"></td>'}</tr>`;
+    if (first) prevSite = r.site.id;
+  });
+  if (!R.length) h += '<tr><td colspan="23" class="empty">표시할 현장이 없습니다.</td></tr>';
+  h += `</tbody><tfoot><tr><td colspan="3">합 계</td><td class="n">${fx(tot.planU)}</td><td class="n">${fx(tot.actU)}</td><td class="n">${fd(tot.actU - tot.planU)}</td><td class="n">${fp(pct(tot.actU, tot.planU))}</td>
+    <td class="n">${fx(tot.planL)}</td><td class="n">${fx(tot.actL)}</td><td class="n">${fd(tot.actL - tot.planL)}</td><td class="n">${fp(pct(tot.actL, tot.planL))}</td>
+    <td colspan="4"></td><td class="n">${fx(tot.scD)}</td><td class="n">${fx(tot.scA)}</td><td class="n">${fp(pct(tot.scA, tot.scD))}</td>
+    <td class="n">${fx(tot.rbD, 1)}</td><td class="n">${fx(tot.rbA, 0)}</td><td class="n">${tot.short || '-'}</td><td colspan="2"></td></tr></tfoot>`;
+  $('tSum').innerHTML = h;
+}
+
+// 일자별 막대 그래프 (상반/하반 시공, 회색 = 계획)
+function chart(r) {
+  const days = []; for (let d = r.from; d && d <= r.to && days.length < 92; d = addDays(d, 1)) days.push(d);
+  if (!days.length) return '';
+  const vals = days.map(d => r.C.day(r.k, d));
+  const max = Math.max(1, ...vals.flatMap(c => [c.u.plan, c.u.act, c.l.plan, c.l.act]));
+  const W = 560, H = 110, top = 6, bot = 18, ch = H - top - bot, bw = W / days.length;
+  const y = v => top + ch - v / max * ch;
+  let g = `<line x1="0" y1="${top + ch}" x2="${W}" y2="${top + ch}" stroke="#c5cfdb"/>`;
+  vals.forEach((c, i) => {
+    const x = i * bw, w = Math.max(1, bw * 0.38);
+    [['u', 'var(--cu)', 0.1], ['l', 'var(--cl)', 0.52]].forEach(([s, col, off]) => {
+      const x0 = x + bw * off;
+      if (c[s].plan > 0) g += `<rect x="${x0}" y="${y(c[s].plan)}" width="${w}" height="${top + ch - y(c[s].plan)}" fill="#e3e8ef"/>`;
+      if (c[s].act > 0) g += `<rect x="${x0 + w * 0.2}" y="${y(c[s].act)}" width="${w * 0.6}" height="${top + ch - y(c[s].act)}" fill="${c[s].act < c[s].plan - 1e-9 ? 'var(--bad)' : col}"><title>${md(days[i])} ${s === 'u' ? '상반' : '하반'} 시공 ${c[s].act} / 계획 ${c[s].plan} m${c[s].type ? ' · ' + esc(c[s].type) : ''}</title></rect>`;
+    });
+    const wd = parse(days[i]).getDay();
+    if (days.length <= 35 || i % 2 === 0) g += `<text x="${x + bw / 2}" y="${H - 5}" font-size="8.5" text-anchor="middle" fill="${wd === 0 ? '#c62828' : wd === 6 ? '#1f5fbf' : '#6b7685'}">${+days[i].slice(8)}</text>`;
+  });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${g}</svg>
+    <div class="legend"><span><i style="background:var(--cu)"></i>상반 시공</span><span><i style="background:var(--cl)"></i>하반 시공</span><span><i style="background:#e3e8ef"></i>계획</span><span><i style="background:var(--bad)"></i>계획 미달</span><span>최대 ${max.toFixed(1)} m</span></div>`;
+}
+function renderCards(R) {
+  const by = new Map(); R.forEach(r => { if (!by.has(r.site.id)) by.set(r.site.id, []); by.get(r.site.id).push(r); });
+  let h = '';
+  by.forEach(list => {
+    const s = list[0].site;
+    h += `<div class="card site-card"><div class="hd"><div><h3>🏗️ ${esc(s.name)} ${s.isActive ? '' : '<span class="tag off">중지</span>'}</h3>
+      <div class="meta">${esc(s.code)}${list[0].S ? ' · 현장명: ' + esc(list[0].S.siteName || '-') : ''}</div></div><div class="sp"></div>
+      <button class="btn s noprint" data-open="${s.id}">관리도 열기</button></div>`;
+    list.forEach(r => {
+      if (!r.k) { h += `<div class="empty">${r.S ? '사용 중인 방향이 없습니다' : '아직 입력된 데이터가 없습니다'}</div>`; return; }
+      const { m, p, t } = r;
+      const row = (k, lab, a, b, c) => `<tr><td class="k">${lab}</td><td class="n">${fx(a)}</td><td class="n">${fx(b)}</td><td class="n">${fx(c)}</td></tr>`;
+      const reasons = Object.keys(r.S.dirs[r.k].days).filter(d => d >= r.from && d <= r.to).sort().map(d => ({ d, c: r.C.day(r.k, d) }))
+        .filter(x => x.c.u.act < x.c.u.plan - 1e-9 || x.c.l.act < x.c.l.plan - 1e-9);
+      h += `<div class="dir"><div class="dir-t">🧭 ${esc(r.S.dirs[r.k].name || r.C.dirTitle(r.k))}
+          <span class="hint">${r.from} ~ ${r.to} · STA 상반 ${fx(r.sta.u)} / 하반 ${fx(r.sta.l)} · 최근 입력 ${r.last ? md(r.last) : '-'}</span></div>
+        <table class="mini"><colgroup><col style="width:28%"><col><col><col></colgroup>
+          <thead><tr><th>구 분</th><th>전월까지</th><th>기간 계</th><th>총누계</th></tr></thead><tbody>
+          ${row('', '상반 계획 (m)', p.planU, m.planU, t.planU)}${row('', '상반 시공 (m)', p.actU, m.actU, t.actU)}
+          ${row('', '하반 계획 (m)', p.planL, m.planL, t.planL)}${row('', '하반 시공 (m)', p.actL, m.actL, t.actL)}
+          ${row('', 'S/C 설계 (m³)', p.scD, m.scD, t.scD)}${row('', 'S/C 시공 (m³)', p.scA, m.scA, t.scA)}
+          <tr><td class="k">계획 대비 (상/하)</td><td></td><td class="n">${fd(m.actU - m.planU)} / ${fd(m.actL - m.planL)}</td><td class="n">${fd(t.actU - t.planU)} / ${fd(t.actL - t.planL)}</td></tr>
+          </tbody></table>${chart(r)}
+        ${reasons.length ? `<ul class="reasons">${reasons.map(x => `<li><b>${md(x.d)} (${WD[parse(x.d).getDay()]})</b>${esc((r.S.dirs[r.k].days[x.d].u || {}).reason || '사유 미입력')}</li>`).join('')}</ul>` : ''}
+      </div>`;
+    });
+    h += '</div>';
+  });
+  $('cards').innerHTML = h || '<div class="card empty">표시할 현장이 없습니다.</div>';
+}
+function render() { const R = rows(); renderKpis(R); renderSummary(R); renderCards(R); }
+async function load() {
+  const r = await api('GET', '/api/admin/all-states');
+  ALL = r.sites; render();
+}
+function syncMode() { const c = $('mode').value === 'custom'; $('from').disabled = $('to').disabled = !c; }
+document.addEventListener('click', async e => {
+  const id = e.target.dataset.open; if (!id) return;
+  try { await api('POST', '/api/admin/select-site', { siteId: +id }); location.href = '/'; } catch (err) { alert(err.message); }
+});
+$('mode').onchange = () => { syncMode(); render(); };
+$('from').onchange = $('to').onchange = $('active').onchange = render;
+$('bReload').onclick = () => load().catch(e => alert(e.message));
+// 인쇄용 폭 맞춤: A4 세로(210mm - 여백 16mm = 194mm ≈ 733px) 안에 요약표가 다 들어가도록 축소
+const PRINT_W = 733;
+function fitForPrint() {
+  document.body.classList.add('pmode');
+  const t = $('tSum'), box = t.closest('.card');
+  box.style.zoom = '';
+  const need = t.getBoundingClientRect().width + 20;      // 인쇄용 글꼴·여백 기준 실제 표 폭
+  box.style.zoom = need > PRINT_W ? (PRINT_W / need).toFixed(3) : '';
+  box.dataset.need = Math.round(need);
+}
+function unfitPrint() { document.body.classList.remove('pmode'); const box = $('tSum').closest('.card'); box.style.zoom = ''; }
+window.addEventListener('beforeprint', fitForPrint);
+window.addEventListener('afterprint', unfitPrint);
+$('bPrint').onclick = () => print();
+const now = new Date();
+$('from').value = iso(new Date(now.getFullYear(), now.getMonth(), 1));
+$('to').value = iso(now);
+syncMode();
+api('GET', '/api/me').then(r => { GTX.mountShell('overview', r.user, r.site); return load(); }).catch(e => alert(e.message));
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# 비밀 값
+.env
+.env.*
+!.env.example
+
+# 의존성 · 빌드
+node_modules/
+npm-debug.log*
+
+# 작업 중 백업 · 임시
+backup/
+*.v[0-9]*.html
+*.bak
+.DS_Store
+Thumbs.db
+
+# 원본 엑셀(현장 실적 데이터)은 저장소에 올리지 않음
+*.xlsx
+*.xls

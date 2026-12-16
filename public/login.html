@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/svg+xml" href="/static/icons/favicon.svg?v=1">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png?v=1">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png?v=1">
+<meta name="theme-color" content="#13294b">
+<title>로그인 · 굴착관리도</title>
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#13294b 0%,#1c3a66 55%,#e9eef5 55%);font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#1d2533}
+.box{background:#fff;width:min(380px,92vw);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.22);padding:30px 30px 24px}
+h1{font-size:20px;margin:0 0 4px;text-align:center}
+.sub{color:#6b7685;font-size:13px;text-align:center;margin-bottom:22px}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}
+input{width:100%;height:42px;border:1px solid #d5dbe3;border-radius:6px;padding:0 10px;font-size:16px;font-family:inherit}
+input:focus{outline:2px solid #1f5fbf33;border-color:#1f5fbf}
+button{width:100%;height:42px;margin-top:20px;border:0;border-radius:6px;background:#1f5fbf;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+button:disabled{opacity:.6;cursor:wait}
+.err{color:#c62828;font-size:13px;min-height:18px;margin-top:12px;text-align:center}
+.note{background:#fff8e1;border:1px solid #f1d58a;color:#7a5400;border-radius:6px;padding:8px 10px;font-size:13px;margin-bottom:6px}
+.foot{text-align:center;margin-top:14px;font-size:12px}
+.help-link{text-align:center;margin-top:12px;font-size:13px}
+.help-link a{color:#1f5fbf;text-decoration:none;font-weight:700}
+.help-link a:hover{text-decoration:underline}
+.maker{text-align:center;font-size:12px;color:#8a94a3;margin-top:14px;padding-top:12px;border-top:1px solid #eef1f5;letter-spacing:.3px}
+.foot a{color:#6b7685}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>⛏️ 굴착관리도</h1>
+  <div class="sub">현장 계정으로 로그인하세요</div>
+
+  <form id="fLogin" autocomplete="on">
+    <label for="u">아이디</label><input id="u" name="username" autocomplete="username" required autofocus>
+    <label for="p">비밀번호</label><input id="p" name="password" type="password" autocomplete="current-password" required>
+    <button id="bLogin">로그인</button>
+  </form>
+
+  <form id="fChange" hidden>
+    <div class="note">🔒 처음 로그인했거나 비밀번호가 초기화되었습니다. 새 비밀번호로 바꿔 주세요.</div>
+    <label for="c0">현재(임시) 비밀번호</label><input id="c0" type="password" autocomplete="current-password" required>
+    <label for="c1">새 비밀번호 (8자 이상)</label><input id="c1" type="password" autocomplete="new-password" minlength="8" required>
+    <label for="c2">새 비밀번호 확인</label><input id="c2" type="password" autocomplete="new-password" minlength="8" required>
+    <button id="bChange">비밀번호 변경</button>
+    <div class="foot"><a href="#" id="aLogout">다른 계정으로 로그인</a></div>
+  </form>
+  <div class="err" id="err"></div>
+  <div class="help-link"><a href="/help">📖 사용법 보기</a></div>
+  <div class="maker">만든이 : 박순환</div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+async function api(url, body) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' }, body: JSON.stringify(body || {}) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || '요청 실패'), j);
+  return j;
+}
+function showChange() { $('fLogin').hidden = true; $('fChange').hidden = false; $('c0').focus(); }
+const go = role => location.href = role === 'admin' ? '/admin' : '/';
+
+$('fLogin').onsubmit = async e => {
+  e.preventDefault(); $('err').textContent = ''; $('bLogin').disabled = true;
+  try {
+    const r = await api('/api/login', { username: $('u').value.trim(), password: $('p').value });
+    if (r.mustChangePassword) { $('c0').value = $('p').value; showChange(); $('c1').focus(); }
+    else go(r.role);
+  } catch (err) { $('err').textContent = err.message; }
+  $('bLogin').disabled = false;
+};
+$('fChange').onsubmit = async e => {
+  e.preventDefault(); $('err').textContent = '';
+  if ($('c1').value !== $('c2').value) { $('err').textContent = '새 비밀번호가 서로 다릅니다.'; return; }
+  $('bChange').disabled = true;
+  try {
+    await api('/api/password', { current: $('c0').value, next: $('c1').value });
+    const me = await fetch('/api/me').then(r => r.json());
+    go(me.user.role);
+  } catch (err) { $('err').textContent = err.message; }
+  $('bChange').disabled = false;
+};
+$('aLogout').onclick = async e => { e.preventDefault(); await api('/api/logout'); location.href = '/login'; };
+
+// 이미 로그인된 상태면 바로 이동 / 비밀번호 변경이 필요한 상태면 변경 화면
+fetch('/api/me').then(r => r.ok ? r.json() : null).then(me => {
+  if (!me) return;
+  if (me.user.mustChangePassword) showChange(); else if (!/change=1/.test(location.search)) go(me.user.role);
+});
+</script>
+</body>
+</html>

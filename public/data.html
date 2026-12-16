@@ -15,6 +15,10 @@
 .tabs button{height:34px;padding:0 16px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;font-weight:700;font-family:inherit;font-size:13px}
 .tabs button.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .scroll.big{max-height:68vh}
+html.embed body{background:transparent}
+html.embed main{max-width:none;margin:0;padding:0}
+html.embed .scroll.big{max-height:640px}   /* iframe 안에서는 vh 대신 고정 높이 (높이 자동 맞춤과 충돌 방지) */
+html.embed main>.card:last-child{margin-bottom:0}
 td.we{color:var(--bad)}
 td.sat{color:var(--pri)}
 tr.short td{background:#fff6f6}
@@ -41,6 +45,12 @@ tr.short td{background:#fff6f6}
 </style>
 </head>
 <body>
+<script>
+/* 전체 데이터는 ⚙️ 현장·사용자 관리 페이지 안(작업 이력 위)에 들어갑니다. 직접 열면 그 페이지로 이동 */
+const EMBED = window.top !== window.self;
+if (!EMBED) location.replace('/admin#allData');
+else document.documentElement.classList.add('embed');
+</script>
 <div id="shell"></div>
 <main>
   <div class="tabs" id="tabs">
@@ -68,7 +78,7 @@ tr.short td{background:#fff6f6}
     <div class="scroll big"><table class="t" id="tbl"></table></div>
   </div>
 </main>
-<script src="/static/common.js?v=11"></script>
+<script src="/static/common.js?v=12"></script>
 <script src="/static/calc.js?v=12"></script>
 <script>
 const { api } = GTX;
@@ -189,7 +199,11 @@ $('bCsv').onclick = () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
   a.download = `전체현장_${TITLES[view].slice(3)}_${iso(new Date())}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
-api('GET', '/api/me').then(r => { GTX.mountShell('data', r.user, r.site); return load(); }).catch(e => alert(e.message));
+if (EMBED) {   // 부모 페이지(현장·사용자 관리)에 내용 높이를 알려 iframe 높이를 맞춤
+  const post = () => parent.postMessage({ gtxDataH: Math.ceil(document.querySelector('main').getBoundingClientRect().height) }, location.origin);
+  new ResizeObserver(post).observe(document.querySelector('main')); addEventListener('load', post);
+  api('GET', '/api/me').then(() => load()).catch(e => alert(e.message));
+}
 </script>
 </body>
 </html>

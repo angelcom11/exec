@@ -132,15 +132,23 @@ tr.cur td{background:#f5f9ff}
     <p class="hint">역할 — <b>전체 관리자</b>: 모든 권한 (모든 현장 데이터 보기·편집, 현장·사용자 관리, 아이디·비밀번호 변경, 작업 이력) / <b>현장 관리자</b>: 소속 현장의 일일 입력·단위수량·설정 편집 / <b>작업자</b>: 소속 현장의 일일 입력만 편집 (단위수량·설정은 보기만)</p>
   </div>
 
+  <div class="card" id="allData">
+    <h2>🗂️ 전체 데이터 <span class="hint">— 모든 현장의 일일 입력·단위수량·설정</span></h2>
+    <iframe id="dataFrame" src="/data?embed=1" title="전체 데이터" loading="lazy" style="display:block;width:100%;height:600px;border:0"></iframe>
+  </div>
+
   <div class="card">
     <h2>📜 작업 이력 <span class="hint">— 최근 200건</span></h2>
     <div class="scroll"><table class="log" id="tLog"></table></div>
   </div>
 </main>
 <div class="toast" id="toast"></div>
-<script src="/static/common.js?v=11"></script>
+<script src="/static/common.js?v=12"></script>
 <script>
 const { api, ROLE_NAME } = GTX;
+/* 전체 데이터(iframe) 높이를 내용에 맞춤 */
+addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.gtxDataH) document.getElementById('dataFrame').style.height = e.data.gtxDataH + 'px'; });
+if (location.hash === '#allData') addEventListener('load', () => setTimeout(() => document.getElementById('allData').scrollIntoView(), 300));
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); };

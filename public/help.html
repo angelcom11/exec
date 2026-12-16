@@ -304,9 +304,8 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 0 20px}
   <div class="tw"><table>
     <tr><th>탭</th><th>내용</th></tr>
     <tr><td><b>📊 통합 현황</b></td><td>전 현장 굴착관리도 요약. 요약 카드(기간 굴진·달성률·숏크리트·락볼트·미달 일수·최근 3일 입력 없는 현장), 현장별 요약표와 합계, 현장별 미니 관리도(일자별 막대그래프, 미달 사유). 집계 기간은 ‘각 현장의 시공 기간’ 또는 ‘직접 지정’.</td></tr>
-    <tr><td><b>🗂️ 전체 데이터</b></td><td>모든 현장의 일일 입력·단위수량·설정을 표 하나로 조회. 현장·방향·기간·상하반·미달만·검색으로 거르고 CSV로 받기.</td></tr>
     <tr><td><b>🏗️ 현장 관리도</b></td><td>선택한 현장의 관리도·일일 입력·단위수량·설정 화면 (현장 관리자와 같은 화면, 편집 가능)</td></tr>
-    <tr><td><b>⚙️ 현장·사용자 관리</b></td><td>현장·사용자 추가와 수정, 작업 이력</td></tr>
+    <tr><td><b>⚙️ 현장·사용자 관리</b></td><td>현장·사용자 추가와 수정, 🗂️ 전체 데이터(모든 현장의 일일 입력·단위수량·설정을 표 하나로 조회 — 현장·방향·기간·상하반·미달만·검색으로 거르고 CSV로 받기), 작업 이력</td></tr>
   </table></div>
   <p>통합 현황이나 관리 화면에서 <span class="btnx">관리도 열기</span> / <span class="btnx">열기</span>를 누르면 그 현장이 ‘🏗️ 현장 관리도’ 탭에 열립니다.</p>
 
@@ -356,7 +355,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 0 20px}
 <footer>⛏️ 굴착관리도 · 만든이 : 박순환</footer>
 </article>
 </div>
-<script src="/static/common.js?v=11"></script>
+<script src="/static/common.js?v=12"></script>
 <script>
 // 로그인한 전체 관리자는 공통 머리글+탭, 그 외에는 사용법 전용 머리글
 fetch('/api/me').then(r => r.ok ? r.json() : null).then(me => {

@@ -59,6 +59,33 @@ tr.cur td{background:#f5f9ff}
   .log{min-width:640px}
 }
 @media (pointer:coarse) and (max-width:1024px){input,select,textarea{font-size:16px!important}}
+/* 현장 보기 전환 (자동/카드/표) */
+.sh2{flex-wrap:wrap}
+.sh2 .vw{margin-left:auto;display:flex;align-items:center;gap:6px}
+.sh2 .vl{font-size:12px;color:var(--mute);font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;height:30px}
+.seg button{border:0;background:#fff;padding:0 12px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:400}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--pri);color:#fff;font-weight:700}
+.scards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:10px}
+.scards[hidden]{display:none}
+.scard{border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:8px;padding:12px;background:#fff;display:flex;flex-direction:column;gap:10px}
+.scard.cur{background:#f5f9ff}
+.scard.off{border-left-color:#b9c2cf}
+.sc-hd{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px}
+.sc-hd .code{font-weight:700;word-break:break-all}
+.sc-hd .tag{margin-left:auto}
+.scard label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--mute)}
+.scard input,.scard select{height:34px;border:1px solid var(--line);border-radius:5px;padding:0 8px;font-family:inherit;font-size:14px;width:100%;color:var(--ink);background:#fff}
+.sc-st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.sc-st>div{padding:6px 4px;text-align:center;min-width:0}
+.sc-st>div+div{border-left:1px solid var(--line)}
+.sc-st .k{font-size:11px;color:var(--mute);font-weight:700;white-space:nowrap}
+.sc-st .v{font-size:13px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-st .v .tag{font-size:11px;padding:1px 6px}
+.sc-act{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.sc-act .btn{height:34px;width:100%;display:inline-flex;align-items:center;justify-content:center}
+@media (max-width:760px){.sh2 .vw{margin-left:0;flex:1 1 100%}.sh2 .seg{flex:1}.sh2 .seg button{flex:1 1 0;padding:0 6px}}
 .toast{position:fixed;bottom:18px;right:18px;background:#13294b;color:#fff;padding:9px 14px;border-radius:6px;font-size:13px;opacity:0;transition:.25s;pointer-events:none}
 .toast.on{opacity:1}
 </style>
@@ -67,8 +94,10 @@ tr.cur td{background:#f5f9ff}
 <div id="shell"></div>
 <main>
   <div class="card">
-    <h2>🏗️ 현장 <span class="hint">— ‘열기’를 누르면 해당 현장이 ‘🏗️ 현장 관리도’ 탭에 열립니다</span></h2>
-    <div class="scroll"><table id="tSites"></table></div>
+    <h2 class="sh2">🏗️ 현장 <span class="hint">— ‘열기’를 누르면 해당 현장이 ‘🏗️ 현장 관리도’ 탭에 열립니다</span>
+      <span class="vw"><span class="vl">보기</span><span class="seg" id="siteView" title="자동: 화면 크기에 맞춰 카드/표 선택"><button type="button" data-v="auto">자동</button><button type="button" data-v="card">📱 카드</button><button type="button" data-v="table">📋 표</button></span></span></h2>
+    <div class="scroll" id="sitesTblWrap"><table id="tSites"></table></div>
+    <div class="scards" id="cSites" hidden></div>
     <form class="form" id="fSite">
       <label title="영문 소문자·숫자·- 2~40자">현장 코드<input name="code" placeholder="영문 소문자·숫자·- (예: gtx-b2-2-ws3)" required pattern="[a-z0-9][a-z0-9_\-]{1,39}" style="width:200px"></label>
       <label title="현장정보의 현장명과 같은 이름으로 쓰입니다">현장 이름 (= 현장명)<input name="name" placeholder="예: GTX B2-2공구 작업구#3 연결통로" required style="width:320px"></label>
@@ -122,8 +151,35 @@ function renderSites() {
       <td><select data-f="active"><option value="1"${s.is_active ? ' selected' : ''}>사용</option><option value="0"${s.is_active ? '' : ' selected'}>중지</option></select></td>
       <td><div class="acts"><button class="btn p" data-a="open">열기</button><button class="btn" data-a="save">저장</button><button class="btn d" data-a="del">삭제</button></div></td></tr>`).join('')
     || '<tr><td colspan="8" class="hint">등록된 현장이 없습니다.</td></tr>'}</tbody>`;
+  $('cSites').innerHTML = sites.map(s => `<div class="scard${s.id === curSite ? ' cur' : ''}${s.is_active ? '' : ' off'}" data-id="${s.id}">
+      <div class="sc-hd"><span class="code">${esc(s.code)}</span>${s.id === curSite ? '<span class="tag cur" style="margin-left:0">선택됨</span>' : ''}
+        ${s.is_active ? '<span class="tag on">사용</span>' : '<span class="tag off">중지</span>'}</div>
+      <label>현장 이름<input data-f="name" value="${esc(s.name)}"></label>
+      <div class="sc-st">
+        <div><div class="k">사용자</div><div class="v">${s.users}명</div></div>
+        <div><div class="k">기록 일수</div><div class="v">${s.record_days}일</div></div>
+        <div><div class="k">최근 기록일</div><div class="v">${esc(s.last_date ? s.last_date.slice(2).replace(/-/g, '.') : '-')}</div></div>
+        <div><div class="k">초기 설정</div><div class="v">${s.setup_done ? '<span class="tag on">✅ 완료</span>' : '<span class="tag off">⏳ 대기</span>'}</div></div>
+      </div>
+      <label>상태<select data-f="active"><option value="1"${s.is_active ? ' selected' : ''}>사용</option><option value="0"${s.is_active ? '' : ' selected'}>중지</option></select></label>
+      <div class="sc-act"><button class="btn p" data-a="open">열기</button><button class="btn" data-a="save">저장</button><button class="btn d" data-a="del">삭제</button></div>
+    </div>`).join('') || '<div class="hint">등록된 현장이 없습니다.</div>';
+  applySiteView();
   $('newSite').innerHTML = siteOptions('');
 }
+/* 현장 보기: 자동(폰·태블릿 터치 → 카드) / 카드 / 표 */
+let siteView = localStorage.getItem('gtx.siteView') || 'auto';
+function siteCardMode() {
+  if (siteView !== 'auto') return siteView === 'card';
+  return innerWidth <= 760 || (matchMedia('(pointer:coarse)').matches && innerWidth < 1100);
+}
+function applySiteView() {
+  const card = siteCardMode();
+  $('cSites').hidden = !card; $('sitesTblWrap').hidden = card;
+  document.querySelectorAll('#siteView button').forEach(b => b.classList.toggle('on', b.dataset.v === siteView));
+}
+$('siteView').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (!v) return; siteView = v; localStorage.setItem('gtx.siteView', v); applySiteView(); });
+addEventListener('resize', applySiteView);
 function renderUsers() {
   $('tUsers').innerHTML = `<thead><tr><th>아이디</th><th>이름</th><th>역할</th><th>현장</th><th>상태</th><th>최근 로그인</th><th style="width:330px">동작</th></tr></thead><tbody>${
     users.map(u => `<tr data-id="${u.id}">
@@ -146,9 +202,9 @@ function showPw(username, pw) {
   $('pwShow').innerHTML = `<div class="pw-show">🔑 <b>${esc(username)}</b> 임시 비밀번호: <code>${esc(pw)}</code> — 이 화면에서 한 번만 보입니다. 사용자에게 전달하세요. 첫 로그인 때 새 비밀번호로 바꾸게 됩니다.</div>`;
 }
 
-$('tSites').addEventListener('click', async e => {
+async function onSiteAction(e) {
   const a = e.target.dataset.a; if (!a) return;
-  const tr = e.target.closest('tr'), id = +tr.dataset.id, s = sites.find(x => x.id === id);
+  const tr = e.target.closest('[data-id]'), id = +tr.dataset.id, s = sites.find(x => x.id === id);
   try {
     if (a === 'open') { await api('POST', '/api/admin/select-site', { siteId: id }); location.href = '/'; }
     if (a === 'save') { await api('PUT', `/api/admin/sites/${id}`, { name: tr.querySelector('[data-f=name]').value, isActive: tr.querySelector('[data-f=active]').value === '1' }); toast('저장했습니다.'); loadAll(); }
@@ -158,7 +214,9 @@ $('tSites').addEventListener('click', async e => {
       await api('DELETE', `/api/admin/sites/${id}`, { confirmCode: c.trim() }); toast('삭제했습니다.'); loadAll();
     }
   } catch (err) { fail(err); }
-});
+}
+$('tSites').addEventListener('click', onSiteAction);
+$('cSites').addEventListener('click', onSiteAction);
 $('tUsers').addEventListener('click', async e => {
   const a = e.target.dataset.a; if (!a) return;
   const tr = e.target.closest('tr'), id = +tr.dataset.id, u = users.find(x => x.id === id);

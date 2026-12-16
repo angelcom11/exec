@@ -87,6 +87,19 @@ table.in.fit td.calc{font-size:.92em;overflow:hidden;text-overflow:ellipsis}
 table.in.fit .btn.s{padding:3px 4px;width:100%}
 @media (max-width:1100px){ .cp-t{display:none} }
 table.in td.calc{color:var(--mute);font-size:12px}
+/* 굴착관리도 버튼 줄: 모두 높이 34px, 글자 가운데 (폰: 2열 같은 폭) */
+.rbar{gap:8px;align-items:center}
+.rbar .btn{height:34px;box-sizing:border-box;margin:0;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:13px;line-height:1;white-space:nowrap}
+.rbar .btn.chk{cursor:pointer;font-weight:400}
+.rbar .btn.chk input{margin:0;width:15px;height:15px;flex:0 0 auto}
+.rbar .btn.chk:has(input:checked){background:var(--pri2);border-color:#8fb3e8}
+#btnZoom{min-width:150px}
+@media (max-width:760px){
+  .rbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rbar .btn{width:100%;min-width:0;padding:0 6px;overflow:hidden;text-overflow:ellipsis}
+  .rbar>.btn:first-child{grid-column:1/-1}
+  .rbar .hint{grid-column:1/-1}
+}
 /* 단위수량 버튼 줄: 높이 34px, CSV 두 버튼 같은 폭, 글자 가운데 */
 .ubar{gap:8px;align-items:center}
 .ubar .btn{height:34px;box-sizing:border-box;margin:0;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1;white-space:nowrap;vertical-align:middle}
@@ -435,10 +448,10 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
 <!-- ================= 굴착관리도 ================= -->
 <section id="tab-report">
   <div class="card noprint">
-    <div class="row">
+    <div class="row rbar">
       <button class="btn" onclick="window.print()">🖨️ 인쇄 / PDF 저장 (A3 가로)</button>
       <button class="btn g" id="btnXls">📥 엑셀(.xls)로 내보내기</button>
-      <label class="row" style="gap:4px"><input type="checkbox" id="showJong"> <span id="showJongLbl">종점방향</span> 블록 표시</label>
+      <label class="btn g chk"><input type="checkbox" id="showJong"> <span><span id="showJongLbl">종점방향</span> 표시</span></label>
       <button class="btn g" id="btnEditSite">✏️ 현장명 변경</button>
       <button class="btn g" id="btnZoom" title="화면 폭에 맞춰 보기 ↔ 원래 크기로 보기">🔍 원래 크기로 보기</button>
       <span class="hint">미달 사유는 일일 입력의 ‘미달 사유’ 칸에서 자동으로 모입니다.</span>

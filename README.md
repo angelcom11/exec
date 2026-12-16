@@ -60,7 +60,7 @@ assets/favicon/      아이콘 원본 SVG (A안 터널 갱구 채택)
 
 서버가 시작할 때 테이블을 자동으로 만들고 필요한 마이그레이션을 적용합니다.
 
-## 설치 (Docker Compose) — v1.0.1
+## 설치 (Docker Compose) — v1.0.2
 
 앱과 MySQL을 한 번에 설치합니다. Docker와 Docker Compose 플러그인만 있으면 됩니다.
 
@@ -68,8 +68,8 @@ assets/favicon/      아이콘 원본 SVG (A안 터널 갱구 채택)
 
 ```bash
 # 릴리스 묶음 받기 (또는 git clone -b 1.0 https://github.com/angelcom11/exec.git)
-curl -LO https://github.com/angelcom11/exec/releases/download/v1.0.1/exec-1.0.1-docker.tar.gz
-tar -xzf exec-1.0.1-docker.tar.gz && cd exec-1.0.1
+curl -LO https://github.com/angelcom11/exec/releases/download/v1.0.2/exec-1.0.2-docker.tar.gz
+tar -xzf exec-1.0.2-docker.tar.gz && cd exec-1.0.2
 ./install.sh
 ```
 
@@ -90,7 +90,7 @@ tar -xzf exec-1.0.1-docker.tar.gz && cd exec-1.0.1
 cp .env.example .env      # 비밀번호 값 바꾸기, chmod 600 .env
 docker compose up -d      # 이미지 받아서 실행
 # 또는 소스에서 빌드:  docker compose up -d --build
-curl http://localhost:8095/healthz   # {"ok":true,"version":"1.0.1"}
+curl http://localhost:8095/healthz   # {"ok":true,"version":"1.0.2"}
 ```
 
 ### 구성 파일
@@ -132,7 +132,8 @@ DB_HOST=127.0.0.1 DB_USER=gtx_app DB_PASSWORD=... SESSION_SECRET=... ADMIN_PASSW
 
 | 버전 | 브랜치 / 태그 | 이미지 |
 |---|---|---|
-| 1.0.1 | `1.0` / `v1.0.1` | `ghcr.io/angelcom11/exec:1.0`, `:1.0.1`, `:latest` (amd64·arm64) — 대비(%) 색 표시, 단위수량 CSV 내보내기/불러오기, 날짜 정렬, 모바일 카드 보기·화면 정렬 |
+| 1.0.2 | `1.0` / `v1.0.2` | `ghcr.io/angelcom11/exec:1.0`, `:1.0.2`, `:latest` (amd64·arm64) — 일일 입력 CSV 내보내기/불러오기(중복 날짜 합산), 방향 3·4 추가, 시점방향 STA 감소 계산, 전월까지=총누계 기준, 전체 데이터를 관리 페이지로 이동, 사용법 갱신 |
+| 1.0.1 | `v1.0.1` | `ghcr.io/angelcom11/exec:1.0.1` — 대비(%) 색 표시, 단위수량 CSV 내보내기/불러오기, 날짜 정렬, 모바일 카드 보기·화면 정렬 |
 | 1.0.0 | `v1.0.0` | `ghcr.io/angelcom11/exec:1.0.0` — 첫 배포 |
 
 ## 보안

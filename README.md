@@ -132,7 +132,7 @@ DB_HOST=127.0.0.1 DB_USER=gtx_app DB_PASSWORD=... SESSION_SECRET=... ADMIN_PASSW
 
 | 버전 | 브랜치 / 태그 | 이미지 |
 |---|---|---|
-| 1.0.1 | `1.0` / `v1.0.1` | `ghcr.io/angelcom11/exec:1.0`, `:1.0.1`, `:latest` (amd64·arm64) — 숏크리트 대비(%) 색 표시 (100% 초과 빨강 / 이하 파랑) |
+| 1.0.1 | `1.0` / `v1.0.1` | `ghcr.io/angelcom11/exec:1.0`, `:1.0.1`, `:latest` (amd64·arm64) — 대비(%) 색 표시, 단위수량 CSV 내보내기/불러오기, 날짜 정렬, 모바일 카드 보기·화면 정렬 |
 | 1.0.0 | `v1.0.0` | `ghcr.io/angelcom11/exec:1.0.0` — 첫 배포 |
 
 ## 보안

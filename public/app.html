@@ -302,6 +302,12 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   .rep-wrap{padding:6px}
   .site-grid{grid-template-columns:1fr}
   .row .hint{flex-basis:100%}
+  /* 현장 정보: 연월 칸을 다른 입력칸과 같은 모양 (글자 시작 위치·높이) */
+  .site-grid input{width:100%!important;min-width:0;height:34px;padding:0 8px;margin:0}
+  .site-grid input[type=month]{-webkit-appearance:none;appearance:none;display:block;text-align:left;line-height:32px;background:#fff;border:1px solid var(--line);border-radius:4px;color:var(--ink)}
+  .site-grid input[type=month]::-webkit-date-and-time-value{text-align:left;margin:0}
+  .site-grid input[type=month]::-webkit-datetime-edit{padding:0;margin:0}
+  .site-grid input[type=month]::-webkit-datetime-edit-fields-wrapper{padding:0}
 }
 /* 터치 기기: 입력칸 16px (iOS 가 입력 시 화면을 확대하지 않도록) */
 @media (pointer:coarse) and (max-width:1024px){

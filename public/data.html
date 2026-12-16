@@ -19,6 +19,17 @@ td.we{color:var(--bad)}
 td.sat{color:var(--pri)}
 tr.short td{background:#fff6f6}
 .cnt{font-size:13px;color:var(--mute);margin-left:auto}
+#filters input[type=date]{min-width:0}
+/* 폰: 필터를 2열 격자로 (현장|방향, 시작일|종료일, 구분|조건, 검색, 버튼) */
+@media (max-width:760px){
+  #filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+  #filters>.f{width:100%;min-width:0}
+  #filters>.f.fq{grid-column:1/-1}
+  #filters>.btn{width:100%;display:inline-flex;align-items:center;justify-content:center}
+  #filters input,#filters select{width:100%!important;min-width:0;height:34px}
+  #filters input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-align:left;line-height:32px;background:#fff}
+  #filters input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+}
 </style>
 </head>
 <body>
@@ -37,7 +48,7 @@ tr.short td{background:#fff6f6}
       <div class="f fd"><span class="fl">종료일</span><input type="date" id="fTo"></div>
       <div class="f fd"><span class="fl">구분</span><select id="fSide"><option value="">상반+하반</option><option value="u">상반</option><option value="l">하반</option></select></div>
       <div class="f fd"><span class="fl">조건</span><select id="fCond"><option value="">전체 기록</option><option value="short">계획 미달만</option><option value="dig">굴진 있는 날만</option></select></div>
-      <div class="f"><span class="fl">검색</span><input id="fQ" placeholder="TYPE·보조공법·사유" style="width:170px"></div>
+      <div class="f fq"><span class="fl">검색</span><input id="fQ" placeholder="TYPE·보조공법·사유" style="width:170px"></div>
       <div class="sp"></div>
       <button class="btn" id="bCsv">⬇️ CSV 내보내기</button>
       <button class="btn p" id="bReload">↻ 새로고침</button>

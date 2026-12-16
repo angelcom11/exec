@@ -3,6 +3,10 @@ npm-debug.log
 .env
 .env.*
 .git
+.github
 legacy
 assets
+dist
 README.md
+install.sh
+compose*.yaml

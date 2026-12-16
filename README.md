@@ -31,6 +31,10 @@
 ## 구조
 
 ```
+compose.yaml         앱 + MySQL 설치 구성 (기본)
+compose.external-db.yaml  기존 MySQL 사용 구성
+install.sh           설치 스크립트
+.github/workflows/   1.0 브랜치·태그 → Docker 이미지 자동 빌드(GHCR)
 server.js            Express 서버 (인증·API·페이지)
 db.js                MySQL 연결 풀, 테이블 생성/마이그레이션
 public/
@@ -56,32 +60,64 @@ assets/favicon/      아이콘 원본 SVG (A안 터널 갱구 채택)
 
 서버가 시작할 때 테이블을 자동으로 만들고 필요한 마이그레이션을 적용합니다.
 
-## 설치 · 실행 (Docker)
+## 설치 (Docker Compose) — v1.0
 
-1. MySQL 8 이상에 DB와 전용 계정을 만듭니다.
+앱과 MySQL을 한 번에 설치합니다. Docker와 Docker Compose 플러그인만 있으면 됩니다.
 
-   ```sql
-   CREATE DATABASE gtx_excavation CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   CREATE USER 'gtx_app'@'%' IDENTIFIED BY '<DB 비밀번호>';
-   GRANT ALL PRIVILEGES ON gtx_excavation.* TO 'gtx_app'@'%';
-   ```
+### 방법 1. 설치 스크립트 (권장)
 
-2. `.env.example` 을 `.env` 로 복사하고 값을 채웁니다 (`chmod 600 .env`).
+```bash
+# 릴리스 묶음 받기 (또는 git clone -b 1.0 https://github.com/angelcom11/exec.git)
+curl -LO https://github.com/angelcom11/exec/releases/download/v1.0.0/exec-1.0.0-docker.tar.gz
+tar -xzf exec-1.0.0-docker.tar.gz && cd exec-1.0.0
+./install.sh
+```
 
-   ```bash
-   cp .env.example .env
-   openssl rand -hex 32   # SESSION_SECRET 용
-   ```
+`install.sh` 가 하는 일
 
-3. `compose.yaml` 의 `DB_HOST` 와 네트워크를 환경에 맞게 고친 뒤 실행합니다.
-   기본값은 같은 도커 호스트의 `MySQL` 컨테이너(외부 네트워크 `mysql_default`)에 붙습니다.
+| 단계 | 내용 |
+|---|---|
+| 1 | `.env` 가 없으면 `.env.example` 로 만들고 MySQL·세션·관리자 비밀번호를 무작위로 채움 (권한 600) |
+| 2 | 이미지 `ghcr.io/angelcom11/exec:1.0` 받기 (실패하면 소스에서 빌드) |
+| 3 | `exec-db`(MySQL 8.4) → 준비되면 `exec-app` 실행 |
+| 4 | `/healthz` 응답을 확인하고 접속 주소·관리자 아이디 안내 |
 
-   ```bash
-   docker compose -p gtx-excavation up -d --build
-   curl http://localhost:8095/healthz   # {"ok":true}
-   ```
+설치가 끝나면 `http://<서버 주소>:8095` 에 접속해 `admin` / `.env` 의 `ADMIN_PASSWORD` 로 로그인합니다. 첫 로그인 때 비밀번호를 바꿉니다.
 
-4. `http://<서버>:8095` 접속 → `.env` 의 `ADMIN_USERNAME` / `ADMIN_PASSWORD` 로 로그인 (첫 로그인 때 비밀번호 변경).
+### 방법 2. 직접 실행
+
+```bash
+cp .env.example .env      # 비밀번호 값 바꾸기, chmod 600 .env
+docker compose up -d      # 이미지 받아서 실행
+# 또는 소스에서 빌드:  docker compose up -d --build
+curl http://localhost:8095/healthz   # {"ok":true,"version":"1.0.0"}
+```
+
+### 구성 파일
+
+| 파일 | 용도 |
+|---|---|
+| `compose.yaml` | **기본** — 앱 + MySQL 8.4 (데이터는 도커 볼륨 `exec_db-data`) |
+| `compose.external-db.yaml` | 이미 있는 MySQL 에 붙일 때 (`docker compose -f compose.external-db.yaml up -d`) |
+| `.env.example` | 환경 변수 견본 (포트 `APP_PORT`, 이미지 버전 `EXEC_VERSION`, 비밀번호 등) |
+| `install.sh` | 설치 스크립트 |
+
+외부 MySQL 을 쓸 때는 먼저 DB와 계정을 만듭니다.
+
+```sql
+CREATE DATABASE gtx_excavation CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'gtx_app'@'%' IDENTIFIED BY '<DB 비밀번호>';
+GRANT ALL PRIVILEGES ON gtx_excavation.* TO 'gtx_app'@'%';
+```
+
+### 운영
+
+| 작업 | 명령 |
+|---|---|
+| 상태 · 로그 | `docker compose ps` · `docker compose logs -f app` |
+| 업데이트 | `docker compose pull && docker compose up -d` |
+| DB 백업 | `docker exec exec-db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" gtx_excavation' > backup.sql` |
+| 중지 / 삭제 | `docker compose down` (데이터 유지) · `docker compose down -v` (**데이터까지 삭제**) |
 
 `SEED_SITE_*` 값을 넣으면 첫 실행 때 예시 현장(원본 엑셀 데이터)과 현장 관리자 계정을 만듭니다.
 
@@ -91,6 +127,12 @@ assets/favicon/      아이콘 원본 SVG (A안 터널 갱구 채택)
 npm ci
 DB_HOST=127.0.0.1 DB_USER=gtx_app DB_PASSWORD=... SESSION_SECRET=... ADMIN_PASSWORD=... node server.js
 ```
+
+## 버전
+
+| 버전 | 브랜치 / 태그 | 이미지 |
+|---|---|---|
+| 1.0.0 | `1.0` / `v1.0.0` | `ghcr.io/angelcom11/exec:1.0`, `:1.0.0`, `:latest` (amd64·arm64) |
 
 ## 보안
 

@@ -1,22 +1,46 @@
-# GTX 굴착관리도 웹 서비스
-# DB: 기존 MySQL 컨테이너(스택 mysql, 네트워크 mysql_default)의 gtx_excavation 데이터베이스 사용
+# exec — GTX 굴착관리도 : 앱 + MySQL 한 번에 설치
+#   1) cp .env.example .env   (또는 ./install.sh 가 자동 생성)
+#   2) docker compose up -d
+#   3) http://<서버>:8095  →  .env 의 ADMIN_USERNAME / ADMIN_PASSWORD 로 로그인
+name: exec
+
 services:
-  app:
-    build: .
-    image: gtx-excavation:latest
-    container_name: gtx-excavation
+  db:
+    image: mysql:8.4
+    container_name: exec-db
     restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD 를 .env 에 설정하세요}
+      MYSQL_DATABASE: ${DB_NAME:-gtx_excavation}
+      MYSQL_USER: ${DB_USER:-gtx_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD 를 .env 에 설정하세요}
+      TZ: Asia/Seoul
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  app:
+    image: ghcr.io/angelcom11/exec:${EXEC_VERSION:-1.0}
+    build: .                      # 이미지를 받을 수 없으면: docker compose up -d --build
+    container_name: exec-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
     env_file: .env
     environment:
-      - DB_HOST=MySQL
-      - DB_PORT=3306
-      - DB_NAME=gtx_excavation
-      - PORT=3000
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-gtx_excavation}
+      PORT: 3000
     ports:
-      - "8095:3000"
-    networks:
-      - mysql_default
+      - "${APP_PORT:-8095}:3000"
 
-networks:
-  mysql_default:
-    external: true
+volumes:
+  db-data:

@@ -66,7 +66,9 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
-app.get('/healthz', wrap(async (req, res) => { await pool.query('SELECT 1'); res.json({ ok: true }); }));
+const APP_VERSION = require('./package.json').version;
+app.get('/healthz', wrap(async (req, res) => { await pool.query('SELECT 1'); res.json({ ok: true, version: APP_VERSION }); }));
+app.get('/api/version', (req, res) => res.json({ version: APP_VERSION }));
 
 /* ------------------------------------------------------------------ 인증 */
 async function currentUser(req) {
@@ -479,5 +481,5 @@ async function bootstrap() {
 }
 
 migrate().then(bootstrap).then(() => {
-  app.listen(PORT, () => console.log(`굴착관리도 서비스 시작: :${PORT}`));
+  app.listen(PORT, () => console.log(`굴착관리도 서비스 v${APP_VERSION} 시작: :${PORT}`));
 }).catch(e => { console.error('시작 실패', e); process.exit(1); });

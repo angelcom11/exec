@@ -52,7 +52,7 @@ button:disabled{opacity:.6;cursor:wait}
   </form>
   <div class="err" id="err"></div>
   <div class="help-link"><a href="/help">📖 사용법 보기</a></div>
-  <div class="maker">만든이 : 박순환</div>
+  <div class="maker">만든이 : 박순환 <span id="ver"></span></div>
 </div>
 <script>
 const $ = id => document.getElementById(id);
@@ -85,6 +85,7 @@ $('fChange').onsubmit = async e => {
   } catch (err) { $('err').textContent = err.message; }
   $('bChange').disabled = false;
 };
+fetch('/api/version').then(r => r.json()).then(v => { $('ver').textContent = '· v' + v.version; }).catch(() => {});
 $('aLogout').onclick = async e => { e.preventDefault(); await api('/api/logout'); location.href = '/login'; };
 
 // 이미 로그인된 상태면 바로 이동 / 비밀번호 변경이 필요한 상태면 변경 화면

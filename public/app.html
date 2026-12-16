@@ -87,6 +87,18 @@ table.in.fit td.calc{font-size:.92em;overflow:hidden;text-overflow:ellipsis}
 table.in.fit .btn.s{padding:3px 4px;width:100%}
 @media (max-width:1100px){ .cp-t{display:none} }
 table.in td.calc{color:var(--mute);font-size:12px}
+/* 단위수량 탭: 세 표의 이름 칸·삭제 칸·입력 높이 통일 */
+#unitTable td:first-child,#etcTable td:first-child,#auxTable td:first-child{width:180px}
+#unitTable input,#etcTable input,#auxTable input{height:30px;box-sizing:border-box}
+#unitTable input.t,#auxTable input.t{width:170px}
+#etcTable{table-layout:fixed}
+#etcTable td:first-child{width:auto}
+#etcTable input.t{width:100%}
+#unitTable td:last-child,#etcTable td:last-child,#auxTable td:last-child{width:58px}
+#unitTable th:last-child,#etcTable th:last-child,#auxTable th:last-child{width:58px}
+#unitTable .btn.s,#etcTable .btn.s,#auxTable .btn.s{height:30px;width:50px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+#etcTable td,#etcTable th{text-align:left}
+#etcTable td:last-child,#etcTable th{text-align:center}
 table.in input.ov{background:#fff3e0;border-color:#f0a040}
 .grp-u{background:#e8f0fc!important}.grp-l{background:#eaf6ee!important}
 .hint{font-size:12px;color:var(--mute)}
@@ -432,7 +444,11 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
     <div class="scroll"><table class="in" id="unitTable"></table></div>
     <div class="row" style="margin-top:10px">
       <button class="btn g" id="btnAddUnit">+ TYPE 추가</button>
+      <div class="sp" style="flex:1"></div>
+      <button class="btn g" id="btnUnitCsv">⬇️ CSV 내보내기</button>
+      <label class="btn g ro-hide" style="cursor:pointer">📂 CSV 불러오기<input type="file" id="fileUnitCsv" accept=".csv,text/csv" hidden></label>
     </div>
+    <p class="hint" style="margin:8px 0 0">CSV 열 순서: TYPE, 굴진장 상반, 굴진장 하반, 숏크리트 상반, 숏크리트 하반, 락볼트 상반, 락볼트 하반 (첫 줄 제목). 엑셀에서 고친 뒤 ‘CSV UTF-8’로 저장해 불러오면 표 전체가 바뀝니다.</p>
   </div>
   <div class="card">
     <h2>기타 작업 (TYPE 외 선택 항목)</h2>
@@ -1065,6 +1081,7 @@ document.getElementById('btnXls').onclick = () => {
 
 /* ---------------- 단위수량 ---------------- */
 function renderUnits() {
+  requestAnimationFrame(fitEtc);
   let h = `<thead><tr><th rowspan="2">TYPE</th><th colspan="2">굴진장(m)</th><th colspan="2">숏크리트(m³/m)</th><th colspan="2">락볼트(개/일)</th><th rowspan="2"></th></tr>
     <tr><th>상반</th><th>하반</th><th>상반</th><th>하반</th><th>상반</th><th>하반</th></tr></thead><tbody>`;
   S.units.forEach((u, i) => {
@@ -1080,9 +1097,17 @@ function renderUnits() {
 }
 function renderEtc() {
   document.getElementById('etcTable').innerHTML = `<thead><tr><th>작업명</th><th></th></tr></thead><tbody>${
-    S.etcTypes.map((t, i) => `<tr><td><input class="t" style="width:280px" data-e="${i}" value="${esc(t)}"></td>
+    S.etcTypes.map((t, i) => `<tr><td><input class="t" data-e="${i}" value="${esc(t)}"></td>
       <td><button class="btn g s" data-edel="${i}">삭제</button></td></tr>`).join('')}</tbody>`;
+  fitEtc();
 }
+/* 기타 작업 표 폭 = 단위수량 표 폭 (화면보다 넓으면 화면 폭) */
+function fitEtc() {
+  const u = document.getElementById('unitTable'), e = document.getElementById('etcTable');
+  if (!u.offsetWidth) return;
+  e.style.width = Math.min(u.offsetWidth, e.parentElement.clientWidth) + 'px';
+}
+window.addEventListener('resize', fitEtc);
 document.getElementById('etcTable').addEventListener('change', e => { const i = e.target.dataset.e; if (i == null) return; S.etcTypes[i] = e.target.value.trim(); save(); });
 document.getElementById('etcTable').addEventListener('click', e => { const i = e.target.dataset.edel; if (i != null) { S.etcTypes.splice(i, 1); save(); renderEtc(); } });
 document.getElementById('btnAddEtc').onclick = () => { S.etcTypes.push(''); save(); renderEtc(); };
@@ -1095,6 +1120,54 @@ document.getElementById('unitTable').addEventListener('change', e => {
   save();
 });
 document.getElementById('unitTable').addEventListener('click', e => { const i = e.target.dataset.del; if (i != null && confirm('삭제할까요?')) { S.units.splice(i, 1); save(); renderUnits(); } });
+/* 단위수량 CSV 내보내기 / 불러오기 */
+const UNIT_CSV_HEAD = ['TYPE', '굴진장 상반(m)', '굴진장 하반(m)', '숏크리트 상반(m³/m)', '숏크리트 하반(m³/m)', '락볼트 상반(개/일)', '락볼트 하반(개/일)'];
+function parseCsv(text) {
+  const rows = []; let row = [], cur = '', q = false;
+  text = text.replace(/^\ufeff/, '');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+    else cur += c;
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter(r => r.some(v => v.trim() !== ''));
+}
+document.getElementById('btnUnitCsv').onclick = () => {
+  const rows = [UNIT_CSV_HEAD, ...S.units.map(u => [u.type, u.adv[0], u.adv[1], u.sc[0], u.sc[1], u.rb[0], u.rb[1]])];
+  const name = (S.siteName || '현장').replace(/[\\/:*?"<>|]/g, '_');
+  download(`단위수량_${name}_${iso(new Date())}.csv`, '\ufeff' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n'), 'text/csv');
+};
+document.getElementById('fileUnitCsv').onchange = e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    let rows = parseCsv(String(rd.result));
+    if (rows.length && /type/i.test(rows[0][0] || '') ) rows = rows.slice(1);
+    const errs = [], units = [], seen = new Set();
+    rows.forEach((r, n) => {
+      const line = n + 2, type = (r[0] || '').trim();
+      if (!type) { errs.push(`${line}행: TYPE이 비어 있음`); return; }
+      if (seen.has(type)) { errs.push(`${line}행: TYPE '${type}' 중복`); return; }
+      const v = [1, 2, 3, 4, 5, 6].map(k => String(r[k] ?? '').trim().replace(/,/g, ''));
+      const bad = v.findIndex(x => x !== '' && !(isFinite(+x) && +x >= 0));
+      if (bad >= 0) { errs.push(`${line}행 '${type}': ${UNIT_CSV_HEAD[bad + 1]} 값 '${v[bad]}'이 숫자가 아님`); return; }
+      seen.add(type); units.push({ type, adv: [v[0], v[1]], sc: [v[2], v[3]], rb: [v[4], v[5]] });
+    });
+    if (errs.length) { alert('CSV를 불러오지 못했습니다.\n\n' + errs.slice(0, 10).join('\n') + (errs.length > 10 ? `\n… 외 ${errs.length - 10}건` : '')); return; }
+    if (!units.length) { alert('CSV에 TYPE 데이터가 없습니다.'); return; }
+    const used = new Set(); Object.values(S.dirs).forEach(D => Object.values(D.days).forEach(r => ['u', 'l'].forEach(sd => { if (r[sd] && r[sd].type) used.add(r[sd].type); })));
+    const missing = S.units.map(u => u.type).filter(t => used.has(t) && !seen.has(t));
+    let msg = `단위수량을 CSV의 ${units.length}개 TYPE(${units.map(u => u.type).join(', ')})으로 바꿉니다.`;
+    if (missing.length) msg += `\n\n⚠️ 일일 입력에서 쓰고 있는 TYPE '${missing.join(', ')}'이 CSV에 없습니다. 해당 날짜는 설계량이 0으로 계산됩니다.`;
+    if (!confirm(msg + '\n\n계속할까요?')) { toast('취소되었습니다.'); return; }
+    S.units = units; save(); renderUnits(); toast(`단위수량 ${units.length}개 TYPE을 불러왔습니다.`);
+  };
+  rd.readAsText(f, 'utf-8');
+};
 document.getElementById('btnAddUnit').onclick = () => { S.units.push({ type: '새 TYPE', adv: ['',''], sc: ['',''], rb: ['',''] }); save(); renderUnits(); };
 document.getElementById('auxTable').addEventListener('change', e => { const k = e.target.dataset.a; if (!k) return; const [i, j] = k.split('|'); S.aux[i][j] = e.target.value.trim(); save(); });
 document.getElementById('auxTable').addEventListener('click', e => { const i = e.target.dataset.adel; if (i != null) { S.aux.splice(i, 1); save(); renderUnits(); } });
@@ -1162,7 +1235,7 @@ function render() {
 function applyReadOnly() {
   if (canMaster()) return;
   document.querySelectorAll('#tab-units input, #tab-units select, #tab-units button, #tab-settings input, #tab-settings select, #tab-settings button')
-    .forEach(el => { if (!['btnExport', 'btnCsv'].includes(el.id)) el.disabled = true; });
+    .forEach(el => { if (!['btnExport', 'btnCsv', 'btnUnitCsv'].includes(el.id)) el.disabled = true; });
 }
 async function boot() {
   try {

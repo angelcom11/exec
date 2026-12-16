@@ -102,6 +102,7 @@ table.in input.ov{background:#fff3e0;border-color:#f0a040}
 .toolbar .sp{flex:1}
 .toolbar input,.toolbar .seg,.toolbar .range-box,.toolbar .btn{height:34px;box-sizing:border-box;font-size:14px}
 .toolbar input{padding:0 8px}
+.toolbar .f-days input{width:72px}
 .toolbar .seg button{height:100%;padding:0 16px;font-size:14px}
 .toolbar .seg button+button{border-left:1px solid var(--line)}
 .toolbar .seg button:hover{background:var(--pri2)}
@@ -262,10 +263,18 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   .kpi{padding:8px 10px}
   .kpi .v{font-size:17px}
   .kpi .t,.kpi .d{font-size:11px}
-  .toolbar{gap:10px}
-  .toolbar .f{flex:1 1 auto}
+  /* 일일 입력 상단: 2열 격자 (방향 / 시작일·일수 / 관리 기간 / 입력 화면 / 이동 버튼) */
+  .toolbar{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:10px;align-items:end}
+  .toolbar>.f{grid-column:1/-1;width:100%}
+  .toolbar>.f-start{grid-column:1}
+  .toolbar>.f-days{grid-column:2}
   .toolbar .sp{display:none}
-  .toolbar input[type=date]{width:100%}
+  .toolbar input{width:100%!important;min-width:0}
+  .toolbar input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-align:left;line-height:32px;background:#fff}
+  .toolbar input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+  .toolbar input[type=number]{text-align:center}
+  .toolbar .seg{display:flex;width:100%}
+  .toolbar .seg button{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .range-box{font-size:12px;padding:5px 8px;white-space:normal;flex-wrap:wrap;height:auto!important;min-height:34px;row-gap:2px}
   .toolbar .f{min-width:0;max-width:100%}
   .toolbar .seg{max-width:100%}
@@ -383,8 +392,8 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   <div class="card noprint">
     <div class="toolbar">
       <div class="f"><span class="fl">방향</span><div class="seg" id="dirSeg" title="누르면 해당 방향 입력표로 이동"></div></div>
-      <label class="f"><span class="fl">관리 기간 시작</span><input type="date" id="pStart"></label>
-      <label class="f"><span class="fl">일수</span><input type="number" id="pDays" min="1" max="45" style="width:72px"></label>
+      <label class="f f-start"><span class="fl">관리 기간 시작</span><input type="date" id="pStart"></label>
+      <label class="f f-days"><span class="fl">일수</span><input type="number" id="pDays" min="1" max="45"></label>
       <div class="f"><span class="fl">관리 기간</span><div class="range-box" id="pRange"></div></div>
       <div class="f"><span class="fl">입력 화면</span><div class="seg" id="viewSeg" title="자동: 화면 크기에 맞춰 카드/표 선택">
         <button type="button" data-v="auto">자동</button><button type="button" data-v="card">📱 카드</button><button type="button" data-v="table">📋 표</button></div></div>

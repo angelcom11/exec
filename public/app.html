@@ -137,6 +137,12 @@ table.in input.ov{background:#fff3e0;border-color:#f0a040}
 .site-grid label:nth-child(3){grid-column:1}
 @media (max-width:640px){.site-grid{grid-template-columns:1fr}}
 .toolbar{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.dbar{display:flex;align-items:center;gap:12px;margin:0 0 4px}
+.dbar .hint{margin:0;flex:1 1 auto;min-width:0}
+.dcsv{display:flex;gap:6px;flex:0 0 auto}
+.dcsv .btn{width:138px;height:34px;padding:0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;white-space:nowrap}
+.dcsv-h{margin:0 0 8px;font-size:12px}
+@media (max-width:760px){.dbar{flex-direction:column-reverse;align-items:stretch;gap:8px}.dcsv .btn{flex:1 1 0;width:auto;min-width:0}}
 .toolbar .f{display:flex;flex-direction:column;gap:4px}
 .toolbar .fl{font-size:12px;color:var(--mute);font-weight:700;line-height:1}
 .toolbar .sp{flex:1}
@@ -449,7 +455,11 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
         <button class="btn g" id="btnNextMonth">다음 기간 ▶</button></div></div>
     </div>
   </div>
-  <p class="hint" style="margin:0 0 8px">계획/시공 굴진량은 비워두면 단위수량 기준으로 자동 계산(회색 글씨)되고, 직접 입력하면 주황색으로 표시됩니다. 방향 제목·사용 여부는 ⚙️ 설정에서 바꿀 수 있습니다.</p>
+  <div class="dbar noprint">
+    <p class="hint">계획/시공 굴진량은 비워두면 단위수량 기준으로 자동 계산(회색 글씨)되고, 직접 입력하면 주황색으로 표시됩니다. 방향 제목·사용 여부는 ⚙️ 설정에서 바꿀 수 있습니다.</p>
+    <div class="dcsv"><button class="btn g" id="btnDayCsv" title="입력한 일일 기록 전체를 CSV로 저장">⬇️ CSV 내보내기</button><label class="btn g" title="CSV의 날짜·구분 행을 일일 입력에 반영">📂 CSV 불러오기<input type="file" id="fileDayCsv" accept=".csv,text/csv" hidden></label></div>
+  </div>
+  <p class="hint dcsv-h noprint">CSV 열 순서: 방향, 날짜(YYYY-MM-DD), 구분(상반/하반), 시공TYPE, 설계TYPE, 계획굴진(m), 시공굴진(m), 숏크리트 시공(m³), 락볼트 시공(개), 보조공법, 미달사유 · 불러오면 CSV에 있는 날짜·구분만 바뀌고 나머지 날짜는 그대로입니다 · 엑셀은 ‘CSV UTF-8’로 저장</p>
   <div id="dirCards"></div>
   <datalist id="typeList"></datalist>
   <datalist id="auxList"></datalist>
@@ -1249,6 +1259,65 @@ document.getElementById('btnCsv').onclick = () => {
     ['u','l'].forEach(s => { const x = c[s]; if (!x.type && !x.act && !x.scA && !x.rbA) return;
       rows.push([dirTitle(k), d, SIDES[s], x.type, x.design, x.plan, x.act, x.scD.toFixed(4), x.scA, +x.rbD.toFixed(3), x.rbA, x.aux, s === 'u' ? x.reason : '']); }); }));
   download(`굴착_일일기록_${iso(new Date())}.csv`, '\ufeff' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g,'""')}"`).join(',')).join('\r\n'), 'text/csv');
+};
+
+/* 일일 입력 CSV 내보내기 / 불러오기 (입력값 그대로 — 비운 계획/시공은 비운 채로) */
+const DAY_CSV_HEAD = ['방향', '날짜', '구분', '시공TYPE', '설계TYPE', '계획굴진(m)', '시공굴진(m)', '숏크리트 시공(m³)', '락볼트 시공(개)', '보조공법', '미달사유'];
+const DAY_CSV_F = ['type', 'design', 'plan', 'act', 'sc', 'rb', 'aux', 'reason'];
+const csvLine = r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+document.getElementById('btnDayCsv').onclick = () => {
+  const rows = [DAY_CSV_HEAD];
+  Object.keys(DIRS).forEach(k => Object.keys(S.dirs[k].days).sort().forEach(d => ['u', 'l'].forEach(sd => {
+    const x = S.dirs[k].days[d][sd]; if (!x || DAY_CSV_F.every(f => x[f] === '' || x[f] == null)) return;
+    rows.push([dirTitle(k), d, SIDES[sd], ...DAY_CSV_F.map(f => x[f])]);
+  })));
+  if (rows.length === 1) { toast('내보낼 일일 기록이 없습니다.'); return; }
+  const name = (S.siteName || '현장').replace(/[\\/:*?"<>|]/g, '_');
+  download(`일일입력_${name}_${iso(new Date())}.csv`, '\ufeff' + rows.map(csvLine).join('\r\n'), 'text/csv');
+  toast(`일일 기록 ${rows.length - 1}행을 내보냈습니다.`);
+};
+function dirOfCsv(v) {
+  const t = String(v || '').trim().replace(/\s+/g, '').toLowerCase(); if (!t) return null;
+  return Object.keys(DIRS).find(k => [k, dirTitle(k), DIRS[k], S.dirs[k].name, k === 's' ? '방향1' : '방향2']
+    .some(c => String(c || '').replace(/\s+/g, '').toLowerCase() === t)) || null;
+}
+function dateOfCsv(v) {
+  const m = String(v || '').trim().match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})\.?$/); if (!m) return null;
+  const d = `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`; return iso(parse(d)) === d ? d : null;
+}
+document.getElementById('fileDayCsv').onchange = e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = async () => {
+    let rows = parseCsv(String(rd.result));
+    if (rows.length && /방향|dir/i.test(rows[0][0] || '') && !dateOfCsv(rows[0][1])) rows = rows.slice(1);
+    const errs = [], items = new Map();
+    rows.forEach((r, n) => {
+      const line = n + 2, k = dirOfCsv(r[0]), d = dateOfCsv(r[1]);
+      const sv = String(r[2] || '').trim(), sd = /^(상반|상|u)$/i.test(sv) ? 'u' : /^(하반|하|l)$/i.test(sv) ? 'l' : null;
+      if (!k) { errs.push(`${line}행: 방향 '${r[0] || ''}'을 찾을 수 없음 (${Object.keys(DIRS).map(dirTitle).join(' / ')})`); return; }
+      if (!d) { errs.push(`${line}행: 날짜 '${r[1] || ''}' 형식 오류 (예: 2026-12-01)`); return; }
+      if (!sd) { errs.push(`${line}행: 구분 '${sv}'은 상반 또는 하반이어야 함`); return; }
+      const v = DAY_CSV_F.map((f, i) => String(r[i + 3] ?? '').trim());
+      for (const i of [2, 3, 4, 5]) { v[i] = v[i].replace(/,/g, ''); if (v[i] !== '' && !(isFinite(+v[i]) && +v[i] >= 0)) { errs.push(`${line}행 ${d} ${SIDES[sd]}: ${DAY_CSV_HEAD[i + 3]} 값 '${v[i]}'이 숫자가 아님`); return; } }
+      const key = `${k}|${d}|${sd}`;
+      if (items.has(key)) { errs.push(`${line}행: ${dirTitle(k)} ${d} ${SIDES[sd]} 중복`); return; }
+      items.set(key, { k, d, sd, rec: Object.fromEntries(DAY_CSV_F.map((f, i) => [f, v[i]])) });
+    });
+    if (errs.length) { alert('CSV를 불러오지 못했습니다.\n\n' + errs.slice(0, 10).join('\n') + (errs.length > 10 ? `\n… 외 ${errs.length - 10}건` : '')); return; }
+    if (!items.size) { alert('CSV에 일일 기록이 없습니다.'); return; }
+    const L = [...items.values()], dates = L.map(x => x.d).sort();
+    const over = L.filter(x => { const o = S.dirs[x.k].days[x.d]?.[x.sd]; return o && DAY_CSV_F.some(f => o[f] !== '' && o[f] != null); }).length;
+    const unk = [...new Set(L.flatMap(x => [x.rec.type, x.rec.design]).filter(t => t && !unitOf(t) && !(S.etcTypes || []).some(e => String(e).trim() === t)))];
+    const off = [...new Set(L.filter(x => !S.dirs[x.k].enabled).map(x => dirTitle(x.k)))];
+    let msg = `CSV ${L.length}행 (${dates[0]} ~ ${dates[dates.length - 1]})을 일일 입력에 반영합니다.\n새로 입력 ${L.length - over}행 · 기존 값 덮어쓰기 ${over}행`;
+    if (unk.length) msg += `\n\n⚠️ 단위수량·기타 작업에 없는 TYPE: ${unk.slice(0, 8).join(', ')}${unk.length > 8 ? ' …' : ''} (설계량 0으로 계산)`;
+    if (off.length) msg += `\n⚠️ 사용 안 함으로 설정된 방향: ${off.join(', ')} (⚙️ 설정에서 켜야 보입니다)`;
+    if (!await askYesNo(msg + '\n\n계속하시겠습니까?')) { toast('취소되었습니다.'); return; }
+    L.forEach(x => { const D = S.dirs[x.k]; if (!D.days[x.d]) D.days[x.d] = { u: blankSide(), l: blankSide() }; D.days[x.d][x.sd] = Object.assign(blankSide(), x.rec); });
+    save(); renderInput(); toast(`일일 기록 ${L.length}행을 불러왔습니다.`);
+  };
+  rd.readAsText(f, 'utf-8');
 };
 
 /* ---------------- 공통 ---------------- */

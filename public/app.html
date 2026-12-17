@@ -244,6 +244,8 @@ td.lk select,td.lk input{cursor:not-allowed}
 .cy-bar #cyHideT.on{background:#e8f0fc;border-color:#1f5fbf;color:#1f5fbf}
 .cy-wrap{background:#fff;border:1px solid var(--line);padding:14px;overflow:auto}
 .cy-sheet{width:max-content;margin:0 auto;transform-origin:0 0}
+/* 화면: 표 폭이 시트 폭을 정함 — 제목·결재란·정보 줄은 표 폭 안에서 줄바꿈 (긴 정보 줄 때문에 시트가 표보다 넓어지지 않게) */
+#cySheet .cy-head,#cySheet .cy-top,#cySheet .cy-above,#cySheet .cy-legend{contain:inline-size}
 .cy-head{display:grid;grid-template-columns:1fr auto;align-items:end;gap:16px}
 .cy-title{font-size:28px;font-weight:900;margin:0 0 8px;text-align:center}
 .cy-info{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:6px 0 4px;font-size:12px}
@@ -1823,7 +1825,8 @@ const cyFixedW = () => CY_FIXED_W - (CY.hideT ? 50 * 8 : 0);   // 시작·종료
 function cyHourW() {
   if (innerWidth <= 760) return 36;   // 폰: 원래 크기로 옆으로 밀어 보기
   const avail = document.getElementById('cyWrap').clientWidth - 28;
-  return Math.max(22, Math.min(36, Math.floor((avail - cyFixedW()) / 24)));
+  // 시작·종료시간을 숨기면 빈 폭만큼 시간 칸을 넓혀 표가 화면 폭을 채우게 함 (최대 1시간 = 60px)
+  return Math.max(22, Math.min(CY.hideT ? 60 : 36, Math.floor((avail - cyFixedW()) / 24)));
 }
 function cyDraw() {
   const sh = document.getElementById('cySheet');

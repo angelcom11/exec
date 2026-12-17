@@ -236,7 +236,7 @@ table.in input.ov{background:#fff3e0;border-color:#f0a040}
 .cy-wrap{background:#fff;border:1px solid var(--line);padding:14px;overflow:auto}
 .cy-sheet{width:max-content;margin:0 auto;transform-origin:0 0}
 .cy-head{display:grid;grid-template-columns:1fr auto;align-items:end;gap:16px}
-.cy-title{font-size:28px;font-weight:900;text-decoration:underline;text-underline-offset:6px;margin:0 0 8px;text-align:center}
+.cy-title{font-size:28px;font-weight:900;margin:0 0 8px;text-align:center}
 .cy-info{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:6px 0 4px;font-size:12px}
 .cy-info b.g{color:#1b7a3a}.cy-info .r{color:#c62828;font-weight:700}.cy-info .bl{color:#1f3ea8;font-weight:700}
 .cy-meta{display:flex;justify-content:flex-end;gap:16px;font-size:12px;margin:2px 0 6px;align-items:center}
@@ -255,7 +255,7 @@ table.cy{border-collapse:collapse;table-layout:fixed}
 .cy input.t:focus{outline:2px solid #13294b;background:#fff}
 .cy input.t.bad{background:#ffe3e3!important;color:#c62828}
 .cy-hours{display:flex}
-.cy-hours span{flex:0 0 var(--cyH);border-right:1px solid #444;font-size:10.5px;line-height:42px}
+.cy-hours span{flex:0 0 var(--cyH);border-right:1px solid #444;font-size:10.5px;line-height:19px;color:var(--ink)}
 .cy-hours span:last-child{border-right:0}
 .cy-sheet.narrow .cy-hours span{font-size:9.5px;letter-spacing:-.3px}
 .cy-hours span.hl{background:#9bd3ee}
@@ -273,7 +273,8 @@ table.cy{border-collapse:collapse;table-layout:fixed}
 .cy-xl .cy-meta span{margin-left:16px}
 .cy-xl .xt{white-space:pre;font-size:12px;padding-right:60px}.cy-xl b.xt{font-size:12.5px}
 .cy td.m{border-left:0;border-right:0}
-.cy th.hh{font-size:10.5px;height:21px}.cy th.hh.hl{background:#9bd3ee}
+.cy th.hh{font-size:10.5px;height:20px;color:var(--ink)}
+.cy th.wt{font-weight:700;letter-spacing:2px;text-align:center}.cy th.hh.hl{background:#9bd3ee}
 .cy-legend{display:flex;gap:14px;align-items:center;margin-top:8px;font-size:12px;color:var(--mute);flex-wrap:wrap}
 .cy-legend i{display:inline-block;width:22px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 table.cyjobs td.no{width:40px;text-align:center;color:var(--mute)}
@@ -653,9 +654,9 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   <div class="modal dm" role="dialog" aria-modal="true" aria-labelledby="dmTitle">
     <div class="dm-head"><h2 id="dmTitle">📝 당일 데이터 입력</h2>
       <input type="date" id="dmDate" title="날짜 (기본: 오늘)"><span class="hint" id="dmWd"></span>
-      <button type="button" class="btn g s dm-x" id="dmClose" aria-label="닫기">✕</button></div>
+      <button type="button" class="btn g s dm-x" id="dmClose">✕ 닫기</button></div>
     <div class="dm-body" id="dmBody"></div>
-    <div class="dm-foot"><span class="hint" id="dmState">입력하면 바로 저장됩니다.</span><button type="button" class="btn" id="dmDone">완료</button></div>
+    <div class="dm-foot"><span class="hint" id="dmState">입력하면 바로 저장됩니다. 다 입력했으면 닫기를 누르세요.</span><button type="button" class="btn" id="dmDone">닫기</button></div>
   </div>
 </div>
 <div class="modal-bg" id="modal" hidden>
@@ -1727,10 +1728,13 @@ function cyBlock(k, xl) {
   const info = `<div class="cy-info">${xl ? `<b class="xt">🧭 ${esc(dirTitle(k))}</b>` : `<b>🧭 ${esc(dirTitle(k))}</b>`}${side('상부', 'u')}${side('하부', 'l')}${has ? '' : `<span class="hint${xl ? ' xt' : ''}">(이 날짜의 일일 입력이 없습니다)</span>`}</div>`;
   // 시각 머리글: 7시 … 24시, 그다음은 01시 02시 … 06시
   const hours = Array.from({ length: 24 }, (_, i) => { const h = 7 + i, lab = h <= 24 ? `${h}시` : `0${h - 24}시`, hl = [12, 17, 23].includes(h) ? 'hl' : '';
-    return xl ? `<th class="hh ${hl}" colspan="60" rowspan="2" data-m0="${i * 60}" data-m1="${i * 60 + 60}">${lab}</th>` : `<span class="${hl}">${lab}</span>`; }).join('');
+    return xl ? `<th class="hh ${hl}" colspan="60" data-m0="${i * 60}" data-m1="${i * 60 + 60}">${lab}</th>` : `<span class="${hl}">${lab}</span>`; }).join('');
   // 엑셀: 1분 = 1열(0.625px — 브라우저 배치 단위 1/64px의 정확한 배수라 칸 위치가 어긋나지 않음). 같은 색이 이어지는 구간은 한 칸으로 합치고, 1시간 선은 막대가 지나가는 곳에서만 뺀다
   const tlCols = xl ? '<col style="width:0.625px">'.repeat(1440) : `<col style="width:${CY_HW * 24}px">`;
   const HL = '1px solid #555', EDGE = '1px solid #444';
+  // HTML colspan은 최대 1000이라 넘는 칸은 둘로 나눔: 앞 칸이 전체 범위(data-m0~m1)를 맡고 뒤 칸(data-skip)은 엑셀로 옮기지 않음
+  const wide = (tag, cs, m0, m1, attrs, inner = '') => cs <= 1000 ? `<${tag} colspan="${cs}" data-m0="${m0}" data-m1="${m1}" ${attrs}>${inner}</${tag}>`
+    : `<${tag} colspan="1000" data-m0="${m0}" data-m1="${m1}" ${attrs}>${inner}</${tag}><${tag} colspan="${cs - 1000}" data-skip ${attrs}></${tag}>`;
   const slots = segs => {
     const col = new Array(1440).fill(-1);
     segs.forEach(g => { for (let t = Math.max(g.s, CY_START); t < Math.min(g.e, CY_START + 1440); t++) col[t - CY_START] = g.n; });
@@ -1738,28 +1742,33 @@ function cyBlock(k, xl) {
     for (let i = 1; i <= 1440; i++) {
       if (!(i === 1440 || col[i] !== col[i - 1] || (i % 60 === 0 && col[i] < 0))) continue;
       const L = a === 0 ? EDGE : a % 60 === 0 ? HL : 'none', R = i === 1440 ? EDGE : i % 60 === 0 ? HL : 'none';
-      out += `<td class="m" colspan="${i - a}" data-m0="${a}" data-m1="${i}" style="border-left:${L};border-right:${R}${col[a] >= 0 ? `;background:${CY_SEG[col[a]]}` : ''}"></td>`;
+      out += wide('td', i - a, a, i, `class="m" style="border-left:${L};border-right:${R};border-top:none;border-bottom:none${col[a] >= 0 ? `;background:${CY_SEG[col[a]]}` : ''}"`);
       a = i;
     }
     return out;
   };
+  // 여백 줄: 1시간 칸 24개 (1시간 선은 그대로 보임 — 화면에서도 막대 위·아래로는 선이 보임)
+  const gap = (top) => Array.from({ length: 24 }, (_, h) => `<td class="m" colspan="60" data-m0="${h * 60}" data-m1="${h * 60 + 60}" style="border-left:${h ? HL : EDGE};border-right:${h === 23 ? EDGE : HL};${top ? 'border-bottom:none' : 'border-top:none'}"></td>`).join('');
+  const RS = xl ? 3 : 1;   // 엑셀은 작업 1줄 = 여백·막대·여백 3줄
   let body = '', tot = 0;
   J.forEach((j, i) => {
     const span = (i === 0 || J[i - 1].name !== j.name) ? (() => { let n = 1; while (J[i + n] && J[i + n].name === j.name) n++; return n; })() : 0;
     const r = rows[j.id] || {}, t = r.t || [], memo = r.memo != null && r.memo !== '' ? r.memo : j.memo;
     const segs = cySegs(t), sum = segs.reduce((a, g) => a + g.e - g.s, 0); tot += sum;
     const times = [0, 1, 2, 3].map(n => [0, 1].map(pp => { const v = (t[n] || [])[pp] || '';
-      return xl ? `<td class="r${n + 1}">${esc(v)}</td>` : `<td class="r${n + 1}"><input class="t" data-n="${n}" data-p="${pp}" inputmode="numeric" enterkeyhint="next" value="${esc(v)}"></td>`; }).join('')).join('');
-    body += `<tr data-id="${esc(j.id)}">${i === 0 ? `<td class="vt" rowspan="${J.length}">${esc(D.name || dirTitle(k))}</td>` : ''}${span ? `<td class="job" rowspan="${span}">${esc(j.name)}</td>` : ''}${times}
-      ${xl ? slots(segs) : '<td style="padding:0"><div class="cy-tl"></div></td>'}<td class="sum">${xl ? `${cyHM(sum)} / 24` : '<b>0:00</b> / 24'}</td>
-      <td class="memo">${xl ? esc(memo) : `<input data-memo value="${esc(memo)}">`}</td></tr>`;
+      return xl ? `<td class="r${n + 1}" rowspan="3">${esc(v)}</td>` : `<td class="r${n + 1}"><input class="t" data-n="${n}" data-p="${pp}" inputmode="numeric" enterkeyhint="next" value="${esc(v)}"></td>`; }).join('')).join('');
+    const lead = `${i === 0 ? `<td class="vt" rowspan="${J.length * RS}">${esc(D.name || dirTitle(k))}</td>` : ''}${span ? `<td class="job" rowspan="${span * RS}">${esc(j.name)}</td>` : ''}${times}`;
+    if (xl) body += `<tr data-id="${esc(j.id)}" style="height:7px">${lead}${gap(true)}<td class="sum" rowspan="3">${cyHM(sum)} / 24</td><td class="memo" rowspan="3">${esc(memo)}</td></tr>
+      <tr style="height:14px">${slots(segs)}</tr><tr style="height:7px">${gap(false)}</tr>`;
+    else body += `<tr data-id="${esc(j.id)}">${lead}<td style="padding:0"><div class="cy-tl"></div></td><td class="sum"><b>0:00</b> / 24</td>
+      <td class="memo"><input data-memo value="${esc(memo)}"></td></tr>`;
   });
   return `<div class="cy-block" data-dir="${k}">${info}
     <table class="cy"><colgroup><col style="width:34px"><col style="width:112px">${'<col style="width:50px">'.repeat(8)}${tlCols}<col style="width:74px"><col style="width:110px"></colgroup>
       <thead><tr><th colspan="2" rowspan="2">구 분</th><th colspan="2" class="rh">1회</th><th colspan="2" class="rh">2회</th><th colspan="2" class="rh">3회</th><th colspan="2" class="rh">4회</th>
-        ${xl ? hours : `<th rowspan="2" style="padding:0"><div class="cy-hours">${hours}</div></th>`}<th rowspan="2">확인시간</th><th rowspan="2">특 이 사 항</th></tr>
-        <tr class="h2">${[1, 2, 3, 4].map(n => `<th class="r${n}">시작시간</th><th class="r${n}">종료시간</th>`).join('')}</tr></thead>
-      <tbody>${body}<tr class="tot"><td colspan="10">합 계</td>${xl ? `<td colspan="1440" class="m" data-m0="0" data-m1="1440" style="border-left:${EDGE};border-right:${EDGE}"></td>` : '<td></td>'}<td class="sum cy-tot">${cyHM(tot)} / 24</td><td></td></tr></tbody></table></div>`;
+        ${xl ? wide('th', 1440, 0, 1440, 'class="wt"', '작 업 시 간') : '<th class="wt">작 업 시 간</th>'}<th rowspan="2">확인시간</th><th rowspan="2">특 이 사 항</th></tr>
+        <tr class="h2">${[1, 2, 3, 4].map(n => `<th class="r${n}">시작시간</th><th class="r${n}">종료시간</th>`).join('')}${xl ? hours : `<th style="padding:0"><div class="cy-hours">${hours}</div></th>`}</tr></thead>
+      <tbody>${body}<tr class="tot"><td colspan="10">합 계</td>${xl ? wide('td', 1440, 0, 1440, `class="m" style="border-left:${EDGE};border-right:${EDGE}"`) : '<td></td>'}<td class="sum cy-tot">${cyHM(tot)} / 24</td><td></td></tr></tbody></table></div>`;
 }
 function cyCalcRow(tr) {
   let total = 0; const segs = [];
@@ -1858,7 +1867,7 @@ document.getElementById('cyXls').onclick = () => {
   if (!cyDirs().length || !CY.jobs) { toast('표가 없습니다.'); return; }
   cyDirs().forEach(k => { CY.sheets[k] = cyCollect(k); });   // 화면에 입력 중인 값까지 반영
   return xlsxFromHtml({ btn: document.getElementById('cyXls'), html: `<div class="cy-sheet cy-xl">${buildCycle(true)}</div>`, root: '.cy-sheet',
-    collect: root => [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table')).concat([...root.querySelectorAll('.cy-title,.xt')]),
+    collect: root => [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.hasAttribute('data-skip')).concat([...root.querySelectorAll('.cy-title,.xt')]),
     onePage: true, snapX: 0.25, minColW: 0.02,
     fixX: (boxes, root, R0) => root.querySelectorAll('.cy-block').forEach(blk => {   // 시간표 칸: 분 단위로 정확히 (07시 머리글 왼쪽 ~ 06시 머리글 오른쪽 = 1440분)
       const hs = blk.querySelectorAll('th.hh'), a = hs[0].getBoundingClientRect().left - R0.left, K = (hs[hs.length - 1].getBoundingClientRect().right - R0.left - a) / 1440;

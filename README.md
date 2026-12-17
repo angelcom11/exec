@@ -4,8 +4,9 @@
 현장별 로그인과 MySQL 저장을 지원합니다.
 
 
-샘플페이지는 https://exec.bigpi.io  에서 확인 가능 합니다.
-프로그램 소개 페이지: https://exec.bigpi.io/about
+샘플페이지: https://exec.bigpi.io
+
+소개 페이지: https://exec.bigpi.io/about
 > 만든이 : 박순환
 
 ## 주요 기능

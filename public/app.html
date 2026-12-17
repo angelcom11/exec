@@ -1178,6 +1178,11 @@ async function exportXlsx() {
     for (let i = 0; i < X.length - 1; i++) ws.getColumn(i + 1).width = Math.max(0.6, (X[i + 1] - X[i]) / 7);
     for (let j = 0; j < Y.length - 1; j++) ws.getRow(j + 1).height = Math.max(3, (Y[j + 1] - Y[j]) * 0.75);
     const used = new Set();
+    const expect = [];
+    const BD = new Map();   // 'r:c' → {top,bottom,left,right} — 모든 칸을 다 채운 뒤 한꺼번에 기록
+    const W = { thin: 1, dashed: 1, dotted: 1, medium: 2 };
+    const putB = (r, c, k, v) => { if (!v || r < 1 || c < 1 || r > Y.length - 1 || c > X.length - 1) return;
+      const key = `${r}:${c}`, o = BD.get(key) || {}; if (!o[k] || W[v.style] > W[o[k].style]) o[k] = v; BD.set(key, o); };
     for (const b of boxes) {
       const c1 = idx(X, b.x0) + 1, c2 = idx(X, b.x1), r1 = idx(Y, b.y0) + 1, r2 = idx(Y, b.y1);
       if (c2 < c1 || r2 < r1) continue;
@@ -1217,18 +1222,23 @@ async function exportXlsx() {
         if (!w || st === 'none' || st === 'hidden') return null;
         return { style: w >= 1.5 ? 'medium' : st === 'dashed' ? 'dashed' : st === 'dotted' ? 'dotted' : 'thin', color: { argb: cssArgb(cs[`border${k}Color`]) || 'FF444444' } }; };
       const B = { top: side('Top'), bottom: side('Bottom'), left: side('Left'), right: side('Right') };
+      // 병합을 먼저 하고(병합하면 첫 칸 서식이 범위 전체에 복사됨) 그 뒤에 칸마다 서식을 넣는다
+      expect.push({ r1, c1, r2, c2, t: !!B.top, b: !!B.bottom, l: !!B.left, r: !!B.right });
+      if (r2 > r1 || c2 > c1) ws.mergeCells(r1, c1, r2, c2);
       for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) {
         used.add(`${r}:${c}`);
-        const x = ws.getCell(r, c);
-        x.font = font; x.alignment = align;
-        if (bg && bg !== 'FFFFFFFF') x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
-        const bd = {};
-        if (r === r1 && B.top) bd.top = B.top; if (r === r2 && B.bottom) bd.bottom = B.bottom;
-        if (c === c1 && B.left) bd.left = B.left; if (c === c2 && B.right) bd.right = B.right;
-        if (Object.keys(bd).length) x.border = bd;
+        // 병합 칸들은 서식 객체를 서로 공유하므로, 칸마다 새 서식 객체를 넣어 공유를 끊는다 (안 그러면 마지막 칸 테두리만 남음)
+        const st = { font: { ...font }, alignment: { ...align } };
+        if (bg && bg !== 'FFFFFFFF') st.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+        if (numFmt && r === r1 && c === c1) st.numFmt = numFmt;
+        ws.getCell(r, c).style = st;
       }
-      if (r2 > r1 || c2 > c1) ws.mergeCells(r1, c1, r2, c2);
+      // 테두리: 범위 가장자리 칸 전부 + 맞닿은 옆 칸의 반대쪽에도 같은 선 (엑셀에서 어느 쪽 칸 기준이든 선이 보이게)
+      for (let c = c1; c <= c2; c++) { putB(r1, c, 'top', B.top); putB(r1 - 1, c, 'bottom', B.top); putB(r2, c, 'bottom', B.bottom); putB(r2 + 1, c, 'top', B.bottom); }
+      for (let r = r1; r <= r2; r++) { putB(r, c1, 'left', B.left); putB(r, c1 - 1, 'right', B.left); putB(r, c2, 'right', B.right); putB(r, c2 + 1, 'left', B.right); }
     }
+    BD.forEach((o, key) => { const [r, c] = key.split(':').map(Number); const x = ws.getCell(r, c); x.style = { ...x.style, border: { ...o } }; });
+    window.__xlsxCheck = { boxes: boxes.length, borderCells: BD.size, expect };   // 점검용 (테두리 검사)
     ws.pageSetup.printArea = `A1:${ws.getColumn(X.length - 1).letter}${Y.length - 1}`;
     const buf = await wb.xlsx.writeBuffer();
     download(`굴착관리도_${(S.siteName || '현장').replace(/[\\/:*?"<>|]/g, '_')}_${S.month}.xlsx`, buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');

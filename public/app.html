@@ -101,7 +101,7 @@ table.in td.calc{color:var(--mute);font-size:12px}
   .rbar .hint{grid-column:1/-1}
 }
 /* 백업·복원 버튼: 모두 같은 크기 (PC 170×34 한 줄, 폰 2열) */
-.bkbar{display:grid;grid-template-columns:repeat(4,170px);gap:8px;align-items:center}
+.bkbar{display:grid;grid-template-columns:repeat(auto-fill,170px);gap:8px;align-items:center}
 .bkbar .btn{width:100%;height:34px;box-sizing:border-box;margin:0;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.ro .bkbar{grid-template-columns:repeat(2,170px)}
 @media (max-width:760px){.bkbar,body.ro .bkbar{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -139,10 +139,10 @@ table.in input.ov{background:#fff3e0;border-color:#f0a040}
 .toolbar{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
 .dbar{display:flex;align-items:center;gap:12px;margin:0 0 4px}
 .dbar .hint{margin:0;flex:1 1 auto;min-width:0}
-.dcsv{display:flex;gap:6px;flex:0 0 auto}
-.dcsv .btn{width:138px;height:34px;padding:0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;white-space:nowrap}
+.tbtns{gap:6px;flex-wrap:nowrap}
+.tbtns .btn{height:34px;box-sizing:border-box;margin:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap}
 .dcsv-h{margin:0 0 8px;font-size:12px}
-@media (max-width:760px){.dbar{flex-direction:column-reverse;align-items:stretch;gap:8px}.dcsv .btn{flex:1 1 0;width:auto;min-width:0}}
+@media (max-width:760px){.tbtns #btnToday{flex:1 1 100%!important}}
 .toolbar .f{display:flex;flex-direction:column;gap:4px}
 .toolbar .fl{font-size:12px;color:var(--mute);font-weight:700;line-height:1}
 .toolbar .sp{flex:1}
@@ -535,7 +535,10 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
       <div class="f"><span class="fl">관리 기간</span><div class="range-box" id="pRange"></div></div>
       <div class="f"><span class="fl">입력 화면</span><div class="seg" id="viewSeg" title="자동: 화면 크기에 맞춰 카드/표 선택">
         <button type="button" data-v="auto">자동</button><button type="button" data-v="card">📱 카드</button><button type="button" data-v="table">📋 표</button></div></div>
-      <div class="f"><span class="fl">&nbsp;</span><button type="button" class="btn" id="btnToday" title="오늘 날짜의 상반·하반 값만 창에서 입력">📝 당일 데이터 입력</button></div>
+      <div class="f"><span class="fl">&nbsp;</span><div class="row tbtns">
+        <button type="button" class="btn" id="btnToday" title="오늘 날짜의 상반·하반 값만 창에서 입력">📝 당일 데이터 입력</button>
+        <button type="button" class="btn g" id="btnDayCsv" title="입력한 일일 기록 전체를 CSV로 저장">⬇️ CSV 내보내기</button>
+        <label class="btn g" title="CSV의 날짜·구분 행을 일일 입력에 반영">📂 CSV 불러오기<input type="file" id="fileDayCsv" accept=".csv,text/csv" hidden></label></div></div>
       <div class="sp"></div>
       <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
         <button class="btn g" id="btnPrevMonth">◀ 이전 기간</button>
@@ -544,7 +547,6 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   </div>
   <div class="dbar noprint">
     <p class="hint">계획/시공 굴진량은 비워두면 단위수량 기준으로 자동 계산(회색 글씨)되고, 직접 입력하면 주황색으로 표시됩니다. 방향 제목·사용 여부는 ⚙️ 설정에서 바꿀 수 있습니다.</p>
-    <div class="dcsv"><button class="btn g" id="btnDayCsv" title="입력한 일일 기록 전체를 CSV로 저장">⬇️ CSV 내보내기</button><label class="btn g" title="CSV의 날짜·구분 행을 일일 입력에 반영">📂 CSV 불러오기<input type="file" id="fileDayCsv" accept=".csv,text/csv" hidden></label></div>
   </div>
   <p class="hint dcsv-h noprint">같은 날짜·구분이 여러 행이면 시공TYPE은 첫 행, 굴진·숏크리트·락볼트는 합계로 합쳐집니다 · CSV 열 순서: 방향, 날짜(YYYY-MM-DD), 구분(상반/하반), 시공TYPE, 설계TYPE, 계획굴진(m), 시공굴진(m), 숏크리트 시공(m³), 락볼트 시공(개), 보조공법, 미달사유 · 불러오면 CSV에 있는 날짜·구분만 바뀌고 나머지 날짜는 그대로입니다 · 엑셀은 ‘CSV UTF-8’로 저장</p>
   <div id="dirCards"></div>
@@ -594,7 +596,6 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
     <div class="scroll"><table class="in" id="unitTable"></table></div>
     <div class="row ubar" style="margin-top:10px">
       <button class="btn g" id="btnAddUnit">+ TYPE 추가</button>
-      <div class="sp" style="flex:1"></div>
       <button class="btn g ucsv" id="btnUnitCsv">⬇️ CSV 내보내기</button>
       <label class="btn g ucsv ro-hide" style="cursor:pointer">📂 CSV 불러오기<input type="file" id="fileUnitCsv" accept=".csv,text/csv" hidden></label>
     </div>
@@ -616,7 +617,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
 <!-- ================= 설정 ================= -->
 <section id="tab-settings" hidden>
   <div class="card">
-    <h2 style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">현장 정보 <button type="button" class="btn g s ro-hide" id="btnWizard2" style="margin-left:auto">🧙 초기 설정 마법사</button></h2>
+    <h2 style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">현장 정보</h2>
     <div class="site-grid">
       <label class="f"><span class="fl">현장명</span><input id="sSite" placeholder="예: GTX_B2-2공구_작업구 #3 연결통로"></label>
       <label class="f"><span class="fl">관리도 제목 연월</span><input type="month" id="sMonth"></label>
@@ -624,9 +625,10 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
     </div>
     <h3 style="margin:16px 0 6px;font-size:14px">👷 현장 직원 <span class="hint">— 사이클 타임 주간·야간 담당자 목록에 나옵니다</span></h3>
     <div class="scroll"><table class="in staff" id="staffTable"></table></div>
-    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn g ro-hide" id="staffAdd">+ 직원 추가</button><span class="hint" id="staffState"></span>
-      <span style="flex:1"></span><button class="btn g" id="btnStaffCsv">⬇️ CSV 내보내기</button>
-      <label class="btn g ro-hide" style="cursor:pointer">📂 CSV 불러오기<input type="file" id="fileStaffCsv" accept=".csv,text/csv" hidden></label></div>
+    <div class="row ubar" style="margin-top:8px;flex-wrap:wrap"><button class="btn g ro-hide" id="staffAdd">+ 직원 추가</button>
+      <button class="btn g ucsv" id="btnStaffCsv">⬇️ CSV 내보내기</button>
+      <label class="btn g ucsv ro-hide" style="cursor:pointer">📂 CSV 불러오기<input type="file" id="fileStaffCsv" accept=".csv,text/csv" hidden></label>
+      <span class="hint" id="staffState"></span></div>
     <p class="hint" style="margin:6px 0 0">CSV 열 순서: 성명, 직위, 직책, 연락처, E-mail (첫 줄 제목). 불러오면 직원 목록 전체가 CSV 내용으로 바뀝니다 · 엑셀은 ‘CSV UTF-8’로 저장</p>
   </div>
   <div class="card">
@@ -650,6 +652,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
       <button class="btn" id="btnExport">💾 JSON 백업 다운로드</button>
       <label class="btn g ro-hide" style="cursor:pointer">📂 JSON 복원<input type="file" id="fileImport" accept=".json" hidden></label>
       <button class="btn g" id="btnCsv">CSV(일일 기록) 내보내기</button>
+      <button type="button" class="btn g ro-hide" id="btnWizard2">🧙 초기 설정 마법사</button>
       <button class="btn g ro-hide" id="btnReset" style="color:var(--bad)">초기 데이터로 되돌리기</button>
     </div>
     <p class="hint">데이터는 서버(MySQL)에 현장별로 자동 저장됩니다. 같은 현장 계정으로 로그인하면 어느 PC에서나 같은 내용을 봅니다. JSON 백업은 보관·이관용입니다.</p>

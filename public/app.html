@@ -270,7 +270,18 @@ table.cy{border-collapse:collapse;table-layout:fixed}
 .cy-top .cy-meta{margin:0}
 .cy-above{display:flex;justify-content:space-between;align-items:flex-end;gap:6px 16px;flex-wrap:wrap;margin-bottom:3px}
 .cy-above .cy-info,.cy-above .cy-meta{margin:0}
-.cy-meta select{font:inherit;height:26px;border:1px solid #c9d0da;border-radius:4px;padding:0 4px;min-width:140px;background:#fff}
+.crew{position:relative;display:inline-block;vertical-align:middle}
+.crew summary{list-style:none;cursor:pointer;min-width:150px;max-width:340px;min-height:26px;line-height:24px;border:1px solid #c9d0da;border-radius:4px;padding:0 22px 0 6px;background:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}
+.crew summary::-webkit-details-marker{display:none}
+.crew summary::after{content:'▾';position:absolute;right:6px;top:0;color:var(--mute)}
+.crew summary .ph{color:var(--mute)}
+.crew[open] summary{border-color:#1f5fbf}
+.crew-pop{position:absolute;right:0;top:calc(100% + 3px);z-index:30;background:#fff;border:1px solid #c9d0da;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:4px;min-width:230px;max-height:280px;overflow:auto}
+.crew-pop .ci{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:4px;cursor:pointer;white-space:nowrap}
+.crew-pop .ci:hover{background:#f2f5fa}
+.crew-pop .ci input{width:16px;height:16px;margin:0}
+.crew-pop .ci small{color:var(--mute);margin-left:auto;padding-left:10px}
+@media print{.crew summary{border:0;padding:0}.crew summary::after{display:none}}
 .cy-xl .cy td.memo{color:#c62828;font-weight:700}
 table.staff{width:100%;max-width:980px;table-layout:fixed}
 table.staff th:nth-child(1){width:44px}table.staff th:nth-child(2){width:15%}table.staff th:nth-child(3),table.staff th:nth-child(4){width:13%}table.staff th:nth-child(5){width:19%}table.staff th:last-child{width:72px}
@@ -1550,10 +1561,19 @@ document.getElementById('baseTable').addEventListener('click', e => {
 document.getElementById('sSite').oninput = e => { S.siteName = e.target.value.trim(); if (S.siteName && SITE) { SITE.name = S.siteName; updateHeaderUser(); } save(); renderHeader(); };
 document.getElementById('sMonth').onchange = e => { if (e.target.value) { S.month = e.target.value; save(); } };
 document.getElementById('sAppr').onchange = e => { S.approvals = e.target.value.split(',').map(s => s.trim()).filter(Boolean); save(); };
-document.getElementById('btnExport').onclick = () => download(`굴착관리도_백업_${iso(new Date())}.json`, JSON.stringify(S, null, 1), 'application/json');
+document.getElementById('btnExport').onclick = async () => {   // 현장 직원 목록도 함께 (staff)
+  try { await cyLoadStaff(true); } catch (err) { alert('현장 직원 목록을 불러오지 못했습니다: ' + err.message); return; }
+  download(`굴착관리도_백업_${iso(new Date())}.json`, JSON.stringify({ ...S, staff: CY.staff.filter(x => x.name) }, null, 1), 'application/json');
+};
 document.getElementById('fileImport').onchange = e => {
   const file = e.target.files[0]; if (!file) return;
-  file.text().then(t => { const j = JSON.parse(t); if (!j.dirs) throw new Error('형식 오류'); S = migrate(j); save(); render(); toast('복원 완료'); })
+  file.text().then(async t => {
+    const j = JSON.parse(t); if (!j.dirs) throw new Error('형식 오류');
+    const staff = Array.isArray(j.staff) ? j.staff : null; delete j.staff;
+    S = migrate(j); save();
+    if (staff) { const r = await GTX.api('PUT', '/api/staff', { staff }); CY.staff = r.staff; CY.loadedKey = ''; }   // 예전 백업(staff 없음)은 직원 목록을 건드리지 않음
+    render(); toast(staff ? `복원 완료 (현장 직원 ${CY.staff.length}명 포함)` : '복원 완료');
+  })
     .catch(err => alert('복원 실패: ' + err.message));
 };
 document.getElementById('btnReset').onclick = async () => {
@@ -1670,6 +1690,8 @@ function cySegs(t) {   // [[시작,종료]×4] → [{n,s,e}] (종료가 시작�
     if (s == null || e == null || Number.isNaN(s) || Number.isNaN(e)) return; if (e <= s) e += 1440; if (e - s <= 1440) out.push({ n, s, e }); });
   return out;
 }
+const cySplit = v => String(v || '').split(/\s*,\s*/).map(x => x.trim()).filter(Boolean);
+const crewVal = el => [...el.querySelectorAll('.crew-pop input:checked')].map(i => i.value).join(', ');
 async function cyLoadStaff(force) {
   if (CY.staff && !force) return;
   CY.staff = (await GTX.api('GET', '/api/staff')).staff;
@@ -1721,12 +1743,13 @@ function buildCycle(xl) {
   const dirs = cyDirs(), d = CY.date, crew = cyCrew();
   const appr = !S.approvals.length ? '' : `<table class="appr"><tr><td class="k" rowspan="2">결<br><br>재</td>${S.approvals.map(a => `<td class="h">${esc(a)}</td>`).join('')}</tr><tr>${S.approvals.map(() => '<td class="s"></td>').join('')}</tr></table>`;
   const dt = `${d.replace(/-/g, '.')} (${WD[parse(d).getDay()]})`;
-  const crewSel = (n, v) => {   // 현장 직원 목록에서 고름 (⚙️ 설정 · 백업 → 현장 정보)
+  const crewSel = (n, v) => {   // 현장 직원 목록에서 여러 명 고름 (⚙️ 설정 · 백업 → 현장 정보) — 저장은 "이름 직위, 이름 직위"
     const L = (CY.staff || []).map(x => [x.name + (x.position ? ' ' + x.position : ''), x]);
-    let o = `<option value="">${L.length ? '— 선택 —' : '— 직원 미등록 —'}</option>` + L.map(([lab, x]) =>
-      `<option value="${esc(lab)}"${lab === v ? ' selected' : ''} title="${esc([x.duty, x.phone, x.email].filter(Boolean).join(' · '))}">${esc(lab)}${x.duty ? ` (${esc(x.duty)})` : ''}</option>`).join('');
-    if (v && !L.some(([lab]) => lab === v)) o += `<option value="${esc(v)}" selected>${esc(v)}</option>`;
-    return `<select data-crew="${n}" title="${L.length ? '' : '⚙️ 설정 · 백업 → 현장 정보에서 현장 직원을 등록하세요'}">${o}</select>`;
+    const sel = cySplit(v), extra = sel.filter(x => !L.some(([lab]) => lab === x));   // 목록에 없는 예전 값도 보여 줌
+    const item = (lab, sub, on) => `<label class="ci"><input type="checkbox" value="${esc(lab)}"${on ? ' checked' : ''}><span>${esc(lab)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</label>`;
+    const body = L.map(([lab, x]) => item(lab, [x.duty, x.phone].filter(Boolean).join(' · '), sel.includes(lab))).join('') + extra.map(x => item(x, '목록에 없음', true)).join('')
+      || '<p class="hint" style="margin:6px 8px">⚙️ 설정 · 백업 → 현장 정보에서 현장 직원을 먼저 등록하세요.</p>';
+    return `<details class="crew" data-crew="${n}"><summary>${sel.length ? esc(sel.join(', ')) : '<span class="ph">— 선택 —</span>'}</summary><div class="crew-pop">${body}</div></details>`;
   };
   const meta = xl
     ? `<div class="cy-meta"><span class="xt">주간 : ${esc(crew.day)}</span><span class="xt">야간 : ${esc(crew.night)}</span><span class="xt">날짜 : ${dt}</span></div>`
@@ -1824,7 +1847,7 @@ function cyCollect(k) {
   });
   // 지금 표에 없는 항목(설정에서 지운 항목)의 기록도 그대로 보관
   Object.entries(prev.rows || {}).forEach(([id, v]) => { if (!CY.jobs.some(x => x.id === id)) rows[id] = v; });
-  const crew = n => ((document.querySelector(`#cySheet [data-crew="${n}"]`) || {}).value || '').trim();
+  const crew = n => { const el = document.querySelector(`#cySheet [data-crew="${n}"]`); return el ? crewVal(el) : (prev[n] || ''); };
   return { rows, day: crew('day'), night: crew('night'), note: prev.note || '' };
 }
 function cySave(k) {
@@ -1852,7 +1875,14 @@ document.getElementById('cySheet').addEventListener('input', e => { if (e.target
 document.getElementById('cySheet').addEventListener('change', e => {
   if (e.target.classList.contains('t')) { const t = cyParse(e.target.value); if (t != null && !Number.isNaN(t)) e.target.value = cyFmt(t); cyCalcAll(); }
   if (!e.target.matches('input,select')) return;
-  if (e.target.dataset.crew) { document.querySelectorAll(`#cySheet [data-crew="${e.target.dataset.crew}"]`).forEach(x => { x.value = e.target.value; }); cySaveAll(); } else { const blk = e.target.closest('.cy-block'); if (blk) cySave(blk.dataset.dir); }
+  const cw = e.target.closest('.crew');
+  if (cw) {   // 담당자 체크 → 다른 방향 표의 같은 칸에도 똑같이, 요약 글자도 바꿈
+    const v = crewVal(cw), sel = cySplit(v);
+    document.querySelectorAll(`#cySheet .crew[data-crew="${cw.dataset.crew}"]`).forEach(x => {
+      x.querySelectorAll('.crew-pop input').forEach(i => { i.checked = sel.includes(i.value); });
+      x.querySelector('summary').innerHTML = sel.length ? esc(v) : '<span class="ph">— 선택 —</span>'; });
+    cySaveAll();
+  } else { const blk = e.target.closest('.cy-block'); if (blk) cySave(blk.dataset.dir); }
 });
 // 시간 칸에서 Enter → 다음 칸 (Shift+Enter → 앞 칸)
 document.getElementById('cySheet').addEventListener('keydown', e => {
@@ -1863,6 +1893,7 @@ document.getElementById('cySheet').addEventListener('keydown', e => {
   const nx = all[i + (e.shiftKey ? -1 : 1)];
   if (nx) { nx.focus(); nx.select(); } else e.target.blur();
 });
+document.addEventListener('click', e => { document.querySelectorAll('#cySheet .crew[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
 document.getElementById('cyDate').onchange = e => { if (e.target.value) { CY.date = e.target.value; renderCycle(); } };
 document.getElementById('cyPrev').onclick = () => { CY.date = addDays(CY.date, -1); renderCycle(); };
 document.getElementById('cyNext').onclick = () => { CY.date = addDays(CY.date, 1); renderCycle(); };

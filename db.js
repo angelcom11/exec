@@ -196,6 +196,13 @@ async function migrate() {
       AND EXISTS (SELECT 1 FROM site_settings t WHERE t.site_id = s.id AND t.site_name <> '')`);
     console.log('마이그레이션: sites.setup_done 추가');
   }
+  // v3: 직원 등록(로그인 화면) — 관리자 승인 여부, 연락처
+  if (!await hasColumn('users', 'approved')) {
+    await pool.query("ALTER TABLE users ADD COLUMN approved TINYINT(1) NOT NULL DEFAULT 1 COMMENT '0 = 직원 등록 후 관리자 승인 대기' AFTER is_active");
+    console.log('마이그레이션: users.approved 추가');
+  }
+  if (!await hasColumn('users', 'phone')) await pool.query("ALTER TABLE users ADD COLUMN phone VARCHAR(40) NOT NULL DEFAULT '' COMMENT '전화번호' AFTER display_name");
+  if (!await hasColumn('users', 'email')) await pool.query("ALTER TABLE users ADD COLUMN email VARCHAR(120) NOT NULL DEFAULT '' COMMENT 'E-mail' AFTER phone");
   // 현장 이름 일치: 관리 화면의 현장 이름(sites.name)을 기준으로 현장정보 현장명 맞춤
   const [r] = await pool.query('UPDATE site_settings t JOIN sites s ON s.id = t.site_id SET t.site_name = s.name WHERE t.site_name <> s.name');
   if (r.affectedRows) console.log(`현장명 동기화: ${r.affectedRows}개 현장`);

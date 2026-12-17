@@ -74,10 +74,10 @@ app.get('/api/version', (req, res) => res.json({ version: APP_VERSION }));
 async function currentUser(req) {
   if (!req.session.uid) return null;
   const [r] = await pool.query(
-    `SELECT u.id, u.site_id, u.username, u.display_name, u.role, u.is_active, u.must_change_pw, s.is_active AS site_active
+    `SELECT u.id, u.site_id, u.username, u.display_name, u.role, u.is_active, u.approved, u.must_change_pw, s.is_active AS site_active
        FROM users u LEFT JOIN sites s ON s.id = u.site_id WHERE u.id = ?`, [req.session.uid]);
   const u = r[0];
-  if (!u || !u.is_active || (u.site_id && !u.site_active)) return null;
+  if (!u || !u.is_active || !u.approved || (u.site_id && !u.site_active)) return null;   // 승인 대기 계정은 어떤 API도 못 씀
   return u;
 }
 // roles: 허용 역할 목록 / opts.allowPwChange: 비밀번호 변경 전이라도 허용
@@ -117,6 +117,7 @@ app.post('/api/login', wrap(async (req, res) => {
   const u = r[0];
   const ok = u && await bcrypt.compare(password, u.password_hash);
   if (!ok) { addFail(key); await audit(req, 'login_fail', '', u?.site_id ?? null, { username }); throw new HttpError(401, '아이디 또는 비밀번호가 올바르지 않습니다.'); }
+  if (!u.approved) { fails.delete(key); await audit(req, 'login_pending', '', u.site_id, { username }); throw new HttpError(403, '관리자 승인 후 사용 가능합니다.', { pending: true }); }
   if (!u.is_active) throw new HttpError(403, '사용이 중지된 계정입니다.');
   if (u.site_id && !u.site_active) throw new HttpError(403, '사용이 중지된 현장입니다.');
   fails.delete(key);
@@ -125,6 +126,34 @@ app.post('/api/login', wrap(async (req, res) => {
   await pool.query('UPDATE users SET last_login_at = NOW() WHERE id = ?', [u.id]);
   req.user = u; await audit(req, 'login', '', u.site_id);
   res.json({ ok: true, role: u.role, mustChangePassword: !!u.must_change_pw });
+}));
+
+/* 직원 등록 (로그인 화면, 로그인 없이) — 작업자 계정을 '승인 대기'로 만들고 임시 비밀번호를 돌려줌. 아이디 = 전화번호 숫자 */
+app.get('/api/public/sites', wrap(async (req, res) => {
+  const [r] = await pool.query('SELECT id, name FROM sites WHERE is_active = 1 ORDER BY name');
+  res.json({ sites: r });
+}));
+const regHits = new Map();   // 같은 IP 1시간에 5건까지
+app.post('/api/register', wrap(async (req, res) => {
+  const k = ip(req), h = (regHits.get(k) || []).filter(t => Date.now() - t < 3600e3);
+  if (h.length >= 5) throw new HttpError(429, '등록 요청이 많습니다. 1시간 후 다시 시도하세요.');
+  const b = req.body || {};
+  const name = str(b.name, 60), phone = String(b.phone ?? '').replace(/\D/g, '').slice(0, 20), email = str(b.email, 120), siteId = +b.siteId || 0;
+  if (!name) throw new HttpError(400, '이름을 입력하세요.');
+  if (!/^0\d{8,10}$/.test(phone)) throw new HttpError(400, '전화번호를 숫자로 정확히 입력하세요. (예: 010-1234-5678)');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'E-mail 형식이 올바르지 않습니다.');
+  const [[site]] = await pool.query('SELECT id, name FROM sites WHERE id = ? AND is_active = 1', [siteId]);
+  if (!site) throw new HttpError(400, '현장을 선택하세요.');
+  const [[pend]] = await pool.query('SELECT COUNT(*) n FROM users WHERE approved = 0');
+  if (pend.n >= 200) throw new HttpError(429, '승인 대기 중인 등록이 너무 많습니다. 관리자에게 문의하세요.');
+  const temp = genPassword(), phoneFmt = phone.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
+  try {
+    await pool.query(`INSERT INTO users (site_id, username, password_hash, display_name, phone, email, role, is_active, approved, must_change_pw)
+      VALUES (?,?,?,?,?,?,'worker',1,0,1)`, [site.id, phone, await bcrypt.hash(temp, 11), name, phoneFmt, email]);
+  } catch (e) { if (e.code === 'ER_DUP_ENTRY') throw new HttpError(409, '이미 등록된 전화번호입니다. 관리자에게 문의하세요.'); throw e; }
+  h.push(Date.now()); regHits.set(k, h);
+  await audit(req, 'register', `${name} · ${phoneFmt} · ${site.name}`, site.id, { username: phone });
+  res.json({ ok: true, username: phone, tempPassword: temp, siteName: site.name });
 }));
 
 app.post('/api/logout', (req, res) => { req.session.destroy(() => { res.clearCookie('gtx.sid'); res.json({ ok: true }); }); });
@@ -423,8 +452,8 @@ app.post('/api/admin/select-site', admin, wrap(async (req, res) => {
 }));
 
 app.get('/api/admin/users', admin, wrap(async (req, res) => {
-  const [r] = await pool.query(`SELECT u.id, u.username, u.display_name, u.role, u.site_id, s.name AS site_name, u.is_active,
-    u.must_change_pw, u.last_login_at, u.created_at FROM users u LEFT JOIN sites s ON s.id = u.site_id ORDER BY u.site_id IS NOT NULL, u.site_id, u.id`);
+  const [r] = await pool.query(`SELECT u.id, u.username, u.display_name, u.phone, u.email, u.role, u.site_id, s.name AS site_name, u.is_active, u.approved,
+    u.must_change_pw, u.last_login_at, u.created_at FROM users u LEFT JOIN sites s ON s.id = u.site_id ORDER BY u.approved, u.site_id IS NOT NULL, u.site_id, u.id`);
   res.json({ users: r });
 }));
 function checkUserBody(b) {
@@ -476,6 +505,13 @@ app.get('/api/admin/all-states', admin, wrap(async (req, res) => {
   const list = [];
   for (const s of sites) list.push({ site: { id: s.id, code: s.code, name: s.name, isActive: !!s.is_active }, state: s.initialized ? await loadState(s.id) : null });
   res.json({ sites: list });
+}));
+app.post('/api/admin/users/:id/approve', admin, wrap(async (req, res) => {   // 직원 등록 승인
+  const id = +req.params.id;
+  const [r] = await pool.query('UPDATE users SET approved = 1 WHERE id = ? AND approved = 0', [id]);
+  if (!r.affectedRows) throw new HttpError(404, '승인 대기 중인 사용자가 아닙니다.');
+  await audit(req, 'user_approve', `id=${id}`, null);
+  res.json({ ok: true });
 }));
 app.post('/api/admin/users/:id/reset-password', admin, wrap(async (req, res) => {
   const id = +req.params.id, temp = genPassword();

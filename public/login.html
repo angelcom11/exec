@@ -29,6 +29,22 @@ button:disabled{opacity:.6;cursor:wait}
 .help-link a:hover{text-decoration:underline}
 .maker{text-align:center;font-size:12px;color:#8a94a3;margin-top:14px;padding-top:12px;border-top:1px solid #eef1f5;letter-spacing:.3px}
 .foot a{color:#6b7685}
+button.sec{background:#fff;color:#1f5fbf;border:1px solid #b9c8e4;margin-top:10px}
+button.sec:hover{background:#f3f7fd}
+.pend{background:#eef4ff;border:1px solid #b9c8e4;color:#13294b;border-radius:8px;padding:12px;font-size:14px;line-height:1.55;margin-top:14px;text-align:center}
+.pend b{display:block;font-size:15px;margin-bottom:2px}
+.mbg{position:fixed;inset:0;background:rgba(15,25,45,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:12px}
+.mbg[hidden]{display:none}
+.mbox{background:#fff;width:min(420px,96vw);max-height:94vh;overflow:auto;border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.3);padding:22px 24px 18px}
+.mbox h2{font-size:18px;margin:0 0 4px}
+.mbox .sub{margin-bottom:6px;text-align:left}
+select{width:100%;height:42px;border:1px solid #d5dbe3;border-radius:6px;padding:0 8px;font-size:16px;font-family:inherit;background:#fff}
+select:focus{outline:2px solid #1f5fbf33;border-color:#1f5fbf}
+.mbtns{display:flex;gap:8px;margin-top:18px}
+.mbtns button{margin:0}
+.done{background:#f4fbf5;border:1px solid #a9d8b0;border-radius:8px;padding:12px 14px;font-size:14px;line-height:1.7}
+.done code{font-size:16px;font-weight:700;background:#fff;border:1px solid #d5dbe3;border-radius:4px;padding:1px 6px;user-select:all}
+.req{color:#c62828}
 </style>
 </head>
 <body>
@@ -40,7 +56,9 @@ button:disabled{opacity:.6;cursor:wait}
     <label for="u">아이디</label><input id="u" name="username" autocomplete="username" required autofocus>
     <label for="p">비밀번호</label><input id="p" name="password" type="password" autocomplete="current-password" required>
     <button id="bLogin">로그인</button>
+    <button type="button" class="sec" id="bReg">👷 직원 등록</button>
   </form>
+  <div class="pend" id="pend" hidden><b>⏳ 관리자 승인 후 사용 가능합니다.</b>등록은 접수되었습니다. 관리자가 승인하면 같은 아이디와 임시 비밀번호로 로그인해 새 비밀번호를 정하세요.</div>
 
   <form id="fChange" hidden>
     <div class="note">🔒 처음 로그인했거나 비밀번호가 초기화되었습니다. 새 비밀번호로 바꿔 주세요.</div>
@@ -53,6 +71,25 @@ button:disabled{opacity:.6;cursor:wait}
   <div class="err" id="err"></div>
   <div class="help-link"><a href="/help">📖 사용법 보기</a> · <a href="/about">프로그램 소개</a></div>
   <div class="maker">만든이 : 박순환 <span id="ver"></span></div>
+</div>
+<div class="mbg" id="mReg" hidden>
+  <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="regTitle">
+    <form id="fReg">
+      <h2 id="regTitle">👷 직원 등록</h2>
+      <div class="sub">등록하면 임시 비밀번호가 나옵니다. 관리자 승인 후 사용할 수 있습니다.</div>
+      <label for="rName">이름 <span class="req">*</span></label><input id="rName" autocomplete="name" maxlength="60" required>
+      <label for="rPhone">전화번호 <span class="req">*</span> <small style="font-weight:400;color:#6b7685">— 로그인 아이디가 됩니다</small></label><input id="rPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-1234-5678" required>
+      <label for="rEmail">E-mail <span class="req">*</span></label><input id="rEmail" type="email" autocomplete="email" maxlength="120" placeholder="name@example.com" required>
+      <label for="rSite">현장 <span class="req">*</span></label><select id="rSite" required><option value="">— 현장 선택 —</option></select>
+      <div class="err" id="rErr"></div>
+      <div class="mbtns"><button type="button" class="sec" id="rClose">닫기</button><button id="rSubmit">등록</button></div>
+    </form>
+    <div id="rDone" hidden>
+      <h2>✅ 등록되었습니다</h2>
+      <div class="done" id="rInfo"></div>
+      <div class="mbtns"><button type="button" class="sec" id="rClose2">닫기</button><button type="button" id="rLogin">이 정보로 로그인</button></div>
+    </div>
+  </div>
 </div>
 <script>
 const $ = id => document.getElementById(id);
@@ -68,12 +105,40 @@ const go = role => location.href = role === 'admin' ? '/overview' : '/';   // �
 $('fLogin').onsubmit = async e => {
   e.preventDefault(); $('err').textContent = ''; $('bLogin').disabled = true;
   try {
+    $('pend').hidden = true;
     const r = await api('/api/login', { username: $('u').value.trim(), password: $('p').value });
     if (r.mustChangePassword) { $('c0').value = $('p').value; showChange(); $('c1').focus(); }
     else go(r.role);
-  } catch (err) { $('err').textContent = err.message; }
+  } catch (err) { if (err.pending) $('pend').hidden = false; else $('err').textContent = err.message; }
   $('bLogin').disabled = false;
 };
+/* 직원 등록 */
+const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let reg = null;
+$('bReg').onclick = async () => {
+  $('fReg').hidden = false; $('rDone').hidden = true; $('rErr').textContent = ''; $('mReg').hidden = false;
+  try {
+    const j = await fetch('/api/public/sites').then(r => r.json());
+    const cur = $('rSite').value;
+    $('rSite').innerHTML = '<option value="">— 현장 선택 —</option>' + j.sites.map(s => `<option value="${s.id}"${String(s.id) === cur ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
+  } catch (e) { $('rErr').textContent = '현장 목록을 불러오지 못했습니다.'; }
+  $('rName').focus();
+};
+const closeReg = () => { $('mReg').hidden = true; };
+$('rClose').onclick = closeReg; $('rClose2').onclick = closeReg;
+$('mReg').addEventListener('click', e => { if (e.target.id === 'mReg') closeReg(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('mReg').hidden) closeReg(); });
+$('fReg').onsubmit = async e => {
+  e.preventDefault(); $('rErr').textContent = ''; $('rSubmit').disabled = true;
+  try {
+    reg = await api('/api/register', { name: $('rName').value.trim(), phone: $('rPhone').value, email: $('rEmail').value.trim(), siteId: $('rSite').value });
+    $('rInfo').innerHTML = `현장 : <b>${esc(reg.siteName)}</b><br>아이디 : <code>${esc(reg.username)}</code><br>임시 비밀번호 : <code>${esc(reg.tempPassword)}</code><br>
+      <span style="color:#c62828;font-weight:700">⚠️ 임시 비밀번호는 지금 한 번만 보입니다. 꼭 적어 두세요.</span><br>관리자 승인 후 사용 가능합니다.`;
+    $('fReg').hidden = true; $('rDone').hidden = false; $('fReg').reset();
+  } catch (err) { $('rErr').textContent = err.message; }
+  $('rSubmit').disabled = false;
+};
+$('rLogin').onclick = () => { if (!reg) return; $('u').value = reg.username; $('p').value = reg.tempPassword; closeReg(); $('fLogin').requestSubmit(); };
 $('fChange').onsubmit = async e => {
   e.preventDefault(); $('err').textContent = '';
   if ($('c1').value !== $('c2').value) { $('err').textContent = '새 비밀번호가 서로 다릅니다.'; return; }

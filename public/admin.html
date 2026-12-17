@@ -98,6 +98,9 @@ tr.cur td{background:#f5f9ff}
 @media (max-width:760px){.sh2 .vw{margin-left:0;flex:1 1 100%}.sh2 .seg{flex:1}.sh2 .seg button{flex:1 1 0;padding:0 6px}}
 .toast{position:fixed;bottom:18px;right:18px;background:#13294b;color:#fff;padding:9px 14px;border-radius:6px;font-size:13px;opacity:0;transition:.25s;pointer-events:none}
 .toast.on{opacity:1}
+.tag[hidden]{display:none}
+.tag.wait{background:#fff3e0;color:#b45309;border:1px solid #f5c58a}
+.scard.wait{border-color:#f5c58a;box-shadow:0 0 0 2px #fff3e0}
 </style>
 </head>
 <body>
@@ -117,7 +120,7 @@ tr.cur td{background:#f5f9ff}
   </div>
 
   <div class="card">
-    <h2 class="sh2">👤 사용자
+    <h2 class="sh2">👤 사용자 <span class="tag wait" id="waitBadge" hidden></span>
       <span class="vw"><span class="seg" id="userView" title="자동: 화면 크기에 맞춰 카드/표 선택"><button type="button" data-v="auto">자동</button><button type="button" data-v="card">📱 카드</button><button type="button" data-v="table">📋 표</button></span></span></h2>
     <div class="scroll" id="usersTblWrap"><table id="tUsers"></table></div>
     <div class="scards" id="cUsers" hidden></div>
@@ -155,7 +158,7 @@ const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('o
 const fail = e => alert(e.message);
 let sites = [], users = [], me = null, curSite = null;
 
-const ACTIONS = { login: '로그인', login_fail: '로그인 실패', password_change: '비밀번호 변경', save_settings: '설정 저장', setup_done: '초기 설정 완료', save_units: '단위수량 저장',
+const ACTIONS = { login: '로그인', login_fail: '로그인 실패', login_pending: '로그인(승인 대기)', register: '직원 등록', user_approve: '직원 승인', staff: '현장 직원 저장', cycle_settings: '사이클 타임 항목 저장', cycle_sheet: '사이클 타임 저장', password_change: '비밀번호 변경', save_settings: '설정 저장', setup_done: '초기 설정 완료', save_units: '단위수량 저장',
   save_days: '일일 입력 저장', site_create: '현장 추가', site_update: '현장 수정', site_delete: '현장 삭제', user_create: '사용자 추가',
   user_update: '사용자 수정', user_reset_pw: '임시 비밀번호 발급', user_set_pw: '비밀번호 지정', user_delete: '사용자 삭제' };
 
@@ -207,26 +210,30 @@ Object.values(VIEWS).forEach(V => {
   $(V.card).addEventListener('toggle', e => { const k = e.target.dataset?.k; if (k) e.target.open ? openCards.add(k) : openCards.delete(k); }, true);
 });
 addEventListener('resize', applyViews);
+const contact = u => (u.phone || u.email) ? `<div class="hint" style="margin-top:3px">${esc([u.phone, u.email].filter(Boolean).join(' · '))}</div>` : '';
 function renderUsers() {
+  const nWait = users.filter(u => !u.approved).length;
+  $('waitBadge').hidden = !nWait; $('waitBadge').textContent = `승인 대기 ${nWait}명`;
   $('tUsers').innerHTML = `<thead><tr><th>아이디</th><th>이름</th><th>역할</th><th>현장</th><th>상태</th><th>최근 로그인</th><th style="width:330px">동작</th></tr></thead><tbody>${
     users.map(u => `<tr data-id="${u.id}">
-      <td><input data-f="username" value="${esc(u.username)}" title="아이디 변경 후 ‘저장’">${u.must_change_pw ? '<div><span class="tag off" title="다음 로그인 시 비밀번호 변경">임시 비번</span></div>' : ''}</td>
-      <td><input data-f="displayName" value="${esc(u.display_name)}"></td>
+      <td><input data-f="username" value="${esc(u.username)}" title="아이디 변경 후 ‘저장’"><div>${u.approved ? '' : '<span class="tag wait">승인 대기</span> '}${u.must_change_pw ? '<span class="tag off" title="다음 로그인 시 비밀번호 변경">임시 비번</span>' : ''}</div></td>
+      <td><input data-f="displayName" value="${esc(u.display_name)}">${contact(u)}</td>
       <td><select data-f="role">${Object.entries(ROLE_NAME).map(([k, v]) => `<option value="${k}"${u.role === k ? ' selected' : ''}>${v}</option>`).join('')}</select></td>
       <td><select data-f="siteId">${siteOptions(u.site_id, true)}</select></td>
       <td><select data-f="active"><option value="1"${u.is_active ? ' selected' : ''}>사용</option><option value="0"${u.is_active ? '' : ' selected'}>중지</option></select></td>
       <td>${esc(u.last_login_at || '-')}</td>
-      <td><div class="acts"><button class="btn" data-a="save">저장</button><button class="btn" data-a="setpw">비번 지정</button><button class="btn" data-a="pw" title="임시 비밀번호 발급">임시 비번</button>${u.id === me.id ? '' : '<button class="btn d" data-a="del">삭제</button>'}</div></td></tr>`).join('')}</tbody>`;
+      <td><div class="acts">${u.approved ? '' : '<button class="btn p" data-a="approve">✅ 승인</button>'}<button class="btn" data-a="save">저장</button><button class="btn" data-a="setpw">비번 지정</button><button class="btn" data-a="pw" title="임시 비밀번호 발급">임시 비번</button>${u.id === me.id ? '' : '<button class="btn d" data-a="del">삭제</button>'}</div></td></tr>`).join('')}</tbody>`;
   const siteName = id => { const x = sites.find(s => s.id === +id); return x ? x.name : '— (전체 관리자)'; };
-  $('cUsers').innerHTML = users.map(u => `<details class="scard${u.is_active ? '' : ' off'}" data-id="${u.id}" data-k="u${u.id}"${openCards.has('u' + u.id) ? ' open' : ''}>
+  $('cUsers').innerHTML = users.map(u => `<details class="scard${u.is_active ? '' : ' off'}${u.approved ? '' : ' wait'}" data-id="${u.id}" data-k="u${u.id}"${openCards.has('u' + u.id) ? ' open' : ''}>
       <summary><div class="sc-sum"><div class="t1">${esc(u.username)}${u.display_name ? ' <span style="font-weight:400;color:var(--mute)">· ' + esc(u.display_name) + '</span>' : ''}</div><div class="t2">${esc(ROLE_NAME[u.role] || u.role)} · ${esc(u.site_id ? siteName(u.site_id) : '전체 현장')}</div></div>
-        <div class="sc-tags">${u.must_change_pw ? '<span class="tag off">임시 비번</span>' : ''}${u.is_active ? '<span class="tag on">사용</span>' : '<span class="tag off">중지</span>'}</div></summary>
+        <div class="sc-tags">${u.approved ? '' : '<span class="tag wait">승인 대기</span>'}${u.must_change_pw ? '<span class="tag off">임시 비번</span>' : ''}${u.is_active ? '<span class="tag on">사용</span>' : '<span class="tag off">중지</span>'}</div></summary>
       <div class="sc-body">
       <div class="sc-row2"><label>아이디<input data-f="username" value="${esc(u.username)}"></label><label>이름<input data-f="displayName" value="${esc(u.display_name)}"></label></div>
       <div class="sc-row2"><label>역할<select data-f="role">${Object.entries(ROLE_NAME).map(([k, v]) => `<option value="${k}"${u.role === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
         <label>상태<select data-f="active"><option value="1"${u.is_active ? ' selected' : ''}>사용</option><option value="0"${u.is_active ? '' : ' selected'}>중지</option></select></label></div>
       <label>현장<select data-f="siteId">${siteOptions(u.site_id, true)}</select></label>
-      <div class="hint">최근 로그인: ${esc(u.last_login_at || '-')}</div>
+      ${u.approved ? '' : '<button class="btn p" data-a="approve" style="width:100%;height:38px;margin-bottom:8px">✅ 승인 — 사용 가능하게 하기</button>'}
+      ${contact(u)}<div class="hint">최근 로그인: ${esc(u.last_login_at || '-')}</div>
       <div class="sc-act n4"><button class="btn p" data-a="save">저장</button><button class="btn" data-a="setpw">비번 지정</button><button class="btn" data-a="pw">임시 비번</button>${u.id === me.id ? '<button class="btn" disabled title="본인 계정은 삭제할 수 없습니다">삭제</button>' : '<button class="btn d" data-a="del">삭제</button>'}</div>
       </div>
     </details>`).join('');
@@ -264,6 +271,8 @@ async function onUserAction(e) {
   const v = f => tr.querySelector(`[data-f=${f}]`).value;
   try {
     if (a === 'setpw') return setPwDialog(u);
+    if (a === 'approve') { if (!confirm(`'${u.display_name || u.username}' (${u.phone || u.username}) 직원을 승인할까요?\n현장: ${u.site_name || '-'} · 역할: ${ROLE_NAME[u.role] || u.role}\n승인하면 바로 로그인해서 사용할 수 있습니다.`)) return;
+      await api('POST', `/api/admin/users/${id}/approve`); toast('승인했습니다.'); loadAll(); }
     if (a === 'save') { await api('PUT', `/api/admin/users/${id}`, { username: v('username').trim(), displayName: v('displayName'), role: v('role'), siteId: v('siteId'), isActive: v('active') === '1' }); toast('저장했습니다.'); loadAll(); }
     if (a === 'pw') { if (!confirm(`'${u.username}'의 비밀번호를 초기화할까요?`)) return; const r = await api('POST', `/api/admin/users/${id}/reset-password`); showPw(u.username, r.tempPassword); loadAll(); }
     if (a === 'del') { if (!confirm(`사용자 '${u.username}'를 삭제할까요?`)) return; await api('DELETE', `/api/admin/users/${id}`); toast('삭제했습니다.'); loadAll(); }

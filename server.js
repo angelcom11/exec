@@ -283,6 +283,24 @@ app.put('/api/state/days', canEditDaily, needSite, wrap(async (req, res) => {
   res.json({ ok: true, upserted: up, deleted: del });
 }));
 
+/* ------------------------------------------------------------------ 현장 직원 */
+app.get('/api/staff', auth(), needSite, wrap(async (req, res) => {
+  const [rows] = await pool.query('SELECT name, position, duty, phone, email FROM site_staff WHERE site_id = ? ORDER BY seq', [req.siteId]);
+  res.json({ staff: rows });
+}));
+app.put('/api/staff', canEditMaster, needSite, wrap(async (req, res) => {
+  const list = (Array.isArray(req.body && req.body.staff) ? req.body.staff : []).slice(0, 200)
+    .map(x => ({ name: str(x && x.name, 50), position: str(x && x.position, 50), duty: str(x && x.duty, 50), phone: str(x && x.phone, 40), email: str(x && x.email, 120) }))
+    .filter(x => x.name);
+  await tx(async c => {
+    await c.query('DELETE FROM site_staff WHERE site_id = ?', [req.siteId]);
+    if (list.length) await c.query('INSERT INTO site_staff (site_id, seq, name, position, duty, phone, email) VALUES ?',
+      [list.map((x, i) => [req.siteId, i + 1, x.name, x.position, x.duty, x.phone, x.email])]);
+  });
+  await audit(req, 'staff', `${list.length}명`);
+  res.json({ ok: true, staff: list });
+}));
+
 /* ------------------------------------------------------------------ 사이클 타임 */
 // 엑셀 「사이클타임.xlsx」 기본 작업 항목 (현장마다 설정에서 고칠 수 있음)
 const CYCLE_DEFAULT = ['천공', '검측', '락볼트 설치', '기계굴착', '장약/ 발파/ 환기', '버력 처리/인양', '부석 정리', '측량 / 맵핑 / 막장점검',

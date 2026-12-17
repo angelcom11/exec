@@ -268,6 +268,13 @@ table.cy{border-collapse:collapse;table-layout:fixed}
 .cy tr.tot td{height:26px;font-weight:700}
 .cy-top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:6px 0 2px;font-size:12px;flex-wrap:wrap}
 .cy-top .cy-meta{margin:0}
+.cy-above{display:flex;justify-content:space-between;align-items:flex-end;gap:6px 16px;flex-wrap:wrap;margin-bottom:3px}
+.cy-above .cy-info,.cy-above .cy-meta{margin:0}
+.cy-meta select{font:inherit;height:26px;border:1px solid #c9d0da;border-radius:4px;padding:0 4px;min-width:140px;background:#fff}
+.cy-xl .cy td.memo{color:#c62828;font-weight:700}
+table.staff{width:100%;max-width:980px;table-layout:fixed}
+table.staff th:nth-child(1){width:44px}table.staff th:nth-child(2){width:15%}table.staff th:nth-child(3),table.staff th:nth-child(4){width:13%}table.staff th:nth-child(5){width:19%}table.staff th:last-child{width:72px}
+table.staff input{width:100%;text-align:left}
 .cy-block{margin-top:10px}
 .cy-info b:first-child{color:#13294b}
 .cy-xl .cy-meta span{margin-left:16px}
@@ -604,6 +611,9 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
       <label class="f"><span class="fl">관리도 제목 연월</span><input type="month" id="sMonth"></label>
       <label class="f"><span class="fl">결재란 <span class="hint">(쉼표로 구분)</span></span><input id="sAppr"></label>
     </div>
+    <h3 style="margin:16px 0 6px;font-size:14px">👷 현장 직원 <span class="hint">— 사이클 타임 주간·야간 담당자 목록에 나옵니다</span></h3>
+    <div class="scroll"><table class="in staff" id="staffTable"></table></div>
+    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn g ro-hide" id="staffAdd">+ 직원 추가</button><span class="hint" id="staffState"></span></div>
   </div>
   <div class="card">
     <h2>방향 설정 · 기초값</h2>
@@ -1660,6 +1670,10 @@ function cySegs(t) {   // [[시작,종료]×4] → [{n,s,e}] (종료가 시작�
     if (s == null || e == null || Number.isNaN(s) || Number.isNaN(e)) return; if (e <= s) e += 1440; if (e - s <= 1440) out.push({ n, s, e }); });
   return out;
 }
+async function cyLoadStaff(force) {
+  if (CY.staff && !force) return;
+  CY.staff = (await GTX.api('GET', '/api/staff')).staff;
+}
 async function cyLoadJobs(force) {
   if (CY.jobs && !force) return;
   const r = await GTX.api('GET', '/api/cycle/settings'); CY.jobs = r.jobs; CY.isDefault = r.isDefault;
@@ -1680,7 +1694,7 @@ async function renderCycle() {
   if (!CY.date) CY.date = cyDefaultDate(dirs);
   document.getElementById('cyDate').value = CY.date;
   try {
-    await cyLoadJobs();
+    await Promise.all([cyLoadJobs(), cyLoadStaff()]);
     const key = dirs.join(',') + '|' + CY.date;
     if (CY.loadedKey !== key) {
       const rs = await Promise.all(dirs.map(k => GTX.api('GET', `/api/cycle/sheet?dir=${k}&date=${CY.date}`)));
@@ -1707,17 +1721,23 @@ function buildCycle(xl) {
   const dirs = cyDirs(), d = CY.date, crew = cyCrew();
   const appr = !S.approvals.length ? '' : `<table class="appr"><tr><td class="k" rowspan="2">결<br><br>재</td>${S.approvals.map(a => `<td class="h">${esc(a)}</td>`).join('')}</tr><tr>${S.approvals.map(() => '<td class="s"></td>').join('')}</tr></table>`;
   const dt = `${d.replace(/-/g, '.')} (${WD[parse(d).getDay()]})`;
+  const crewSel = (n, v) => {   // 현장 직원 목록에서 고름 (⚙️ 설정 · 백업 → 현장 정보)
+    const L = (CY.staff || []).map(x => [x.name + (x.position ? ' ' + x.position : ''), x]);
+    let o = `<option value="">${L.length ? '— 선택 —' : '— 직원 미등록 —'}</option>` + L.map(([lab, x]) =>
+      `<option value="${esc(lab)}"${lab === v ? ' selected' : ''} title="${esc([x.duty, x.phone, x.email].filter(Boolean).join(' · '))}">${esc(lab)}${x.duty ? ` (${esc(x.duty)})` : ''}</option>`).join('');
+    if (v && !L.some(([lab]) => lab === v)) o += `<option value="${esc(v)}" selected>${esc(v)}</option>`;
+    return `<select data-crew="${n}" title="${L.length ? '' : '⚙️ 설정 · 백업 → 현장 정보에서 현장 직원을 등록하세요'}">${o}</select>`;
+  };
   const meta = xl
     ? `<div class="cy-meta"><span class="xt">주간 : ${esc(crew.day)}</span><span class="xt">야간 : ${esc(crew.night)}</span><span class="xt">날짜 : ${dt}</span></div>`
-    : `<div class="cy-meta"><span>주간 : <input data-crew="day" value="${esc(crew.day)}" placeholder="담당자"></span>
-      <span>야간 : <input data-crew="night" value="${esc(crew.night)}" placeholder="담당자"></span><span>날짜 : <b>${dt}</b></span></div>`;
+    : `<div class="cy-meta"><span>주간 : ${crewSel('day', crew.day)}</span><span>야간 : ${crewSel('night', crew.night)}</span><span>날짜 : <b>${dt}</b></span></div>`;
   return `<div class="cy-head"><h1 class="cy-title">Tunnel Cycle Time</h1>${appr}</div>
-    <div class="cy-top"><b class="xt">현장명 : ${esc(S.siteName || SITE.name)}</b>${meta}</div>
-    ${dirs.map(k => cyBlock(k, xl)).join('')}
+    <div class="cy-top"><b class="xt">현장명 : ${esc(S.siteName || SITE.name)}</b></div>
+    ${dirs.map(k => cyBlock(k, xl, meta)).join('')}
     <div class="cy-legend">${xl ? '<span class="xt">07:00 ~ 다음날 07:00 (1분 단위) · 칸 색 = 1회~4회 시작·종료 칸 색</span>'
       : `${CY_SEG.map((c, i) => `<span><i style="background:${c}"></i>${i + 1}회</span>`).join('')}<span>· 07:00 ~ 다음날 07:00 (1분 단위)</span><span class="noprint" id="cySaved"></span>`}</div>`;
 }
-function cyBlock(k, xl) {
+function cyBlock(k, xl, meta = '') {
   const d = CY.date, D = S.dirs[k], c = dayCalc(k, d), st = staMap(k)[d], has = !!D.days[d];
   const J = CY.jobs, rows = (CY.sheets[k] || {}).rows || {};
   const pat = x => has && (x.type || x.design) ? `설계[${esc(x.design || x.type || '-')}] / 시공[${esc(x.type || '-')}]` : '-';
@@ -1727,7 +1747,7 @@ function cyBlock(k, xl) {
     : `<span><b class="g">${lab} :</b> ${pat(c[sd])} &nbsp; 굴진장 : <span class="r">${adv(c[sd])}</span> &nbsp; STA. ${sta(sd)}</span>`;
   const info = `<div class="cy-info">${xl ? `<b class="xt">🧭 ${esc(dirTitle(k))}</b>` : `<b>🧭 ${esc(dirTitle(k))}</b>`}${side('상부', 'u')}${side('하부', 'l')}${has ? '' : `<span class="hint${xl ? ' xt' : ''}">(이 날짜의 일일 입력이 없습니다)</span>`}</div>`;
   // 시각 머리글: 7시 … 24시, 그다음은 01시 02시 … 06시
-  const hours = Array.from({ length: 24 }, (_, i) => { const h = 7 + i, lab = h <= 24 ? `${h}시` : `0${h - 24}시`, hl = [12, 17, 23].includes(h) ? 'hl' : '';
+  const hours = Array.from({ length: 24 }, (_, i) => { const h = 7 + i, lab = h <= 24 ? `${h}시` : `0${h - 24}시`, hl = [12, 17, 22].includes(h) ? 'hl' : '';
     return xl ? `<th class="hh ${hl}" colspan="60" data-m0="${i * 60}" data-m1="${i * 60 + 60}">${lab}</th>` : `<span class="${hl}">${lab}</span>`; }).join('');
   // 엑셀: 1분 = 1열(0.625px — 브라우저 배치 단위 1/64px의 정확한 배수라 칸 위치가 어긋나지 않음). 같은 색이 이어지는 구간은 한 칸으로 합치고, 1시간 선은 막대가 지나가는 곳에서만 뺀다
   const tlCols = xl ? '<col style="width:0.625px">'.repeat(1440) : `<col style="width:${CY_HW * 24}px">`;
@@ -1763,7 +1783,7 @@ function cyBlock(k, xl) {
     else body += `<tr data-id="${esc(j.id)}">${lead}<td style="padding:0"><div class="cy-tl"></div></td><td class="sum"><b>0:00</b> / 24</td>
       <td class="memo"><input data-memo value="${esc(memo)}"></td></tr>`;
   });
-  return `<div class="cy-block" data-dir="${k}">${info}
+  return `<div class="cy-block" data-dir="${k}"><div class="cy-above">${info}${meta}</div>
     <table class="cy"><colgroup><col style="width:34px"><col style="width:112px">${'<col style="width:50px">'.repeat(8)}${tlCols}<col style="width:74px"><col style="width:110px"></colgroup>
       <thead><tr><th colspan="2" rowspan="2">구 분</th><th colspan="2" class="rh">1회</th><th colspan="2" class="rh">2회</th><th colspan="2" class="rh">3회</th><th colspan="2" class="rh">4회</th>
         ${xl ? wide('th', 1440, 0, 1440, 'class="wt"', '작 업 시 간') : '<th class="wt">작 업 시 간</th>'}<th rowspan="2">확인시간</th><th rowspan="2">특 이 사 항</th></tr>
@@ -1804,7 +1824,7 @@ function cyCollect(k) {
   });
   // 지금 표에 없는 항목(설정에서 지운 항목)의 기록도 그대로 보관
   Object.entries(prev.rows || {}).forEach(([id, v]) => { if (!CY.jobs.some(x => x.id === id)) rows[id] = v; });
-  const crew = n => ((document.querySelector(`#cySheet input[data-crew="${n}"]`) || {}).value || '').trim();
+  const crew = n => ((document.querySelector(`#cySheet [data-crew="${n}"]`) || {}).value || '').trim();
   return { rows, day: crew('day'), night: crew('night'), note: prev.note || '' };
 }
 function cySave(k) {
@@ -1831,8 +1851,8 @@ addEventListener('resize', () => {
 document.getElementById('cySheet').addEventListener('input', e => { if (e.target.classList.contains('t')) { cyCalcAll(); } });
 document.getElementById('cySheet').addEventListener('change', e => {
   if (e.target.classList.contains('t')) { const t = cyParse(e.target.value); if (t != null && !Number.isNaN(t)) e.target.value = cyFmt(t); cyCalcAll(); }
-  if (!e.target.matches('input')) return;
-  if (e.target.dataset.crew) cySaveAll(); else { const blk = e.target.closest('.cy-block'); if (blk) cySave(blk.dataset.dir); }
+  if (!e.target.matches('input,select')) return;
+  if (e.target.dataset.crew) { document.querySelectorAll(`#cySheet [data-crew="${e.target.dataset.crew}"]`).forEach(x => { x.value = e.target.value; }); cySaveAll(); } else { const blk = e.target.closest('.cy-block'); if (blk) cySave(blk.dataset.dir); }
 });
 // 시간 칸에서 Enter → 다음 칸 (Shift+Enter → 앞 칸)
 document.getElementById('cySheet').addEventListener('keydown', e => {
@@ -1876,6 +1896,43 @@ document.getElementById('cyXls').onclick = () => {
 };
 window.addEventListener('beforeprint', () => document.body.classList.toggle('pr-cycle', activeTab() === 'cycle'));
 window.addEventListener('afterprint', () => document.body.classList.remove('pr-cycle'));
+
+/* 설정: 현장 직원 */
+let staffTimer = null;
+const STAFF_F = [['name', '성명', '홍길동'], ['position', '직위', '차장'], ['duty', '직책', '공사팀장'], ['phone', '연락처', '010-0000-0000'], ['email', 'E-mail', 'name@example.com']];
+async function renderStaff() {
+  try { await cyLoadStaff(); } catch (err) { document.getElementById('staffTable').innerHTML = `<tr><td>${esc(err.message)}</td></tr>`; return; }
+  const L = CY.staff;
+  document.getElementById('staffTable').innerHTML = `<thead><tr><th>No</th>${STAFF_F.map(f => `<th>${f[1]}</th>`).join('')}<th class="ro-hide"></th></tr></thead><tbody>${
+    L.length ? L.map((x, i) => `<tr data-i="${i}"><td class="no" style="text-align:center;color:var(--mute)">${i + 1}</td>${STAFF_F.map(f =>
+      `<td><input data-sf="${f[0]}" value="${esc(x[f[0]] || '')}" placeholder="${f[2]}"${f[0] === 'phone' ? ' inputmode="tel"' : f[0] === 'email' ? ' type="email"' : ''}></td>`).join('')}
+      <td class="ro-hide"><button class="btn g s" data-sdel style="color:var(--bad)">삭제</button></td></tr>`).join('')
+    : `<tr><td colspan="${STAFF_F.length + 2}" class="hint" style="text-align:center;padding:10px">등록된 직원이 없습니다. + 직원 추가를 누르세요.</td></tr>`}</tbody>`;
+  document.getElementById('staffState').textContent = L.length ? `${L.filter(x => x.name).length}명` : '';
+  applyReadOnly();
+}
+function saveStaff() {
+  clearTimeout(staffTimer); document.getElementById('staffState').textContent = '저장 중…';
+  staffTimer = setTimeout(async () => {
+    try { await GTX.api('PUT', '/api/staff', { staff: CY.staff }); CY.loadedKey = '';
+      document.getElementById('staffState').textContent = `✅ 저장됨 · ${CY.staff.filter(x => x.name).length}명`; }
+    catch (err) { document.getElementById('staffState').textContent = '⚠️ 저장 실패 — ' + err.message; }
+  }, 400);
+}
+document.getElementById('staffTable').addEventListener('change', e => {
+  const f = e.target.dataset.sf; if (!f) return; const i = +e.target.closest('tr').dataset.i;
+  CY.staff[i][f] = e.target.value.trim(); saveStaff();
+});
+document.getElementById('staffTable').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-sdel]'); if (!b) return; const i = +b.closest('tr').dataset.i, x = CY.staff[i];
+  if (x.name && !await askYesNo(`‘${x.name}’ 직원을 목록에서 지울까요?\n이미 사이클 타임에 입력된 이름은 그대로 남습니다.`)) { toast('취소되었습니다.'); return; }
+  CY.staff.splice(i, 1); renderStaff(); saveStaff();
+});
+document.getElementById('staffAdd').onclick = async () => {
+  try { await cyLoadStaff(); } catch (err) { alert(err.message); return; }
+  CY.staff.push({ name: '', position: '', duty: '', phone: '', email: '' }); renderStaff();
+  setTimeout(() => { const ins = document.querySelectorAll('#staffTable input[data-sf=name]'); ins[ins.length - 1]?.focus(); }, 30);
+};
 
 /* 설정: 사이클 타임 작업 항목 */
 async function renderCycleJobs() {
@@ -1930,7 +1987,7 @@ function render() {
   if (!S) return;
   renderHeader();
   const t = activeTab();
-  if (t === 'input') renderInput(); else if (t === 'report') renderReport(); else if (t === 'units') renderUnits(); else if (t === 'cycle') renderCycle(); else { renderSettings(); renderCycleJobs(); }
+  if (t === 'input') renderInput(); else if (t === 'report') renderReport(); else if (t === 'units') renderUnits(); else if (t === 'cycle') renderCycle(); else { renderSettings(); renderCycleJobs(); renderStaff(); }
   applyReadOnly();
 }
 // 작업자: 단위수량·설정 화면은 보기 전용 (서버에서도 저장 거부)

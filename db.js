@@ -138,6 +138,18 @@ const SCHEMA = [
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY idx_site_time (site_id, created_at)
   ) ${T} COMMENT='작업 이력'`,
+  // ---- 현장 직원 (사이클 타임 주간·야간 담당자 목록) ----
+  `CREATE TABLE IF NOT EXISTS site_staff (
+    site_id INT UNSIGNED NOT NULL,
+    seq SMALLINT UNSIGNED NOT NULL,
+    name VARCHAR(50) NOT NULL COMMENT '성명',
+    position VARCHAR(50) NOT NULL DEFAULT '' COMMENT '직위',
+    duty VARCHAR(50) NOT NULL DEFAULT '' COMMENT '직책',
+    phone VARCHAR(40) NOT NULL DEFAULT '' COMMENT '연락처',
+    email VARCHAR(120) NOT NULL DEFAULT '' COMMENT 'E-mail',
+    PRIMARY KEY (site_id, seq),
+    CONSTRAINT fk_staff_site FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+  ) ${T} COMMENT='현장 직원'`,
   // ---- 사이클 타임 ----
   `CREATE TABLE IF NOT EXISTS cycle_settings (
     site_id INT UNSIGNED NOT NULL PRIMARY KEY,

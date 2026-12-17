@@ -470,7 +470,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   <div class="card noprint">
     <div class="row rbar">
       <button class="btn" onclick="window.print()">🖨️ 인쇄 / PDF 저장 (A3 가로)</button>
-      <button class="btn g" id="btnXls">📥 엑셀(.xls)로 내보내기</button>
+      <button class="btn g" id="btnXls" title="화면의 굴착관리도와 같은 선·색·글자 위치로 엑셀 파일(.xlsx)을 만듭니다">📥 엑셀(.xlsx)로 내보내기</button>
       <label class="btn g chk"><input type="checkbox" id="showJong"> <span><span id="showJongLbl">종점방향</span> 표시</span></label>
       <button class="btn g" id="btnEditSite">✏️ 현장명 변경</button>
       <button class="btn g" id="btnZoom" title="화면 폭에 맞춰 보기 ↔ 원래 크기로 보기">🔍 원래 크기로 보기</button>
@@ -1134,11 +1134,109 @@ function renderReport() {
   requestAnimationFrame(() => fitReport());
 }
 document.getElementById('showJong').addEventListener('change', e => { S.dirs.e.enabled = e.target.checked; save(); renderReport(); });
-document.getElementById('btnXls').onclick = () => {
-  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8">
-    <style>td{border:.5pt solid #444;text-align:center;font-size:9pt;mso-number-format:"\\@"}.num{mso-number-format:"0\\.00"}</style></head><body>${buildReport()}</body></html>`;
-  download(`굴착관리도_${S.month}.xls`, html, 'application/vnd.ms-excel');
-};
+/* ---------------- 엑셀(.xlsx) 내보내기 ----------------
+   화면에 그려진 관리도를 화면 밖에 원래 크기(배율 1)로 한 번 더 그린 뒤,
+   칸마다 위치·크기·선·배경색·글자색·글자 크기·정렬을 읽어 같은 모양의 엑셀 칸(병합 포함)으로 옮긴다. */
+let excelLib = null;
+function loadExcelLib() {
+  if (window.ExcelJS) return Promise.resolve(window.ExcelJS);
+  return excelLib || (excelLib = new Promise((ok, no) => {
+    const sc = document.createElement('script'); sc.src = '/static/vendor/exceljs-4.4.0.min.js';
+    sc.onload = () => ok(window.ExcelJS); sc.onerror = () => { excelLib = null; no(new Error('엑셀 모듈을 불러오지 못했습니다.')); };
+    document.head.appendChild(sc);
+  }));
+}
+function cssArgb(c) {   // 'rgb(…)'/'rgba(…)' → 'FFRRGGBB' (투명이면 null)
+  const m = String(c).match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/); if (!m) return null;
+  if (m[4] != null && +m[4] < 0.05) return null;
+  return 'FF' + [m[1], m[2], m[3]].map(v => Math.round(+v).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+async function exportXlsx() {
+  const btn = document.getElementById('btnXls'); btn.disabled = true; const label = btn.textContent; btn.textContent = '⏳ 엑셀 만드는 중…';
+  const host = document.createElement('div');
+  host.className = 'rep-wrap native';
+  host.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:-1;overflow:visible;padding:0;border:0;width:auto';
+  host.innerHTML = buildReport();
+  document.body.appendChild(host);
+  try {
+    const ExcelJS = await loadExcelLib();
+    const root = host.querySelector('.rep-sheet'); root.style.zoom = 1;
+    const R0 = root.getBoundingClientRect();
+    // 1) 옮길 칸 모으기: 표 칸(안에 표가 없는 것) + 머리글 글자 + 구역 제목
+    const els = [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.closest('.rep-head > tbody > tr > td.l, .rep-head > tbody > tr > td.c'))
+      .concat([...root.querySelectorAll('.rep-site,.rep-meta,.rep-title,.sec-title')]);
+    const boxes = els.map(el => { const r = el.getBoundingClientRect(); return { el, x0: r.left - R0.left, x1: r.right - R0.left, y0: r.top - R0.top, y1: r.bottom - R0.top }; })
+      .filter(b => b.x1 - b.x0 > 1 && b.y1 - b.y0 > 1);
+    // 2) 경계선 → 엑셀 열·행 (2px 안쪽 차이는 같은 선으로)
+    const grid = vals => { const v = [...vals].sort((a, b) => a - b), out = []; v.forEach(x => { if (!out.length || x - out[out.length - 1] > 2) out.push(x); }); return out; };
+    const X = grid(boxes.flatMap(b => [b.x0, b.x1])), Y = grid(boxes.flatMap(b => [b.y0, b.y1]));
+    const idx = (arr, v) => { let best = 0; arr.forEach((a, i) => { if (Math.abs(a - v) < Math.abs(arr[best] - v)) best = i; }); return best; };
+    const wb = new ExcelJS.Workbook(); wb.creator = '굴착관리도';
+    const ws = wb.addWorksheet(`굴착관리도 ${S.month}`, { views: [{ showGridLines: false }],
+      pageSetup: { paperSize: 8, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true,
+        margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 } } });   // 8 = A3
+    for (let i = 0; i < X.length - 1; i++) ws.getColumn(i + 1).width = Math.max(0.6, (X[i + 1] - X[i]) / 7);
+    for (let j = 0; j < Y.length - 1; j++) ws.getRow(j + 1).height = Math.max(3, (Y[j + 1] - Y[j]) * 0.75);
+    const used = new Set();
+    for (const b of boxes) {
+      const c1 = idx(X, b.x0) + 1, c2 = idx(X, b.x1), r1 = idx(Y, b.y0) + 1, r2 = idx(Y, b.y1);
+      if (c2 < c1 || r2 < r1) continue;
+      const key = `${r1}:${c1}`; if (used.has(key)) continue;
+      const el = b.el, cs = getComputedStyle(el);
+      // 글자 모양은 실제 글자가 들어 있는 요소 기준 (span.neg, small 등)
+      const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let tn, tEl = el;
+      while ((tn = tw.nextNode())) if (tn.nodeValue.trim()) { tEl = tn.parentElement; break; }
+      const ts = getComputedStyle(tEl);
+      let bg = null; for (let p = el; p && p !== root && !bg; p = p.parentElement) bg = cssArgb(getComputedStyle(p).backgroundColor);
+      let text = el.innerText.replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').trim();
+      let value = text, numFmt = null;
+      const isNum = el.matches('.num, .n');
+      if (isNum && /^-?[\d,]+(\.\d+)?$/.test(text)) { const dp = (text.split('.')[1] || '').length; value = +text.replace(/,/g, ''); numFmt = dp ? '0.' + '0'.repeat(dp) : '0'; }
+      else if (isNum && /^-?\d+(\.\d+)?%$/.test(text)) { value = +text.slice(0, -1) / 100; numFmt = '0%'; }
+      const cell = ws.getCell(r1, c1);
+      cell.value = value === '' ? null : value;
+      if (numFmt) cell.numFmt = numFmt;
+      const px = parseFloat(ts.fontSize) || 11;
+      const font = { name: 'Malgun Gothic', size: Math.max(6, Math.round(px * 0.75 * 2) / 2), bold: +ts.fontWeight >= 600 };
+      const fc = cssArgb(ts.color); if (fc && fc !== 'FF000000') font.color = { argb: fc };
+      const al = cs.textAlign === 'right' || cs.textAlign === 'end' ? 'right' : cs.textAlign === 'left' || cs.textAlign === 'start' || cs.textAlign === 'justify' ? 'left' : 'center';
+      const va = cs.verticalAlign === 'top' ? 'top' : cs.verticalAlign === 'bottom' ? 'bottom' : 'middle';
+      const vertical = /vertical/.test(cs.writingMode);
+      const align = { horizontal: al, vertical: va, wrapText: vertical || /\n/.test(text) || cs.whiteSpace === 'normal' };
+      // 띄어쓰기 없는 한 단어(영문 작업명 등)는 줄바꿈 대신 칸에 맞춰 줄임 / 긴 글은 칸 높이(줄 수)에 맞게 글자 크기를 줄임
+      if (!vertical && text && !/\s/.test(text) && !numFmt) { align.wrapText = false; align.shrinkToFit = true; }
+      else if (!vertical && align.wrapText && text && !/\n/.test(text)) {
+        const wPx = b.x1 - b.x0 - 4, hPx = b.y1 - b.y0 - 2, lineH = px * 1.25;
+        const maxLines = Math.max(1, Math.floor(hPx / lineH)), perLine = Math.max(1, wPx / (px * 0.95));
+        const need = Math.ceil(1.35 * [...text].reduce((n, ch) => n + (ch.charCodeAt(0) > 255 ? 1 : 0.62), 0) / perLine);   // 단어 단위 줄바꿈 여유 1.35배
+        if (need > maxLines) font.size = Math.max(5, Math.round(font.size * Math.sqrt(maxLines / need) * 2) / 2);
+      }
+      if (vertical) align.textRotation = 'vertical';
+      if (numFmt && al === 'right') align.indent = 0;
+      const side = k => { const w = parseFloat(cs[`border${k}Width`]), st = cs[`border${k}Style`];
+        if (!w || st === 'none' || st === 'hidden') return null;
+        return { style: w >= 1.5 ? 'medium' : st === 'dashed' ? 'dashed' : st === 'dotted' ? 'dotted' : 'thin', color: { argb: cssArgb(cs[`border${k}Color`]) || 'FF444444' } }; };
+      const B = { top: side('Top'), bottom: side('Bottom'), left: side('Left'), right: side('Right') };
+      for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) {
+        used.add(`${r}:${c}`);
+        const x = ws.getCell(r, c);
+        x.font = font; x.alignment = align;
+        if (bg && bg !== 'FFFFFFFF') x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+        const bd = {};
+        if (r === r1 && B.top) bd.top = B.top; if (r === r2 && B.bottom) bd.bottom = B.bottom;
+        if (c === c1 && B.left) bd.left = B.left; if (c === c2 && B.right) bd.right = B.right;
+        if (Object.keys(bd).length) x.border = bd;
+      }
+      if (r2 > r1 || c2 > c1) ws.mergeCells(r1, c1, r2, c2);
+    }
+    ws.pageSetup.printArea = `A1:${ws.getColumn(X.length - 1).letter}${Y.length - 1}`;
+    const buf = await wb.xlsx.writeBuffer();
+    download(`굴착관리도_${(S.siteName || '현장').replace(/[\\/:*?"<>|]/g, '_')}_${S.month}.xlsx`, buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    toast('엑셀 파일을 만들었습니다.');
+  } catch (err) { alert('엑셀 내보내기 실패: ' + err.message); }
+  finally { host.remove(); btn.disabled = false; btn.textContent = label; }
+}
+document.getElementById('btnXls').onclick = exportXlsx;
 
 /* ---------------- 단위수량 ---------------- */
 function renderUnits() {

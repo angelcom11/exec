@@ -241,6 +241,7 @@ td.lk select,td.lk input{cursor:not-allowed}
 /* ---- 사이클 타임 ---- */
 :root{--cyH:36px}
 .cy-bar select{height:34px;min-width:150px}
+.cy-bar #cyHideT.on{background:#e8f0fc;border-color:#1f5fbf;color:#1f5fbf}
 .cy-wrap{background:#fff;border:1px solid var(--line);padding:14px;overflow:auto}
 .cy-sheet{width:max-content;margin:0 auto;transform-origin:0 0}
 .cy-head{display:grid;grid-template-columns:1fr auto;align-items:end;gap:16px}
@@ -306,8 +307,8 @@ table.staff input{width:100%;text-align:left}
 @media (pointer:coarse){.blast .brs{display:block}}
 @media print{.blast .brs{display:none!important}}
 .blast.drag{z-index:6}.blast.drag .bimg{cursor:grabbing;transform:scale(1.08)}
-.blast .bt{margin-top:-3px;background:#fff;border:1.5px solid #c62828;border-radius:4px;padding:1px 5px;font-size:11px;font-weight:700;color:#c62828;white-space:nowrap;display:flex;align-items:center;gap:2px;line-height:18px}
-.blast .bt input{width:42px;border:0;font:inherit;color:inherit;text-align:center;padding:0;background:transparent;outline:0}
+.blast .bt{margin-top:calc(-3px * var(--bk,1));background:#fff;border:1.5px solid #c62828;border-radius:calc(4px * var(--bk,1));padding:calc(1px * var(--bk,1)) calc(5px * var(--bk,1));font-size:calc(11px * var(--bk,1));font-weight:700;color:#c62828;white-space:nowrap;display:flex;align-items:center;gap:2px;line-height:calc(18px * var(--bk,1))}
+.blast .bt input{width:calc(42px * var(--bk,1));border:0;font:inherit;color:inherit;text-align:center;padding:0;background:transparent;outline:0}
 .blast .bt input:focus{background:#fff3f3}
 .blast .bx{position:absolute;top:-9px;right:-11px;z-index:3;width:16px;height:16px;border-radius:50%;border:0;background:#13294b;color:#fff;font-size:11px;line-height:16px;cursor:pointer;display:none;padding:0}
 .blast:hover .bx,.blast:focus-within .bx{display:block}
@@ -332,7 +333,7 @@ table.cyjobs .mv .btn{height:28px;padding:0 8px}
   .cy-bar .f:not(:first-child) > .fl{display:none}
   .cy-bar input[type=date]{width:100%;height:40px;box-sizing:border-box}
   .cy-bar .row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
-  .cy-bar #cyBlast{grid-column:1/-1}
+  .cy-bar #cyBlast,.cy-bar #cyHideT{grid-column:1/-1}
   .cy-bar .btn{width:100%;min-width:0;height:40px;margin:0;padding:0 6px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
 }
 body.pr-cycle section#tab-report{display:none!important}
@@ -597,7 +598,8 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
     <div class="toolbar cy-bar">
       <label class="f"><span class="fl">날짜</span><input type="date" id="cyDate"></label>
       <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
-        <button class="btn g" id="cyPrev">◀ 전날</button><button class="btn g" id="cyNext">다음날 ▶</button></div></div>
+        <button class="btn g" id="cyPrev">◀ 전날</button><button class="btn g" id="cyNext">다음날 ▶</button>
+        <button class="btn g" id="cyHideT" title="1회~4회 시작시간·종료시간 칸을 숨기거나 다시 보이게 함 (인쇄·엑셀도 같게)">🙈 시작·종료 숨기기</button></div></div>
       <div class="sp"></div>
       <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
         <button class="btn g" id="cyBlast" title="발파 스티커 넣기 — 끌어서 옮기고, 아래 칸에 발파시간을 입력">💥 발파</button>
@@ -1758,7 +1760,7 @@ document.getElementById('fileDayCsv').onchange = e => {
 /* ---------------- 사이클 타임 ----------------
    엑셀 「사이클타임.xlsx」: 작업별 1회~4회 시작·종료 시간 → 07:00~다음날 07:00 시간표(10분 칸) 막대 + 확인시간.
    서버: 작업 항목 = /api/cycle/settings (현장별), 시간표 = /api/cycle/sheet (방향·날짜별) */
-const CY = { jobs: null, isDefault: true, date: null, sheets: {}, dates: {}, loadedKey: '', timers: {}, jobTimer: null };
+const CY = { hideT: localStorage.getItem('gtx.cyHideT') === '1', jobs: null, isDefault: true, date: null, sheets: {}, dates: {}, loadedKey: '', timers: {}, jobTimer: null };
 const CY_START = 7 * 60; let CY_HW = 36;   // 07:00 시작, 1시간 = 36px (CSS --cyH) → 10분 = 6px
 const CY_SEG = ['#00b0f0', '#7fbf5f', '#5fb9e6', '#f2a37a'];   // 1회~4회 막대 색
 function cyParse(v) {   // '730' '0730' '7:30' '19.30' → 07:00 기준 분 (07:00 이전 = 다음날)
@@ -1817,10 +1819,11 @@ async function renderCycle() {
 }
 // 1시간 칸 폭: 화면 폭에 맞는 정수 px로 정함 → 확대·축소 없이 그려서 1시간 세로선 간격이 모두 같게
 const CY_FIXED_W = 34 + 112 + 50 * 8 + 74 + 110 + 6;   // 시간표 외 열 폭 합 (+테두리 여유)
+const cyFixedW = () => CY_FIXED_W - (CY.hideT ? 50 * 8 : 0);   // 시작·종료시간을 숨기면 그만큼 시간표가 넓어짐
 function cyHourW() {
   if (innerWidth <= 760) return 36;   // 폰: 원래 크기로 옆으로 밀어 보기
   const avail = document.getElementById('cyWrap').clientWidth - 28;
-  return Math.max(22, Math.min(36, Math.floor((avail - CY_FIXED_W) / 24)));
+  return Math.max(22, Math.min(36, Math.floor((avail - cyFixedW()) / 24)));
 }
 function cyDraw() {
   const sh = document.getElementById('cySheet');
@@ -1883,13 +1886,14 @@ function cyBlock(k, xl, meta = '') {
   // 여백 줄: 1시간 칸 24개 (1시간 선은 그대로 보임 — 화면에서도 막대 위·아래로는 선이 보임)
   const gap = (top) => Array.from({ length: 24 }, (_, h) => `<td class="m" colspan="60" data-m0="${h * 60}" data-m1="${h * 60 + 60}" style="border-left:${h ? HL : EDGE};border-right:${h === 23 ? EDGE : HL};${top ? 'border-bottom:none' : 'border-top:none'}"></td>`).join('');
   const RS = xl ? 3 : 1;   // 엑셀은 작업 1줄 = 여백·막대·여백 3줄
+  const HT = CY.hideT ? ' style="display:none"' : '';   // 시작·종료시간(1~4회) 숨김 — 입력칸은 남겨 두고 안 보이게만 (계산·저장은 그대로)
   let body = '', tot = 0;
   J.forEach((j, i) => {
     const span = (i === 0 || J[i - 1].name !== j.name) ? (() => { let n = 1; while (J[i + n] && J[i + n].name === j.name) n++; return n; })() : 0;
     const r = rows[j.id] || {}, t = r.t || [], memo = r.memo != null && r.memo !== '' ? r.memo : j.memo;
     const segs = cySegs(t), sum = segs.reduce((a, g) => a + g.e - g.s, 0); tot += sum;
     const times = [0, 1, 2, 3].map(n => [0, 1].map(pp => { const v = (t[n] || [])[pp] || '';
-      return xl ? `<td class="r${n + 1}" rowspan="3">${esc(v)}</td>` : `<td class="r${n + 1}"><input class="t" data-n="${n}" data-p="${pp}" inputmode="numeric" enterkeyhint="next" value="${esc(v)}"></td>`; }).join('')).join('');
+      return xl ? `<td class="r${n + 1}" rowspan="3"${HT}>${esc(v)}</td>` : `<td class="r${n + 1}"${HT}><input class="t" data-n="${n}" data-p="${pp}" inputmode="numeric" enterkeyhint="next" value="${esc(v)}"></td>`; }).join('')).join('');
     const lead = `${i === 0 ? `<td class="vt" rowspan="${J.length * RS}">${esc(D.name || dirTitle(k))}</td>` : ''}${span ? `<td class="job" rowspan="${span * RS}">${esc(j.name)}</td>` : ''}${times}`;
     if (xl) body += `<tr data-id="${esc(j.id)}" style="height:7px">${lead}${gap(true)}<td class="sum" rowspan="3">${cyHM(sum)} / 24</td><td class="memo" rowspan="3">${esc(memo)}</td></tr>
       <tr style="height:14px">${slots(segs)}</tr><tr style="height:7px">${gap(false)}</tr>`;
@@ -1897,11 +1901,11 @@ function cyBlock(k, xl, meta = '') {
       <td class="memo"><input data-memo value="${esc(memo)}"></td></tr>`;
   });
   return `<div class="cy-block" data-dir="${k}"><div class="cy-above">${info}${meta}</div>
-    <table class="cy"><colgroup><col style="width:34px"><col style="width:112px">${'<col style="width:50px">'.repeat(8)}${tlCols}<col style="width:74px"><col style="width:110px"></colgroup>
-      <thead><tr><th colspan="2" rowspan="2">구 분</th><th colspan="2" class="rh">1회</th><th colspan="2" class="rh">2회</th><th colspan="2" class="rh">3회</th><th colspan="2" class="rh">4회</th>
+    <table class="cy"><colgroup><col style="width:34px"><col style="width:112px">${CY.hideT ? '' : '<col style="width:50px">'.repeat(8)}${tlCols}<col style="width:74px"><col style="width:110px"></colgroup>
+      <thead><tr><th colspan="2" rowspan="2">구 분</th>${[1, 2, 3, 4].map(n => `<th colspan="2" class="rh"${HT}>${n}회</th>`).join('')}
         ${xl ? wide('th', 1440, 0, 1440, 'class="wt"', '작 업 시 간') : '<th class="wt">작 업 시 간</th>'}<th rowspan="2">확인시간</th><th rowspan="2">특 이 사 항</th></tr>
-        <tr class="h2">${[1, 2, 3, 4].map(n => `<th class="r${n}">시작시간</th><th class="r${n}">종료시간</th>`).join('')}${xl ? hours : `<th style="padding:0"><div class="cy-hours">${hours}</div></th>`}</tr></thead>
-      <tbody>${body}<tr class="tot"><td colspan="10">합 계</td>${xl ? wide('td', 1440, 0, 1440, `class="m" style="border-left:${EDGE};border-right:${EDGE}"`) : '<td></td>'}<td class="sum cy-tot">${cyHM(tot)} / 24</td><td></td></tr></tbody></table></div>`;
+        <tr class="h2">${[1, 2, 3, 4].map(n => `<th class="r${n}"${HT}>시작시간</th><th class="r${n}"${HT}>종료시간</th>`).join('')}${xl ? hours : `<th style="padding:0"><div class="cy-hours">${hours}</div></th>`}</tr></thead>
+      <tbody>${body}<tr class="tot"><td colspan="${CY.hideT ? 2 : 10}">합 계</td>${xl ? wide('td', 1440, 0, 1440, `class="m" style="border-left:${EDGE};border-right:${EDGE}"`) : '<td></td>'}<td class="sum cy-tot">${cyHM(tot)} / 24</td><td></td></tr></tbody></table></div>`;
 }
 function cyCalcRow(tr) {
   let total = 0; const segs = [];
@@ -1957,7 +1961,9 @@ const cySaveAll = () => cyDirs().forEach(cySave);
    CY.sheets[방향].blasts = [{ id, x: 07:00부터 분(스티커 가운데), y: 표 위쪽부터 px(스티커 위쪽), t: 'HH:MM' }]
    시간 축 기준으로 저장하므로 화면 폭(1시간 칸 폭)이 바뀌어도 같은 시각 위에 놓임 */
 const BLAST_W = 84, BLAST_S = 32;   // 스티커 칸 기본 폭, 아이콘 기본 크기(px) — 손잡이로 16~160px 조절
-const blastBox = bl => Math.max(BLAST_W, (bl.s || BLAST_S) + 12);
+const blastK = bl => Math.min(2.4, Math.max(0.75, (bl.s || BLAST_S) / BLAST_S));   // 발파시간 글자 배율 (아이콘 크기에 맞춤)
+const blastBox = bl => Math.max(BLAST_W * blastK(bl), (bl.s || BLAST_S) + 12);
+function blastStyle(el, bl) { const w = blastBox(bl); el.style.setProperty('--bs', (bl.s || BLAST_S) + 'px'); el.style.setProperty('--bk', blastK(bl)); el.style.width = w + 'px'; return w; }
 function blastSvg(noText) {
   const star = (n, ro, ri, rot = 0) => Array.from({ length: n * 2 }, (_, i) => { const r = i % 2 ? ri : ro, a = Math.PI * i / n + rot;
     return `${(32 + r * Math.sin(a)).toFixed(1)},${(32 - r * Math.cos(a)).toFixed(1)}`; }).join(' ');
@@ -1976,7 +1982,7 @@ function cyPlaceBlasts() {
     const k = blk.dataset.dir, L = (CY.sheets[k] || {}).blasts || [], g = cyTlGeom(blk); if (!g || !L.length) return;
     L.forEach(bl => {
       const el = document.createElement('div'); el.className = 'blast'; el.dataset.bid = bl.id; el.dataset.dir = k;
-      const sz = bl.s || BLAST_S, w = blastBox(bl); el.style.width = w + 'px'; el.style.setProperty('--bs', sz + 'px');
+      const w = blastStyle(el, bl);
       el.innerHTML = `<div class="bimg" title="끌어서 옮기기">${blastSvg()}<button type="button" class="bx" title="스티커 지우기">×</button><span class="brs" title="끌어서 크기 조절"></span></div>`
         + `<div class="bt">발파시간 : <input data-bt value="${esc(bl.t || '')}" placeholder="00:00" inputmode="numeric" maxlength="5"></div>`;
       el.style.left = (g.x0 + bl.x * g.ppm - w / 2) + 'px'; el.style.top = (g.top + bl.y) + 'px';
@@ -2010,7 +2016,7 @@ document.getElementById('cySheet').addEventListener('pointerdown', e => {   // �
     const el = rs.closest('.blast'), k = el.dataset.dir, bl = (CY.sheets[k].blasts || []).find(x => x.id === el.dataset.bid); if (!bl) return;
     const s0 = bl.s || BLAST_S, sx = e.clientX, sy = e.clientY, cx = el.offsetLeft + el.offsetWidth / 2; el.classList.add('drag'); rs.setPointerCapture(e.pointerId);
     const mv = ev => { const d = ((ev.clientX - sx) + (ev.clientY - sy)) / 2; bl.s = Math.round(Math.min(160, Math.max(16, s0 + d)));
-      const w = blastBox(bl); el.style.setProperty('--bs', bl.s + 'px'); el.style.width = w + 'px'; el.style.left = (cx - w / 2) + 'px'; };   // 가운데(시각) 고정
+      const w = blastStyle(el, bl); el.style.left = (cx - w / 2) + 'px'; };   // 가운데(시각) 고정
     const up = () => { rs.removeEventListener('pointermove', mv); rs.removeEventListener('pointerup', up); rs.removeEventListener('pointercancel', up);
       el.classList.remove('drag'); if (bl.s !== s0) cySave(k); };
     rs.addEventListener('pointermove', mv); rs.addEventListener('pointerup', up); rs.addEventListener('pointercancel', up);
@@ -2042,15 +2048,15 @@ document.getElementById('cySheet').addEventListener('pointerdown', e => {   // �
 // 엑셀: 스티커를 그림(PNG)으로 같은 위치에 넣음
 async function blastPng(t, size) {
   await (document.fonts ? document.fonts.ready : null);
-  const S = size || BLAST_S, sc = 3, W = Math.max(104, S + 12), H = S + 24, cv = document.createElement('canvas'); cv.width = W * sc; cv.height = H * sc;
+  const S = size || BLAST_S, K = blastK({ s: S }), sc = 3, W = Math.max(104 * K, S + 12), H = S + 24 * K, cv = document.createElement('canvas'); cv.width = W * sc; cv.height = H * sc;
   const c = cv.getContext('2d'); c.scale(sc, sc);
   const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(blastSvg(true));   // 그림 안 글자는 캔버스로 씀 (SVG 그림 안에서는 한글 글꼴이 안 잡힐 수 있음)
   await img.decode(); c.drawImage(img, (W - S) / 2, 0, S, S);
-  c.font = `900 ${(13.5 * S / 64).toFixed(1)}px "Malgun Gothic","Noto Sans KR",sans-serif`; c.fillStyle = '#b71c1c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('발파', W / 2, S / 2 + 0.5);
-  const label = `발파시간 : ${t || ''}`; c.font = 'bold 11px "Malgun Gothic","Noto Sans KR",sans-serif';
-  const tw = Math.max(c.measureText(label).width + 12, 60), x = (W - tw) / 2, y = S - 1;
-  c.fillStyle = '#fff'; c.strokeStyle = '#c62828'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(x, y, tw, 20, 4); c.fill(); c.stroke();
-  c.fillStyle = '#c62828'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, W / 2, y + 10.5);
+  c.font = `900 ${(13.5 * S / 64).toFixed(1)}px "Malgun Gothic","Noto Sans KR",sans-serif`; try { await document.fonts.load(c.font, '발파'); } catch (e) { } c.fillStyle = '#b71c1c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('발파', W / 2, S / 2 + 0.5);
+  const label = `발파시간 : ${t || ''}`; c.font = `bold ${(11 * K).toFixed(1)}px "Malgun Gothic","Noto Sans KR",sans-serif`; try { await document.fonts.load(c.font, label); } catch (e) { }
+  const tw = Math.max(c.measureText(label).width + 12 * K, 60 * K), x = (W - tw) / 2, y = S - 1;
+  c.fillStyle = '#fff'; c.strokeStyle = '#c62828'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(x, y, tw, 20 * K, 4 * K); c.fill(); c.stroke();
+  c.fillStyle = '#c62828'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, W / 2, y + 10.5 * K);
   return { png: cv.toDataURL('image/png').split(',')[1], w: W, h: H };
 }
 function cyFit() {   // 확대·축소하지 않음 (선 간격이 고르지 않게 보이는 원인) — 화면보다 넓으면 옆으로 밀어 보기
@@ -2096,6 +2102,12 @@ document.getElementById('cyDate').onchange = e => { if (e.target.value) { CY.dat
 document.getElementById('cyPrev').onclick = () => { CY.date = addDays(CY.date, -1); renderCycle(); };
 document.getElementById('cyNext').onclick = () => { CY.date = addDays(CY.date, 1); renderCycle(); };
 document.getElementById('cyPrint').onclick = () => window.print();
+function cyHideBtn() { const b = document.getElementById('cyHideT'); b.textContent = CY.hideT ? '👁 시작·종료 보이기' : '🙈 시작·종료 숨기기'; b.classList.toggle('on', CY.hideT); }
+cyHideBtn();
+document.getElementById('cyHideT').onclick = () => {
+  CY.hideT = !CY.hideT; localStorage.setItem('gtx.cyHideT', CY.hideT ? '1' : '0'); cyHideBtn();
+  if (document.querySelector('#cySheet .cy-block')) { cyDirs().forEach(k => { CY.sheets[k] = cyCollect(k); }); cyDraw(); }   // 입력 중인 값 유지
+};
 document.getElementById('cyClear').onclick = async () => {
   if (!await askYesNo(`${CY.date} 사이클 타임의 시간을 모두 지울까요? (표에 나온 방향 전부)`)) { toast('취소되었습니다.'); return; }
   document.querySelectorAll('#cySheet input.t').forEach(i => { i.value = ''; }); cyCalcAll(); cySaveAll(); toast('시간을 지웠습니다.');

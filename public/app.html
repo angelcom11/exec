@@ -129,6 +129,14 @@ body.ro .bkbar{grid-template-columns:repeat(2,170px)}
 #etcTable td:last-child,#etcTable th{text-align:center}
 table.in input.ov{background:#fff3e0;border-color:#f0a040}
 .grp-u{background:#e8f0fc!important}.grp-l{background:#eaf6ee!important}
+.grp-f{background:#ffe9c7!important;color:#8a4b00}
+/* 상반·하반 ↔ 전단면 중 안 쓰는 쪽: 흐리게 잠금 */
+td.lk{background:#f3f4f6!important;opacity:.45}
+td.lk select,td.lk input{cursor:not-allowed}
+.mside.lk{opacity:.5;background:#f3f4f6;padding-bottom:0}
+.mside.lk .mside-t{margin-bottom:0;border-bottom:0;border-radius:6px}
+.mside.lk small{font-weight:400;margin-left:6px}
+.mside.lk input,.mside.lk select{cursor:not-allowed}
 .hint{font-size:12px;color:var(--mute)}
 .site-grid{display:grid;grid-template-columns:360px 200px;gap:12px 20px;align-items:end}
 .site-grid .f{display:flex;flex-direction:column;gap:4px;margin:0}
@@ -298,7 +306,16 @@ table.staff input{width:100%;text-align:left}
 table.cyjobs td.no{width:40px;text-align:center;color:var(--mute)}
 table.cyjobs .mv{display:flex;gap:4px;justify-content:center}
 table.cyjobs .mv .btn{height:28px;padding:0 8px}
-@media (max-width:760px){.cy-bar select{width:100%}.cy-wrap{padding:8px}}
+@media (max-width:760px){.cy-bar select{width:100%}.cy-wrap{padding:8px}
+  /* 사이클 타임 툴바: 폰에서는 날짜 한 줄 + 버튼 2열 격자, 같은 크기 */
+  .cy-bar{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px!important}
+  .cy-bar .sp,.m-hide{display:none!important}
+  .cy-bar .f{width:100%;min-width:0;margin:0}
+  .cy-bar .f:not(:first-child) > .fl{display:none}
+  .cy-bar input[type=date]{width:100%;height:40px;box-sizing:border-box}
+  .cy-bar .row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
+  .cy-bar .btn{width:100%;min-width:0;height:40px;margin:0;padding:0 6px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+}
 body.pr-cycle section#tab-report{display:none!important}
 @media print{body.pr-cycle section#tab-cycle{display:block!important}body.pr-cycle .cy-wrap{border:0;padding:0;overflow:visible}body.pr-cycle .cy-sheet{transform:none!important;zoom:.93}body.pr-cycle .cy-block{break-inside:avoid}
   body.pr-cycle .cy input.t::placeholder{color:transparent}body.pr-cycle *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
@@ -565,8 +582,8 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
       <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
         <button class="btn g" id="cyCopy" title="바로 전에 입력한 날의 시간표를 이 날짜로 복사">⧉ 전날 시간 복사</button>
         <button class="btn g" id="cyClear" title="이 날짜의 시간을 모두 지움">시간 지우기</button>
-        <button class="btn g" id="cyXls" title="화면의 사이클 타임 표와 같은 선·색·글자 위치로 엑셀 파일(.xlsx)을 만듭니다">📥 엑셀(.xlsx)로 내보내기</button>
-        <button class="btn" id="cyPrint">🖨️ 인쇄 (A3 가로)</button></div></div>
+        <button class="btn g" id="cyXls" title="화면의 사이클 타임 표와 같은 선·색·글자 위치로 엑셀 파일(.xlsx)을 만듭니다"><span>📥 엑셀<span class="m-hide">(.xlsx)로</span> 내보내기</span></button>
+        <button class="btn" id="cyPrint"><span>🖨️ 인쇄<span class="m-hide"> (A3 가로)</span></span></button></div></div>
     </div>
     <p class="hint" id="cyHint" style="margin:10px 0 0">시간은 <b>0730</b> · <b>7:30</b> · <b>1835</b>처럼 1분 단위로 입력하고 <b>Enter</b>를 누르면 다음 칸으로 넘어갑니다. 07:00보다 이른 시각은 다음날로 봅니다. 굴진장·STA·지보패턴은 같은 날짜의 일일 입력에서 자동으로 가져옵니다. 굴착관리도처럼 ⚙️ 설정 · 백업 → 방향 설정 · 기초값에서 ‘사용’을 켠 방향이 모두 한 장에 차례로 나옵니다. 작업 항목도 설정에서 바꿀 수 있습니다.</p>
   </div>
@@ -705,11 +722,17 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
 const KEY = 'gtx-b2-2-ws3-excavation-v1';
 const DIRS = { s: '시점방향', e: '종점방향', c: '방향 3', d: '방향 4' };
 const DIR_NO = { s: 1, e: 2, c: 3, d: 4 };   // 설정·CSV에 쓰는 방향 번호
-const SIDES = { u: '상반', l: '하반' };
+const SIDES = { u: '상반', l: '하반', f: '전단면' };
+const SIDE_IDX = { u: 0, l: 1, f: 2 };   // 단위수량 adv/sc/rb 배열 위치
+// 한 날짜의 상반·하반과 전단면은 둘 중 하나만 — 입력된 쪽이 있으면 다른 쪽은 잠금 (미달 사유는 u.reason에 있으므로 제외)
+const SIDE_USE_F = ['type', 'design', 'plan', 'act', 'sc', 'rb', 'aux'];
+const sideUsed = r => !!r && SIDE_USE_F.some(f => r[f] !== '' && r[f] != null);
+const lockOf = rec => { const full = sideUsed(rec && rec.f), split = sideUsed(rec && rec.u) || sideUsed(rec && rec.l);
+  return { u: full && !split, l: full && !split, f: split && !full }; };
 
 function seed() {
   const days = {};
-  const put = (d, u, l) => { days[d] = { u: Object.assign(blankSide(), u || {}), l: Object.assign(blankSide(), l || {}) }; };
+  const put = (d, u, l) => { days[d] = { u: Object.assign(blankSide(), u || {}), l: Object.assign(blankSide(), l || {}), f: blankSide() }; };
   const prep = '연결통로 굴착준비', judge = '암판정(PHT-1, B -> PHT-3,B 변경)';
   ['2026-11-21','2026-11-22','2026-11-23'].forEach(d => put(d, {type: prep}, {type: prep}));
   put('2026-11-24', {type: judge}, {type: judge});
@@ -765,6 +788,9 @@ function migrate(j) {
   Object.keys(DIRS).forEach(k => { if (!j.dirs[k]) j.dirs[k] = { title: DIRS[k], name: '', enabled: false, staStart: { u: '', l: '' },
     base: { planU: '', planL: '', actU: '', actL: '', scD: '', scA: '' }, days: {} }; });
   delete j.spareDirs;
+  // 전단면: 단위수량 3칸(상반·하반·전단면), 일일 기록에 f
+  (j.units || []).forEach(u => ['adv', 'sc', 'rb'].forEach(g => { if (!Array.isArray(u[g])) u[g] = []; while (u[g].length < 3) u[g].push(''); }));
+  Object.values(j.dirs).forEach(D => Object.values(D.days || {}).forEach(r => ['u', 'l', 'f'].forEach(sd => { r[sd] = Object.assign(blankSide(), r[sd] || {}); })));
   return j;
 }
 const dirTitle = k => (S.dirs[k] && S.dirs[k].title) || DIRS[k];
@@ -796,6 +822,7 @@ function askYesNo(msg) {
   });
 }
 function blankSide() { return { type: '', design: '', plan: '', act: '', sc: '', rb: '', aux: '', reason: '' }; }
+const blankDay = () => ({ u: blankSide(), l: blankSide(), f: blankSide() });
 
 let S = null;          // boot() 에서 서버 데이터로 채움
 let curDir = 's';
@@ -866,7 +893,7 @@ const unitOf = t => S.units.find(u => u.type.trim() === String(t || '').trim());
 function calcSide(side, rec) {
   const r = rec || blankSide();
   const u = unitOf(r.type);
-  const i = side === 'u' ? 0 : 1;
+  const i = SIDE_IDX[side] ?? 0;
   const autoPlan = u ? (num(u.adv[i]) || 0) : 0;
   const plan = num(r.plan) ?? autoPlan;
   const act = num(r.act) ?? plan;
@@ -881,13 +908,13 @@ function calcSide(side, rec) {
 }
 function dayCalc(dirKey, date) {
   const rec = S.dirs[dirKey].days[date];
-  return { u: calcSide('u', rec && rec.u), l: calcSide('l', rec && rec.l) };
+  return { u: calcSide('u', rec && rec.u), l: calcSide('l', rec && rec.l), f: calcSide('f', rec && rec.f) };
 }
 function totals(dirKey, dates) {
-  const t = { planU:0, planL:0, actU:0, actL:0, scD:0, scA:0, rbD:0, rbA:0 };
+  const t = { planU:0, planL:0, planF:0, actU:0, actL:0, actF:0, scD:0, scA:0, rbD:0, rbA:0 };
   dates.forEach(d => { const c = dayCalc(dirKey, d);
-    t.planU += c.u.plan; t.planL += c.l.plan; t.actU += c.u.act; t.actL += c.l.act;
-    t.scD += c.u.scD + c.l.scD; t.scA += c.u.scA + c.l.scA; t.rbD += c.u.rbD + c.l.rbD; t.rbA += c.u.rbA + c.l.rbA; });
+    t.planU += c.u.plan; t.planL += c.l.plan; t.planF += c.f.plan; t.actU += c.u.act; t.actL += c.l.act; t.actF += c.f.act;
+    t.scD += c.u.scD + c.l.scD + c.f.scD; t.scA += c.u.scA + c.l.scA + c.f.scA; t.rbD += c.u.rbD + c.l.rbD + c.f.rbD; t.rbA += c.u.rbA + c.l.rbA + c.f.rbA; });
   return t;
 }
 function prevTotals(dirKey) {
@@ -910,8 +937,9 @@ function staMap(dirKey) {
   const D = S.dirs[dirKey]; const out = {}, sg = staSign(dirKey);
   let cu = num(D.staStart.u) || 0, cl = num(D.staStart.l) || 0;
   Object.keys(D.days).sort().forEach(d => { const c = dayCalc(dirKey, d);
-    const su = cu, sl = cl; cu += sg * c.u.act; cl += sg * c.l.act;
-    out[d] = { u: [su, cu], l: [sl, cl] }; });
+    // 전단면 굴진은 상반·하반 STA를 모두 같은 길이만큼 전진시킴
+    const su = cu, sl = cl; cu += sg * (c.u.act + c.f.act); cl += sg * (c.l.act + c.f.act);
+    out[d] = { u: [su, cu], l: [sl, cl], f: [su, cu] }; });
   return out;
 }
 const f = (v, dp = 1) => (v == null || v === '' ? '' : (Math.abs(v) < 1e-9 ? '0' : (+v).toFixed(dp).replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1')));
@@ -961,6 +989,8 @@ function dirCard(k, dates) {
       <div class="d ${diffU<0?'neg':'pos'}">대비 ${diffU>0?'+':''}${f(diffU,2)} m ${diffU<0?'🔻':'✅'}</div></div>
     <div class="kpi"><div class="t">하반 굴진 (월계 시공 / 계획)</div><div class="v">${f(m.actL,2)} <small>/ ${f(m.planL,2)} m</small></div>
       <div class="d ${m.actL-m.planL<0?'neg':'pos'}">대비 ${f(m.actL-m.planL,2)} m</div></div>
+    ${m.planF || m.actF || p.actF ? `<div class="kpi"><div class="t">전단면 굴진 (월계 시공 / 계획)</div><div class="v">${f(m.actF,2)} <small>/ ${f(m.planF,2)} m</small></div>
+      <div class="d ${m.actF-m.planF<0?'neg':'pos'}">대비 ${f(m.actF-m.planF,2)} m · 총누계 ${f(p.actF,2)} m</div></div>` : ''}
     <div class="kpi"><div class="t">총누계 굴진 (상반 / 하반)</div><div class="v">${f(p.actU,2)} <small>/ ${f(p.actL,2)} m</small></div>
       <div class="d">전월까지 ${f(p.actU,2)} / ${f(p.actL,2)} m</div></div>
     <div class="kpi"><div class="t">숏크리트 (월계 시공 / 설계)</div><div class="v">${f(m.scA,1)} <small>/ ${f(m.scD,2)} m³</small></div>
@@ -977,7 +1007,8 @@ function dirCard(k, dates) {
   const COLS = [['시공 TYPE',7,10.5],['설계 TYPE',6,9],['계획<br>(m)',3.3,5],['시공<br>(m)',3.3,5],['STA',3.4,5.2],
                 ['S/C 설계<br>(m³)',3.4,5.6],['S/C 시공<br>(m³)',3.4,5.6],['R/B 설계<br>(개)',3.3,5.2],['R/B 시공<br>(개)',3.3,5.2],['보조<br>공법',3.6,5.5]];
   const sideCols = s => COLS.map(c => `<th class="grp-${s}">${c[0]}</th>`).join('');
-  const cells = (d, s, rec, cc, st) => { const r = rec[s];
+  const cells = (d, s, rec, cc, st) => { const lk = lockOf(rec)[s], h = cells0(d, s, rec, cc, st); return lk ? lockHtml(h, s) : h; };
+  const cells0 = (d, s, rec, cc, st) => { const r = rec[s];
     return `<td>${typeSelect(d, s, r.type)}</td>
       <td><input class="t" list="typeList" data-k="${d}|${s}|design" value="${esc(r.design)}" placeholder="${esc(r.type)}" title="${esc(r.design || r.type)}"></td>
       <td><input inputmode="decimal" class="${cc.planOv?'ov':''}" data-k="${d}|${s}|plan" value="${esc(r.plan)}" placeholder="${f(cc.autoPlan,2)}"></td>
@@ -990,28 +1021,29 @@ function dirCard(k, dates) {
       <td>${auxSelect(d, s, r.aux)}</td>`; };
   let cg, h;
   if (wide) {
-    // 넓은 화면: 하루 1줄 (상반 | 하반)
-    cg = `<colgroup><col style="width:4.2%">${[0,1].map(() => COLS.map(c => `<col style="width:${c[1]}%">`).join('')).join('')}<col><col style="width:3.4%"></colgroup>`;
-    h = `<thead><tr><th rowspan="2">날짜</th><th colspan="10" class="grp-u">상 반</th><th colspan="10" class="grp-l">하 반</th><th rowspan="2">미달 사유</th><th rowspan="2"></th></tr>
-      <tr>${sideCols('u')}${sideCols('l')}</tr></thead><tbody>`;
+    // 넓은 화면: 하루 1줄 (상반 | 하반 | 전단면)
+    cg = `<colgroup><col style="width:3.2%">${[0,1,2].map(() => COLS.map(c => `<col style="width:${(c[1] * 0.7).toFixed(2)}%">`).join('')).join('')}<col><col style="width:2.8%"></colgroup>`;
+    h = `<thead><tr><th rowspan="2">날짜</th><th colspan="10" class="grp-u">상 반</th><th colspan="10" class="grp-l">하 반</th><th colspan="10" class="grp-f">전 단 면</th><th rowspan="2">미달 사유</th><th rowspan="2"></th></tr>
+      <tr>${sideCols('u')}${sideCols('l')}${sideCols('f')}</tr></thead><tbody>`;
   } else {
-    // 좁은 화면: 하루 2줄 (상반 줄 / 하반 줄)
+    // 좁은 화면: 하루 3줄 (상반 줄 / 하반 줄 / 전단면 줄)
     cg = `<colgroup><col style="width:6.5%"><col style="width:4.2%">${COLS.map(c => `<col style="width:${c[2]}%">`).join('')}<col><col style="width:4.8%"></colgroup>`;
     h = `<thead><tr><th>날짜</th><th>구분</th>${COLS.map(c => `<th>${c[0]}</th>`).join('')}<th>미달 사유</th><th></th></tr></thead><tbody>`;
   }
   dates.forEach(d => {
-    const rec = D.days[d] || { u: blankSide(), l: blankSide() };
+    const rec = D.days[d] || blankDay();
     const c = dayCalc(k, d); const dt = parse(d); const wd = dt.getDay();
     const st = sta[d];
     const dcell = (rs) => `<td class="d ${wd===0||wd===6?'we':''}"${rs ? ` rowspan="${rs}"` : ''}>${dt.getMonth()+1}/${dt.getDate()}<br><small>(${WD[wd]})</small></td>`;
-    const reason = (rs) => `<td${rs ? ` rowspan="${rs}"` : ''}><textarea class="r" rows="${rs ? 2 : 1}" data-k="${d}|u|reason" placeholder="${c.u.act<c.u.plan||c.l.act<c.l.plan?'⚠ 계획 미달 — 사유 입력':''}">${esc(rec.u.reason)}</textarea></td>`;
+    const reason = (rs) => `<td${rs ? ` rowspan="${rs}"` : ''}><textarea class="r" rows="${rs ? 2 : 1}" data-k="${d}|u|reason" placeholder="${['u','l','f'].some(x => c[x].act < c[x].plan - 1e-9)?'⚠ 계획 미달 — 사유 입력':''}">${esc(rec.u.reason)}</textarea></td>`;
     const copy = (rs) => `<td${rs ? ` rowspan="${rs}"` : ''}><button class="btn g s" data-copy="${d}" title="전날 내용 복사">⧉<span class="cp-t"> 전날</span></button></td>`;
     const tcls = d === today ? 'today' : '';
     if (wide) {
-      h += `<tr class="${tcls}">${dcell()}${cells(d,'u',rec,c.u,st)}${cells(d,'l',rec,c.l,st)}${reason()}${copy()}</tr>`;
+      h += `<tr class="${tcls}">${dcell()}${cells(d,'u',rec,c.u,st)}${cells(d,'l',rec,c.l,st)}${cells(d,'f',rec,c.f,st)}${reason()}${copy()}</tr>`;
     } else {
-      h += `<tr class="${tcls} day-first">${dcell(2)}<td class="sd grp-u">상반</td>${cells(d,'u',rec,c.u,st)}${reason(2)}${copy(2)}</tr>
-        <tr class="${tcls}"><td class="sd grp-l">하반</td>${cells(d,'l',rec,c.l,st)}</tr>`;
+      h += `<tr class="${tcls} day-first">${dcell(3)}<td class="sd grp-u">상반</td>${cells(d,'u',rec,c.u,st)}${reason(3)}${copy(3)}</tr>
+        <tr class="${tcls}"><td class="sd grp-l">하반</td>${cells(d,'l',rec,c.l,st)}</tr>
+        <tr class="${tcls}"><td class="sd grp-f">전단면</td>${cells(d,'f',rec,c.f,st)}</tr>`;
     }
   });
   h += '</tbody>';
@@ -1022,7 +1054,7 @@ function dirCard(k, dates) {
     ${kpis}
     <div class="scroll" style="max-height:72vh"><table class="in fit ${wide ? 'wide' : 'stack'}">${h}</table></div></div>`;
 }
-const WIDE_MIN = 1500;   // 입력 영역 폭 ≥1500: 하루 1줄 / 900~1500: 상반·하반 2줄 / <900(폰·태블릿 세로): 날짜별 카드
+const WIDE_MIN = 1800;   // 입력 영역 폭 ≥1800: 하루 1줄 (상반·하반·전단면) / 1100~1800: 상반·하반·전단면 3줄 / 좁으면 날짜별 카드
 const CARD_MAX = 1100;        // 이보다 좁으면 표 입력칸이 너무 작아지므로 카드로 전환
 const TOUCH_CARD_MAX = 1400;  // 터치 기기(폰·태블릿, ‘PC 버전 보기’ 포함)는 더 넓어도 카드
 const VIEW_KEY = 'gtx-input-view';
@@ -1048,7 +1080,12 @@ new ResizeObserver(() => {
 const openDays = new Set();
 let openInit = false;
 // 상반/하반 입력 묶음 (폰 카드 · 당일 데이터 입력 창 공용)
-function mSide(d, s, r, cc, st) {
+function mSide(d, s, r, cc, st, lk) {
+  // 잠긴 쪽(폰 카드·당일 입력 창)은 입력칸 없이 흐린 한 줄로 접음
+  if (lk) return `<div class="mside lk" title="${LOCK_TIP[s]}"><div class="mside-t grp-${s}">${SIDES[s]} <small>🔒 ${s === 'f' ? '상반·하반 입력됨' : '전단면 입력됨'}</small></div></div>`;
+  return mSide0(d, s, r, cc, st);
+}
+function mSide0(d, s, r, cc, st) {
   return `<div class="mside"><div class="mside-t grp-${s}">${SIDES[s]}</div><div class="mgrid">
       <label class="fld w2"><span>시공 TYPE</span>${typeSelect(d, s, r.type)}</label>
       <label class="fld w2"><span>설계 TYPE</span><input class="t" list="typeList" data-k="${d}|${s}|design" value="${esc(r.design)}" placeholder="${esc(r.type)}"></label>
@@ -1065,14 +1102,14 @@ function mobileCards(k, dates, sta) {
   const num2 = v => f(v, 2) || '0';
   const side = mSide;
   return `<div class="mcards">${dates.map(d => {
-    const rec = D.days[d] || { u: blankSide(), l: blankSide() };
+    const rec = D.days[d] || blankDay();
     const c = dayCalc(k, d), dt = parse(d), wd = dt.getDay(), key = k + '|' + d;
-    const short = c.u.act < c.u.plan - 1e-9 || c.l.act < c.l.plan - 1e-9;
-    const typ = rec.u.type || rec.l.type;
-    const sum = typ ? `${esc(typ)} · 상 <b>${num2(c.u.act)}</b> / 하 <b>${num2(c.l.act)}</b> m` : '<span>미입력</span>';
+    const short = ['u', 'l', 'f'].some(x => c[x].act < c[x].plan - 1e-9), lk = lockOf(rec);
+    const typ = rec.u.type || rec.l.type, ftyp = sideUsed(rec.f) && !sideUsed(rec.u) && !sideUsed(rec.l);
+    const sum = ftyp ? `${esc(rec.f.type || '-')} · 전단면 <b>${num2(c.f.act)}</b> m` : typ ? `${esc(typ)} · 상 <b>${num2(c.u.act)}</b> / 하 <b>${num2(c.l.act)}</b> m` : '<span>미입력</span>';
     return `<details class="mday ${d === today ? 'today' : ''}" data-day="${key}"${openDays.has(key) ? ' open' : ''}>
       <summary><span class="md-date ${wd===0||wd===6?'we':''}">${dt.getMonth()+1}/${dt.getDate()} (${WD[wd]})</span><span class="md-sum">${sum}</span>${short ? '<span class="md-flag">미달</span>' : ''}</summary>
-      <div class="mday-body">${side(d,'u',rec.u,c.u,sta[d])}${side(d,'l',rec.l,c.l,sta[d])}
+      <div class="mday-body">${side(d,'u',rec.u,c.u,sta[d],lk.u)}${side(d,'l',rec.l,c.l,sta[d],lk.l)}${side(d,'f',rec.f,c.f,sta[d],lk.f)}
         <label class="fld"><span>미달 사유${short ? ' <b style="color:var(--bad)">⚠ 계획 미달</b>' : ''}</span><textarea data-k="${d}|u|reason" rows="2">${esc(rec.u.reason)}</textarea></label>
         <div class="mday-foot"><button class="btn g s" data-copy="${d}">⧉ 전날 내용 복사</button></div></div></details>`;
   }).join('')}</div>`;
@@ -1100,6 +1137,10 @@ function typeSelect(d, s, val) {
   return `<select class="t ${typeClass(val)}" data-k="${d}|${s}|type" title="${esc(val)}">${o}</select>`;
 }
 function esc(v) { return String(v ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+// 잠긴 묶음(상반·하반 ↔ 전단면): 입력칸을 막고 흐리게
+const LOCK_TIP = { u: '전단면이 입력된 날입니다 — 상반·하반을 쓰려면 전단면을 먼저 비우세요', l: '전단면이 입력된 날입니다 — 상반·하반을 쓰려면 전단면을 먼저 비우세요',
+  f: '상반·하반이 입력된 날입니다 — 전단면을 쓰려면 상반·하반을 먼저 비우세요' };
+const lockHtml = (h, sd) => h.replace(/<(input|select)\b/g, `<$1 disabled title="${LOCK_TIP[sd]}"`).replace(/<td\b(?: class="([^"]*)")?/g, (m, c) => `<td class="${c ? c + ' ' : ''}lk"`);
 
 function syncViewSeg() { document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === viewPref)); }
 syncViewSeg();
@@ -1115,7 +1156,7 @@ document.getElementById('dirCards').addEventListener('change', e => {
   curDir = cardDir(e.target);
   const [d, s, field] = k.split('|');
   const D = S.dirs[curDir];
-  if (!D.days[d]) D.days[d] = { u: blankSide(), l: blankSide() };
+  if (!D.days[d]) D.days[d] = blankDay();
   D.days[d][s][field] = e.target.value.trim();
   save(); renderInput();
   const nx = document.querySelector(`#dir-${curDir} [data-k="${CSS.escape(k)}"]`);
@@ -1130,7 +1171,8 @@ document.getElementById('dirCards').addEventListener('click', e => {
 function copyPrevDay(k, d) {
   const prev = S.dirs[k].days[addDays(d, -1)];
   if (!prev) { toast('전날 기록이 없습니다'); return false; }
-  const c = JSON.parse(JSON.stringify(prev)); c.u.reason = ''; c.u.act = ''; c.l.act = ''; c.u.sc = ''; c.l.sc = ''; c.u.rb = ''; c.l.rb = '';
+  const c = JSON.parse(JSON.stringify(prev)); c.u.reason = '';
+  ['u', 'l', 'f'].forEach(x => { c[x] = Object.assign(blankSide(), c[x] || {}); c[x].act = ''; c[x].sc = ''; c[x].rb = ''; });
   S.dirs[k].days[d] = c; save(); toast(`${d}에 전날 TYPE/공법 복사`); return true;
 }
 document.getElementById('pStart').addEventListener('change', e => { if (e.target.value) { S.periodStart = e.target.value; save(); renderInput(); } });
@@ -1161,11 +1203,11 @@ function renderDayModal() {
   const wdEl = document.getElementById('dmWd');
   wdEl.textContent = `(${WD[wd]})${d === iso(new Date()) ? ' · 오늘' : ''}`; wdEl.style.color = wd === 0 ? 'var(--bad)' : wd === 6 ? '#1f5fbf' : '';
   document.getElementById('dmBody').innerHTML = dirs.length ? dirs.map(k => {
-    const D = S.dirs[k], rec = D.days[d] || { u: blankSide(), l: blankSide() }, c = dayCalc(k, d), st = staMap(k)[d];
-    const short = c.u.act < c.u.plan - 1e-9 || c.l.act < c.l.plan - 1e-9;
+    const D = S.dirs[k], rec = D.days[d] || blankDay(), c = dayCalc(k, d), st = staMap(k)[d];
+    const short = ['u', 'l', 'f'].some(x => c[x].act < c[x].plan - 1e-9), lk = lockOf(rec);
     return `<section class="dm-dir" data-dir="${k}"><div class="dm-dt"><b>🧭 ${esc(dirTitle(k))}</b>${D.name ? `<span class="badge">${esc(D.name)}</span>` : ''}
         <button type="button" class="btn g s" data-copy="${d}">⧉ 전날 TYPE/공법 복사</button></div>
-      ${mSide(d, 'u', rec.u, c.u, st)}${mSide(d, 'l', rec.l, c.l, st)}
+      ${mSide(d, 'u', rec.u, c.u, st, lk.u)}${mSide(d, 'l', rec.l, c.l, st, lk.l)}${mSide(d, 'f', rec.f, c.f, st, lk.f)}
       <label class="fld"><span>미달 사유${short ? ' <b style="color:var(--bad)">⚠ 계획 미달</b>' : ''}</span><textarea data-k="${d}|u|reason" rows="2">${esc(rec.u.reason)}</textarea></label></section>`;
   }).join('') : '<p class="hint">사용 중인 방향이 없습니다. ⚙️ 설정 → 방향 설정에서 ‘사용’을 체크하세요.</p>';
 }
@@ -1178,7 +1220,7 @@ document.getElementById('dmDate').addEventListener('change', e => { if (e.target
 document.getElementById('dmBody').addEventListener('change', e => {
   const key = e.target.dataset.k; if (!key) return;
   const k = cardDir(e.target), [d, sd, field] = key.split('|'), D = S.dirs[k];
-  if (!D.days[d]) D.days[d] = { u: blankSide(), l: blankSide() };
+  if (!D.days[d]) D.days[d] = blankDay();
   D.days[d][sd][field] = e.target.value.trim();
   DM.changed = true; save(); renderDayModal();   // 자동값(계획·S/C 설계·STA)을 바로 다시 계산해서 보여 줌
   document.getElementById('dmState').textContent = '✅ 저장했습니다 ' + new Date().toLocaleTimeString('ko-KR');
@@ -1226,26 +1268,31 @@ function buildReport() {
       return `<tr class="r-num">${lab}<td class="num">${prev == null ? '' : fx(prev)}</td>${vals.map(v => `<td class="num ${v < 0 ? 'neg' : ''}"${pc(v)}>${fmt(v)}</td>`).join('')}
         <td class="num sum ${month < 0 ? 'neg' : ''}"${pc(month)}>${fmt(month)}</td><td class="num sum ${opts.total < 0 ? 'neg' : ''}"${pc(opts.total)}>${opts.total == null ? '' : fmt(opts.total)}</td><td></td></tr>`;
     };
-    const R = 16; // 블록 행 수
+    const R = 21; // 블록 행 수 (상반·하반·전단면)
     const first = `<td class="lb vname" rowspan="${R}">${esc(D.name)}</td>`;
     let h = head;
-    h += txtRow(`<td class="lb" colspan="2" rowspan="2">설계 TYPE</td>`, '상반', c => c.u.design, first);
+    h += txtRow(`<td class="lb" colspan="2" rowspan="3">설계 TYPE</td>`, '상반', c => c.u.design, first);
     h += txtRow('', '하반', c => c.l.design);
-    h += txtRow(`<td class="lb" colspan="2" rowspan="2">시공 TYPE</td>`, '상반', c => c.u.type);
+    h += txtRow('', '전단면', c => c.f.design);
+    h += txtRow(`<td class="lb" colspan="2" rowspan="3">시공 TYPE</td>`, '상반', c => c.u.type);
     h += txtRow('', '하반', c => c.l.type);
+    h += txtRow('', '전단면', c => c.f.type);
     const lab3 = (a, b, c, rs) => (a ? `<td class="lb" rowspan="${rs}">${a}</td><td class="lb" rowspan="${rs}">${b}</td>` : '') + `<td class="lb">${c}</td>`;
-    h += numRow(lab3('계획','굴진량','상부',2), C.map(c => c.u.plan), p.planU, m.planU, { dp: 2, total: p.planU });
+    h += numRow(lab3('계획','굴진량','상부',3), C.map(c => c.u.plan), p.planU, m.planU, { dp: 2, total: p.planU });
     h += numRow(lab3('', '', '하부'), C.map(c => c.l.plan), p.planL, m.planL, { dp: 2, total: p.planL });
-    h += numRow(lab3('시공','굴진량','상부',2), C.map(c => c.u.act), p.actU, m.actU, { dp: 2, total: p.actU });
+    h += numRow(lab3('', '', '전단면'), C.map(c => c.f.plan), p.planF, m.planF, { dp: 2, total: p.planF });
+    h += numRow(lab3('시공','굴진량','상부',3), C.map(c => c.u.act), p.actU, m.actU, { dp: 2, total: p.actU });
     h += numRow(lab3('', '', '하부'), C.map(c => c.l.act), p.actL, m.actL, { dp: 2, total: p.actL });
-    h += numRow(lab3('대비','굴진량','상부',2), C.map(c => c.u.act - c.u.plan), p.actU - p.planU, m.actU - m.planU, { dp: 2, total: p.actU - p.planU });
+    h += numRow(lab3('', '', '전단면'), C.map(c => c.f.act), p.actF, m.actF, { dp: 2, total: p.actF });
+    h += numRow(lab3('대비','굴진량','상부',3), C.map(c => c.u.act - c.u.plan), p.actU - p.planU, m.actU - m.planU, { dp: 2, total: p.actU - p.planU });
     h += numRow(lab3('', '', '하부'), C.map(c => c.l.act - c.l.plan), p.actL - p.planL, m.actL - m.planL, { dp: 2, total: p.actL - p.planL });
-    h += `<tr class="r-num"><td class="lb" colspan="3">보 조 공 법</td><td></td>${C.map(c => `<td class="tx aux">${esc([c.u.aux, c.l.aux].filter(Boolean).join('/'))}</td>`).join('')}<td></td><td></td><td></td></tr>`;
+    h += numRow(lab3('', '', '전단면'), C.map(c => c.f.act - c.f.plan), p.actF - p.planF, m.actF - m.planF, { dp: 2, total: p.actF - p.planF });
+    h += `<tr class="r-num"><td class="lb" colspan="3">보 조 공 법</td><td></td>${C.map(c => `<td class="tx aux">${esc([c.u.aux, c.l.aux, c.f.aux].filter(Boolean).join('/'))}</td>`).join('')}<td></td><td></td><td></td></tr>`;
     const lab2 = (a, b, u, rs) => (a ? `<td class="lb" rowspan="${rs}">${a}</td>` : '') + `<td class="lb">${b}</td><td class="lb">${u}</td>`;
-    h += numRow(lab2('숏크리트','설계','M3',3), C.map(c => c.u.scD + c.l.scD), p.scD, m.scD, { dp: 2, total: p.scD });
-    h += numRow(lab2('', '시공', 'M3'), C.map(c => c.u.scA + c.l.scA), p.scA, m.scA, { dp: 2, total: p.scA });
+    h += numRow(lab2('숏크리트','설계','M3',3), C.map(c => c.u.scD + c.l.scD + c.f.scD), p.scD, m.scD, { dp: 2, total: p.scD });
+    h += numRow(lab2('', '시공', 'M3'), C.map(c => c.u.scA + c.l.scA + c.f.scA), p.scA, m.scA, { dp: 2, total: p.scA });
     const rt = (a, b) => b ? a / b : null;
-    h += numRow(lab2('', '대비', '%'), C.map(c => rt(c.u.scA + c.l.scA, c.u.scD + c.l.scD)), null, rt(m.scA, m.scD), { ratio: true, total: rt(p.scA, p.scD) });
+    h += numRow(lab2('', '대비', '%'), C.map(c => rt(c.u.scA + c.l.scA + c.f.scA, c.u.scD + c.l.scD + c.f.scD)), null, rt(m.scA, m.scD), { ratio: true, total: rt(p.scA, p.scD) });
     return h;
   };
 
@@ -1256,7 +1303,7 @@ function buildReport() {
   const items = [];
   show.forEach(k => dates.forEach(d => {
     const rec = S.dirs[k].days[d]; const c = dayCalc(k, d); const r = (rec && rec.u.reason) || '';
-    const sides = ['u', 'l'].filter(x => c[x].act < c[x].plan - 1e-9);
+    const sides = ['u', 'l', 'f'].filter(x => c[x].act < c[x].plan - 1e-9);
     if (!sides.length && !r) return;
     items.push({ k, d, r, rows: sides.length ? sides.map(x => ({ side: SIDES[x], plan: c[x].plan, act: c[x].act })) : [{ side: '-', plan: null, act: null }] });
   }));
@@ -1452,11 +1499,11 @@ document.getElementById('btnXls').onclick = exportXlsx;
 /* ---------------- 단위수량 ---------------- */
 function renderUnits() {
   requestAnimationFrame(fitEtc);
-  let h = `<thead><tr><th rowspan="2">TYPE</th><th colspan="2">굴진장(m)</th><th colspan="2">숏크리트(m³/m)</th><th colspan="2">락볼트(개/일)</th><th rowspan="2"></th></tr>
-    <tr><th>상반</th><th>하반</th><th>상반</th><th>하반</th><th>상반</th><th>하반</th></tr></thead><tbody>`;
+  let h = `<thead><tr><th rowspan="2">TYPE</th><th colspan="3">굴진장(m)</th><th colspan="3">숏크리트(m³/m)</th><th colspan="3">락볼트(개/일)</th><th rowspan="2"></th></tr>
+    <tr>${'<th>상반</th><th>하반</th><th class="grp-f">전단면</th>'.repeat(3)}</tr></thead><tbody>`;
   S.units.forEach((u, i) => {
-    const inp = (k, j) => `<td><input data-u="${i}|${k}|${j}" value="${esc(u[k][j])}"></td>`;
-    h += `<tr><td><input class="t" data-u="${i}|type" value="${esc(u.type)}"></td>${inp('adv',0)}${inp('adv',1)}${inp('sc',0)}${inp('sc',1)}${inp('rb',0)}${inp('rb',1)}
+    const inp = (k, j) => `<td${j === 2 ? ' class="fx"' : ''}><input data-u="${i}|${k}|${j}" value="${esc(u[k][j])}"></td>`;
+    h += `<tr><td><input class="t" data-u="${i}|type" value="${esc(u.type)}"></td>${['adv', 'sc', 'rb'].map(k => inp(k, 0) + inp(k, 1) + inp(k, 2)).join('')}
       <td><button class="btn g s" data-del="${i}">삭제</button></td></tr>`;
   });
   document.getElementById('unitTable').innerHTML = h + '</tbody>';
@@ -1486,12 +1533,12 @@ document.getElementById('unitTable').addEventListener('change', e => {
   const k = e.target.dataset.u; if (!k) return; const [i, f, j] = k.split('|');
   if (f === 'type') { const old = S.units[i].type, nv = e.target.value.trim(); S.units[i].type = nv;
     if (old && nv && old !== nv && confirm(`기존 일일 기록의 '${old}'도 '${nv}'(으)로 바꿀까요?`))
-      Object.values(S.dirs).forEach(D => Object.values(D.days).forEach(r => ['u','l'].forEach(s => { if (r[s].type === old) r[s].type = nv; if (r[s].design === old) r[s].design = nv; }))); } else S.units[i][f][j] = e.target.value.trim();
+      Object.values(S.dirs).forEach(D => Object.values(D.days).forEach(r => ['u','l','f'].forEach(s => { if (!r[s]) return; if (r[s].type === old) r[s].type = nv; if (r[s].design === old) r[s].design = nv; }))); } else S.units[i][f][j] = e.target.value.trim();
   save();
 });
 document.getElementById('unitTable').addEventListener('click', e => { const i = e.target.dataset.del; if (i != null && confirm('삭제할까요?')) { S.units.splice(i, 1); save(); renderUnits(); } });
 /* 단위수량 CSV 내보내기 / 불러오기 */
-const UNIT_CSV_HEAD = ['TYPE', '굴진장 상반(m)', '굴진장 하반(m)', '숏크리트 상반(m³/m)', '숏크리트 하반(m³/m)', '락볼트 상반(개/일)', '락볼트 하반(개/일)'];
+const UNIT_CSV_HEAD = ['TYPE', '굴진장 상반(m)', '굴진장 하반(m)', '굴진장 전단면(m)', '숏크리트 상반(m³/m)', '숏크리트 하반(m³/m)', '숏크리트 전단면(m³/m)', '락볼트 상반(개/일)', '락볼트 하반(개/일)', '락볼트 전단면(개/일)'];
 function parseCsv(text) {
   const rows = []; let row = [], cur = '', q = false;
   text = text.replace(/^\ufeff/, '');
@@ -1507,7 +1554,7 @@ function parseCsv(text) {
   return rows.filter(r => r.some(v => v.trim() !== ''));
 }
 document.getElementById('btnUnitCsv').onclick = () => {
-  const rows = [UNIT_CSV_HEAD, ...S.units.map(u => [u.type, u.adv[0], u.adv[1], u.sc[0], u.sc[1], u.rb[0], u.rb[1]])];
+  const rows = [UNIT_CSV_HEAD, ...S.units.map(u => [u.type, ...['adv', 'sc', 'rb'].flatMap(g => [0, 1, 2].map(j => u[g][j] ?? ''))])];
   const name = (S.siteName || '현장').replace(/[\\/:*?"<>|]/g, '_');
   download(`단위수량_${name}_${iso(new Date())}.csv`, '\ufeff' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n'), 'text/csv');
 };
@@ -1516,20 +1563,24 @@ document.getElementById('fileUnitCsv').onchange = e => {
   const rd = new FileReader();
   rd.onload = () => {
     let rows = parseCsv(String(rd.result));
+    // 열 수로 형식 판단: 10열 = 상반·하반·전단면, 7열 = 예전 형식(상반·하반만 — 전단면 값은 지금 값 유지)
+    const wide = rows.length && rows[0].length >= 10, head = wide ? UNIT_CSV_HEAD : UNIT_CSV_HEAD.filter((_, i) => ![3, 6, 9].includes(i));
     if (rows.length && /type/i.test(rows[0][0] || '') ) rows = rows.slice(1);
     const errs = [], units = [], seen = new Set();
     rows.forEach((r, n) => {
       const line = n + 2, type = (r[0] || '').trim();
       if (!type) { errs.push(`${line}행: TYPE이 비어 있음`); return; }
       if (seen.has(type)) { errs.push(`${line}행: TYPE '${type}' 중복`); return; }
-      const v = [1, 2, 3, 4, 5, 6].map(k => String(r[k] ?? '').trim().replace(/,/g, ''));
+      const v = head.slice(1).map((_, k) => String(r[k + 1] ?? '').trim().replace(/,/g, ''));
       const bad = v.findIndex(x => x !== '' && !(isFinite(+x) && +x >= 0));
-      if (bad >= 0) { errs.push(`${line}행 '${type}': ${UNIT_CSV_HEAD[bad + 1]} 값 '${v[bad]}'이 숫자가 아님`); return; }
-      seen.add(type); units.push({ type, adv: [v[0], v[1]], sc: [v[2], v[3]], rb: [v[4], v[5]] });
+      if (bad >= 0) { errs.push(`${line}행 '${type}': ${head[bad + 1]} 값 '${v[bad]}'이 숫자가 아님`); return; }
+      const old = S.units.find(u => u.type === type) || { adv: [], sc: [], rb: [] };
+      seen.add(type); units.push(wide ? { type, adv: v.slice(0, 3), sc: v.slice(3, 6), rb: v.slice(6, 9) }
+        : { type, adv: [v[0], v[1], old.adv[2] ?? ''], sc: [v[2], v[3], old.sc[2] ?? ''], rb: [v[4], v[5], old.rb[2] ?? ''] });
     });
     if (errs.length) { alert('CSV를 불러오지 못했습니다.\n\n' + errs.slice(0, 10).join('\n') + (errs.length > 10 ? `\n… 외 ${errs.length - 10}건` : '')); return; }
     if (!units.length) { alert('CSV에 TYPE 데이터가 없습니다.'); return; }
-    const used = new Set(); Object.values(S.dirs).forEach(D => Object.values(D.days).forEach(r => ['u', 'l'].forEach(sd => { if (r[sd] && r[sd].type) used.add(r[sd].type); })));
+    const used = new Set(); Object.values(S.dirs).forEach(D => Object.values(D.days).forEach(r => ['u', 'l', 'f'].forEach(sd => { if (r[sd] && r[sd].type) used.add(r[sd].type); })));
     const missing = S.units.map(u => u.type).filter(t => used.has(t) && !seen.has(t));
     let msg = `단위수량을 CSV의 ${units.length}개 TYPE(${units.map(u => u.type).join(', ')})으로 바꿉니다.`;
     if (missing.length) msg += `\n\n⚠️ 일일 입력에서 쓰고 있는 TYPE '${missing.join(', ')}'이 CSV에 없습니다. 해당 날짜는 설계량이 0으로 계산됩니다.`;
@@ -1538,7 +1589,7 @@ document.getElementById('fileUnitCsv').onchange = e => {
   };
   rd.readAsText(f, 'utf-8');
 };
-document.getElementById('btnAddUnit').onclick = () => { S.units.push({ type: '새 TYPE', adv: ['',''], sc: ['',''], rb: ['',''] }); save(); renderUnits(); };
+document.getElementById('btnAddUnit').onclick = () => { S.units.push({ type: '새 TYPE', adv: ['','',''], sc: ['','',''], rb: ['','',''] }); save(); renderUnits(); };
 document.getElementById('auxTable').addEventListener('change', e => { const k = e.target.dataset.a; if (!k) return; const [i, j] = k.split('|'); S.aux[i][j] = e.target.value.trim(); save(); });
 document.getElementById('auxTable').addEventListener('click', e => { const i = e.target.dataset.adel; if (i != null) { S.aux.splice(i, 1); save(); renderUnits(); } });
 document.getElementById('btnAddAux').onclick = () => { S.aux.push(['', '']); save(); renderUnits(); };
@@ -1591,7 +1642,7 @@ document.getElementById('btnReset').onclick = async () => {
 document.getElementById('btnCsv').onclick = () => {
   const rows = [['방향','날짜','구분','시공TYPE','설계TYPE','계획굴진(m)','시공굴진(m)','S/C설계(m3)','S/C시공(m3)','R/B설계(개)','R/B시공(개)','보조공법','미달사유']];
   Object.keys(DIRS).forEach(k => Object.keys(S.dirs[k].days).sort().forEach(d => { const c = dayCalc(k, d);
-    ['u','l'].forEach(s => { const x = c[s]; if (!x.type && !x.act && !x.scA && !x.rbA) return;
+    ['u','l','f'].forEach(s => { const x = c[s]; if (!x.type && !x.act && !x.scA && !x.rbA) return;
       rows.push([dirTitle(k), d, SIDES[s], x.type, x.design, x.plan, x.act, x.scD.toFixed(4), x.scA, +x.rbD.toFixed(3), x.rbA, x.aux, s === 'u' ? x.reason : '']); }); }));
   download(`굴착_일일기록_${iso(new Date())}.csv`, '\ufeff' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g,'""')}"`).join(',')).join('\r\n'), 'text/csv');
 };
@@ -1602,7 +1653,7 @@ const DAY_CSV_F = ['type', 'design', 'plan', 'act', 'sc', 'rb', 'aux', 'reason']
 const csvLine = r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
 document.getElementById('btnDayCsv').onclick = () => {
   const rows = [DAY_CSV_HEAD];
-  Object.keys(DIRS).forEach(k => Object.keys(S.dirs[k].days).sort().forEach(d => ['u', 'l'].forEach(sd => {
+  Object.keys(DIRS).forEach(k => Object.keys(S.dirs[k].days).sort().forEach(d => ['u', 'l', 'f'].forEach(sd => {
     const x = S.dirs[k].days[d][sd]; if (!x || DAY_CSV_F.every(f => x[f] === '' || x[f] == null)) return;
     rows.push([dirTitle(k), d, SIDES[sd], ...DAY_CSV_F.map(f => x[f])]);
   })));
@@ -1629,10 +1680,10 @@ document.getElementById('fileDayCsv').onchange = e => {
     const errs = [], items = new Map();
     rows.forEach((r, n) => {
       const line = n + 2, k = dirOfCsv(r[0]), d = dateOfCsv(r[1]);
-      const sv = String(r[2] || '').trim(), sd = /^(상반|상|u)$/i.test(sv) ? 'u' : /^(하반|하|l)$/i.test(sv) ? 'l' : null;
+      const sv = String(r[2] || '').replace(/\s+/g, ''), sd = /^(상반|상|u)$/i.test(sv) ? 'u' : /^(하반|하|l)$/i.test(sv) ? 'l' : /^(전단면|전|f)$/i.test(sv) ? 'f' : null;
       if (!k) { errs.push(`${line}행: 방향 '${r[0] || ''}'을 찾을 수 없음 (${Object.keys(DIRS).map(dirTitle).join(' / ')})`); return; }
       if (!d) { errs.push(`${line}행: 날짜 '${r[1] || ''}' 형식 오류 (예: 2026-12-01)`); return; }
-      if (!sd) { errs.push(`${line}행: 구분 '${sv}'은 상반 또는 하반이어야 함`); return; }
+      if (!sd) { errs.push(`${line}행: 구분 '${sv}'은 상반 · 하반 · 전단면 중 하나여야 함`); return; }
       const v = DAY_CSV_F.map((f, i) => String(r[i + 3] ?? '').trim());
       for (const i of [2, 3, 4, 5]) { v[i] = v[i].replace(/,/g, ''); if (v[i] !== '' && !(isFinite(+v[i]) && +v[i] >= 0)) { errs.push(`${line}행 ${d} ${SIDES[sd]}: ${DAY_CSV_HEAD[i + 3]} 값 '${v[i]}'이 숫자가 아님`); return; } }
       const key = `${k}|${d}|${sd}`, rec = Object.fromEntries(DAY_CSV_F.map((f, i) => [f, v[i]]));
@@ -1665,8 +1716,12 @@ document.getElementById('fileDayCsv').onchange = e => {
     if (dupKeys) msg += `\n\n🔁 같은 날짜·구분 중복 ${dupRows}행 → ${dupKeys}행으로 합침 (시공TYPE은 첫 행, 계획·시공 굴진·숏크리트·락볼트는 합계)`;
     if (unk.length) msg += `\n\n⚠️ 단위수량·기타 작업에 없는 TYPE: ${unk.slice(0, 8).join(', ')}${unk.length > 8 ? ' …' : ''} (설계량 0으로 계산)`;
     if (off.length) msg += `\n⚠️ 사용 안 함으로 설정된 방향: ${off.join(', ')} (⚙️ 설정에서 켜야 보입니다)`;
+    // 같은 날 상반·하반과 전단면이 함께 생기는지 미리 확인
+    const after = new Map(); L.forEach(x => { const key = x.k + '|' + x.d; if (!after.has(key)) after.set(key, JSON.parse(JSON.stringify(S.dirs[x.k].days[x.d] || blankDay()))); after.get(key)[x.sd] = x.rec; });
+    const both = [...after.entries()].filter(([, r]) => sideUsed(r.f) && (sideUsed(r.u) || sideUsed(r.l))).map(([key]) => key.split('|')[1]);
+    if (both.length) msg += `\n⚠️ 상반·하반과 전단면이 함께 들어가는 날 ${both.length}일 (${both.slice(0, 4).join(', ')}${both.length > 4 ? ' …' : ''}) — 하루는 둘 중 하나만 쓰도록 나중에 정리하세요`;
     if (!await askYesNo(msg + '\n\n계속하시겠습니까?')) { toast('취소되었습니다.'); return; }
-    L.forEach(x => { const D = S.dirs[x.k]; if (!D.days[x.d]) D.days[x.d] = { u: blankSide(), l: blankSide() }; D.days[x.d][x.sd] = Object.assign(blankSide(), x.rec); });
+    L.forEach(x => { const D = S.dirs[x.k]; if (!D.days[x.d]) D.days[x.d] = blankDay(); D.days[x.d][x.sd] = Object.assign(blankSide(), x.rec); });
     save(); renderInput(); toast(`일일 기록 ${L.length}행을 불러왔습니다.`);
   };
   rd.readAsText(f, 'utf-8');
@@ -1774,7 +1829,8 @@ function cyBlock(k, xl, meta = '') {
   const sta = sd => !st ? '-' : xl ? `${f(st[sd][0], 2)}m ~ ${f(st[sd][1], 2)}m` : `<span class="bl">${f(st[sd][0], 2)}m</span> ~ <span class="r">${f(st[sd][1], 2)}m</span>`;
   const side = (lab, sd) => xl ? `<span class="xt">${lab} : ${pat(c[sd])}   굴진장 : ${adv(c[sd])}   STA. ${sta(sd)}</span>`
     : `<span><b class="g">${lab} :</b> ${pat(c[sd])} &nbsp; 굴진장 : <span class="r">${adv(c[sd])}</span> &nbsp; STA. ${sta(sd)}</span>`;
-  const info = `<div class="cy-info">${xl ? `<b class="xt">🧭 ${esc(dirTitle(k))}</b>` : `<b>🧭 ${esc(dirTitle(k))}</b>`}${side('상부', 'u')}${side('하부', 'l')}${has ? '' : `<span class="hint${xl ? ' xt' : ''}">(이 날짜의 일일 입력이 없습니다)</span>`}</div>`;
+  const full = has && sideUsed(D.days[d].f) && !sideUsed(D.days[d].u) && !sideUsed(D.days[d].l);   // 전단면 굴진한 날은 한 줄
+  const info = `<div class="cy-info">${xl ? `<b class="xt">🧭 ${esc(dirTitle(k))}</b>` : `<b>🧭 ${esc(dirTitle(k))}</b>`}${full ? side('전단면', 'f') : side('상부', 'u') + side('하부', 'l')}${has ? '' : `<span class="hint${xl ? ' xt' : ''}">(이 날짜의 일일 입력이 없습니다)</span>`}</div>`;
   // 시각 머리글: 7시 … 24시, 그다음은 01시 02시 … 06시
   const hours = Array.from({ length: 24 }, (_, i) => { const h = 7 + i, lab = h <= 24 ? `${h}시` : `0${h - 24}시`, hl = [12, 17, 22].includes(h) ? 'hl' : '';
     return xl ? `<th class="hh ${hl}" colspan="60" data-m0="${i * 60}" data-m1="${i * 60 + 60}">${lab}</th>` : `<span class="${hl}">${lab}</span>`; }).join('');
@@ -2103,7 +2159,7 @@ function openWizard() {
     siteName: S.siteName || (SITE && SITE.name) || '',
     dirs: Object.fromEntries(Object.keys(DIRS).map(k => { const D = S.dirs[k];
       return [k, { enabled: k === 's' ? true : !!D.enabled, title: D.title || DIRS[k], name: D.name || '', staU: D.staStart.u ?? '', staL: D.staStart.l ?? '' }]; })),
-    units: S.units.length ? S.units.map(u => ({ type: u.type, adv: [...u.adv], sc: [...u.sc], rb: [...u.rb] })) : [{ type: '', adv: ['', ''], sc: ['', ''], rb: ['', ''] }],
+    units: S.units.length ? S.units.map(u => ({ type: u.type, ...Object.fromEntries(['adv', 'sc', 'rb'].map(g => [g, [0, 1, 2].map(j => u[g][j] ?? '')])) })) : [{ type: '', adv: ['', '', ''], sc: ['', '', ''], rb: ['', '', ''] }],
     aux: S.aux.length ? S.aux.map(a => [...a]) : DEFAULT_AUX.map(a => [...a]),
     periodStart: S.periodStart || e.periodStart, periodDays: S.periodDays || e.periodDays, month: S.month || e.month,
     approvals: (S.approvals.length ? S.approvals : DEFAULT_APPR).map(a => a.replace(/\s+/g, ' ')).join(', '),
@@ -2138,14 +2194,13 @@ function drawWizard() {
           </div></div>`; }).join('');
   } else if (wzStep === 2) {
     const ni = (path, v, cls = '') => `<input inputmode="decimal" class="${cls}" data-w="${path}" value="${wv(v)}">`;
-    h = `<h3>③ 단위수량</h3><p class="lead">TYPE별 1회 굴진 기준 수량입니다. 일일 입력에서 TYPE을 고르면 계획 굴진·숏크리트 설계·락볼트 설계가 이 값으로 자동 계산됩니다.</p>
+    h = `<h3>③ 단위수량</h3><p class="lead">TYPE별 1회 굴진 기준 수량입니다. 일일 입력에서 TYPE을 고르면 계획 굴진·숏크리트 설계·락볼트 설계가 이 값으로 자동 계산됩니다. 전단면으로 굴진하지 않으면 전단면 칸은 비워 두세요.</p>
       <div class="wz-sec">📐 TYPE별 단위수량 <span class="hint">굴진장(m) · 숏크리트(m³/m) · 락볼트(개/일)</span></div>
-      <table class="wz-tbl"><thead><tr><th rowspan="2">TYPE <i style="color:var(--bad);font-style:normal">*</i></th><th colspan="2">굴진장 (m)</th><th colspan="2">숏크리트 (m³/m)</th><th colspan="2">락볼트 (개/일)</th><th rowspan="2"></th></tr>
-        <tr><th>상반</th><th>하반</th><th>상반</th><th>하반</th><th>상반</th><th>하반</th></tr></thead><tbody>${
+      <table class="wz-tbl"><thead><tr><th rowspan="2">TYPE <i style="color:var(--bad);font-style:normal">*</i></th><th colspan="3">굴진장 (m)</th><th colspan="3">숏크리트 (m³/m)</th><th colspan="3">락볼트 (개/일)</th><th rowspan="2"></th></tr>
+        <tr>${'<th>상반</th><th>하반</th><th class="grp-f">전단면</th>'.repeat(3)}</tr></thead><tbody>${
         W.units.map((u, i) => `<tr><td class="w2" data-l="TYPE"><input class="t" data-w="units.${i}.type" value="${wv(u.type)}" placeholder="예: PHT-1,B"></td>
-          <td data-l="굴진장 상반(m)">${ni(`units.${i}.adv.0`, u.adv[0])}</td><td data-l="굴진장 하반(m)">${ni(`units.${i}.adv.1`, u.adv[1])}</td>
-          <td data-l="숏크리트 상반(m³/m)">${ni(`units.${i}.sc.0`, u.sc[0])}</td><td data-l="숏크리트 하반(m³/m)">${ni(`units.${i}.sc.1`, u.sc[1])}</td>
-          <td data-l="락볼트 상반(개/일)">${ni(`units.${i}.rb.0`, u.rb[0])}</td><td data-l="락볼트 하반(개/일)">${ni(`units.${i}.rb.1`, u.rb[1])}</td>
+          ${[['adv', '굴진장', 'm'], ['sc', '숏크리트', 'm³/m'], ['rb', '락볼트', '개/일']].map(([g, n, un]) => [0, 1, 2].map(j =>
+            `<td data-l="${n} ${['상반', '하반', '전단면'][j]}(${un})">${ni(`units.${i}.${g}.${j}`, u[g][j])}</td>`).join('')).join('')}
           <td class="dl"><button type="button" class="del" data-wdel="units.${i}" title="삭제">✕</button></td></tr>`).join('')}</tbody></table>
       <button type="button" class="btn g s wz-add" data-wadd="units">+ TYPE 추가</button>
       <div class="wz-sec">🛠️ 보조공법 <span class="hint">일일 입력의 보조공법 목록 (약어가 관리도에 표시됨)</span></div>
@@ -2168,7 +2223,7 @@ function drawWizard() {
       <table class="wz-sum">
         <tr><th>현장명</th><td>${wv(W.siteName)}</td></tr>
         ${dirsOn.map((k, i) => `<tr><th>🧭 ${wv(W.dirs[k].title)}</th><td>${wv(W.dirs[k].name)}<br><span class="hint">시작 STA 상반 ${wv(W.dirs[k].staU)} / 하반 ${wv(W.dirs[k].staL)}</span></td></tr>`).join('')}
-        <tr><th>단위수량 TYPE</th><td>${units.map(u => `<b>${wv(u.type)}</b> <span class="hint">굴진 ${wv(u.adv[0]) || '-'}/${wv(u.adv[1]) || '-'} · S/C ${wv(u.sc[0]) || '-'}/${wv(u.sc[1]) || '-'} · R/B ${wv(u.rb[0]) || '-'}/${wv(u.rb[1]) || '-'}</span>`).join('<br>') || '-'}</td></tr>
+        <tr><th>단위수량 TYPE</th><td>${units.map(u => `<b>${wv(u.type)}</b> <span class="hint">굴진 ${[0,1,2].map(j => wv(u.adv[j]) || '-').join('/')} · S/C ${[0,1,2].map(j => wv(u.sc[j]) || '-').join('/')} · R/B ${[0,1,2].map(j => wv(u.rb[j]) || '-').join('/')} <small>(상/하/전단면)</small></span>`).join('<br>') || '-'}</td></tr>
         <tr><th>보조공법</th><td>${W.aux.filter(a => a[0] || a[1]).map(a => `${wv(a[1])} <span class="hint">${wv(a[0])}</span>`).join(' · ') || '-'}</td></tr>
       </table>`;
   }
@@ -2199,8 +2254,8 @@ function wzValidate() {
       const filled = ['adv', 'sc', 'rb'].some(g => u[g].some(v => String(v).trim() !== ''));
       if (!u.type.trim() && filled) { err.push(`${i + 1}번째 줄: TYPE 이름을 입력하세요.`); bad.add(`units.${i}.type`); }
       if (u.type.trim()) { if (seen.has(u.type.trim())) { err.push(`TYPE ‘${u.type}’이(가) 중복됩니다.`); bad.add(`units.${i}.type`); } seen.add(u.type.trim());
-        if (String(u.adv[0]).trim() === '' && String(u.adv[1]).trim() === '') { err.push(`${u.type}: 굴진장을 입력하세요.`); bad.add(`units.${i}.adv.0`); } }
-      ['adv', 'sc', 'rb'].forEach(g => [0, 1].forEach(j => { if (!isNum(u[g][j])) { err.push(`${u.type || i + 1 + '번째 줄'}: 숫자가 아닌 값이 있습니다.`); bad.add(`units.${i}.${g}.${j}`); } }));
+        if ([0, 1, 2].every(j => String(u.adv[j] ?? '').trim() === '')) { err.push(`${u.type}: 굴진장을 입력하세요.`); bad.add(`units.${i}.adv.0`); } }
+      ['adv', 'sc', 'rb'].forEach(g => [0, 1, 2].forEach(j => { if (!isNum(u[g][j])) { err.push(`${u.type || i + 1 + '번째 줄'}: 숫자가 아닌 값이 있습니다.`); bad.add(`units.${i}.${g}.${j}`); } }));
     });
     W.aux.forEach((a, i) => { if (a[0].trim() && !a[1].trim()) { err.push(`보조공법 ‘${a[0]}’의 약어를 입력하세요.`); bad.add(`aux.${i}.1`); } });
   }
@@ -2246,9 +2301,9 @@ document.getElementById('wzBody').addEventListener('input', e => {
 });
 document.getElementById('wzBody').addEventListener('click', e => {
   const add = e.target.dataset.wadd, del = e.target.dataset.wdel;
-  if (add === 'units') W.units.push({ type: '', adv: ['', ''], sc: ['', ''], rb: ['', ''] });
+  if (add === 'units') W.units.push({ type: '', adv: ['', '', ''], sc: ['', '', ''], rb: ['', '', ''] });
   else if (add === 'aux') W.aux.push(['', '']);
-  else if (del) { const [g, i] = del.split('.'); W[g].splice(+i, 1); if (g === 'units' && !W.units.length) W.units.push({ type: '', adv: ['', ''], sc: ['', ''], rb: ['', ''] }); }
+  else if (del) { const [g, i] = del.split('.'); W[g].splice(+i, 1); if (g === 'units' && !W.units.length) W.units.push({ type: '', adv: ['', '', ''], sc: ['', '', ''], rb: ['', '', ''] }); }
   else return;
   drawWizard();
   if (add) { const ins = document.querySelectorAll(`#wzBody [data-w^="${add}."]`); [...ins].reverse().find(x => x.dataset.w.endsWith('.type') || x.dataset.w.endsWith('.0'))?.focus(); }

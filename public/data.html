@@ -64,7 +64,7 @@ else document.documentElement.classList.add('embed');
       <div class="f fd"><span class="fl">방향</span><select id="fDir"><option value="">전체</option><option value="s">방향 1 (시점)</option><option value="e">방향 2 (종점)</option><option value="c">방향 3</option><option value="d">방향 4</option></select></div>
       <div class="f fd"><span class="fl">시작일</span><input type="date" id="fFrom"></div>
       <div class="f fd"><span class="fl">종료일</span><input type="date" id="fTo"></div>
-      <div class="f fd"><span class="fl">구분</span><select id="fSide"><option value="">상반+하반</option><option value="u">상반</option><option value="l">하반</option></select></div>
+      <div class="f fd"><span class="fl">구분</span><select id="fSide"><option value="">전체</option><option value="u">상반</option><option value="l">하반</option><option value="f">전단면</option></select></div>
       <div class="f fd"><span class="fl">조건</span><select id="fCond"><option value="">전체 기록</option><option value="short">계획 미달만</option><option value="dig">굴진 있는 날만</option></select></div>
       <div class="f fd fsort"><span class="fl">날짜 정렬</span><div class="sseg" id="fSort"><button type="button" data-v="asc" title="오래된 날짜부터">▲ 오름차순</button><button type="button" data-v="desc" title="최근 날짜부터">▼ 내림차순</button></div></div>
       <div class="f fq"><span class="fl">검색</span><input id="fQ" placeholder="TYPE·보조공법·사유" style="width:170px"></div>
@@ -79,14 +79,14 @@ else document.documentElement.classList.add('embed');
   </div>
 </main>
 <script src="/static/common.js?v=12"></script>
-<script src="/static/calc.js?v=13"></script>
+<script src="/static/calc.js?v=14"></script>
 <script>
 const { api } = GTX;
 const { make, parse, WD, iso } = ExCalc;
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const fx = (v, dp = 2) => (v == null || v === '' || Math.abs(v) < 1e-9) ? '' : (+v).toFixed(dp);
-const SIDE = { u: '상반', l: '하반' };
+const SIDE = { u: '상반', l: '하반', f: '전단면' };
 let ALL = [], view = 'daily', lastRows = { head: [], rows: [] };
 let sortDir = localStorage.getItem('gtx.dataSort') === 'asc' ? 'asc' : 'desc';   // 날짜 정렬 (기본: 최근 순)
 
@@ -102,7 +102,7 @@ function dailyRows() {
       Object.keys(S.dirs[k].days).sort().forEach(d => {
         if (($('fFrom').value && d < $('fFrom').value) || ($('fTo').value && d > $('fTo').value)) return;
         const c = C.day(k, d), raw = S.dirs[k].days[d];
-        ['u', 'l'].forEach(s => {
+        ['u', 'l', 'f'].forEach(s => {
           if ($('fSide').value && $('fSide').value !== s) return;
           const x = c[s], r = raw[s] || {};
           if (!Object.values(r).some(v => v !== '' && v != null)) return;          // 빈 칸은 제외
@@ -117,7 +117,7 @@ function dailyRows() {
     });
   });
   const sg = sortDir === 'asc' ? 1 : -1;
-  return out.sort((a, b) => (a.d < b.d ? -sg : a.d > b.d ? sg : 0) || a.site.id - b.site.id || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0) || (a.s === 'u' ? -1 : 1));
+  return out.sort((a, b) => (a.d < b.d ? -sg : a.d > b.d ? sg : 0) || a.site.id - b.site.id || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0) || ('ulf'.indexOf(a.s) - 'ulf'.indexOf(b.s)));
 }
 function renderDaily() {
   const R = dailyRows(), LIMIT = 3000;
@@ -144,14 +144,14 @@ function renderDaily() {
 }
 /* ---------- 단위수량 ---------- */
 function renderUnits() {
-  const head = ['현장', '구분', 'TYPE / 작업명 / 공법명', '굴진장 상반(m)', '굴진장 하반(m)', '숏크리트 상반(m³/m)', '숏크리트 하반(m³/m)', '락볼트 상반(개/일)', '락볼트 하반(개/일)', '약어'];
+  const head = ['현장', '구분', 'TYPE / 작업명 / 공법명', '굴진장 상반(m)', '굴진장 하반(m)', '굴진장 전단면(m)', '숏크리트 상반(m³/m)', '숏크리트 하반(m³/m)', '숏크리트 전단면(m³/m)', '락볼트 상반(개/일)', '락볼트 하반(개/일)', '락볼트 전단면(개/일)', '약어'];
   const rows = [];
   sitesShown().forEach(({ site, state: S }) => {
-    S.units.forEach(u => rows.push([site.name, '단위수량 TYPE', u.type, u.adv[0], u.adv[1], u.sc[0], u.sc[1], u.rb[0], u.rb[1], '']));
-    S.etcTypes.forEach(e => rows.push([site.name, '기타 작업(굴진 0)', e, '', '', '', '', '', '', '']));
-    S.aux.forEach(a => rows.push([site.name, '보조공법', a[0], '', '', '', '', '', '', a[1]]));
+    S.units.forEach(u => rows.push([site.name, '단위수량 TYPE', u.type, u.adv[0], u.adv[1], u.adv[2] ?? '', u.sc[0], u.sc[1], u.sc[2] ?? '', u.rb[0], u.rb[1], u.rb[2] ?? '', '']));
+    S.etcTypes.forEach(e => rows.push([site.name, '기타 작업(굴진 0)', e, '', '', '', '', '', '', '', '', '', '']));
+    S.aux.forEach(a => rows.push([site.name, '보조공법', a[0], '', '', '', '', '', '', '', '', '', a[1]]));
   });
-  table(head, rows, [3, 4, 5, 6, 7, 8]);
+  table(head, rows, [3, 4, 5, 6, 7, 8, 9, 10, 11]);
 }
 /* ---------- 설정 ---------- */
 function renderSettings() {

@@ -151,10 +151,10 @@ body.pmode .scroll{overflow:visible!important;max-height:none!important}
 </main>
 <div class="toast" id="toast"></div>
 <script src="/static/common.js?v=12"></script>
-<script src="/static/calc.js?v=13"></script>
+<script src="/static/calc.js?v=14"></script>
 <script>
 const { api } = GTX;
-const { make, addDays, parse, WD, iso } = ExCalc;
+const { make, addDays, parse, WD, iso, fold } = ExCalc;
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const fx = (v, dp = 2) => (v == null || Math.abs(v) < 1e-9) ? '-' : (+v).toFixed(dp);
@@ -179,7 +179,7 @@ function rows() {
     const dirs = Object.keys(S.dirs).filter(k => S.dirs[k].enabled);
     if (!dirs.length) { out.push({ site, S, C, from, to, k: null }); return; }
     dirs.forEach(k => out.push({ site, S, C, from, to, k,
-      m: C.sum(k, from, to), p: C.before(k, from), t: C.upto(k, to), sta: C.sta(k, to), last: C.lastDate(k) }));
+      m: fold(C.sum(k, from, to)), p: fold(C.before(k, from)), t: fold(C.upto(k, to)), sta: C.sta(k, to), last: C.lastDate(k) }));   // 전단면은 상반·하반 양쪽에 포함
   });
   return out;
 }
@@ -192,7 +192,7 @@ function renderKpis(R) {
   const plan = (s.planU || 0) + (s.planL || 0), act = (s.actU || 0) + (s.actL || 0);
   $('kpis').innerHTML = `
     <div class="kpi"><div class="t">현장 / 관리 방향</div><div class="v">${sites.size} <small>현장 · ${live.length} 방향</small></div></div>
-    <div class="kpi"><div class="t">기간 시공 굴진 (상반+하반)</div><div class="v">${fx(act)} <small>/ 계획 ${fx(plan)} m</small></div>
+    <div class="kpi"><div class="t">기간 시공 굴진 (상반+하반, 전단면 포함)</div><div class="v">${fx(act)} <small>/ 계획 ${fx(plan)} m</small></div>
       <div class="d ${act < plan - 1e-9 ? 'neg' : 'pos'}">달성률 ${fp(pct(act, plan))} · 대비 ${act - plan >= 0 ? '+' : ''}${(act - plan).toFixed(2)} m</div></div>
     <div class="kpi"><div class="t">숏크리트 (시공 / 설계)</div><div class="v">${fx(s.scA, 1)} <small>/ ${fx(s.scD, 1)} m³</small></div>
       <div class="d ${pct(s.scA, s.scD) > 130 ? 'neg' : ''}">시공/설계 ${fp(pct(s.scA, s.scD))}${pct(s.scA, s.scD) > 130 ? ' ⚠️ 과다' : ''}</div></div>
@@ -296,7 +296,11 @@ addEventListener('resize', applySumView);
 function chart(r) {
   const days = []; for (let d = r.from; d && d <= r.to && days.length < 92; d = addDays(d, 1)) days.push(d);
   if (!days.length) return '';
-  const vals = days.map(d => r.C.day(r.k, d));
+  // 전단면 굴진은 상반·하반 막대 양쪽에 더해 보여 줌
+  const vals = days.map(d => { const c = r.C.day(r.k, d), F = c.f;
+    if (!(F.plan || F.act)) return c;
+    const add = x => ({ ...x, plan: x.plan + F.plan, act: x.act + F.act, type: x.type || F.type });
+    return { ...c, u: add(c.u), l: add(c.l) }; });
   const max = Math.max(1, ...vals.flatMap(c => [c.u.plan, c.u.act, c.l.plan, c.l.act]));
   const W = 560, H = 110, top = 6, bot = 18, ch = H - top - bot, bw = W / days.length;
   const y = v => top + ch - v / max * ch;
@@ -327,7 +331,7 @@ function renderCards(R) {
       const { m, p, t } = r;
       const row = (k, lab, a, b, c) => `<tr><td class="k">${lab}</td><td class="n">${fx(a)}</td><td class="n">${fx(b)}</td><td class="n">${fx(c)}</td></tr>`;
       const reasons = Object.keys(r.S.dirs[r.k].days).filter(d => d >= r.from && d <= r.to).sort().map(d => ({ d, c: r.C.day(r.k, d) }))
-        .filter(x => x.c.u.act < x.c.u.plan - 1e-9 || x.c.l.act < x.c.l.plan - 1e-9);
+        .filter(x => ['u', 'l', 'f'].some(s => x.c[s].act < x.c[s].plan - 1e-9));
       h += `<div class="dir"><div class="dir-t"><span class="dl1">🧭 ${esc(r.S.dirs[r.k].name || r.C.dirTitle(r.k))}</span>
           <span class="hint dl2"><span class="nw lg">${r.from} ~ ${r.to}</span><span class="nw sh">${md(r.from)} ~ ${md(r.to)}</span> · <span class="nw">STA 상반 ${fx(r.sta.u)} / 하반 ${fx(r.sta.l)}</span> · <span class="nw"><span class="lg">최근 입력</span><span class="sh">최근</span> ${r.last ? md(r.last) : '-'}</span></span></div>
         <table class="mini"><colgroup><col style="width:28%"><col><col><col></colgroup>

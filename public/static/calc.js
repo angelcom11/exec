@@ -12,7 +12,7 @@
     const unitOf = t => (S.units || []).find(u => String(u.type).trim() === String(t || '').trim());
     function side(sd, r) {
       r = r || {};
-      const u = unitOf(r.type), i = sd === 'u' ? 0 : 1;
+      const u = unitOf(r.type), i = { u: 0, l: 1, f: 2 }[sd] ?? 0;
       const autoPlan = u ? (num(u.adv[i]) || 0) : 0;
       const plan = num(r.plan) ?? autoPlan;
       const act = num(r.act) ?? plan;
@@ -22,17 +22,17 @@
       const rbA = num(r.rb) || 0;
       return { type: r.type || '', design: r.design || r.type || '', plan, act, scD, scA, rbD, rbA, aux: r.aux || '', reason: r.reason || '' };
     }
-    const day = (k, d) => { const rec = S.dirs[k].days[d] || {}; return { u: side('u', rec.u), l: side('l', rec.l) }; };
-    const zero = () => ({ planU: 0, planL: 0, actU: 0, actL: 0, scD: 0, scA: 0, rbD: 0, rbA: 0, short: 0 });
+    const day = (k, d) => { const rec = S.dirs[k].days[d] || {}; return { u: side('u', rec.u), l: side('l', rec.l), f: side('f', rec.f) }; };
+    const zero = () => ({ planU: 0, planL: 0, planF: 0, actU: 0, actL: 0, actF: 0, scD: 0, scA: 0, rbD: 0, rbA: 0, short: 0 });
     // from~to (포함) 사이 기록 합계
     function sum(k, from, to) {
       const t = zero();
       Object.keys(S.dirs[k].days).forEach(d => {
         if ((from && d < from) || (to && d > to)) return;
         const c = day(k, d);
-        t.planU += c.u.plan; t.planL += c.l.plan; t.actU += c.u.act; t.actL += c.l.act;
-        t.scD += c.u.scD + c.l.scD; t.scA += c.u.scA + c.l.scA; t.rbD += c.u.rbD + c.l.rbD; t.rbA += c.u.rbA + c.l.rbA;
-        if (c.u.act < c.u.plan - 1e-9 || c.l.act < c.l.plan - 1e-9) t.short++;
+        t.planU += c.u.plan; t.planL += c.l.plan; t.planF += c.f.plan; t.actU += c.u.act; t.actL += c.l.act; t.actF += c.f.act;
+        t.scD += c.u.scD + c.l.scD + c.f.scD; t.scA += c.u.scA + c.l.scA + c.f.scA; t.rbD += c.u.rbD + c.l.rbD + c.f.rbD; t.rbA += c.u.rbA + c.l.rbA + c.f.rbA;
+        if (['u', 'l', 'f'].some(s => c[s].act < c[s].plan - 1e-9)) t.short++;
       });
       return t;
     }
@@ -48,13 +48,16 @@
       const t = sum(k, null, to);
       // 방향 제목이 '시점방향'이면 STA가 줄어드는 방향 → 시작 STA에서 누적 시공을 뺌
       const sg = String(dirTitle(k) || '').replace(/\s+/g, '') === '시점방향' ? -1 : 1;
-      return { u: (num(D.staStart.u) || 0) + sg * t.actU, l: (num(D.staStart.l) || 0) + sg * t.actL };
+      // 전단면 굴진은 상반·하반 STA를 모두 같은 길이만큼 전진시킴
+      return { u: (num(D.staStart.u) || 0) + sg * (t.actU + t.actF), l: (num(D.staStart.l) || 0) + sg * (t.actL + t.actF) };
     }
     const lastDate = k => Object.keys(S.dirs[k].days).filter(d => { const c = S.dirs[k].days[d];
-      return ['u', 'l'].some(s => c[s] && Object.values(c[s]).some(v => v !== '' && v != null)); }).sort().pop() || '';
+      return ['u', 'l', 'f'].some(s => c[s] && Object.values(c[s]).some(v => v !== '' && v != null)); }).sort().pop() || '';
     const period = () => S.periodStart ? [S.periodStart, addDays(S.periodStart, (S.periodDays || 1) - 1)] : ['', ''];
     const dirTitle = k => (S.dirs[k] && S.dirs[k].title) || DIRS[k];
     return { side, day, sum, before, upto, sta, lastDate, period, dirTitle };
   }
-  window.ExCalc = { make, num, iso, parse, addDays, WD, DIRS, pad };
+  // 통합 현황 등 상반/하반 두 칸으로 보여 주는 곳: 전단면 굴진을 상반·하반 양쪽에 더함
+  const fold = t => t ? { ...t, planU: t.planU + (t.planF || 0), planL: t.planL + (t.planF || 0), actU: t.actU + (t.actF || 0), actL: t.actL + (t.actF || 0) } : t;
+  window.ExCalc = { make, num, iso, parse, addDays, WD, DIRS, pad, fold };
 })();

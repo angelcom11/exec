@@ -18,7 +18,7 @@ if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 32) {
 
 /* ------------------------------------------------------------------ 공통 유틸 */
 const DIR_KEYS = ['s', 'e', 'c', 'd'];   // 방향 1(시점) · 2(종점) · 3 · 4
-const SIDE_KEYS = ['u', 'l'];
+const SIDE_KEYS = ['u', 'l', 'f'];   // 상반 · 하반 · 전단면
 const RE_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const RE_MONTH = /^\d{4}-\d{2}$/;
 const str = (v, max) => String(v ?? '').trim().slice(0, max);
@@ -247,7 +247,7 @@ async function loadState(siteId) {
   const S = {
     siteName: s.site_name || '', month: s.title_month || '', periodStart: s.period_start || '', periodDays: s.period_days || 31,
     approvals: ap.map(a => a.label),
-    units: units.map(u => ({ type: u.type_name, adv: [out(u.adv_u), out(u.adv_l)], sc: [out(u.sc_u), out(u.sc_l)], rb: [out(u.rb_u), out(u.rb_l)] })),
+    units: units.map(u => ({ type: u.type_name, adv: [out(u.adv_u), out(u.adv_l), out(u.adv_f)], sc: [out(u.sc_u), out(u.sc_l), out(u.sc_f)], rb: [out(u.rb_u), out(u.rb_l), out(u.rb_f)] })),
     etcTypes: etc.map(e => e.name),
     aux: aux.map(a => [a.name, a.code]),
     dirs: Object.fromEntries(DIR_KEYS.map(k => [k, blankDir(k)])),
@@ -263,7 +263,7 @@ async function loadState(siteId) {
   });
   days.forEach(r => {
     const D = S.dirs[r.dir_key]; if (!D || !SIDE_KEYS.includes(r.side)) return;
-    const day = D.days[r.work_date] || (D.days[r.work_date] = { u: blankSide(), l: blankSide() });
+    const day = D.days[r.work_date] || (D.days[r.work_date] = { u: blankSide(), l: blankSide(), f: blankSide() });
     day[r.side] = { type: r.work_type, design: r.design_type, plan: out(r.plan_m), act: out(r.act_m), sc: out(r.sc_m3),
                     rb: out(r.rb_ea), aux: r.aux, reason: r.reason };
   });
@@ -320,9 +320,13 @@ app.put('/api/state/units', canEditMaster, needSite, wrap(async (req, res) => {
   const aux = (Array.isArray(b.aux) ? b.aux : []).slice(0, 200);
   const g = (a, i) => dec(Array.isArray(a) ? a[i] : null);
   await tx(async c => {
+    // 전단면 값이 없는(2칸) 예전 화면이 저장하면 같은 TYPE의 기존 전단면 값을 그대로 둠
+    const [old] = await c.query('SELECT type_name, adv_f, sc_f, rb_f FROM unit_types WHERE site_id = ?', [req.siteId]);
+    const oldF = new Map(old.map(o => [o.type_name, o]));
+    const gf = (u, k) => Array.isArray(u[k]) && u[k].length >= 3 ? g(u[k], 2) : (oldF.get(str(u.type, 100)) || {})[k + '_f'] ?? null;
     for (const t of ['unit_types', 'etc_types', 'aux_methods']) await c.query(`DELETE FROM ${t} WHERE site_id = ?`, [req.siteId]);
-    if (units.length) await c.query('INSERT INTO unit_types (site_id, seq, type_name, adv_u, adv_l, sc_u, sc_l, rb_u, rb_l) VALUES ?',
-      [units.map((u, i) => [req.siteId, i + 1, str(u.type, 100), g(u.adv, 0), g(u.adv, 1), g(u.sc, 0), g(u.sc, 1), g(u.rb, 0), g(u.rb, 1)])]);
+    if (units.length) await c.query('INSERT INTO unit_types (site_id, seq, type_name, adv_u, adv_l, adv_f, sc_u, sc_l, sc_f, rb_u, rb_l, rb_f) VALUES ?',
+      [units.map((u, i) => [req.siteId, i + 1, str(u.type, 100), g(u.adv, 0), g(u.adv, 1), gf(u, 'adv'), g(u.sc, 0), g(u.sc, 1), gf(u, 'sc'), g(u.rb, 0), g(u.rb, 1), gf(u, 'rb')])]);
     if (etc.length) await c.query('INSERT INTO etc_types (site_id, seq, name) VALUES ?', [etc.map((e, i) => [req.siteId, i + 1, str(e, 100)])]);
     if (aux.length) await c.query('INSERT INTO aux_methods (site_id, seq, name, code) VALUES ?',
       [aux.map((a, i) => [req.siteId, i + 1, str(a?.[0], 100), str(a?.[1], 30)])]);
@@ -343,6 +347,7 @@ app.put('/api/state/days', canEditDaily, needSite, wrap(async (req, res) => {
     for (const ch of changes) {
       if (!DIR_KEYS.includes(ch.dir) || !isDate(ch.date)) throw new HttpError(400, `잘못된 날짜/방향: ${ch.dir} ${ch.date}`);
       for (const sd of SIDE_KEYS) {
+        if (sd === 'f' && !ch.deleted && !('f' in ch)) continue;   // 전단면을 모르는 예전 화면이 저장해도 전단면 기록은 그대로
         const s = ch.deleted ? null : ch[sd];
         if (sideBlank(s)) {
           const [r] = await c.query('DELETE FROM daily_records WHERE site_id=? AND dir_key=? AND work_date=? AND side=?', [req.siteId, ch.dir, ch.date, sd]);

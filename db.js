@@ -87,7 +87,7 @@ const SCHEMA = [
     site_id INT UNSIGNED NOT NULL,
     seq SMALLINT UNSIGNED NOT NULL,
     type_name VARCHAR(100) NOT NULL DEFAULT '',
-    adv_u ${D}, adv_l ${D}, sc_u ${D}, sc_l ${D}, rb_u ${D}, rb_l ${D},
+    adv_u ${D}, adv_l ${D}, adv_f ${D}, sc_u ${D}, sc_l ${D}, sc_f ${D}, rb_u ${D}, rb_l ${D}, rb_f ${D},
     PRIMARY KEY (site_id, seq),
     CONSTRAINT fk_unit_site FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
   ) ${T} COMMENT='단위수량 - TYPE별 굴진장(m)/숏크리트(m3/m)/락볼트(개/일)'`,
@@ -111,7 +111,7 @@ const SCHEMA = [
     site_id INT UNSIGNED NOT NULL,
     dir_key CHAR(1) NOT NULL,
     work_date DATE NOT NULL,
-    side CHAR(1) NOT NULL COMMENT 'u=상반 l=하반',
+    side CHAR(1) NOT NULL COMMENT 'u=상반 l=하반 f=전단면',
     work_type VARCHAR(100) NOT NULL DEFAULT '' COMMENT '시공 TYPE',
     design_type VARCHAR(100) NOT NULL DEFAULT '' COMMENT '설계 TYPE',
     plan_m DECIMAL(10,3) NULL COMMENT '계획 굴진(m) NULL=단위수량 자동',
@@ -201,6 +201,13 @@ async function migrate() {
     await pool.query(`UPDATE sites s SET setup_done = 1 WHERE EXISTS (SELECT 1 FROM unit_types u WHERE u.site_id = s.id)
       AND EXISTS (SELECT 1 FROM site_settings t WHERE t.site_id = s.id AND t.site_name <> '')`);
     console.log('마이그레이션: sites.setup_done 추가');
+  }
+  // v4: 전단면 — 단위수량에 전단면 굴진장·숏크리트·락볼트 (일일 기록은 side='f')
+  for (const c of ['adv_f', 'sc_f', 'rb_f']) {
+    if (!await hasColumn('unit_types', c)) {
+      await pool.query(`ALTER TABLE unit_types ADD COLUMN ${c} DECIMAL(14,4) NULL COMMENT '전단면' AFTER ${c.replace('_f', '_l')}`);
+      console.log(`마이그레이션: unit_types.${c} 추가`);
+    }
   }
   // v3: 직원 등록(로그인 화면) — 관리자 승인 여부, 연락처
   if (!await hasColumn('users', 'approved')) {

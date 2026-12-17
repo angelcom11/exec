@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png?v=1">
 <meta name="theme-color" content="#13294b">
 <title>전체 현장 통합 현황 · 굴착관리도</title>
-<link rel="stylesheet" href="/static/admin-pages.css?v=11">
+<link rel="stylesheet" href="/static/admin-pages.css?v=12">
 <style>
 .sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(560px,100%),1fr));gap:14px}
 .site-card{min-width:0}
@@ -146,11 +146,11 @@ body.pmode .scroll{overflow:visible!important;max-height:none!important}
     <div class="ocards noprint" id="cSum" hidden></div>
   </div>
 
-  <h2 class="pr-sec" style="margin:18px 0 10px">🏗️ 현장별 굴착관리도 <span class="hint">— 일자별 시공 굴진(막대)과 계획(회색) · ‘관리도 열기’로 해당 현장 편집 화면 이동</span></h2>
+  <h2 class="pr-sec" style="margin:18px 0 10px">🏗️ 현장별 굴착관리도 <span class="hint">— 일자별 시공 굴진(막대)과 계획(회색) · ‘현장관리 열기’로 해당 현장 편집 화면 이동</span></h2>
   <div class="sites" id="cards"></div>
 </main>
 <div class="toast" id="toast"></div>
-<script src="/static/common.js?v=12"></script>
+<script src="/static/common.js?v=13"></script>
 <script src="/static/calc.js?v=14"></script>
 <script>
 const { api } = GTX;
@@ -179,7 +179,7 @@ function rows() {
     const dirs = Object.keys(S.dirs).filter(k => S.dirs[k].enabled);
     if (!dirs.length) { out.push({ site, S, C, from, to, k: null }); return; }
     dirs.forEach(k => out.push({ site, S, C, from, to, k,
-      m: fold(C.sum(k, from, to)), p: fold(C.before(k, from)), t: fold(C.upto(k, to)), sta: C.sta(k, to), last: C.lastDate(k) }));   // 전단면은 상반·하반 양쪽에 포함
+      m: C.sum(k, from, to), p: C.before(k, from), t: C.upto(k, to), sta: C.sta(k, to), last: C.lastDate(k) }));   // 상반·하반·전단면을 따로 집계 (STA는 전단면이 상·하반 모두 전진)
   });
   return out;
 }
@@ -187,12 +187,12 @@ function rows() {
 function renderKpis(R) {
   const live = R.filter(r => r.k);
   const sites = new Set(R.map(r => r.site.id));
-  const s = live.reduce((a, r) => { ['planU','planL','actU','actL','scD','scA','rbD','rbA','short'].forEach(x => a[x] = (a[x] || 0) + r.m[x]); return a; }, {});
+  const s = live.reduce((a, r) => { ['planU','planL','planF','actU','actL','actF','scD','scA','rbD','rbA','short'].forEach(x => a[x] = (a[x] || 0) + r.m[x]); return a; }, {});
   const stale = [...new Set(live.filter(r => !r.last || r.last < addDays(today, -3)).map(r => r.site.id))].length;
-  const plan = (s.planU || 0) + (s.planL || 0), act = (s.actU || 0) + (s.actL || 0);
+  const plan = (s.planU || 0) + (s.planL || 0) + (s.planF || 0), act = (s.actU || 0) + (s.actL || 0) + (s.actF || 0);
   $('kpis').innerHTML = `
     <div class="kpi"><div class="t">현장 / 관리 방향</div><div class="v">${sites.size} <small>현장 · ${live.length} 방향</small></div></div>
-    <div class="kpi"><div class="t">기간 시공 굴진 (상반+하반, 전단면 포함)</div><div class="v">${fx(act)} <small>/ 계획 ${fx(plan)} m</small></div>
+    <div class="kpi"><div class="t">기간 시공 굴진 (상반+하반+전단면)</div><div class="v">${fx(act)} <small>/ 계획 ${fx(plan)} m</small></div>
       <div class="d ${act < plan - 1e-9 ? 'neg' : 'pos'}">달성률 ${fp(pct(act, plan))} · 대비 ${act - plan >= 0 ? '+' : ''}${(act - plan).toFixed(2)} m</div></div>
     <div class="kpi"><div class="t">숏크리트 (시공 / 설계)</div><div class="v">${fx(s.scA, 1)} <small>/ ${fx(s.scD, 1)} m³</small></div>
       <div class="d ${pct(s.scA, s.scD) > 130 ? 'neg' : ''}">시공/설계 ${fp(pct(s.scA, s.scD))}${pct(s.scA, s.scD) > 130 ? ' ⚠️ 과다' : ''}</div></div>
@@ -204,18 +204,18 @@ function renderKpis(R) {
 
 function renderSummary(R) {
   $('sumHint').textContent = $('mode').value === 'custom' ? `— ${$('from').value} ~ ${$('to').value}` : '— 각 현장 설정의 시공 기간 기준';
-  let h = `<thead><tr><th rowspan="2">현장</th><th rowspan="2">관리도 제목</th><th rowspan="2">집계 기간</th>
-    <th colspan="4">상반 굴진 (m)</th><th colspan="4">하반 굴진 (m)</th><th colspan="2">총누계 시공 (m)</th><th colspan="2">현재 STA</th>
+  let h = `<thead><tr><th rowspan="2">공사명</th><th rowspan="2">공종</th><th rowspan="2">집계 기간</th>
+    <th colspan="4">상반 굴진 (m)</th><th colspan="4">하반 굴진 (m)</th><th colspan="4" class="cf">전단면 굴진 (m)</th><th colspan="3">총누계 시공 (m)</th><th colspan="2">현재 STA</th>
     <th colspan="3">숏크리트 (m³)</th><th colspan="2">락볼트 (개)</th><th rowspan="2">미달<br>일수</th><th rowspan="2">최근<br>입력</th><th rowspan="2" class="noprint"></th></tr>
-    <tr><th>계획</th><th>시공</th><th>대비</th><th>달성</th><th>계획</th><th>시공</th><th>대비</th><th>달성</th><th>상반</th><th>하반</th><th>상반</th><th>하반</th>
+    <tr><th>계획</th><th>시공</th><th>대비</th><th>달성</th><th>계획</th><th>시공</th><th>대비</th><th>달성</th><th class="cf">계획</th><th class="cf">시공</th><th class="cf">대비</th><th class="cf">달성</th><th>상반</th><th>하반</th><th>전단면</th><th>상반</th><th>하반</th>
     <th>설계</th><th>시공</th><th>비율</th><th>설계</th><th>시공</th></tr></thead><tbody>`;
   let prevSite = null;
-  const tot = { planU: 0, actU: 0, planL: 0, actL: 0, scD: 0, scA: 0, rbD: 0, rbA: 0, short: 0 };
+  const tot = { planU: 0, actU: 0, planL: 0, actL: 0, planF: 0, actF: 0, scD: 0, scA: 0, rbD: 0, rbA: 0, short: 0 };
   R.forEach(r => {
     const first = prevSite !== r.site.id; prevSite = r.site.id;
     const siteCell = `<td class="l"><b>${esc(r.site.name)}</b>${r.site.isActive ? '' : '<div class="hint"><span class="tag off">중지</span></div>'}</td>`;
-    const open = `<td class="noprint"><button class="btn s" data-open="${r.site.id}">관리도 열기</button></td>`;
-    if (!r.k) { h += `<tr class="${first ? 'grp' : ''}">${siteCell}<td colspan="20" class="hint">${r.S ? '사용 중인 방향이 없습니다' : '아직 입력된 데이터가 없습니다'}</td>${open}</tr>`; return; }
+    const open = `<td class="noprint"><button class="btn s" data-open="${r.site.id}">현장관리 열기</button></td>`;
+    if (!r.k) { h += `<tr class="${first ? 'grp' : ''}">${siteCell}<td colspan="25" class="hint">${r.S ? '사용 중인 방향이 없습니다' : '아직 입력된 데이터가 없습니다'}</td>${open}</tr>`; return; }
     const m = r.m; Object.keys(tot).forEach(x => tot[x] += m[x]);
     const stale = !r.last || r.last < addDays(today, -3);
     h += `<tr class="${first ? 'grp' : ''}">${siteCell}
@@ -223,7 +223,8 @@ function renderSummary(R) {
       <td style="white-space:nowrap">${md(r.from)} ~ ${md(r.to)}</td>
       <td class="n">${fx(m.planU)}</td><td class="n">${fx(m.actU)}</td><td class="n">${fd(m.actU - m.planU)}</td><td class="n">${fp(pct(m.actU, m.planU))}</td>
       <td class="n">${fx(m.planL)}</td><td class="n">${fx(m.actL)}</td><td class="n">${fd(m.actL - m.planL)}</td><td class="n">${fp(pct(m.actL, m.planL))}</td>
-      <td class="n">${fx(r.t.actU)}</td><td class="n">${fx(r.t.actL)}</td>
+      <td class="n cf">${fx(m.planF)}</td><td class="n cf">${fx(m.actF)}</td><td class="n cf">${fd(m.actF - m.planF)}</td><td class="n cf">${fp(pct(m.actF, m.planF))}</td>
+      <td class="n">${fx(r.t.actU)}</td><td class="n">${fx(r.t.actL)}</td><td class="n">${fx(r.t.actF)}</td>
       <td class="n">${fx(r.sta.u)}</td><td class="n">${fx(r.sta.l)}</td>
       <td class="n">${fx(m.scD)}</td><td class="n">${fx(m.scA)}</td><td class="n ${pct(m.scA, m.scD) > 130 ? 'neg' : ''}">${fp(pct(m.scA, m.scD))}</td>
       <td class="n">${fx(m.rbD, 1)}</td><td class="n">${fx(m.rbA, 0)}</td>
@@ -231,10 +232,11 @@ function renderSummary(R) {
       <td>${r.last ? md(r.last) : '-'}${stale ? ' <span class="tag w" title="최근 3일간 입력 없음">!</span>' : ''}</td>${first ? open : '<td class="noprint"></td>'}</tr>`;
     if (first) prevSite = r.site.id;
   });
-  if (!R.length) h += '<tr><td colspan="23" class="empty">표시할 현장이 없습니다.</td></tr>';
+  if (!R.length) h += '<tr><td colspan="28" class="empty">표시할 현장이 없습니다.</td></tr>';
   h += `</tbody><tfoot><tr><td colspan="3">합 계</td><td class="n">${fx(tot.planU)}</td><td class="n">${fx(tot.actU)}</td><td class="n">${fd(tot.actU - tot.planU)}</td><td class="n">${fp(pct(tot.actU, tot.planU))}</td>
     <td class="n">${fx(tot.planL)}</td><td class="n">${fx(tot.actL)}</td><td class="n">${fd(tot.actL - tot.planL)}</td><td class="n">${fp(pct(tot.actL, tot.planL))}</td>
-    <td colspan="4"></td><td class="n">${fx(tot.scD)}</td><td class="n">${fx(tot.scA)}</td><td class="n">${fp(pct(tot.scA, tot.scD))}</td>
+    <td class="n cf">${fx(tot.planF)}</td><td class="n cf">${fx(tot.actF)}</td><td class="n cf">${fd(tot.actF - tot.planF)}</td><td class="n cf">${fp(pct(tot.actF, tot.planF))}</td>
+    <td colspan="5"></td><td class="n">${fx(tot.scD)}</td><td class="n">${fx(tot.scA)}</td><td class="n">${fp(pct(tot.scA, tot.scD))}</td>
     <td class="n">${fx(tot.rbD, 1)}</td><td class="n">${fx(tot.rbA, 0)}</td><td class="n">${tot.short || '-'}</td><td colspan="2"></td></tr></tfoot>`;
   $('tSum').innerHTML = h;
   renderSumCards(R, tot);
@@ -247,11 +249,12 @@ function renderSumCards(R, tot) {
   const grid = (m, extra) => `<div class="gt"><div class="h"></div><div class="h">계획</div><div class="h">시공</div><div class="h">대비</div><div class="h">달성</div>
       ${row('상반', fx(m.planU), fx(m.actU), fd(m.actU - m.planU), fp(pct(m.actU, m.planU)), m.actU < m.planU - 1e-9)}
       ${row('하반', fx(m.planL), fx(m.actL), fd(m.actL - m.planL), fp(pct(m.actL, m.planL)), m.actL < m.planL - 1e-9)}
+      ${row('전단면', fx(m.planF), fx(m.actF), fd(m.actF - m.planF), fp(pct(m.actF, m.planF)), m.actF < m.planF - 1e-9)}
       <div class="h"></div><div class="h">설계</div><div class="h">시공</div><div class="h">비율</div><div class="h"></div>
       ${row('S/C', fx(m.scD), fx(m.scA), fp(pct(m.scA, m.scD)), '', pct(m.scA, m.scD) > 130)}
       ${row('R/B', fx(m.rbD, 1), fx(m.rbA, 0), fp(pct(m.rbA, m.rbD)), '')}
       ${extra || ''}</div>`;
-  const achieve = m => { const pl = m.planU + m.planL, ac = m.actU + m.actL; return pct(ac, pl); };
+  const achieve = m => { const pl = m.planU + m.planL + (m.planF || 0), ac = m.actU + m.actL + (m.actF || 0); return pct(ac, pl); };
   let h = '';
   R.forEach(r => {
     const key = r.site.id + '|' + (r.k || '-');
@@ -259,7 +262,7 @@ function renderSumCards(R, tot) {
     if (!r.k) {
       h += `<details class="oc" data-k="${key}"${sumOpen.has(key) ? ' open' : ''}><summary><div class="sm"><div class="t1">${esc(r.site.name)}</div>
         <div class="t2">${r.S ? '사용 중인 방향이 없습니다' : '아직 입력된 데이터가 없습니다'}</div></div><div class="tg">${stop}</div></summary>
-        <div class="bd"><div class="act"><button class="btn s" data-open="${r.site.id}">관리도 열기</button></div></div></details>`;
+        <div class="bd"><div class="act"><button class="btn s" data-open="${r.site.id}">현장관리 열기</button></div></div></details>`;
       return;
     }
     const m = r.m, a = achieve(m), stale = !r.last || r.last < addDays(today, -3);
@@ -270,8 +273,9 @@ function renderSumCards(R, tot) {
       <div class="bd">
         ${grid(m, `<div class="h"></div><div class="h">총누계</div><div class="h">STA</div><div class="h">미달</div><div class="h">최근</div>
           ${row('상반', fx(r.t.actU), fx(r.sta.u), m.short ? m.short + '일' : '-', r.last ? md(r.last) : '-', m.short)}
-          ${row('하반', fx(r.t.actL), fx(r.sta.l), '', '')}`)}
-        <div class="act"><button class="btn s" data-open="${r.site.id}">관리도 열기</button></div>
+          ${row('하반', fx(r.t.actL), fx(r.sta.l), '', '')}
+          ${row('전단면', fx(r.t.actF), '', '', '')}`)}
+        <div class="act"><button class="btn s" data-open="${r.site.id}">현장관리 열기</button></div>
       </div></details>`;
   });
   if (R.some(r => r.k)) {
@@ -296,27 +300,24 @@ addEventListener('resize', applySumView);
 function chart(r) {
   const days = []; for (let d = r.from; d && d <= r.to && days.length < 92; d = addDays(d, 1)) days.push(d);
   if (!days.length) return '';
-  // 전단면 굴진은 상반·하반 막대 양쪽에 더해 보여 줌
-  const vals = days.map(d => { const c = r.C.day(r.k, d), F = c.f;
-    if (!(F.plan || F.act)) return c;
-    const add = x => ({ ...x, plan: x.plan + F.plan, act: x.act + F.act, type: x.type || F.type });
-    return { ...c, u: add(c.u), l: add(c.l) }; });
-  const max = Math.max(1, ...vals.flatMap(c => [c.u.plan, c.u.act, c.l.plan, c.l.act]));
+  // 상반·하반·전단면 막대를 나란히 표시
+  const vals = days.map(d => r.C.day(r.k, d));
+  const max = Math.max(1, ...vals.flatMap(c => [c.u.plan, c.u.act, c.l.plan, c.l.act, c.f.plan, c.f.act]));
   const W = 560, H = 110, top = 6, bot = 18, ch = H - top - bot, bw = W / days.length;
   const y = v => top + ch - v / max * ch;
   let g = `<line x1="0" y1="${top + ch}" x2="${W}" y2="${top + ch}" stroke="#c5cfdb"/>`;
   vals.forEach((c, i) => {
-    const x = i * bw, w = Math.max(1, bw * 0.38);
-    [['u', 'var(--cu)', 0.1], ['l', 'var(--cl)', 0.52]].forEach(([s, col, off]) => {
+    const x = i * bw, w = Math.max(1, bw * 0.28);
+    [['u', 'var(--cu)', 0.07], ['l', 'var(--cl)', 0.36], ['f', 'var(--cf)', 0.65]].forEach(([s, col, off]) => {
       const x0 = x + bw * off;
       if (c[s].plan > 0) g += `<rect x="${x0}" y="${y(c[s].plan)}" width="${w}" height="${top + ch - y(c[s].plan)}" fill="#e3e8ef"/>`;
-      if (c[s].act > 0) g += `<rect x="${x0 + w * 0.2}" y="${y(c[s].act)}" width="${w * 0.6}" height="${top + ch - y(c[s].act)}" fill="${c[s].act < c[s].plan - 1e-9 ? 'var(--bad)' : col}"><title>${md(days[i])} ${s === 'u' ? '상반' : '하반'} 시공 ${c[s].act} / 계획 ${c[s].plan} m${c[s].type ? ' · ' + esc(c[s].type) : ''}</title></rect>`;
+      if (c[s].act > 0) g += `<rect x="${x0 + w * 0.2}" y="${y(c[s].act)}" width="${w * 0.6}" height="${top + ch - y(c[s].act)}" fill="${c[s].act < c[s].plan - 1e-9 ? 'var(--bad)' : col}"><title>${md(days[i])} ${{ u: '상반', l: '하반', f: '전단면' }[s]} 시공 ${c[s].act} / 계획 ${c[s].plan} m${c[s].type ? ' · ' + esc(c[s].type) : ''}</title></rect>`;
     });
     const wd = parse(days[i]).getDay();
     if (days.length <= 35 || i % 2 === 0) g += `<text x="${x + bw / 2}" y="${H - 5}" font-size="8.5" text-anchor="middle" fill="${wd === 0 ? '#c62828' : wd === 6 ? '#1f5fbf' : '#6b7685'}">${+days[i].slice(8)}</text>`;
   });
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${g}</svg>
-    <div class="legend"><span><i style="background:var(--cu)"></i>상반 시공</span><span><i style="background:var(--cl)"></i>하반 시공</span><span><i style="background:#e3e8ef"></i>계획</span><span><i style="background:var(--bad)"></i>계획 미달</span><span>최대 ${max.toFixed(1)} m</span></div>`;
+    <div class="legend"><span><i style="background:var(--cu)"></i>상반 시공</span><span><i style="background:var(--cl)"></i>하반 시공</span><span><i style="background:var(--cf)"></i>전단면 시공</span><span><i style="background:#e3e8ef"></i>계획</span><span><i style="background:var(--bad)"></i>계획 미달</span><span>최대 ${max.toFixed(1)} m</span></div>`;
 }
 function renderCards(R) {
   const by = new Map(); R.forEach(r => { if (!by.has(r.site.id)) by.set(r.site.id, []); by.get(r.site.id).push(r); });
@@ -324,8 +325,8 @@ function renderCards(R) {
   by.forEach(list => {
     const s = list[0].site;
     h += `<div class="card site-card"><div class="hd"><div><h3>🏗️ ${esc(s.name)} ${s.isActive ? '' : '<span class="tag off">중지</span>'}</h3>
-      ${list[0].S ? '<div class="meta">현장명: ' + esc(list[0].S.siteName || '-') + '</div>' : ''}</div><div class="sp"></div>
-      <button class="btn s noprint" data-open="${s.id}">관리도 열기</button></div>`;
+      ${list[0].S ? '<div class="meta">공사명: ' + esc(list[0].S.siteName || '-') + '</div>' : ''}</div><div class="sp"></div>
+      <button class="btn s noprint" data-open="${s.id}">현장관리 열기</button></div>`;
     list.forEach(r => {
       if (!r.k) { h += `<div class="empty">${r.S ? '사용 중인 방향이 없습니다' : '아직 입력된 데이터가 없습니다'}</div>`; return; }
       const { m, p, t } = r;
@@ -338,8 +339,9 @@ function renderCards(R) {
           <thead><tr><th>구 분</th><th>전월까지</th><th>기간 계</th><th>총누계</th></tr></thead><tbody>
           ${row('', '상반 계획 (m)', p.planU, m.planU, t.planU)}${row('', '상반 시공 (m)', p.actU, m.actU, t.actU)}
           ${row('', '하반 계획 (m)', p.planL, m.planL, t.planL)}${row('', '하반 시공 (m)', p.actL, m.actL, t.actL)}
+          ${row('', '전단면 계획 (m)', p.planF, m.planF, t.planF)}${row('', '전단면 시공 (m)', p.actF, m.actF, t.actF)}
           ${row('', 'S/C 설계 (m³)', p.scD, m.scD, t.scD)}${row('', 'S/C 시공 (m³)', p.scA, m.scA, t.scA)}
-          <tr><td class="k">계획 대비 (상/하)</td><td></td><td class="n">${fd(m.actU - m.planU)} / ${fd(m.actL - m.planL)}</td><td class="n">${fd(t.actU - t.planU)} / ${fd(t.actL - t.planL)}</td></tr>
+          <tr><td class="k">계획 대비 (상/하/전)</td><td></td><td class="n">${fd(m.actU - m.planU)} / ${fd(m.actL - m.planL)} / ${fd(m.actF - m.planF)}</td><td class="n">${fd(t.actU - t.planU)} / ${fd(t.actL - t.planL)} / ${fd(t.actF - t.planF)}</td></tr>
           </tbody></table>${chart(r)}
         ${reasons.length ? `<ul class="reasons">${reasons.map(x => `<li><b>${md(x.d)} (${WD[parse(x.d).getDay()]})</b>${esc((r.S.dirs[r.k].days[x.d].u || {}).reason || '사유 미입력')}</li>`).join('')}</ul>` : ''}
       </div>`;

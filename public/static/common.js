@@ -43,12 +43,12 @@
     };
     f.c.focus();
   }
-  const ROLE_NAME = { admin: '전체 관리자', manager: '현장 관리자', worker: '작업자(일일 입력)' };
+  const ROLE_NAME = { admin: '전체 관리자', manager: '현장 관리자', worker: '작업자(작업내용 입력)' };
 
   /* ---- 전체 관리자 공통 상단 (머리글 + 탭 메뉴) — 모든 관리자 화면에서 같은 모양 ---- */
   const TABS = [
     { id: 'overview', href: '/overview', label: '📊 통합 현황' },
-    { id: 'site', href: '/', label: '🏗️ 현장 관리도' },
+    { id: 'site', href: '/', label: '🏗️ 현장관리' },
     { id: 'admin', href: '/admin', label: '⚙️ 현장·사용자 관리' },
     { id: 'help', href: '/help', label: '❓ 사용법' },
   ];

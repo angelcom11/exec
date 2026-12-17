@@ -138,6 +138,12 @@ const SCHEMA = [
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY idx_site_time (site_id, created_at)
   ) ${T} COMMENT='작업 이력'`,
+  // ---- 전체 설정 (텔레그램 알림 등) ----
+  `CREATE TABLE IF NOT EXISTS app_settings (
+    k VARCHAR(50) NOT NULL PRIMARY KEY,
+    v TEXT NOT NULL,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  ) ${T} COMMENT='전체 설정'`,
   // ---- 현장 직원 (사이클 타임 주간·야간 담당자 목록) ----
   `CREATE TABLE IF NOT EXISTS site_staff (
     site_id INT UNSIGNED NOT NULL,

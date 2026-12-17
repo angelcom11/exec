@@ -115,11 +115,15 @@ body.pmode .scroll{overflow:visible!important;max-height:none!important}
   .reasons{font-size:8pt}
   h2.pr-sec{break-before:auto;break-after:avoid;margin:10px 0 6px!important}
 }
+.pend-bar{display:block;background:#fff3e0;border:1px solid #f5c58a;color:#8a4b00;border-radius:8px;padding:10px 14px;margin:0 0 12px;font-size:14px;text-decoration:none;font-weight:700}
+.pend-bar:hover{background:#ffe8c7}
+.pend-bar[hidden]{display:none}
 </style>
 </head>
 <body>
 <div id="shell"></div>
 <main>
+  <a class="pend-bar noprint" id="pendBar" href="/admin#users" hidden>👷 승인 대기 중인 직원 등록이 <b id="pendN">0</b>건 있습니다 — 현장·사용자 관리에서 승인하세요 →</a>
   <div class="card noprint">
     <div class="toolbar" id="ovBar">
       <div class="f f-mode"><span class="fl">집계 기간</span>
@@ -372,6 +376,11 @@ $('from').value = iso(new Date(now.getFullYear(), now.getMonth(), 1));
 $('to').value = iso(now);
 syncMode();
 api('GET', '/api/me').then(r => { GTX.mountShell('overview', r.user, r.site); return load(); }).catch(e => alert(e.message));
+
+// 승인 대기 직원 알림 (직원 등록)
+fetch('/api/admin/pending-count', { headers: { 'X-Requested-With': 'fetch' } }).then(r => r.ok ? r.json() : null).then(j => {
+  if (j && j.pending > 0) { document.getElementById('pendN').textContent = j.pending; document.getElementById('pendBar').hidden = false; }
+}).catch(() => {});
 </script>
 </body>
 </html>

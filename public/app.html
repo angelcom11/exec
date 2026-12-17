@@ -624,7 +624,10 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
     </div>
     <h3 style="margin:16px 0 6px;font-size:14px">👷 현장 직원 <span class="hint">— 사이클 타임 주간·야간 담당자 목록에 나옵니다</span></h3>
     <div class="scroll"><table class="in staff" id="staffTable"></table></div>
-    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn g ro-hide" id="staffAdd">+ 직원 추가</button><span class="hint" id="staffState"></span></div>
+    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn g ro-hide" id="staffAdd">+ 직원 추가</button><span class="hint" id="staffState"></span>
+      <span style="flex:1"></span><button class="btn g" id="btnStaffCsv">⬇️ CSV 내보내기</button>
+      <label class="btn g ro-hide" style="cursor:pointer">📂 CSV 불러오기<input type="file" id="fileStaffCsv" accept=".csv,text/csv" hidden></label></div>
+    <p class="hint" style="margin:6px 0 0">CSV 열 순서: 성명, 직위, 직책, 연락처, E-mail (첫 줄 제목). 불러오면 직원 목록 전체가 CSV 내용으로 바뀝니다 · 엑셀은 ‘CSV UTF-8’로 저장</p>
   </div>
   <div class="card">
     <h2>방향 설정 · 기초값</h2>
@@ -1965,6 +1968,40 @@ document.getElementById('staffAdd').onclick = async () => {
   setTimeout(() => { const ins = document.querySelectorAll('#staffTable input[data-sf=name]'); ins[ins.length - 1]?.focus(); }, 30);
 };
 
+// 현장 직원 CSV 내보내기 / 불러오기
+const STAFF_CSV_HEAD = ['성명', '직위', '직책', '연락처', 'E-mail'];
+document.getElementById('btnStaffCsv').onclick = async () => {
+  try { await cyLoadStaff(true); } catch (err) { alert(err.message); return; }
+  const L = CY.staff.filter(x => x.name);
+  if (!L.length) { toast('내보낼 직원이 없습니다.'); return; }
+  const rows = [STAFF_CSV_HEAD, ...L.map(x => STAFF_F.map(f => x[f[0]] || ''))];
+  download(`현장직원_${safeName(S.siteName)}_${iso(new Date())}.csv`, '\ufeff' + rows.map(csvLine).join('\r\n'), 'text/csv');
+  toast(`직원 ${L.length}명을 내보냈습니다.`);
+};
+document.getElementById('fileStaffCsv').onchange = e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  f.text().then(async text => {
+    let rows = parseCsv(text);
+    if (rows.length && /성명|이름|name/i.test(rows[0][0] || '')) rows = rows.slice(1);
+    const errs = [], list = [], seen = new Set();
+    rows.forEach((r, n) => {
+      const line = n + 2, v = STAFF_F.map((_, i) => String(r[i] ?? '').trim());
+      if (!v[0]) { errs.push(`${line}행: 성명이 비어 있음`); return; }
+      if (v[0].length > 50) { errs.push(`${line}행: 성명이 너무 김 (50자까지)`); return; }
+      if (v[4] && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v[4])) { errs.push(`${line}행 '${v[0]}': E-mail 형식이 아님 (${v[4]})`); return; }
+      const key = v[0] + '|' + v[1]; if (seen.has(key)) { errs.push(`${line}행: '${v[0]} ${v[1]}' 중복`); return; }
+      seen.add(key); list.push(Object.fromEntries(STAFF_F.map((fd, i) => [fd[0], v[i]])));
+    });
+    if (errs.length) { alert('CSV를 불러오지 못했습니다. 아무것도 바뀌지 않았습니다.\n\n' + errs.slice(0, 10).join('\n') + (errs.length > 10 ? `\n… 외 ${errs.length - 10}건` : '')); return; }
+    if (!list.length) { alert('CSV에 직원 데이터가 없습니다.'); return; }
+    await cyLoadStaff(true);
+    const now = CY.staff.filter(x => x.name).length;
+    if (!await askYesNo(`현장 직원 목록을 CSV의 ${list.length}명(${list.slice(0, 5).map(x => x.name).join(', ')}${list.length > 5 ? ' …' : ''})으로 바꿉니다.${now ? `\n지금 목록 ${now}명은 지워집니다.` : ''}\n\n계속할까요?`)) { toast('취소되었습니다.'); return; }
+    const r = await GTX.api('PUT', '/api/staff', { staff: list });
+    CY.staff = r.staff; CY.loadedKey = ''; renderStaff(); toast(`직원 ${r.staff.length}명을 불러왔습니다.`);
+  }).catch(err => alert('CSV 불러오기 실패: ' + err.message));
+};
+
 /* 설정: 사이클 타임 작업 항목 */
 async function renderCycleJobs() {
   try { await cyLoadJobs(); } catch (err) { document.getElementById('cyJobs').innerHTML = `<tr><td>${esc(err.message)}</td></tr>`; return; }
@@ -2025,7 +2062,7 @@ function render() {
 function applyReadOnly() {
   if (canMaster()) return;
   document.querySelectorAll('#tab-units input, #tab-units select, #tab-units button, #tab-settings input, #tab-settings select, #tab-settings button')
-    .forEach(el => { if (!['btnExport', 'btnCsv', 'btnUnitCsv'].includes(el.id)) el.disabled = true; });
+    .forEach(el => { if (!['btnExport', 'btnCsv', 'btnUnitCsv', 'btnStaffCsv'].includes(el.id)) el.disabled = true; });
 }
 async function boot() {
   try {

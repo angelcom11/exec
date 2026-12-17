@@ -17,8 +17,10 @@
 | ⏱️ 사이클 타임 | 엑셀 「Tunnel Cycle Time」 양식. 방향·날짜별 작업 1~4회 시작·종료 → 07시~다음날 07시 1분 단위 막대, 확인시간, 주간·야간 담당자(현장 직원 여러 명 선택), 일일 입력의 지보패턴·굴진장·STA 자동 연결, 엑셀(.xlsx) 내보내기, 현장별 작업 항목 설정 |
 | 📐 단위수량 | TYPE별 굴진장·숏크리트·락볼트, 기타 작업(굴진 0), 보조공법 범례 |
 | ⚙️ 설정 | 현장 정보, 결재란, 👷 현장 직원(성명·직위·직책·연락처·E-mail, CSV), 방향 설정·기초값, 사이클 타임 작업 항목, JSON 백업/복원(현장 직원 포함), CSV 내보내기, 초기화 |
+| 👷 직원 등록 | 로그인 화면에서 이름·전화번호·E-mail·현장으로 등록 → 임시 비밀번호 발급(아이디 = 전화번호) → 관리자 승인 후 사용. 승인하면 그 현장의 현장 직원 목록에 자동 추가 |
+| 🔔 텔레그램 알림 | 직원 등록(승인 대기)·직원 승인·로그인 실패 잠금을 텔레그램으로 알림. 봇 1개로 여러 사람·그룹에 보내고 사람마다 받을 알림 선택, 개별/전체 테스트, 대화방 찾기 |
 | 🧙 초기 설정 마법사 | 현장 관리자 첫 로그인 시 현장명 → 방향 → 단위수량 → 기간·결재란 4단계 |
-| 🛡️ 전체 관리자 | 통합 현황(전 현장 요약·미니 관리도·A4 인쇄), 전체 데이터 조회·CSV, 현장·사용자 관리(아이디·비밀번호 변경, 임시 비밀번호), 작업 이력 |
+| 🛡️ 전체 관리자 | 로그인하면 통합 현황이 첫 화면(전 현장 요약·미니 관리도·A4 인쇄, 승인 대기 알림), 전체 데이터 조회·CSV, 현장·사용자 관리(아이디·비밀번호 변경, 임시 비밀번호, 직원 등록 승인, 텔레그램 알림 설정), 작업 이력 |
 | ❓ 사용법 | `/help` — 로그인 없이 누구나 볼 수 있는 상세 사용법 |
 | 📱 반응형 | 폰·태블릿·PC 자동 맞춤 (폰에서는 날짜별 카드 입력) |
 
@@ -41,7 +43,7 @@ server.js            Express 서버 (인증·API·페이지)
 db.js                MySQL 연결 풀, 테이블 생성/마이그레이션
 public/
   app.html           현장 관리도 (일일 입력·사이클 타임·굴착관리도·단위수량·설정)
-  login.html         로그인 / 첫 비밀번호 변경
+  login.html         로그인 / 첫 비밀번호 변경 / 직원 등록
   admin.html         현장·사용자 관리, 작업 이력
   overview.html      전 현장 통합 현황
   data.html          전체 데이터 조회
@@ -59,11 +61,11 @@ assets/favicon/      아이콘 원본 SVG (A안 터널 갱구 채택)
 | 단위수량 | `unit_types`, `etc_types`, `aux_methods` |
 | 설정 | `site_settings`, `site_approvals`, `directions`, `site_staff` |
 | 사이클 타임 | `cycle_settings` (현장별 작업 항목), `cycle_sheets` (현장·방향·날짜별 시간표) |
-| 계정·관리 | `sites`, `users`, `audit_log`, `sessions` |
+| 계정·관리 | `sites`, `users` (승인 여부·전화번호·E-mail 포함), `audit_log`, `sessions`, `app_settings` (텔레그램 알림 설정) |
 
 서버가 시작할 때 테이블을 자동으로 만들고 필요한 마이그레이션을 적용합니다.
 
-## 설치 (Docker Compose) — v1.0.3
+## 설치 (Docker Compose) — v1.0.4
 
 앱과 MySQL을 한 번에 설치합니다. Docker와 Docker Compose 플러그인만 있으면 됩니다.
 
@@ -71,8 +73,8 @@ assets/favicon/      아이콘 원본 SVG (A안 터널 갱구 채택)
 
 ```bash
 # 릴리스 묶음 받기 (또는 git clone -b 1.0 https://github.com/angelcom11/exec.git)
-curl -LO https://github.com/angelcom11/exec/releases/download/v1.0.3/exec-1.0.3-docker.tar.gz
-tar -xzf exec-1.0.3-docker.tar.gz && cd exec-1.0.3
+curl -LO https://github.com/angelcom11/exec/releases/download/v1.0.4/exec-1.0.4-docker.tar.gz
+tar -xzf exec-1.0.4-docker.tar.gz && cd exec-1.0.4
 ./install.sh
 ```
 
@@ -93,7 +95,7 @@ tar -xzf exec-1.0.3-docker.tar.gz && cd exec-1.0.3
 cp .env.example .env      # 비밀번호 값 바꾸기, chmod 600 .env
 docker compose up -d      # 이미지 받아서 실행
 # 또는 소스에서 빌드:  docker compose up -d --build
-curl http://localhost:8095/healthz   # {"ok":true,"version":"1.0.3"}
+curl http://localhost:8095/healthz   # {"ok":true,"version":"1.0.4"}
 ```
 
 ### 구성 파일
@@ -135,7 +137,8 @@ DB_HOST=127.0.0.1 DB_USER=gtx_app DB_PASSWORD=... SESSION_SECRET=... ADMIN_PASSW
 
 | 버전 | 브랜치 / 태그 | 이미지 |
 |---|---|---|
-| 1.0.3 | `1.0` / `v1.0.3` | `ghcr.io/angelcom11/exec:1.0`, `:1.0.3`, `:latest` (amd64·arm64) — ⏱️ 사이클 타임 탭(방향·날짜별 1~4회 시간표, 1분 단위 막대, 엑셀 내보내기, 현장별 작업 항목), 📝 당일 데이터 입력 창, 👷 현장 직원 목록(CSV·JSON 백업), 엑셀 테두리 누락 수정, 버튼 배치 정리 |
+| 1.0.4 | `1.0` / `v1.0.4` | `ghcr.io/angelcom11/exec:1.0`, `:1.0.4`, `:latest` (amd64·arm64) — 👷 로그인 화면 직원 등록·관리자 승인, 🔔 텔레그램 알림(여러 사람·그룹), 관리자 첫 화면 = 통합 현황(승인 대기 알림), 승인 시 현장 직원 자동 추가 |
+| 1.0.3 | `v1.0.3` | `ghcr.io/angelcom11/exec:1.0.3` — ⏱️ 사이클 타임 탭(방향·날짜별 1~4회 시간표, 1분 단위 막대, 엑셀 내보내기, 현장별 작업 항목), 📝 당일 데이터 입력 창, 👷 현장 직원 목록(CSV·JSON 백업), 엑셀 테두리 누락 수정, 버튼 배치 정리 |
 | 1.0.2 | `v1.0.2` | `ghcr.io/angelcom11/exec:1.0.2` — 일일 입력 CSV 내보내기/불러오기(중복 날짜 합산), 방향 3·4 추가, 시점방향 STA 감소 계산, 전월까지=총누계 기준, 전체 데이터를 관리 페이지로 이동, 사용법 갱신, 굴착관리도 엑셀(.xlsx) 내보내기 — 화면과 같은 선·색·병합 |
 | 1.0.1 | `v1.0.1` | `ghcr.io/angelcom11/exec:1.0.1` — 대비(%) 색 표시, 단위수량 CSV 내보내기/불러오기, 날짜 정렬, 모바일 카드 보기·화면 정렬 |
 | 1.0.0 | `v1.0.0` | `ghcr.io/angelcom11/exec:1.0.0` — 첫 배포 |
@@ -146,6 +149,8 @@ DB_HOST=127.0.0.1 DB_USER=gtx_app DB_PASSWORD=... SESSION_SECRET=... ADMIN_PASSW
 - 상태 변경 API는 `X-Requested-With: fetch` 헤더 필수 (CSRF 방어)
 - 같은 IP·아이디 15분에 10회 실패 시 로그인 잠금
 - 임시 비밀번호는 한 번만 표시, 첫 로그인 때 변경 강제
+- 직원 등록 계정은 관리자 승인 전에는 어떤 기능도 못 씀. 같은 IP 1시간 5건·승인 대기 200건 한도
+- 텔레그램 봇 토큰은 서버 DB에만 저장, 화면에는 끝 4자리만 표시, JSON 백업에 포함 안 됨
 - MySQL 연결은 TLS (`DB_SSL=0` 으로 끌 수 있음)
 - 인터넷에 공개할 때는 HTTPS 리버스 프록시(Caddy, Cloudflare Tunnel 등) 뒤에 두세요.
 

@@ -146,11 +146,11 @@ body.pmode .scroll{overflow:visible!important;max-height:none!important}
     <div class="ocards noprint" id="cSum" hidden></div>
   </div>
 
-  <h2 class="pr-sec" style="margin:18px 0 10px">🏗️ 현장별 굴착관리도 <span class="hint">— 일자별 시공 굴진(막대)과 계획(회색) · ‘관리도 열기’로 해당 현장 편집 화면 이동</span></h2>
+  <h2 class="pr-sec" style="margin:18px 0 10px">🏗️ 현장별 굴착관리도 <span class="hint">— 일자별 시공 굴진(막대)과 계획(회색) · ‘현장관리 열기’로 해당 현장 편집 화면 이동</span></h2>
   <div class="sites" id="cards"></div>
 </main>
 <div class="toast" id="toast"></div>
-<script src="/static/common.js?v=12"></script>
+<script src="/static/common.js?v=13"></script>
 <script src="/static/calc.js?v=14"></script>
 <script>
 const { api } = GTX;
@@ -214,7 +214,7 @@ function renderSummary(R) {
   R.forEach(r => {
     const first = prevSite !== r.site.id; prevSite = r.site.id;
     const siteCell = `<td class="l"><b>${esc(r.site.name)}</b>${r.site.isActive ? '' : '<div class="hint"><span class="tag off">중지</span></div>'}</td>`;
-    const open = `<td class="noprint"><button class="btn s" data-open="${r.site.id}">관리도 열기</button></td>`;
+    const open = `<td class="noprint"><button class="btn s" data-open="${r.site.id}">현장관리 열기</button></td>`;
     if (!r.k) { h += `<tr class="${first ? 'grp' : ''}">${siteCell}<td colspan="20" class="hint">${r.S ? '사용 중인 방향이 없습니다' : '아직 입력된 데이터가 없습니다'}</td>${open}</tr>`; return; }
     const m = r.m; Object.keys(tot).forEach(x => tot[x] += m[x]);
     const stale = !r.last || r.last < addDays(today, -3);
@@ -259,7 +259,7 @@ function renderSumCards(R, tot) {
     if (!r.k) {
       h += `<details class="oc" data-k="${key}"${sumOpen.has(key) ? ' open' : ''}><summary><div class="sm"><div class="t1">${esc(r.site.name)}</div>
         <div class="t2">${r.S ? '사용 중인 방향이 없습니다' : '아직 입력된 데이터가 없습니다'}</div></div><div class="tg">${stop}</div></summary>
-        <div class="bd"><div class="act"><button class="btn s" data-open="${r.site.id}">관리도 열기</button></div></div></details>`;
+        <div class="bd"><div class="act"><button class="btn s" data-open="${r.site.id}">현장관리 열기</button></div></div></details>`;
       return;
     }
     const m = r.m, a = achieve(m), stale = !r.last || r.last < addDays(today, -3);
@@ -271,7 +271,7 @@ function renderSumCards(R, tot) {
         ${grid(m, `<div class="h"></div><div class="h">총누계</div><div class="h">STA</div><div class="h">미달</div><div class="h">최근</div>
           ${row('상반', fx(r.t.actU), fx(r.sta.u), m.short ? m.short + '일' : '-', r.last ? md(r.last) : '-', m.short)}
           ${row('하반', fx(r.t.actL), fx(r.sta.l), '', '')}`)}
-        <div class="act"><button class="btn s" data-open="${r.site.id}">관리도 열기</button></div>
+        <div class="act"><button class="btn s" data-open="${r.site.id}">현장관리 열기</button></div>
       </div></details>`;
   });
   if (R.some(r => r.k)) {
@@ -325,7 +325,7 @@ function renderCards(R) {
     const s = list[0].site;
     h += `<div class="card site-card"><div class="hd"><div><h3>🏗️ ${esc(s.name)} ${s.isActive ? '' : '<span class="tag off">중지</span>'}</h3>
       ${list[0].S ? '<div class="meta">현장명: ' + esc(list[0].S.siteName || '-') + '</div>' : ''}</div><div class="sp"></div>
-      <button class="btn s noprint" data-open="${s.id}">관리도 열기</button></div>`;
+      <button class="btn s noprint" data-open="${s.id}">현장관리 열기</button></div>`;
     list.forEach(r => {
       if (!r.k) { h += `<div class="empty">${r.S ? '사용 중인 방향이 없습니다' : '아직 입력된 데이터가 없습니다'}</div>`; return; }
       const { m, p, t } = r;

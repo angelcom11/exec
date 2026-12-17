@@ -54,7 +54,7 @@ else document.documentElement.classList.add('embed');
 <div id="shell"></div>
 <main>
   <div class="tabs" id="tabs">
-    <button data-v="daily" class="on">📅 일일 입력</button>
+    <button data-v="daily" class="on">📅 작업내용 입력</button>
     <button data-v="units">📐 단위수량</button>
     <button data-v="settings">🔧 설정</button>
   </div>
@@ -74,11 +74,11 @@ else document.documentElement.classList.add('embed');
     </div>
   </div>
   <div class="card">
-    <h2 id="title">📅 일일 입력 <span class="cnt" id="cnt"></span></h2>
+    <h2 id="title">📅 작업내용 입력 <span class="cnt" id="cnt"></span></h2>
     <div class="scroll big"><table class="t" id="tbl"></table></div>
   </div>
 </main>
-<script src="/static/common.js?v=12"></script>
+<script src="/static/common.js?v=13"></script>
 <script src="/static/calc.js?v=14"></script>
 <script>
 const { api } = GTX;
@@ -171,7 +171,7 @@ function table(head, rows, numCols) {
   $('cnt').textContent = `${rows.length}건`;
   lastRows = { head, rows };
 }
-const TITLES = { daily: '📅 일일 입력', units: '📐 단위수량', settings: '🔧 설정' };
+const TITLES = { daily: '📅 작업내용 입력', units: '📐 단위수량', settings: '🔧 설정' };
 function render() {
   document.querySelectorAll('.fd').forEach(el => el.hidden = view !== 'daily');
   $('title').firstChild.textContent = TITLES[view] + ' ';

@@ -339,7 +339,7 @@ body.pr-cycle section#tab-report{display:none!important}
 .modal-btns .btn{min-width:96px;height:38px;font-size:14px;font-weight:700}
 .btn.danger{background:var(--bad)}
 @media print{.modal-bg{display:none!important}}
-.modal.dm{width:min(880px,96vw);max-height:92vh;display:flex;flex-direction:column;text-align:left;padding:14px 16px 12px}
+.modal.dm{width:min(1000px,96vw);max-height:92vh;display:flex;flex-direction:column;text-align:left;padding:14px 16px 12px}
 .dm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .dm-head h2{margin:0;font-size:17px}
 .dm-head input[type=date]{height:34px;border:1px solid var(--line);border-radius:5px;padding:0 8px;font-family:inherit}
@@ -347,7 +347,8 @@ body.pr-cycle section#tab-report{display:none!important}
 .dm-body{overflow:auto;flex:1;display:flex;flex-direction:column;gap:12px;padding-right:2px}
 .dm-dir{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:10px;background:#fbfcfe}
 .dm-dt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.dm-dt .btn{margin-left:auto}
+.dm-dt .btn{margin-left:auto;white-space:nowrap;flex:0 0 auto}
+[data-copy]{white-space:nowrap}
 .dm-foot{display:flex;align-items:center;gap:10px;justify-content:flex-end;margin-top:10px}
 .dm-foot .hint{margin-right:auto}
 .dm-foot .btn{min-width:96px;height:38px;font-weight:700}
@@ -531,10 +532,10 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   </div>
 </header>
 <div class="setup-banner" id="setupBanner" hidden><span id="setupMsg">🧙 이 현장의 초기 설정이 아직 끝나지 않았습니다.</span> <button type="button" class="btn s" id="btnOpenWizard">설정 마법사 열기</button></div>
-<div class="ro-banner" id="roBanner" hidden>🔒 작업자 계정입니다. 일일 입력만 저장되며 단위수량·설정은 보기만 할 수 있습니다.</div>
+<div class="ro-banner" id="roBanner" hidden>🔒 작업자 계정입니다. 작업내용 입력만 저장되며 단위수량·설정은 보기만 할 수 있습니다.</div>
 <nav id="nav">
   <button data-tab="report" class="on">📊 굴착관리도</button>
-  <button data-tab="input">📝 일일 입력</button>
+  <button data-tab="input">📝 작업내용 입력</button>
   <button data-tab="cycle">⏱️ 사이클 타임</button>
   <button data-tab="units">📐 단위수량</button>
   <button data-tab="settings">⚙️ 설정 · 백업</button>
@@ -555,7 +556,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
       <div class="f"><span class="fl">&nbsp;</span><div class="row tbtns">
         <button type="button" class="btn" id="btnToday" title="오늘 날짜의 상반·하반 값만 창에서 입력">📝 당일 데이터 입력</button>
         <button type="button" class="btn g" id="btnDayCsv" title="입력한 일일 기록 전체를 CSV로 저장">⬇️ CSV 내보내기</button>
-        <label class="btn g" title="CSV의 날짜·구분 행을 일일 입력에 반영">📂 CSV 불러오기<input type="file" id="fileDayCsv" accept=".csv,text/csv" hidden></label></div></div>
+        <label class="btn g" title="CSV의 날짜·구분 행을 작업내용 입력에 반영">📂 CSV 불러오기<input type="file" id="fileDayCsv" accept=".csv,text/csv" hidden></label></div></div>
       <div class="sp"></div>
       <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
         <button class="btn g" id="btnPrevMonth">◀ 이전 기간</button>
@@ -585,7 +586,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
         <button class="btn g" id="cyXls" title="화면의 사이클 타임 표와 같은 선·색·글자 위치로 엑셀 파일(.xlsx)을 만듭니다"><span>📥 엑셀<span class="m-hide">(.xlsx)로</span> 내보내기</span></button>
         <button class="btn" id="cyPrint"><span>🖨️ 인쇄<span class="m-hide"> (A3 가로)</span></span></button></div></div>
     </div>
-    <p class="hint" id="cyHint" style="margin:10px 0 0">시간은 <b>0730</b> · <b>7:30</b> · <b>1835</b>처럼 1분 단위로 입력하고 <b>Enter</b>를 누르면 다음 칸으로 넘어갑니다. 07:00보다 이른 시각은 다음날로 봅니다. 굴진장·STA·지보패턴은 같은 날짜의 일일 입력에서 자동으로 가져옵니다. 굴착관리도처럼 ⚙️ 설정 · 백업 → 방향 설정 · 기초값에서 ‘사용’을 켠 방향이 모두 한 장에 차례로 나옵니다. 작업 항목도 설정에서 바꿀 수 있습니다.</p>
+    <p class="hint" id="cyHint" style="margin:10px 0 0">시간은 <b>0730</b> · <b>7:30</b> · <b>1835</b>처럼 1분 단위로 입력하고 <b>Enter</b>를 누르면 다음 칸으로 넘어갑니다. 07:00보다 이른 시각은 다음날로 봅니다. 굴진장·STA·지보패턴은 같은 날짜의 작업내용 입력에서 자동으로 가져옵니다. 굴착관리도처럼 ⚙️ 설정 · 백업 → 방향 설정 · 기초값에서 ‘사용’을 켠 방향이 모두 한 장에 차례로 나옵니다. 작업 항목도 설정에서 바꿀 수 있습니다.</p>
   </div>
   <div class="cy-wrap" id="cyWrap"><div class="cy-sheet" id="cySheet"></div></div>
 </section>
@@ -599,7 +600,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
       <label class="btn g chk"><input type="checkbox" id="showJong"> <span><span id="showJongLbl">종점방향</span> 표시</span></label>
       <button class="btn g" id="btnEditSite">✏️ 현장명 변경</button>
       <button class="btn g" id="btnZoom" title="화면 폭에 맞춰 보기 ↔ 원래 크기로 보기">🔍 원래 크기로 보기</button>
-      <span class="hint">미달 사유는 일일 입력의 ‘미달 사유’ 칸에서 자동으로 모입니다.</span>
+      <span class="hint">미달 사유는 작업내용 입력의 ‘미달 사유’ 칸에서 자동으로 모입니다.</span>
     </div>
   </div>
   <div class="rep-wrap" id="report"></div>
@@ -620,12 +621,12 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   </div>
   <div class="card">
     <h2>기타 작업 (TYPE 외 선택 항목)</h2>
-    <p class="hint">일일 입력의 시공 TYPE 드롭다운에 함께 나오는 항목입니다. 굴진량·숏크리트 설계량은 0으로 계산됩니다.</p>
+    <p class="hint">작업내용 입력의 시공 TYPE 드롭다운에 함께 나오는 항목입니다. 굴진량·숏크리트 설계량은 0으로 계산됩니다.</p>
     <div class="scroll"><table class="in" id="etcTable"></table></div>
     <div class="row ubar" style="margin-top:10px"><button class="btn g" id="btnAddEtc">+ 기타 작업 추가</button></div>
   </div>
   <div class="card">
-    <h2>보조공법 <span class="hint">— 일일 입력의 보조공법 드롭다운 목록으로 쓰입니다 (선택 시 약어가 저장·표시됨)</span></h2>
+    <h2>보조공법 <span class="hint">— 작업내용 입력의 보조공법 드롭다운 목록으로 쓰입니다 (선택 시 약어가 저장·표시됨)</span></h2>
     <div class="scroll"><table class="in" id="auxTable"></table></div>
     <div class="row ubar" style="margin-top:10px"><button class="btn g" id="btnAddAux">+ 보조공법 추가</button></div>
   </div>
@@ -650,7 +651,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   </div>
   <div class="card">
     <h2>방향 설정 · 기초값</h2>
-    <p class="hint">방향 제목은 일일 입력 화면의 구역 제목, 관리도 제목은 관리도 왼쪽 세로 제목으로 쓰입니다. ‘사용’을 끄면 일일 입력과 관리도에서 숨겨집니다. ‘기초 누계’는 이 웹에 입력하기 전까지의 누계입니다. 굴착관리도의 전월까지 = 기초 누계 + 최초 기록일부터 관리 기간 마지막 날까지의 일일 기록 합계 (자동, 총누계와 같은 값).</p>
+    <p class="hint">방향 제목은 작업내용 입력 화면의 구역 제목, 관리도 제목은 관리도 왼쪽 세로 제목으로 쓰입니다. ‘사용’을 끄면 작업내용 입력과 관리도에서 숨겨집니다. ‘기초 누계’는 이 웹에 입력하기 전까지의 누계입니다. 굴착관리도의 전월까지 = 기초 누계 + 최초 기록일부터 관리 기간 마지막 날까지의 일일 기록 합계 (자동, 총누계와 같은 값).</p>
     <div class="scroll"><table class="in" id="baseTable"></table></div>
   </div>
   <div class="card">
@@ -714,7 +715,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   </div>
 </div>
 
-<script src="/static/common.js?v=12"></script>
+<script src="/static/common.js?v=13"></script>
 <script>
 /* =====================================================================
    데이터 모델 (원본: 6. 2026년 12월_GTX_B2-2공구_작업구#3 굴착관리도(연결통로).xlsx)
@@ -1317,7 +1318,7 @@ function buildReport() {
       rbody += `<tr>${j === 0 ? `<td class="c" rowspan="${n}">${i + 1}</td><td class="c" rowspan="${n}">${dt.getMonth()+1}/${dt.getDate()} (${WD[dt.getDay()]})</td>${show.length > 1 ? `<td class="c" rowspan="${n}">${esc(dirTitle(it.k))}</td>` : ''}` : ''}
         <td class="c">${row.side}</td><td class="n">${row.plan == null ? '' : row.plan.toFixed(2)}</td><td class="n">${row.act == null ? '' : row.act.toFixed(2)}</td>
         <td class="n ${diff < 0 ? 'neg' : ''}">${diff == null ? '' : diff.toFixed(2)}</td>
-        ${j === 0 ? `<td class="txt ${it.r ? '' : 'miss'}" rowspan="${n}">${it.r ? esc(it.r) : '사유 미입력 — 일일 입력에서 작성'}</td>` : ''}</tr>`;
+        ${j === 0 ? `<td class="txt ${it.r ? '' : 'miss'}" rowspan="${n}">${it.r ? esc(it.r) : '사유 미입력 — 작업내용 입력에서 작성'}</td>` : ''}</tr>`;
     });
   });
   const lead = show.length > 1 ? 4 : 3;
@@ -1583,7 +1584,7 @@ document.getElementById('fileUnitCsv').onchange = e => {
     const used = new Set(); Object.values(S.dirs).forEach(D => Object.values(D.days).forEach(r => ['u', 'l', 'f'].forEach(sd => { if (r[sd] && r[sd].type) used.add(r[sd].type); })));
     const missing = S.units.map(u => u.type).filter(t => used.has(t) && !seen.has(t));
     let msg = `단위수량을 CSV의 ${units.length}개 TYPE(${units.map(u => u.type).join(', ')})으로 바꿉니다.`;
-    if (missing.length) msg += `\n\n⚠️ 일일 입력에서 쓰고 있는 TYPE '${missing.join(', ')}'이 CSV에 없습니다. 해당 날짜는 설계량이 0으로 계산됩니다.`;
+    if (missing.length) msg += `\n\n⚠️ 작업내용 입력에서 쓰고 있는 TYPE '${missing.join(', ')}'이 CSV에 없습니다. 해당 날짜는 설계량이 0으로 계산됩니다.`;
     if (!confirm(msg + '\n\n계속할까요?')) { toast('취소되었습니다.'); return; }
     S.units = units; save(); renderUnits(); toast(`단위수량 ${units.length}개 TYPE을 불러왔습니다.`);
   };
@@ -1712,7 +1713,7 @@ document.getElementById('fileDayCsv').onchange = e => {
     const over = L.filter(x => { const o = S.dirs[x.k].days[x.d]?.[x.sd]; return o && DAY_CSV_F.some(f => o[f] !== '' && o[f] != null); }).length;
     const unk = [...new Set(L.flatMap(x => x.recs.flatMap(r => [r.type, r.design])).filter(t => t && !unitOf(t) && !(S.etcTypes || []).some(e => String(e).trim() === t)))];
     const off = [...new Set(L.filter(x => !S.dirs[x.k].enabled).map(x => dirTitle(x.k)))];
-    let msg = `CSV ${L.length}행 (${dates[0]} ~ ${dates[dates.length - 1]})을 일일 입력에 반영합니다.\n새로 입력 ${L.length - over}행 · 기존 값 덮어쓰기 ${over}행`;
+    let msg = `CSV ${L.length}행 (${dates[0]} ~ ${dates[dates.length - 1]})을 작업내용 입력에 반영합니다.\n새로 입력 ${L.length - over}행 · 기존 값 덮어쓰기 ${over}행`;
     if (dupKeys) msg += `\n\n🔁 같은 날짜·구분 중복 ${dupRows}행 → ${dupKeys}행으로 합침 (시공TYPE은 첫 행, 계획·시공 굴진·숏크리트·락볼트는 합계)`;
     if (unk.length) msg += `\n\n⚠️ 단위수량·기타 작업에 없는 TYPE: ${unk.slice(0, 8).join(', ')}${unk.length > 8 ? ' …' : ''} (설계량 0으로 계산)`;
     if (off.length) msg += `\n⚠️ 사용 안 함으로 설정된 방향: ${off.join(', ')} (⚙️ 설정에서 켜야 보입니다)`;
@@ -1830,7 +1831,7 @@ function cyBlock(k, xl, meta = '') {
   const side = (lab, sd) => xl ? `<span class="xt">${lab} : ${pat(c[sd])}   굴진장 : ${adv(c[sd])}   STA. ${sta(sd)}</span>`
     : `<span><b class="g">${lab} :</b> ${pat(c[sd])} &nbsp; 굴진장 : <span class="r">${adv(c[sd])}</span> &nbsp; STA. ${sta(sd)}</span>`;
   const full = has && sideUsed(D.days[d].f) && !sideUsed(D.days[d].u) && !sideUsed(D.days[d].l);   // 전단면 굴진한 날은 한 줄
-  const info = `<div class="cy-info">${xl ? `<b class="xt">🧭 ${esc(dirTitle(k))}</b>` : `<b>🧭 ${esc(dirTitle(k))}</b>`}${full ? side('전단면', 'f') : side('상부', 'u') + side('하부', 'l')}${has ? '' : `<span class="hint${xl ? ' xt' : ''}">(이 날짜의 일일 입력이 없습니다)</span>`}</div>`;
+  const info = `<div class="cy-info">${xl ? `<b class="xt">🧭 ${esc(dirTitle(k))}</b>` : `<b>🧭 ${esc(dirTitle(k))}</b>`}${full ? side('전단면', 'f') : side('상부', 'u') + side('하부', 'l')}${has ? '' : `<span class="hint${xl ? ' xt' : ''}">(이 날짜의 작업내용 입력이 없습니다)</span>`}</div>`;
   // 시각 머리글: 7시 … 24시, 그다음은 01시 02시 … 06시
   const hours = Array.from({ length: 24 }, (_, i) => { const h = 7 + i, lab = h <= 24 ? `${h}시` : `0${h - 24}시`, hl = [12, 17, 22].includes(h) ? 'hl' : '';
     return xl ? `<th class="hh ${hl}" colspan="60" data-m0="${i * 60}" data-m1="${i * 60 + 60}">${lab}</th>` : `<span class="${hl}">${lab}</span>`; }).join('');
@@ -2187,14 +2188,14 @@ function drawWizard() {
         return `<div class="wz-dir ${D.enabled ? '' : 'off'}"><div class="wz-dir-h">🧭 방향 ${i + 1}
           <label><input type="checkbox" data-w="dirs.${k}.enabled" ${D.enabled ? 'checked' : ''}> 사용</label></div>
           <div class="wz-grid">
-            <label class="wz-f"><span>방향 제목 <i>*</i></span><input data-w="dirs.${k}.title" value="${wv(D.title)}" placeholder="예: ${DIRS[k]} (서울역 방면)"><small>일일 입력 화면의 구역 제목</small></label>
+            <label class="wz-f"><span>방향 제목 <i>*</i></span><input data-w="dirs.${k}.title" value="${wv(D.title)}" placeholder="예: ${DIRS[k]} (서울역 방면)"><small>작업내용 입력 화면의 구역 제목</small></label>
             <label class="wz-f"><span>관리도 제목 <i>*</i></span><input data-w="dirs.${k}.name" value="${wv(D.name)}" placeholder="예: 작업구#3(연결통로) ${DIRS[k]}"><small>굴착관리도 왼쪽 세로 제목</small></label>
             <label class="wz-f"><span>상반 시작 STA <i>*</i></span><input inputmode="decimal" data-w="dirs.${k}.staU" value="${wv(D.staU)}" placeholder="예: 5.40"></label>
             <label class="wz-f"><span>하반 시작 STA <i>*</i></span><input inputmode="decimal" data-w="dirs.${k}.staL" value="${wv(D.staL)}" placeholder="예: 5.33"></label>
           </div></div>`; }).join('');
   } else if (wzStep === 2) {
     const ni = (path, v, cls = '') => `<input inputmode="decimal" class="${cls}" data-w="${path}" value="${wv(v)}">`;
-    h = `<h3>③ 단위수량</h3><p class="lead">TYPE별 1회 굴진 기준 수량입니다. 일일 입력에서 TYPE을 고르면 계획 굴진·숏크리트 설계·락볼트 설계가 이 값으로 자동 계산됩니다. 전단면으로 굴진하지 않으면 전단면 칸은 비워 두세요.</p>
+    h = `<h3>③ 단위수량</h3><p class="lead">TYPE별 1회 굴진 기준 수량입니다. 작업내용 입력에서 TYPE을 고르면 계획 굴진·숏크리트 설계·락볼트 설계가 이 값으로 자동 계산됩니다. 전단면으로 굴진하지 않으면 전단면 칸은 비워 두세요.</p>
       <div class="wz-sec">📐 TYPE별 단위수량 <span class="hint">굴진장(m) · 숏크리트(m³/m) · 락볼트(개/일)</span></div>
       <table class="wz-tbl"><thead><tr><th rowspan="2">TYPE <i style="color:var(--bad);font-style:normal">*</i></th><th colspan="3">굴진장 (m)</th><th colspan="3">숏크리트 (m³/m)</th><th colspan="3">락볼트 (개/일)</th><th rowspan="2"></th></tr>
         <tr>${'<th>상반</th><th>하반</th><th class="grp-f">전단면</th>'.repeat(3)}</tr></thead><tbody>${
@@ -2203,7 +2204,7 @@ function drawWizard() {
             `<td data-l="${n} ${['상반', '하반', '전단면'][j]}(${un})">${ni(`units.${i}.${g}.${j}`, u[g][j])}</td>`).join('')).join('')}
           <td class="dl"><button type="button" class="del" data-wdel="units.${i}" title="삭제">✕</button></td></tr>`).join('')}</tbody></table>
       <button type="button" class="btn g s wz-add" data-wadd="units">+ TYPE 추가</button>
-      <div class="wz-sec">🛠️ 보조공법 <span class="hint">일일 입력의 보조공법 목록 (약어가 관리도에 표시됨)</span></div>
+      <div class="wz-sec">🛠️ 보조공법 <span class="hint">작업내용 입력의 보조공법 목록 (약어가 관리도에 표시됨)</span></div>
       <table class="wz-tbl"><thead><tr><th>공법명</th><th>약어 <i style="color:var(--bad);font-style:normal">*</i></th><th></th></tr></thead><tbody>${
         W.aux.map((a, i) => `<tr><td class="w2" data-l="공법명"><input class="t" data-w="aux.${i}.0" value="${wv(a[0])}" placeholder="예: 소구경강관다단"></td>
           <td data-l="약어"><input class="t" data-w="aux.${i}.1" value="${wv(a[1])}" placeholder="예: P/R (S)" style="text-align:center"></td>
@@ -2287,7 +2288,7 @@ async function wzFinish() {
     updateHeaderUser();
     document.getElementById('setupBanner').hidden = true;
     closeWizard(); render();
-    toast('✅ 초기 설정이 완료되었습니다. 이제 일일 입력을 시작하세요.');
+    toast('✅ 초기 설정이 완료되었습니다. 이제 작업내용 입력을 시작하세요.');
     document.querySelector('nav#nav button[data-tab=input]')?.click();
   } catch (e) {
     document.getElementById('wzErr').textContent = '⚠️ ' + e.message;

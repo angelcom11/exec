@@ -134,7 +134,9 @@ app.post('/api/login', wrap(async (req, res) => {
 
 /* ------------------------------------------------------------------ 텔레그램 알림 (설정: 현장·사용자 관리) */
 const TG_EVENTS = { register: '직원 등록(승인 대기)', approve: '직원 승인', lock: '로그인 실패 잠금' };
-const TG_DEFAULT = { enabled: false, token: '', chatId: '', events: { register: true, approve: false, lock: true } };
+const TG_EV_DEFAULT = { register: true, approve: false, lock: true };
+const TG_DEFAULT = { enabled: false, token: '', recipients: [] };   // recipients: [{ name, chatId, enabled, events }] — 한 봇으로 여러 사람·그룹에 보냄
+const RE_CHAT = /^(-?\d{1,20}|@[A-Za-z0-9_]{4,40})$/;
 // 텔레그램 서버는 응답이 느린 경우가 있어 Node 기본 연결 시도 시간(250ms)으로는 ETIMEDOUT이 남 → 2초로 늘림
 require('net').setDefaultAutoSelectFamilyAttemptTimeout(2000);
 let tgCache = null, tgCacheAt = 0;
@@ -142,7 +144,10 @@ async function tgConfig(fresh) {
   if (!fresh && tgCache && Date.now() - tgCacheAt < 30e3) return tgCache;
   const [[r]] = await pool.query("SELECT v FROM app_settings WHERE k = 'telegram'");
   let c = {}; try { c = r ? JSON.parse(r.v) : {}; } catch { c = {}; }
-  tgCache = { ...TG_DEFAULT, ...c, events: { ...TG_DEFAULT.events, ...(c.events || {}) } }; tgCacheAt = Date.now();
+  // 예전 설정(받는 곳 1개: chatId·events)은 받는 사람 목록으로 옮김
+  let rc = Array.isArray(c.recipients) ? c.recipients : (c.chatId ? [{ name: '기본', chatId: c.chatId, enabled: true, events: c.events }] : []);
+  rc = rc.map(x => ({ name: String(x.name || ''), chatId: String(x.chatId || ''), enabled: x.enabled !== false, events: { ...TG_EV_DEFAULT, ...(x.events || {}) } }));
+  tgCache = { enabled: !!c.enabled, token: c.token || '', recipients: rc }; tgCacheAt = Date.now();
   return tgCache;
 }
 async function tgSend(token, chatId, text, retry = 1) {
@@ -164,11 +169,13 @@ async function tgSendOnce(token, chatId, text) {
 // 알림은 실패해도 원래 작업(등록·승인 등)을 막지 않음 — 로그만 남김
 function notify(event, text) {
   tgConfig().then(c => {
-    if (!c.enabled || !c.events[event] || !c.token || !c.chatId) return;
-    return tgSend(c.token, c.chatId, `⛏️ 굴착관리도 · ${TG_EVENTS[event]}\n${text}`);
+    if (!c.enabled || !c.token) return;
+    const to = c.recipients.filter(x => x.enabled && x.events[event] && x.chatId);
+    return Promise.allSettled(to.map(x => tgSend(c.token, x.chatId, `⛏️ 굴착관리도 · ${TG_EVENTS[event]}\n${text}`)))
+      .then(rs => rs.forEach((r, i) => { if (r.status === 'rejected') console.error(`텔레그램 알림 실패 (${to[i].name || to[i].chatId}):`, r.reason.message); }));
   }).catch(e => console.error('텔레그램 알림 실패:', e.message));
 }
-const tgPublic = c => ({ enabled: !!c.enabled, chatId: c.chatId, events: c.events, tokenSet: !!c.token, tokenHint: c.token ? '…' + c.token.slice(-4) : '', eventNames: TG_EVENTS });
+const tgPublic = c => ({ enabled: !!c.enabled, recipients: c.recipients, tokenSet: !!c.token, tokenHint: c.token ? '…' + c.token.slice(-4) : '', eventNames: TG_EVENTS });
 
 /* 직원 등록 (로그인 화면, 로그인 없이) — 작업자 계정을 '승인 대기'로 만들고 임시 비밀번호를 돌려줌. 아이디 = 전화번호 숫자 */
 app.get('/api/public/sites', wrap(async (req, res) => {
@@ -578,23 +585,34 @@ app.get('/api/admin/telegram', admin, wrap(async (req, res) => { res.json(tgPubl
 app.put('/api/admin/telegram', admin, wrap(async (req, res) => {
   const b = req.body || {}, cur = await tgConfig(true), next = { ...cur };
   next.enabled = !!b.enabled;
-  next.chatId = str(b.chatId, 40);
-  if (next.chatId && !/^(-?\d{1,20}|@[A-Za-z0-9_]{4,40})$/.test(next.chatId)) throw new HttpError(400, 'Chat ID는 숫자(예: 123456789, 그룹은 -100…) 또는 @채널이름 입니다.');
+  const list = Array.isArray(b.recipients) ? b.recipients : [];
+  if (list.length > 30) throw new HttpError(400, '받는 사람은 30곳까지 넣을 수 있습니다.');
+  const seen = new Set();
+  next.recipients = list.map((x, i) => {
+    const r = { name: str(x && x.name, 40), chatId: str(x && x.chatId, 40), enabled: !!(x && x.enabled),
+      events: Object.fromEntries(Object.keys(TG_EVENTS).map(k => [k, !!(x && x.events && x.events[k])])) };
+    if (!r.chatId) throw new HttpError(400, `${i + 1}번째 받는 사람의 Chat ID를 넣으세요.`);
+    if (!RE_CHAT.test(r.chatId)) throw new HttpError(400, `${i + 1}번째 (${r.name || r.chatId}): Chat ID는 숫자(예: 123456789, 그룹은 -100…) 또는 @채널이름 입니다.`);
+    if (seen.has(r.chatId)) throw new HttpError(400, `Chat ID ${r.chatId}가 두 번 들어 있습니다.`); seen.add(r.chatId);
+    return r;
+  });
+  delete next.chatId; delete next.events;
   if (b.clearToken) next.token = '';
   else if (b.token) { const t = str(b.token, 100); if (!/^\d{5,15}:[A-Za-z0-9_-]{30,60}$/.test(t)) throw new HttpError(400, '봇 토큰 형식이 아닙니다. (예: 123456789:AA…)'); next.token = t; }
-  next.events = Object.fromEntries(Object.keys(TG_EVENTS).map(k => [k, !!(b.events && b.events[k])]));
-  if (next.enabled && (!next.token || !next.chatId)) throw new HttpError(400, '알림을 켜려면 봇 토큰과 Chat ID를 모두 넣으세요.');
+  if (next.enabled && (!next.token || !next.recipients.some(x => x.enabled))) throw new HttpError(400, '알림을 켜려면 봇 토큰과, 사용 중인 받는 사람이 하나 이상 있어야 합니다.');
   await pool.query("INSERT INTO app_settings (k, v) VALUES ('telegram', ?) ON DUPLICATE KEY UPDATE v = VALUES(v)", [JSON.stringify(next)]);
   tgCache = null;
-  await audit(req, 'telegram_settings', `${next.enabled ? '사용' : '끔'} · ${Object.keys(TG_EVENTS).filter(k => next.events[k]).map(k => TG_EVENTS[k]).join(', ') || '알림 없음'}`, null);
+  await audit(req, 'telegram_settings', `${next.enabled ? '사용' : '끔'} · 받는 사람 ${next.recipients.filter(x => x.enabled).length}/${next.recipients.length}곳`, null);
   res.json(tgPublic(next));
 }));
 app.post('/api/admin/telegram/test', admin, wrap(async (req, res) => {
-  const c = await tgConfig(true);
-  if (!c.token || !c.chatId) throw new HttpError(400, '먼저 봇 토큰과 Chat ID를 저장하세요.');
-  try { await tgSend(c.token, c.chatId, `⛏️ 굴착관리도 · 테스트 알림\n이 메시지가 보이면 텔레그램 알림 설정이 맞습니다. (${req.user.username})`); }
-  catch (e) { throw new HttpError(502, '텔레그램 전송 실패: ' + e.message); }
-  res.json({ ok: true });
+  // body.chatId 가 있으면 그 한 곳만, 없으면 저장된 받는 사람 전체(사용 중인 곳)에 보냄
+  const c = await tgConfig(true), only = str(req.body && req.body.chatId, 40);
+  if (!c.token) throw new HttpError(400, '먼저 봇 토큰을 저장하세요.');
+  const to = only ? c.recipients.filter(x => x.chatId === only) : c.recipients.filter(x => x.enabled);
+  if (!to.length) throw new HttpError(400, only ? '먼저 이 받는 사람을 저장하세요.' : '사용 중인 받는 사람이 없습니다.');
+  const rs = await Promise.allSettled(to.map(x => tgSend(c.token, x.chatId, `⛏️ 굴착관리도 · 테스트 알림\n${x.name ? x.name + '님, ' : ''}이 메시지가 보이면 텔레그램 알림 설정이 맞습니다. (${req.user.username})`)));
+  res.json({ results: to.map((x, i) => ({ name: x.name, chatId: x.chatId, ok: rs[i].status === 'fulfilled', error: rs[i].status === 'rejected' ? rs[i].reason.message : '' })) });
 }));
 app.post('/api/admin/telegram/chats', admin, wrap(async (req, res) => {   // Chat ID 찾기: 봇에게 최근 온 메시지의 대화방 목록
   const c = await tgConfig(true);

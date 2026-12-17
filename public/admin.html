@@ -111,6 +111,17 @@ tr.cur td{background:#f5f9ff}
 #tgChats .tgc{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .tg-help{margin-top:10px;font-size:13px}.tg-help summary{cursor:pointer;color:var(--pri);font-weight:700}
 @media (max-width:760px){.tg-grid{grid-template-columns:1fr}}
+.tg-h3{font-size:14px;margin:14px 0 6px}
+.tg-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tg-tbl th,.tg-tbl td{border:1px solid var(--line,#d5dbe3);padding:4px 6px;text-align:center;vertical-align:middle}
+.tg-tbl th{background:#f3f6fa;font-weight:700;white-space:nowrap}
+.tg-tbl input[type=text]{width:100%;height:32px;box-sizing:border-box}
+.tg-tbl input[type=checkbox]{width:18px;height:18px;margin:0;vertical-align:middle;cursor:pointer}
+.tg-tbl th:nth-child(n+4){width:120px}
+.tg-tbl td.nm{min-width:130px}.tg-tbl td.cid{min-width:170px}
+.tg-tbl .rcacts{display:flex;gap:4px;justify-content:center}.tg-tbl .rcacts .btn{height:30px;padding:0 8px;white-space:nowrap}
+.tg-tbl .st{font-size:12px;white-space:nowrap}
+.tg-tbl .empty{color:var(--mute);padding:12px}
 </style>
 </head>
 <body>
@@ -148,18 +159,21 @@ tr.cur td{background:#f5f9ff}
   <div class="card" id="tgCard">
     <h2>🔔 텔레그램 알림 <span class="hint">— 직원 등록 등 일이 생기면 텔레그램으로 알려 줍니다</span></h2>
     <div class="tg-grid">
-      <label class="tg-on"><input type="checkbox" id="tgOn"> 알림 사용</label>
+      <label class="tg-on"><input type="checkbox" id="tgOn"> 알림 사용 (전체)</label>
       <label>봇 토큰<input id="tgToken" type="password" autocomplete="off" placeholder="123456789:AA…  (BotFather에서 받은 토큰)"></label>
-      <label>Chat ID<div class="tg-row"><input id="tgChat" placeholder="예: 123456789 또는 -100…(그룹)"><button class="btn" id="tgFind" type="button" title="봇에게 먼저 메시지를 보낸 뒤 누르세요">🔎 찾기</button></div></label>
-      <div class="tg-ev" id="tgEv"></div>
+      <div></div>
     </div>
+    <h3 class="tg-h3">받는 사람 <span class="hint">— 사람·그룹마다 받을 알림을 따로 고릅니다</span></h3>
+    <div class="tbl-wrap"><table class="tg-tbl"><thead><tr id="tgHead"></tr></thead><tbody id="tgRc"></tbody></table></div>
+    <div class="acts" style="margin-top:8px;justify-content:flex-start;align-items:center"><button class="btn" id="tgAdd" type="button">+ 받는 사람 추가</button><button class="btn" id="tgFind" type="button" title="봇에게 먼저 메시지를 보낸 뒤 누르세요">🔎 봇에게 온 대화방 찾기</button></div>
     <div id="tgChats"></div>
-    <div class="acts" style="margin-top:10px;justify-content:flex-start;align-items:center"><button class="btn p" id="tgSave">저장</button><button class="btn" id="tgTest">📨 테스트 보내기</button><button class="btn" id="tgClear">토큰 지우기</button><span class="hint" id="tgState"></span></div>
+    <div class="acts" style="margin-top:12px;justify-content:flex-start;align-items:center"><button class="btn p" id="tgSave">저장</button><button class="btn" id="tgTest">📨 모두에게 테스트</button><button class="btn" id="tgClear">토큰 지우기</button><span class="hint" id="tgState"></span></div>
     <details class="tg-help"><summary>설정 방법</summary><ol>
       <li>텔레그램에서 <b>@BotFather</b>에게 <code>/newbot</code>을 보내 봇을 만들고 <b>봇 토큰</b>을 받습니다.</li>
       <li>만든 봇에게 아무 메시지나 한 번 보냅니다. (그룹으로 받으려면 봇을 그룹에 초대하고 그룹에서 메시지를 보냅니다.)</li>
-      <li>여기에 봇 토큰을 넣고 <b>저장</b> → <b>🔎 찾기</b>를 누르면 대화방 목록이 나옵니다. 받을 곳을 고르면 Chat ID가 들어갑니다.</li>
-      <li><b>알림 사용</b>을 켜고 받을 알림을 고른 뒤 <b>저장</b> → <b>📨 테스트 보내기</b>로 확인합니다.</li></ol>
+      <li>여기에 봇 토큰을 넣고 <b>저장</b> → <b>🔎 봇에게 온 대화방 찾기</b>를 누르면 대화방 목록이 나옵니다. 누르면 받는 사람에 추가됩니다.</li>
+      <li>알림을 받을 사람이 여럿이면 <b>각자 봇에게 메시지를 한 번씩 보낸 뒤</b> 다시 찾기를 누르거나, <b>+ 받는 사람 추가</b>로 Chat ID를 직접 넣습니다.</li>
+      <li><b>알림 사용</b>을 켜고 사람마다 받을 알림을 고른 뒤 <b>저장</b> → <b>📨 테스트</b>로 확인합니다.</li></ol>
       <p class="hint">토큰은 서버 DB에만 저장되고 화면에는 끝 4자리만 보입니다.</p></details>
   </div>
 
@@ -267,32 +281,68 @@ function renderUsers() {
     </details>`).join('');
   applyViews();
 }
-/* 텔레그램 알림 설정 */
-let TG = null;
-function renderTg() {
-  $('tgOn').checked = TG.enabled; $('tgChat').value = TG.chatId || ''; $('tgToken').value = '';
-  $('tgToken').placeholder = TG.tokenSet ? `저장됨 (${TG.tokenHint}) — 바꿀 때만 입력` : '123456789:AA…  (BotFather에서 받은 토큰)';
-  $('tgEv').innerHTML = '받을 알림: ' + Object.entries(TG.eventNames).map(([k, n]) => `<label><input type="checkbox" data-ev="${k}"${TG.events[k] ? ' checked' : ''}> ${esc(n)}</label>`).join('');
-  $('tgClear').hidden = !TG.tokenSet;
+/* 텔레그램 알림 설정 — 봇 1개, 받는 사람 여러 곳 */
+let TG = null, RC = [];
+const tgEvKeys = () => Object.keys(TG.eventNames);
+function rcFromDom() {
+  return [...document.querySelectorAll('#tgRc tr[data-i]')].map(tr => ({
+    name: tr.querySelector('[data-f=name]').value.trim(), chatId: tr.querySelector('[data-f=chatId]').value.trim(),
+    enabled: tr.querySelector('[data-f=on]').checked,
+    events: Object.fromEntries(tgEvKeys().map(k => [k, tr.querySelector(`[data-ev=${k}]`).checked])) }));
 }
+function renderRc() {
+  $('tgHead').innerHTML = '<th>사용</th><th>이름</th><th>Chat ID</th>' + tgEvKeys().map(k => `<th>${esc(TG.eventNames[k])}</th>`).join('') + '<th></th>';
+  $('tgRc').innerHTML = RC.length ? RC.map((r, i) => `<tr data-i="${i}">
+      <td><input type="checkbox" data-f="on"${r.enabled ? ' checked' : ''}></td>
+      <td class="nm"><input type="text" data-f="name" maxlength="40" value="${esc(r.name)}" placeholder="예: 박순환"></td>
+      <td class="cid"><input type="text" data-f="chatId" maxlength="40" value="${esc(r.chatId)}" placeholder="123456789"></td>
+      ${tgEvKeys().map(k => `<td><input type="checkbox" data-ev="${k}"${r.events[k] ? ' checked' : ''}></td>`).join('')}
+      <td><div class="rcacts"><button class="btn" type="button" data-rc="test" title="이 사람에게만 테스트">📨</button><button class="btn" type="button" data-rc="del" title="삭제">🗑️</button></div><div class="st" data-st></div></td></tr>`).join('')
+    : `<tr><td class="empty" colspan="${4 + tgEvKeys().length}">받는 사람이 없습니다. ‘+ 받는 사람 추가’ 또는 ‘🔎 대화방 찾기’로 넣으세요.</td></tr>`;
+}
+function renderTg() {
+  $('tgOn').checked = TG.enabled; $('tgToken').value = '';
+  $('tgToken').placeholder = TG.tokenSet ? `저장됨 (${TG.tokenHint}) — 바꿀 때만 입력` : '123456789:AA…  (BotFather에서 받은 토큰)';
+  $('tgClear').hidden = !TG.tokenSet;
+  RC = TG.recipients.map(x => ({ ...x, events: { ...x.events } })); renderRc();
+}
+const newRc = (name = '', chatId = '') => ({ name, chatId, enabled: true, events: Object.fromEntries(tgEvKeys().map(k => [k, k !== 'approve'])) });
 async function loadTg() { try { TG = await api('GET', '/api/admin/telegram'); renderTg(); } catch (err) { $('tgState').textContent = '⚠️ ' + err.message; } }
 async function saveTg(extra = {}) {
-  const events = Object.fromEntries([...document.querySelectorAll('#tgEv [data-ev]')].map(x => [x.dataset.ev, x.checked]));
-  TG = await api('PUT', '/api/admin/telegram', { enabled: $('tgOn').checked, chatId: $('tgChat').value.trim(), token: $('tgToken').value.trim(), events, ...extra });
+  TG = await api('PUT', '/api/admin/telegram', { enabled: $('tgOn').checked, token: $('tgToken').value.trim(), recipients: rcFromDom(), ...extra });
   renderTg(); $('tgState').textContent = '✅ 저장했습니다 ' + new Date().toLocaleTimeString('ko-KR');
 }
+const dirty = () => JSON.stringify(rcFromDom()) !== JSON.stringify(TG.recipients) || $('tgOn').checked !== TG.enabled || !!$('tgToken').value.trim();
 $('tgSave').onclick = () => saveTg().catch(fail);
+$('tgAdd').onclick = () => { RC = rcFromDom(); RC.push(newRc()); renderRc(); $('tgRc').querySelector('tr:last-child [data-f=name]').focus(); };
 $('tgClear').onclick = () => { if (confirm('저장된 봇 토큰을 지울까요? 알림도 꺼집니다.')) { $('tgOn').checked = false; saveTg({ clearToken: true }).catch(fail); } };
-$('tgTest').onclick = async () => { $('tgState').textContent = '보내는 중…'; try { await api('POST', '/api/admin/telegram/test'); $('tgState').textContent = '✅ 테스트 메시지를 보냈습니다. 텔레그램을 확인하세요.'; } catch (err) { $('tgState').textContent = '⚠️ ' + err.message; } };
+const showResults = rs => rs.map(r => `${r.ok ? '✅' : '⚠️'} ${r.name || r.chatId}${r.ok ? '' : ' — ' + r.error}`).join(' · ');
+$('tgTest').onclick = async () => {
+  try { if (dirty()) await saveTg(); $('tgState').textContent = '보내는 중…';
+    const r = await api('POST', '/api/admin/telegram/test', {}); $('tgState').textContent = showResults(r.results); }
+  catch (err) { $('tgState').textContent = '⚠️ ' + err.message; }
+};
+$('tgRc').addEventListener('click', async e => {
+  const b = e.target.closest('[data-rc]'); if (!b) return;
+  const tr = b.closest('tr'), i = +tr.dataset.i;
+  if (b.dataset.rc === 'del') { RC = rcFromDom(); const x = RC[i]; if ((x.name || x.chatId) && !confirm(`'${x.name || x.chatId}'을(를) 받는 사람에서 뺄까요? (저장을 눌러야 반영)`)) return; RC.splice(i, 1); renderRc(); return; }
+  const st = tr.querySelector('[data-st]'), cid = tr.querySelector('[data-f=chatId]').value.trim();
+  try { if (dirty()) await saveTg(); st.textContent = '보내는 중…';
+    const r = await api('POST', '/api/admin/telegram/test', { chatId: cid });
+    const row = [...document.querySelectorAll('#tgRc tr[data-i]')].find(t => t.querySelector('[data-f=chatId]').value.trim() === cid);
+    if (row) row.querySelector('[data-st]').textContent = r.results[0].ok ? '✅ 보냄' : '⚠️ ' + r.results[0].error; }
+  catch (err) { st.textContent = '⚠️ ' + err.message; }
+});
 $('tgFind').onclick = async () => {
   try {
     if ($('tgToken').value.trim()) await saveTg();
-    const r = await api('POST', '/api/admin/telegram/chats');
-    $('tgChats').innerHTML = r.chats.length ? `<div class="tgc">${r.chats.map(c => `<button class="btn" type="button" data-cid="${esc(c.id)}">${esc(c.name || c.id)} <span class="hint">${esc(c.type)} · ${esc(c.id)}</span></button>`).join('')}</div>`
-      : '<p class="hint">봇에게 온 메시지가 없습니다. 텔레그램에서 봇에게 아무 메시지나 보낸 뒤 다시 누르세요.</p>';
+    const r = await api('POST', '/api/admin/telegram/chats'), have = new Set(rcFromDom().map(x => x.chatId));
+    const c = r.chats.filter(x => !have.has(x.id));
+    $('tgChats').innerHTML = c.length ? `<p class="hint" style="margin:8px 0 0">누르면 받는 사람에 추가됩니다:</p><div class="tgc">${c.map(x => `<button class="btn" type="button" data-cid="${esc(x.id)}" data-nm="${esc(x.name)}">+ ${esc(x.name || x.id)} <span class="hint">${esc(x.type)} · ${esc(x.id)}</span></button>`).join('')}</div>`
+      : `<p class="hint">${r.chats.length ? '봇에게 온 대화방은 모두 이미 들어 있습니다.' : '봇에게 온 메시지가 없습니다. 받을 사람이 텔레그램에서 봇에게 아무 메시지나 보낸 뒤 다시 누르세요.'}</p>`;
   } catch (err) { fail(err); }
 };
-$('tgChats').addEventListener('click', e => { const b = e.target.closest('[data-cid]'); if (!b) return; $('tgChat').value = b.dataset.cid; $('tgChats').innerHTML = ''; toast('Chat ID를 넣었습니다. 저장을 누르세요.'); });
+$('tgChats').addEventListener('click', e => { const b = e.target.closest('[data-cid]'); if (!b) return; RC = rcFromDom(); RC.push(newRc(b.dataset.nm, b.dataset.cid)); renderRc(); b.remove(); toast('받는 사람에 넣었습니다. 저장을 누르세요.'); });
 
 async function loadAll() {
   const [s, u, l] = await Promise.all([api('GET', '/api/admin/sites'), api('GET', '/api/admin/users'), api('GET', '/api/admin/audit')]);

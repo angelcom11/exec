@@ -440,7 +440,6 @@ app.get('/data', wrap(async (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'data.html'));
 }));
 app.get('/help', (req, res) => res.sendFile(path.join(__dirname, 'public', 'help.html')));   // 로그인 없이 누구나
-app.get('/about', (req, res) => res.sendFile(path.join(__dirname, 'public', 'about.html')));   // 프로그램 소개 (로그인 없이)
 app.get('/login', (req, res) => res.sendFile(path.join(__dirname, 'public', 'login.html')));
 app.get('/admin', wrap(async (req, res) => {
   const u = await currentUser(req);

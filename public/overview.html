@@ -204,7 +204,7 @@ function renderKpis(R) {
 
 function renderSummary(R) {
   $('sumHint').textContent = $('mode').value === 'custom' ? `— ${$('from').value} ~ ${$('to').value}` : '— 각 현장 설정의 시공 기간 기준';
-  let h = `<thead><tr><th rowspan="2">현장</th><th rowspan="2">관리도 제목</th><th rowspan="2">집계 기간</th>
+  let h = `<thead><tr><th rowspan="2">공사명</th><th rowspan="2">현장명</th><th rowspan="2">집계 기간</th>
     <th colspan="4">상반 굴진 (m)</th><th colspan="4">하반 굴진 (m)</th><th colspan="2">총누계 시공 (m)</th><th colspan="2">현재 STA</th>
     <th colspan="3">숏크리트 (m³)</th><th colspan="2">락볼트 (개)</th><th rowspan="2">미달<br>일수</th><th rowspan="2">최근<br>입력</th><th rowspan="2" class="noprint"></th></tr>
     <tr><th>계획</th><th>시공</th><th>대비</th><th>달성</th><th>계획</th><th>시공</th><th>대비</th><th>달성</th><th>상반</th><th>하반</th><th>상반</th><th>하반</th>

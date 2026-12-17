@@ -258,8 +258,8 @@ table.cy{border-collapse:collapse;table-layout:fixed}
 .cy-hours span{flex:0 0 var(--cyH);border-left:1px solid #444;font-size:10.5px;line-height:42px}
 .cy-hours span:first-child{border-left:0}
 .cy-hours span.hl{background:#9bd3ee}
-.cy-tl{position:relative;height:28px;background:repeating-linear-gradient(to right,transparent 0 calc(var(--cyH) - 1px),#7d8796 calc(var(--cyH) - 1px) var(--cyH)),repeating-linear-gradient(to right,transparent 0 5px,#e3e7ee 5px 6px)}
-.cy-tl .seg{position:absolute;top:7px;height:14px;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.cy-tl{position:relative;height:28px;background:repeating-linear-gradient(to right,transparent 0 calc(var(--cyH) - 1px),#555 calc(var(--cyH) - 1px) var(--cyH))}
+.cy-tl .seg{position:absolute;z-index:1;top:7px;height:14px;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
 .cy-tl .s1{background:#00b0f0}.cy-tl .s2{background:#7fbf5f}.cy-tl .s3{background:#5fb9e6}.cy-tl .s4{background:#f2a37a}
 .cy-tl .seg span{position:absolute;left:3px;top:-1px;font-size:9.5px;color:#0b2a55;font-weight:700}
 .cy td.sum{font-size:11.5px;white-space:nowrap}
@@ -271,9 +271,7 @@ table.cy{border-collapse:collapse;table-layout:fixed}
 .cy-info b:first-child{color:#13294b}
 .cy-xl .cy-meta span{margin-left:16px}
 .cy-xl .xt{white-space:pre;font-size:12px;padding-right:60px}.cy-xl b.xt{font-size:12.5px}
-.cy td.m{border-left:1px solid #e3e7ee;border-right:1px solid #e3e7ee}
-.cy td.m.hb{border-right:1px solid #7d8796}
-.cy td.m.h0{border-left:1px solid #444}.cy td.m.hz{border-right:1px solid #444}
+.cy td.m{border-left:0;border-right:0}
 .cy th.hh{font-size:10.5px;height:21px}.cy th.hh.hl{background:#9bd3ee}
 .cy-legend{display:flex;gap:14px;align-items:center;margin-top:8px;font-size:12px;color:var(--mute);flex-wrap:wrap}
 .cy-legend i{display:inline-block;width:22px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
@@ -534,7 +532,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
         <button class="btn g" id="cyXls" title="화면의 사이클 타임 표와 같은 선·색·글자 위치로 엑셀 파일(.xlsx)을 만듭니다">📥 엑셀(.xlsx)로 내보내기</button>
         <button class="btn" id="cyPrint">🖨️ 인쇄 (A3 가로)</button></div></div>
     </div>
-    <p class="hint" id="cyHint" style="margin:10px 0 0">시간은 <b>0730</b> · <b>7:30</b> · <b>1830</b>처럼 입력합니다. 07:00보다 이른 시각은 다음날로 봅니다. 굴진장·STA·지보패턴은 같은 날짜의 일일 입력에서 자동으로 가져옵니다. 굴착관리도처럼 ⚙️ 설정 · 백업 → 방향 설정 · 기초값에서 ‘사용’을 켠 방향이 모두 한 장에 차례로 나옵니다. 작업 항목도 설정에서 바꿀 수 있습니다.</p>
+    <p class="hint" id="cyHint" style="margin:10px 0 0">시간은 <b>0730</b> · <b>7:30</b> · <b>1835</b>처럼 1분 단위로 입력하고 <b>Enter</b>를 누르면 다음 칸으로 넘어갑니다. 07:00보다 이른 시각은 다음날로 봅니다. 굴진장·STA·지보패턴은 같은 날짜의 일일 입력에서 자동으로 가져옵니다. 굴착관리도처럼 ⚙️ 설정 · 백업 → 방향 설정 · 기초값에서 ‘사용’을 켠 방향이 모두 한 장에 차례로 나옵니다. 작업 항목도 설정에서 바꿀 수 있습니다.</p>
   </div>
   <div class="cy-wrap" id="cyWrap"><div class="cy-sheet" id="cySheet"></div></div>
 </section>
@@ -1250,16 +1248,18 @@ async function xlsxFromHtml(o) {
     // 1) 옮길 칸 모으기: 표 칸(안에 표가 없는 것) + 머리글 글자 + 구역 제목
     const els = o.collect(root);
     const boxes = els.map(el => { const r = el.getBoundingClientRect(); return { el, x0: r.left - R0.left, x1: r.right - R0.left, y0: r.top - R0.top, y1: r.bottom - R0.top }; })
-      .filter(b => b.x1 - b.x0 > 1 && b.y1 - b.y0 > 1);
+      .filter(b => b.x1 - b.x0 > 0.3 && b.y1 - b.y0 > 1);
+    if (o.fixX) o.fixX(boxes, root, R0);   // 브라우저가 아주 좁은 칸을 고르게 배치하지 못하는 부분은 정확한 값으로 바로잡음
     // 2) 경계선 → 엑셀 열·행 (2px 안쪽 차이는 같은 선으로)
-    const grid = vals => { const v = [...vals].sort((a, b) => a - b), out = []; v.forEach(x => { if (!out.length || x - out[out.length - 1] > 2) out.push(x); }); return out; };
-    const X = grid(boxes.flatMap(b => [b.x0, b.x1])), Y = grid(boxes.flatMap(b => [b.y0, b.y1]));
+    // 이 거리(px) 안의 경계는 같은 선으로 봄 (사이클 타임 가로는 1분 = 0.625px라서 더 촘촘하게)
+    const grid = (vals, snap = 2) => { const v = [...vals].sort((a, b) => a - b), out = []; v.forEach(x => { if (!out.length || x - out[out.length - 1] > snap) out.push(x); }); return out; };
+    const X = grid(boxes.flatMap(b => [b.x0, b.x1]), o.snapX ?? 2), Y = grid(boxes.flatMap(b => [b.y0, b.y1]));
     const idx = (arr, v) => { let best = 0; arr.forEach((a, i) => { if (Math.abs(a - v) < Math.abs(arr[best] - v)) best = i; }); return best; };
     const wb = new ExcelJS.Workbook(); wb.creator = '굴착관리도';
     const ws = wb.addWorksheet(o.sheet, { views: [{ showGridLines: false }],
       pageSetup: { paperSize: 8, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: o.onePage ? 1 : 0, horizontalCentered: true,
         margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 } } });   // 8 = A3
-    for (let i = 0; i < X.length - 1; i++) ws.getColumn(i + 1).width = Math.max(0.6, (X[i + 1] - X[i]) / 7);
+    for (let i = 0; i < X.length - 1; i++) ws.getColumn(i + 1).width = Math.max(o.minColW ?? 0.6, (X[i + 1] - X[i]) / 7);   // 사이클 타임은 1분 칸이 아주 좁아서 최소 폭을 더 작게
     for (let j = 0; j < Y.length - 1; j++) ws.getRow(j + 1).height = Math.max(3, (Y[j + 1] - Y[j]) * 0.75);
     const used = new Set();
     const expect = [];
@@ -1625,8 +1625,8 @@ function buildCycle(xl) {
   return `<div class="cy-head"><h1 class="cy-title">Tunnel Cycle Time</h1>${appr}</div>
     <div class="cy-top"><b class="xt">현장명 : ${esc(S.siteName || SITE.name)}</b>${meta}</div>
     ${dirs.map(k => cyBlock(k, xl)).join('')}
-    <div class="cy-legend">${xl ? '<span class="xt">07:00 ~ 다음날 07:00 (10분 단위) · 칸 색 = 1회~4회 시작·종료 칸 색</span>'
-      : `${CY_SEG.map((c, i) => `<span><i style="background:${c}"></i>${i + 1}회</span>`).join('')}<span>· 07:00 ~ 다음날 07:00 (10분 단위)</span><span class="noprint" id="cySaved"></span>`}</div>`;
+    <div class="cy-legend">${xl ? '<span class="xt">07:00 ~ 다음날 07:00 (1분 단위) · 칸 색 = 1회~4회 시작·종료 칸 색</span>'
+      : `${CY_SEG.map((c, i) => `<span><i style="background:${c}"></i>${i + 1}회</span>`).join('')}<span>· 07:00 ~ 다음날 07:00 (1분 단위)</span><span class="noprint" id="cySaved"></span>`}</div>`;
 }
 function cyBlock(k, xl) {
   const d = CY.date, D = S.dirs[k], c = dayCalc(k, d), st = staMap(k)[d], has = !!D.days[d];
@@ -1637,18 +1637,31 @@ function cyBlock(k, xl) {
   const side = (lab, sd) => xl ? `<span class="xt">${lab} : ${pat(c[sd])}   굴진장 : ${adv(c[sd])}   STA. ${sta(sd)}</span>`
     : `<span><b class="g">${lab} :</b> ${pat(c[sd])} &nbsp; 굴진장 : <span class="r">${adv(c[sd])}</span> &nbsp; STA. ${sta(sd)}</span>`;
   const info = `<div class="cy-info">${xl ? `<b class="xt">🧭 ${esc(dirTitle(k))}</b>` : `<b>🧭 ${esc(dirTitle(k))}</b>`}${side('상부', 'u')}${side('하부', 'l')}${has ? '' : `<span class="hint${xl ? ' xt' : ''}">(이 날짜의 일일 입력이 없습니다)</span>`}</div>`;
-  const hours = Array.from({ length: 24 }, (_, i) => { const h = 7 + i, lab = h <= 24 ? h : `${h - 24}(${h})`, hl = [12, 17, 23].includes(h) ? 'hl' : '';
-    return xl ? `<th class="hh ${hl}" colspan="6" rowspan="2">${lab}</th>` : `<span class="${hl}">${lab}</span>`; }).join('');
-  const tlCols = xl ? '<col style="width:6px">'.repeat(144) : `<col style="width:${CY_HW * 24}px">`;
-  const slots = segs => Array.from({ length: 144 }, (_, i) => { const t0 = CY_START + i * 10, hit = segs.filter(g => g.s < t0 + 10 && g.e > t0).pop();
-    return `<td class="m${i % 6 === 5 ? ' hb' : ''}${i === 0 ? ' h0' : ''}${i === 143 ? ' hz' : ''}"${hit ? ` style="background:${CY_SEG[hit.n]}"` : ''}></td>`; }).join('');
+  // 시각 머리글: 7시 … 24시, 그다음은 01시 02시 … 06시
+  const hours = Array.from({ length: 24 }, (_, i) => { const h = 7 + i, lab = h <= 24 ? `${h}시` : `0${h - 24}시`, hl = [12, 17, 23].includes(h) ? 'hl' : '';
+    return xl ? `<th class="hh ${hl}" colspan="60" rowspan="2" data-m0="${i * 60}" data-m1="${i * 60 + 60}">${lab}</th>` : `<span class="${hl}">${lab}</span>`; }).join('');
+  // 엑셀: 1분 = 1열(0.625px — 브라우저 배치 단위 1/64px의 정확한 배수라 칸 위치가 어긋나지 않음). 같은 색이 이어지는 구간은 한 칸으로 합치고, 1시간 선은 막대가 지나가는 곳에서만 뺀다
+  const tlCols = xl ? '<col style="width:0.625px">'.repeat(1440) : `<col style="width:${CY_HW * 24}px">`;
+  const HL = '1px solid #555', EDGE = '1px solid #444';
+  const slots = segs => {
+    const col = new Array(1440).fill(-1);
+    segs.forEach(g => { for (let t = Math.max(g.s, CY_START); t < Math.min(g.e, CY_START + 1440); t++) col[t - CY_START] = g.n; });
+    let out = '', a = 0;
+    for (let i = 1; i <= 1440; i++) {
+      if (!(i === 1440 || col[i] !== col[i - 1] || (i % 60 === 0 && col[i] < 0))) continue;
+      const L = a === 0 ? EDGE : a % 60 === 0 ? HL : 'none', R = i === 1440 ? EDGE : i % 60 === 0 ? HL : 'none';
+      out += `<td class="m" colspan="${i - a}" data-m0="${a}" data-m1="${i}" style="border-left:${L};border-right:${R}${col[a] >= 0 ? `;background:${CY_SEG[col[a]]}` : ''}"></td>`;
+      a = i;
+    }
+    return out;
+  };
   let body = '', tot = 0;
   J.forEach((j, i) => {
     const span = (i === 0 || J[i - 1].name !== j.name) ? (() => { let n = 1; while (J[i + n] && J[i + n].name === j.name) n++; return n; })() : 0;
     const r = rows[j.id] || {}, t = r.t || [], memo = r.memo != null && r.memo !== '' ? r.memo : j.memo;
     const segs = cySegs(t), sum = segs.reduce((a, g) => a + g.e - g.s, 0); tot += sum;
     const times = [0, 1, 2, 3].map(n => [0, 1].map(pp => { const v = (t[n] || [])[pp] || '';
-      return xl ? `<td class="r${n + 1}">${esc(v)}</td>` : `<td class="r${n + 1}"><input class="t" data-n="${n}" data-p="${pp}" inputmode="numeric" value="${esc(v)}"></td>`; }).join('')).join('');
+      return xl ? `<td class="r${n + 1}">${esc(v)}</td>` : `<td class="r${n + 1}"><input class="t" data-n="${n}" data-p="${pp}" inputmode="numeric" enterkeyhint="next" value="${esc(v)}"></td>`; }).join('')).join('');
     body += `<tr data-id="${esc(j.id)}">${i === 0 ? `<td class="vt" rowspan="${J.length}">${esc(D.name || dirTitle(k))}</td>` : ''}${span ? `<td class="job" rowspan="${span}">${esc(j.name)}</td>` : ''}${times}
       ${xl ? slots(segs) : '<td style="padding:0"><div class="cy-tl"></div></td>'}<td class="sum">${xl ? `${cyHM(sum)} / 24` : '<b>0:00</b> / 24'}</td>
       <td class="memo">${xl ? esc(memo) : `<input data-memo value="${esc(memo)}">`}</td></tr>`;
@@ -1658,7 +1671,7 @@ function cyBlock(k, xl) {
       <thead><tr><th colspan="2" rowspan="2">구 분</th><th colspan="2" class="rh">1회</th><th colspan="2" class="rh">2회</th><th colspan="2" class="rh">3회</th><th colspan="2" class="rh">4회</th>
         ${xl ? hours : `<th rowspan="2" style="padding:0"><div class="cy-hours">${hours}</div></th>`}<th rowspan="2">확인시간</th><th rowspan="2">특 이 사 항</th></tr>
         <tr class="h2">${[1, 2, 3, 4].map(n => `<th class="r${n}">시작시간</th><th class="r${n}">종료시간</th>`).join('')}</tr></thead>
-      <tbody>${body}<tr class="tot"><td colspan="10">합 계</td>${xl ? '<td colspan="144" class="m h0 hz"></td>' : '<td></td>'}<td class="sum cy-tot">${cyHM(tot)} / 24</td><td></td></tr></tbody></table></div>`;
+      <tbody>${body}<tr class="tot"><td colspan="10">합 계</td>${xl ? `<td colspan="1440" class="m" data-m0="0" data-m1="1440" style="border-left:${EDGE};border-right:${EDGE}"></td>` : '<td></td>'}<td class="sum cy-tot">${cyHM(tot)} / 24</td><td></td></tr></tbody></table></div>`;
 }
 function cyCalcRow(tr) {
   let total = 0; const segs = [];
@@ -1724,6 +1737,15 @@ document.getElementById('cySheet').addEventListener('change', e => {
   if (!e.target.matches('input')) return;
   if (e.target.dataset.crew) cySaveAll(); else { const blk = e.target.closest('.cy-block'); if (blk) cySave(blk.dataset.dir); }
 });
+// 시간 칸에서 Enter → 다음 칸 (Shift+Enter → 앞 칸)
+document.getElementById('cySheet').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing || !e.target.matches('input.t')) return;
+  e.preventDefault();
+  const all = [...document.querySelectorAll('#cySheet input.t')], i = all.indexOf(e.target);
+  e.target.dispatchEvent(new Event('change', { bubbles: true }));
+  const nx = all[i + (e.shiftKey ? -1 : 1)];
+  if (nx) { nx.focus(); nx.select(); } else e.target.blur();
+});
 document.getElementById('cyDate').onchange = e => { if (e.target.value) { CY.date = e.target.value; renderCycle(); } };
 document.getElementById('cyPrev').onclick = () => { CY.date = addDays(CY.date, -1); renderCycle(); };
 document.getElementById('cyNext').onclick = () => { CY.date = addDays(CY.date, 1); renderCycle(); };
@@ -1749,7 +1771,11 @@ document.getElementById('cyXls').onclick = () => {
   cyDirs().forEach(k => { CY.sheets[k] = cyCollect(k); });   // 화면에 입력 중인 값까지 반영
   return xlsxFromHtml({ btn: document.getElementById('cyXls'), html: `<div class="cy-sheet cy-xl">${buildCycle(true)}</div>`, root: '.cy-sheet',
     collect: root => [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table')).concat([...root.querySelectorAll('.cy-title,.xt')]),
-    onePage: true, sheet: `사이클타임 ${CY.date}`, file: `사이클타임_${safeName(S.siteName)}_${CY.date}.xlsx` });
+    onePage: true, snapX: 0.25, minColW: 0.02,
+    fixX: (boxes, root, R0) => root.querySelectorAll('.cy-block').forEach(blk => {   // 시간표 칸: 분 단위로 정확히 (07시 머리글 왼쪽 ~ 06시 머리글 오른쪽 = 1440분)
+      const hs = blk.querySelectorAll('th.hh'), a = hs[0].getBoundingClientRect().left - R0.left, K = (hs[hs.length - 1].getBoundingClientRect().right - R0.left - a) / 1440;
+      boxes.forEach(bx => { if (bx.el.dataset.m0 != null && blk.contains(bx.el)) { bx.x0 = a + bx.el.dataset.m0 * K; bx.x1 = a + bx.el.dataset.m1 * K; } });
+    }), sheet: `사이클타임 ${CY.date}`, file: `사이클타임_${safeName(S.siteName)}_${CY.date}.xlsx` });
 };
 window.addEventListener('beforeprint', () => document.body.classList.toggle('pr-cycle', activeTab() === 'cycle'));
 window.addEventListener('afterprint', () => document.body.classList.remove('pr-cycle'));

@@ -63,7 +63,7 @@ async function api(url, body) {
   return j;
 }
 function showChange() { $('fLogin').hidden = true; $('fChange').hidden = false; $('c0').focus(); }
-const go = role => location.href = role === 'admin' ? '/admin' : '/';
+const go = role => location.href = role === 'admin' ? '/overview' : '/';   // 전체 관리자: 첫 화면 = 통합 현황
 
 $('fLogin').onsubmit = async e => {
   e.preventDefault(); $('err').textContent = ''; $('bLogin').disabled = true;

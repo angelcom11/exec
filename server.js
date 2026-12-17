@@ -502,7 +502,7 @@ app.get('/', wrap(async (req, res) => {
   const u = await currentUser(req);
   if (!u) return res.redirect('/login');
   if (u.must_change_pw) return res.redirect('/login?change=1');
-  if (u.role === 'admin' && !req.session.siteId) return res.redirect('/admin');
+  if (u.role === 'admin' && !req.session.siteId) return res.redirect('/overview');   // 현장을 고르기 전에는 통합 현황
   res.sendFile(path.join(__dirname, 'public', 'app.html'));
 }));
 app.get('/overview', wrap(async (req, res) => {

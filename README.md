@@ -12,10 +12,11 @@
 
 | 구분 | 내용 |
 |---|---|
-| 📊 굴착관리도 | 원본 엑셀과 같은 양식의 월간 관리도 자동 작성, 결재란, 발파계획 미달 사유 표, A3 가로 인쇄·PDF, 엑셀(.xls) 내보내기 |
-| 📝 일일 입력 | 방향·상반/하반별 시공 TYPE, 계획/시공 굴진, S/C·R/B 시공, 보조공법, 미달 사유. 단위수량 기준 자동 계산, 전날 복사, 자동 저장 |
+| 📊 굴착관리도 | 원본 엑셀과 같은 양식의 월간 관리도 자동 작성, 결재란, 발파계획 미달 사유 표, A3 가로 인쇄·PDF, 엑셀(.xlsx) 내보내기 — 화면과 같은 선·색·병합 |
+| 📝 일일 입력 | 방향·상반/하반별 시공 TYPE, 계획/시공 굴진, S/C·R/B 시공, 보조공법, 미달 사유. 단위수량 기준 자동 계산, 전날 복사, 자동 저장, 📝 당일 데이터 입력 창, CSV 내보내기/불러오기 |
+| ⏱️ 사이클 타임 | 엑셀 「Tunnel Cycle Time」 양식. 방향·날짜별 작업 1~4회 시작·종료 → 07시~다음날 07시 1분 단위 막대, 확인시간, 주간·야간 담당자(현장 직원 여러 명 선택), 일일 입력의 지보패턴·굴진장·STA 자동 연결, 엑셀(.xlsx) 내보내기, 현장별 작업 항목 설정 |
 | 📐 단위수량 | TYPE별 굴진장·숏크리트·락볼트, 기타 작업(굴진 0), 보조공법 범례 |
-| ⚙️ 설정 | 현장 정보, 결재란, 방향 설정·기초값, JSON 백업/복원, CSV 내보내기, 초기화 |
+| ⚙️ 설정 | 현장 정보, 결재란, 👷 현장 직원(성명·직위·직책·연락처·E-mail, CSV), 방향 설정·기초값, 사이클 타임 작업 항목, JSON 백업/복원(현장 직원 포함), CSV 내보내기, 초기화 |
 | 🧙 초기 설정 마법사 | 현장 관리자 첫 로그인 시 현장명 → 방향 → 단위수량 → 기간·결재란 4단계 |
 | 🛡️ 전체 관리자 | 통합 현황(전 현장 요약·미니 관리도·A4 인쇄), 전체 데이터 조회·CSV, 현장·사용자 관리(아이디·비밀번호 변경, 임시 비밀번호), 작업 이력 |
 | ❓ 사용법 | `/help` — 로그인 없이 누구나 볼 수 있는 상세 사용법 |
@@ -39,13 +40,13 @@ install.sh           설치 스크립트
 server.js            Express 서버 (인증·API·페이지)
 db.js                MySQL 연결 풀, 테이블 생성/마이그레이션
 public/
-  app.html           현장 관리도 (굴착관리도·일일 입력·단위수량·설정)
+  app.html           현장 관리도 (일일 입력·사이클 타임·굴착관리도·단위수량·설정)
   login.html         로그인 / 첫 비밀번호 변경
   admin.html         현장·사용자 관리, 작업 이력
   overview.html      전 현장 통합 현황
   data.html          전체 데이터 조회
   help.html          사용법
-  static/            공통 JS(common.js, calc.js), CSS, 아이콘
+  static/            공통 JS(common.js, calc.js), CSS, 아이콘, vendor/ExcelJS 4.4.0(MIT, 엑셀 내보내기)
 legacy/index.html    DB 없이 브라우저(localStorage)에만 저장하는 단일 HTML 버전
 assets/favicon/      아이콘 원본 SVG (A안 터널 갱구 채택)
 ```
@@ -56,12 +57,13 @@ assets/favicon/      아이콘 원본 SVG (A안 터널 갱구 채택)
 |---|---|
 | 일일 입력 | `daily_records` (현장·방향·날짜·상하반 PK) |
 | 단위수량 | `unit_types`, `etc_types`, `aux_methods` |
-| 설정 | `site_settings`, `site_approvals`, `directions` |
+| 설정 | `site_settings`, `site_approvals`, `directions`, `site_staff` |
+| 사이클 타임 | `cycle_settings` (현장별 작업 항목), `cycle_sheets` (현장·방향·날짜별 시간표) |
 | 계정·관리 | `sites`, `users`, `audit_log`, `sessions` |
 
 서버가 시작할 때 테이블을 자동으로 만들고 필요한 마이그레이션을 적용합니다.
 
-## 설치 (Docker Compose) — v1.0.2
+## 설치 (Docker Compose) — v1.0.3
 
 앱과 MySQL을 한 번에 설치합니다. Docker와 Docker Compose 플러그인만 있으면 됩니다.
 
@@ -69,8 +71,8 @@ assets/favicon/      아이콘 원본 SVG (A안 터널 갱구 채택)
 
 ```bash
 # 릴리스 묶음 받기 (또는 git clone -b 1.0 https://github.com/angelcom11/exec.git)
-curl -LO https://github.com/angelcom11/exec/releases/download/v1.0.2/exec-1.0.2-docker.tar.gz
-tar -xzf exec-1.0.2-docker.tar.gz && cd exec-1.0.2
+curl -LO https://github.com/angelcom11/exec/releases/download/v1.0.3/exec-1.0.3-docker.tar.gz
+tar -xzf exec-1.0.3-docker.tar.gz && cd exec-1.0.3
 ./install.sh
 ```
 
@@ -91,7 +93,7 @@ tar -xzf exec-1.0.2-docker.tar.gz && cd exec-1.0.2
 cp .env.example .env      # 비밀번호 값 바꾸기, chmod 600 .env
 docker compose up -d      # 이미지 받아서 실행
 # 또는 소스에서 빌드:  docker compose up -d --build
-curl http://localhost:8095/healthz   # {"ok":true,"version":"1.0.2"}
+curl http://localhost:8095/healthz   # {"ok":true,"version":"1.0.3"}
 ```
 
 ### 구성 파일
@@ -133,7 +135,8 @@ DB_HOST=127.0.0.1 DB_USER=gtx_app DB_PASSWORD=... SESSION_SECRET=... ADMIN_PASSW
 
 | 버전 | 브랜치 / 태그 | 이미지 |
 |---|---|---|
-| 1.0.2 | `1.0` / `v1.0.2` | `ghcr.io/angelcom11/exec:1.0`, `:1.0.2`, `:latest` (amd64·arm64) — 일일 입력 CSV 내보내기/불러오기(중복 날짜 합산), 방향 3·4 추가, 시점방향 STA 감소 계산, 전월까지=총누계 기준, 전체 데이터를 관리 페이지로 이동, 사용법 갱신, 굴착관리도 엑셀(.xlsx) 내보내기 — 화면과 같은 선·색·병합 |
+| 1.0.3 | `1.0` / `v1.0.3` | `ghcr.io/angelcom11/exec:1.0`, `:1.0.3`, `:latest` (amd64·arm64) — ⏱️ 사이클 타임 탭(방향·날짜별 1~4회 시간표, 1분 단위 막대, 엑셀 내보내기, 현장별 작업 항목), 📝 당일 데이터 입력 창, 👷 현장 직원 목록(CSV·JSON 백업), 엑셀 테두리 누락 수정, 버튼 배치 정리 |
+| 1.0.2 | `v1.0.2` | `ghcr.io/angelcom11/exec:1.0.2` — 일일 입력 CSV 내보내기/불러오기(중복 날짜 합산), 방향 3·4 추가, 시점방향 STA 감소 계산, 전월까지=총누계 기준, 전체 데이터를 관리 페이지로 이동, 사용법 갱신, 굴착관리도 엑셀(.xlsx) 내보내기 — 화면과 같은 선·색·병합 |
 | 1.0.1 | `v1.0.1` | `ghcr.io/angelcom11/exec:1.0.1` — 대비(%) 색 표시, 단위수량 CSV 내보내기/불러오기, 날짜 정렬, 모바일 카드 보기·화면 정렬 |
 | 1.0.0 | `v1.0.0` | `ghcr.io/angelcom11/exec:1.0.0` — 첫 배포 |
 

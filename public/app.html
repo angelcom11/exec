@@ -230,6 +230,50 @@ table.in input.ov{background:#fff3e0;border-color:#f0a040}
 .legend td{border:1px solid #444;padding:3px 7px}
 .legend td.ab{text-align:center;font-weight:700;white-space:nowrap}
 .t-pht1{background:var(--c-pht1)}.t-pht2{background:var(--c-pht2)}.t-pht3{background:var(--c-pht3)}.t-sd{background:var(--c-sd)}.t-prep{background:var(--c-prep)}
+/* ---- 사이클 타임 ---- */
+:root{--cyH:36px}
+.cy-bar select{height:34px;min-width:150px}
+.cy-wrap{background:#fff;border:1px solid var(--line);padding:14px;overflow:auto}
+.cy-sheet{width:max-content;margin:0 auto;transform-origin:0 0}
+.cy-head{display:grid;grid-template-columns:1fr auto;align-items:end;gap:16px}
+.cy-title{font-size:28px;font-weight:900;text-decoration:underline;text-underline-offset:6px;margin:0 0 8px;text-align:center}
+.cy-info{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:6px 0 4px;font-size:12px}
+.cy-info b.g{color:#1b7a3a}.cy-info .r{color:#c62828;font-weight:700}.cy-info .bl{color:#1f3ea8;font-weight:700}
+.cy-meta{display:flex;justify-content:flex-end;gap:16px;font-size:12px;margin:2px 0 6px;align-items:center}
+.cy-meta input{font:inherit;border:0;border-bottom:1px dashed #c9d0da;width:170px;padding:2px}
+.cy-meta input:focus{outline:2px solid #1f5fbf33}
+table.cy{border-collapse:collapse;table-layout:fixed}
+.cy td,.cy th{border:1px solid #444;padding:0;text-align:center;vertical-align:middle;font-weight:400}
+.cy thead th{font-size:11px;height:22px;background:#fff}
+.cy thead tr.h2 th{height:20px;font-size:10px;color:#1f5fbf}
+.cy .rh{font-weight:700;color:#c62828}
+.cy .r1{background:#00b0f0}.cy .r2{background:#a9d08e}.cy .r3{background:#9bd3ee}.cy .r4{background:#f8cbad}
+.cy .vt{writing-mode:vertical-rl;font-size:16px;letter-spacing:4px;font-weight:700;padding:6px 0}
+.cy td.job{font-size:11px;line-height:1.25;padding:0 3px;white-space:pre-line}
+.cy tbody tr{height:28px}
+.cy input.t{width:100%;height:26px;border:0;background:transparent;text-align:center;font:inherit;font-size:11.5px;color:#0b2a55;padding:0}
+.cy input.t:focus{outline:2px solid #13294b;background:#fff}
+.cy input.t.bad{background:#ffe3e3!important;color:#c62828}
+.cy-hours{display:flex}
+.cy-hours span{flex:0 0 var(--cyH);border-left:1px solid #444;font-size:10.5px;line-height:42px}
+.cy-hours span:first-child{border-left:0}
+.cy-hours span.hl{background:#9bd3ee}
+.cy-tl{position:relative;height:28px;background:repeating-linear-gradient(to right,transparent 0 calc(var(--cyH) - 1px),#7d8796 calc(var(--cyH) - 1px) var(--cyH)),repeating-linear-gradient(to right,transparent 0 5px,#e3e7ee 5px 6px)}
+.cy-tl .seg{position:absolute;top:7px;height:14px;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.cy-tl .s1{background:#00b0f0}.cy-tl .s2{background:#7fbf5f}.cy-tl .s3{background:#5fb9e6}.cy-tl .s4{background:#f2a37a}
+.cy-tl .seg span{position:absolute;left:3px;top:-1px;font-size:9.5px;color:#0b2a55;font-weight:700}
+.cy td.sum{font-size:11.5px;white-space:nowrap}
+.cy td.memo input{width:100%;height:26px;border:0;text-align:center;font:inherit;font-size:11.5px;color:#c62828;font-weight:700;background:transparent}
+.cy tr.tot td{height:26px;font-weight:700}
+.cy-legend{display:flex;gap:14px;align-items:center;margin-top:8px;font-size:12px;color:var(--mute);flex-wrap:wrap}
+.cy-legend i{display:inline-block;width:22px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+table.cyjobs td.no{width:40px;text-align:center;color:var(--mute)}
+table.cyjobs .mv{display:flex;gap:4px;justify-content:center}
+table.cyjobs .mv .btn{height:28px;padding:0 8px}
+@media (max-width:760px){.cy-bar select{width:100%}.cy-wrap{padding:8px}}
+body.pr-cycle section#tab-report{display:none!important}
+@media print{body.pr-cycle section#tab-cycle{display:block!important}body.pr-cycle .cy-wrap{border:0;padding:0;overflow:visible}body.pr-cycle .cy-sheet{transform:none!important;zoom:.93}
+  body.pr-cycle .cy input.t::placeholder{color:transparent}body.pr-cycle *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media print{
   @page{size:A3 landscape;margin:8mm}
   body{background:#fff}
@@ -433,6 +477,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
 <nav id="nav">
   <button data-tab="report" class="on">📊 굴착관리도</button>
   <button data-tab="input">📝 일일 입력</button>
+  <button data-tab="cycle">⏱️ 사이클 타임</button>
   <button data-tab="units">📐 단위수량</button>
   <button data-tab="settings">⚙️ 설정 · 백업</button>
   <a class="nav-help" id="navHelp" href="/help">❓ 사용법</a>
@@ -463,6 +508,25 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   <div id="dirCards"></div>
   <datalist id="typeList"></datalist>
   <datalist id="auxList"></datalist>
+</section>
+
+<!-- ================= 사이클 타임 ================= -->
+<section id="tab-cycle" hidden>
+  <div class="card noprint">
+    <div class="toolbar cy-bar">
+      <label class="f"><span class="fl">방향</span><select id="cyDir"></select></label>
+      <label class="f"><span class="fl">날짜</span><input type="date" id="cyDate"></label>
+      <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
+        <button class="btn g" id="cyPrev">◀ 전날</button><button class="btn g" id="cyNext">다음날 ▶</button></div></div>
+      <div class="sp"></div>
+      <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
+        <button class="btn g" id="cyCopy" title="바로 전에 입력한 날의 시간표를 이 날짜로 복사">⧉ 전날 시간 복사</button>
+        <button class="btn g" id="cyClear" title="이 날짜의 시간을 모두 지움">시간 지우기</button>
+        <button class="btn" id="cyPrint">🖨️ 인쇄 (A3 가로)</button></div></div>
+    </div>
+    <p class="hint" id="cyHint" style="margin:10px 0 0">시간은 <b>0730</b> · <b>7:30</b> · <b>1830</b>처럼 입력합니다. 07:00보다 이른 시각은 다음날로 봅니다. 굴진장·STA·지보패턴은 같은 날짜의 일일 입력에서 자동으로 가져옵니다. 작업 항목은 ⚙️ 설정 · 백업에서 바꿀 수 있습니다.</p>
+  </div>
+  <div class="cy-wrap" id="cyWrap"><div class="cy-sheet" id="cySheet"></div></div>
 </section>
 
 <!-- ================= 굴착관리도 ================= -->
@@ -516,6 +580,16 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
       <label class="f"><span class="fl">관리도 제목 연월</span><input type="month" id="sMonth"></label>
       <label class="f"><span class="fl">결재란 <span class="hint">(쉼표로 구분)</span></span><input id="sAppr"></label>
     </div>
+  </div>
+  <div class="card">
+    <h2>⏱️ 사이클 타임 작업 항목 <span class="hint">— 이 현장의 사이클 타임 표 줄 순서·이름</span></h2>
+    <div class="scroll"><table class="in cyjobs" id="cyJobs"></table></div>
+    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
+      <button class="btn g ro-hide" id="cyJobAdd">+ 항목 추가</button>
+      <button class="btn g ro-hide" id="cyJobReset">기본 항목으로 되돌리기</button>
+      <span class="hint" id="cyJobState"></span>
+    </div>
+    <p class="hint">같은 작업명이 이어지면 사이클 타임 표에서 한 칸으로 합쳐집니다 (예: ‘장비 인양 및 하역’ 3줄 — 특이사항 기본값에 장비명). 항목 이름을 바꿔도 이미 입력한 시간은 그대로 남습니다. 항목을 지우면 그 항목의 시간은 표에 나오지 않습니다.</p>
   </div>
   <div class="card">
     <h2>방향 설정 · 기초값</h2>
@@ -1462,6 +1536,203 @@ document.getElementById('fileDayCsv').onchange = e => {
   rd.readAsText(f, 'utf-8');
 };
 
+/* ---------------- 사이클 타임 ----------------
+   엑셀 「사이클타임.xlsx」: 작업별 1회~4회 시작·종료 시간 → 07:00~다음날 07:00 시간표(10분 칸) 막대 + 확인시간.
+   서버: 작업 항목 = /api/cycle/settings (현장별), 시간표 = /api/cycle/sheet (방향·날짜별) */
+const CY = { jobs: null, isDefault: true, dir: null, date: null, data: null, dates: [], loadedKey: '', timer: null, jobTimer: null };
+const CY_START = 7 * 60, CY_HW = 36;   // 07:00 시작, 1시간 = 36px (CSS --cyH)
+function cyParse(v) {   // '730' '0730' '7:30' '19.30' → 07:00 기준 분 (07:00 이전 = 다음날)
+  let x = String(v || '').trim().replace(/[.\s]/g, ':'); if (!x) return null;
+  let h, m;
+  if (/^\d{1,2}:\d{1,2}$/.test(x)) [h, m] = x.split(':').map(Number);
+  else if (/^\d{3,4}$/.test(x)) { h = +x.slice(0, -2); m = +x.slice(-2); }
+  else if (/^\d{1,2}$/.test(x)) { h = +x; m = 0; }
+  else return NaN;
+  if (h > 30 || m > 59) return NaN;
+  let t = h * 60 + m; if (t < CY_START) t += 1440; return t;
+}
+const cyFmt = t => `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+const cyHM = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+async function cyLoadJobs(force) {
+  if (CY.jobs && !force) return;
+  const r = await GTX.api('GET', '/api/cycle/settings'); CY.jobs = r.jobs; CY.isDefault = r.isDefault;
+}
+function cyDirs() { return Object.keys(DIRS).filter(k => S.dirs[k].enabled); }
+function cyDefaultDate(k) {
+  const today = iso(new Date()), ds = Object.keys(S.dirs[k].days).filter(d => d <= today).sort();
+  return S.dirs[k].days[today] ? today : (ds.pop() || today);
+}
+async function renderCycle() {
+  const sel = document.getElementById('cyDir'), dirs = cyDirs();
+  if (!dirs.length) { document.getElementById('cySheet').innerHTML = '<p class="hint" style="padding:20px">사용 중인 방향이 없습니다. ⚙️ 설정 · 백업에서 방향을 켜세요.</p>'; return; }
+  if (!CY.dir || !dirs.includes(CY.dir)) CY.dir = dirs[0];
+  sel.innerHTML = dirs.map(k => `<option value="${k}"${k === CY.dir ? ' selected' : ''}>🧭 ${esc(dirTitle(k))}</option>`).join('');
+  if (!CY.date) CY.date = cyDefaultDate(CY.dir);
+  document.getElementById('cyDate').value = CY.date;
+  try {
+    await cyLoadJobs();
+    const key = CY.dir + '|' + CY.date;
+    if (CY.loadedKey !== key) {
+      const r = await GTX.api('GET', `/api/cycle/sheet?dir=${CY.dir}&date=${CY.date}`);
+      CY.data = r.data || { rows: {}, day: '', night: '', note: '' }; CY.dates = r.dates; CY.loadedKey = key;
+    }
+  } catch (err) { document.getElementById('cySheet').innerHTML = `<p class="hint" style="padding:20px">불러오기 실패: ${esc(err.message)}</p>`; return; }
+  document.getElementById('cySheet').innerHTML = buildCycle();
+  cyCalcAll(); cyFit();
+}
+function buildCycle() {
+  const k = CY.dir, d = CY.date, D = S.dirs[k], c = dayCalc(k, d), st = staMap(k)[d];
+  const has = !!D.days[d];
+  const pat = x => has && (x.type || x.design) ? `설계[${esc(x.design || x.type || '-')}] / 시공[${esc(x.type || '-')}]` : '-';
+  const adv = x => has ? (+x.act || 0).toFixed(1) : '-';
+  const sta = s => st ? `<span class="bl">${f(st[s][0], 2)}m</span> ~ <span class="r">${f(st[s][1], 2)}m</span>` : '-';
+  const appr = !S.approvals.length ? '' : `<table class="appr"><tr><td class="k" rowspan="2">결<br><br>재</td>${S.approvals.map(a => `<td class="h">${esc(a)}</td>`).join('')}</tr><tr>${S.approvals.map(() => '<td class="s"></td>').join('')}</tr></table>`;
+  const J = CY.jobs, rows = CY.data.rows || {};
+  const hours = Array.from({ length: 24 }, (_, i) => { const h = 7 + i; return `<span class="${[12, 17, 23].includes(h) ? 'hl' : ''}">${h <= 24 ? h : `${h - 24}(${h})`}</span>`; }).join('');
+  let body = '';
+  J.forEach((j, i) => {
+    const span = (i === 0 || J[i - 1].name !== j.name) ? (() => { let n = 1; while (J[i + n] && J[i + n].name === j.name) n++; return n; })() : 0;
+    const r = rows[j.id] || {}, t = r.t || [];
+    body += `<tr data-id="${esc(j.id)}">${i === 0 ? `<td class="vt" rowspan="${J.length}">${esc(D.name || dirTitle(k))}</td>` : ''}${span ? `<td class="job" rowspan="${span}">${esc(j.name)}</td>` : ''}
+      ${[0, 1, 2, 3].map(n => `<td class="r${n + 1}"><input class="t" data-n="${n}" data-p="0" inputmode="numeric" placeholder="" value="${esc((t[n] || [])[0] || '')}"></td><td class="r${n + 1}"><input class="t" data-n="${n}" data-p="1" inputmode="numeric" value="${esc((t[n] || [])[1] || '')}"></td>`).join('')}
+      <td style="padding:0"><div class="cy-tl"></div></td><td class="sum"><b>0:00</b> / 24</td><td class="memo"><input data-memo value="${esc(r.memo != null && r.memo !== '' ? r.memo : j.memo)}"></td></tr>`;
+  });
+  return `<div class="cy-head"><h1 class="cy-title">Tunnel Cycle Time</h1>${appr}</div>
+    <div class="cy-info"><b>현장명 : ${esc(S.siteName || SITE.name)}</b>
+      <span><b class="g">상부 :</b> ${pat(c.u)} &nbsp; 굴진장 : <span class="r">${adv(c.u)}M</span> &nbsp; STA. ${sta('u')}</span>
+      <span><b class="g">하부 :</b> ${pat(c.l)} &nbsp; 굴진장 : <span class="r">${adv(c.l)}M</span> &nbsp; STA. ${sta('l')}</span>
+      ${has ? '' : '<span class="hint">(이 날짜의 일일 입력이 없습니다)</span>'}</div>
+    <div class="cy-meta"><span>주간 : <input data-crew="day" value="${esc(CY.data.day || '')}" placeholder="담당자"></span>
+      <span>야간 : <input data-crew="night" value="${esc(CY.data.night || '')}" placeholder="담당자"></span>
+      <span>날짜 : <b>${d.replace(/-/g, '.')} (${WD[parse(d).getDay()]})</b></span></div>
+    <table class="cy"><colgroup><col style="width:34px"><col style="width:112px">${'<col style="width:50px">'.repeat(8)}<col style="width:${CY_HW * 24}px"><col style="width:74px"><col style="width:110px"></colgroup>
+      <thead><tr><th colspan="2" rowspan="2">구 분</th><th colspan="2" class="rh">1회</th><th colspan="2" class="rh">2회</th><th colspan="2" class="rh">3회</th><th colspan="2" class="rh">4회</th>
+        <th rowspan="2" style="padding:0"><div class="cy-hours">${hours}</div></th><th rowspan="2">확인시간</th><th rowspan="2">특 이 사 항</th></tr>
+        <tr class="h2">${[1, 2, 3, 4].map(n => `<th class="r${n}">시작시간</th><th class="r${n}">종료시간</th>`).join('')}</tr></thead>
+      <tbody id="cyBody">${body}<tr class="tot"><td colspan="10">합 계</td><td></td><td class="sum" id="cyTot">0:00 / 24</td><td></td></tr></tbody></table>
+    <div class="cy-legend"><span><i class="r1" style="background:#00b0f0"></i>1회</span><span><i style="background:#7fbf5f"></i>2회</span><span><i style="background:#5fb9e6"></i>3회</span><span><i style="background:#f2a37a"></i>4회</span>
+      <span>· 07:00 ~ 다음날 07:00 (10분 단위)</span><span class="noprint" id="cySaved"></span></div>`;
+}
+function cyCalcRow(tr) {
+  let total = 0; const segs = [];
+  for (let n = 0; n < 4; n++) {
+    const a = tr.querySelector(`input[data-n="${n}"][data-p="0"]`), b = tr.querySelector(`input[data-n="${n}"][data-p="1"]`);
+    const s = cyParse(a.value); let e = cyParse(b.value);
+    const ok = s != null && e != null && !Number.isNaN(s) && !Number.isNaN(e);
+    if (ok && e <= s) e += 1440;   // 종료가 시작보다 이르면 다음날
+    a.classList.toggle('bad', Number.isNaN(s)); b.classList.toggle('bad', Number.isNaN(e) || (ok && e - s > 1440));
+    if (!ok || e - s > 1440) continue;
+    const s2 = Math.max(s, CY_START), e2 = Math.min(e, CY_START + 1440); total += e - s;
+    if (e2 > s2) segs.push(`<div class="seg s${n + 1}" style="left:${(s2 - CY_START) / 60 * CY_HW}px;width:${Math.max(2, (e2 - s2) / 60 * CY_HW)}px" title="${n + 1}회 ${cyFmt(s)} ~ ${cyFmt(e)} (${cyHM(e - s)})">${e2 - s2 >= 60 ? `<span>${n + 1}</span>` : ''}</div>`);
+  }
+  tr.querySelector('.cy-tl').innerHTML = segs.join('');
+  tr.querySelector('.sum').innerHTML = `<b>${cyHM(total)}</b> / 24`;
+  return total;
+}
+function cyCalcAll() {
+  let tot = 0; document.querySelectorAll('#cyBody tr[data-id]').forEach(tr => { tot += cyCalcRow(tr); });
+  const el = document.getElementById('cyTot'); if (el) el.textContent = `${cyHM(tot)} / 24`;
+}
+function cyCollect() {
+  const rows = {};
+  document.querySelectorAll('#cyBody tr[data-id]').forEach(tr => {
+    const id = tr.dataset.id, j = CY.jobs.find(x => x.id === id) || {};
+    const t = [0, 1, 2, 3].map(n => [0, 1].map(p => { const v = cyParse(tr.querySelector(`input[data-n="${n}"][data-p="${p}"]`).value); return v == null || Number.isNaN(v) ? '' : cyFmt(v); }));
+    const memo = tr.querySelector('input[data-memo]').value.trim();
+    const keepMemo = memo !== (j.memo || '') ? memo : '';
+    if (t.some(p => p[0] || p[1]) || keepMemo) rows[id] = { t, memo: keepMemo };
+  });
+  // 지금 표에 없는 항목(설정에서 지운 항목)의 기록도 그대로 보관
+  Object.entries(CY.data.rows || {}).forEach(([id, v]) => { if (!CY.jobs.some(x => x.id === id)) rows[id] = v; });
+  const crew = n => (document.querySelector(`#cySheet input[data-crew="${n}"]`) || {}).value || '';
+  return { rows, day: crew('day').trim(), night: crew('night').trim(), note: CY.data.note || '' };
+}
+function cySave() {
+  clearTimeout(CY.timer); const sv = document.getElementById('cySaved'); if (sv) sv.textContent = '저장 중…';
+  const dir = CY.dir, date = CY.date, data = cyCollect(); CY.data = data;
+  CY.timer = setTimeout(async () => {
+    try { const r = await GTX.api('PUT', '/api/cycle/sheet', { dir, date, data });
+      if (!r.deleted && !CY.dates.includes(date)) CY.dates.push(date); if (r.deleted) CY.dates = CY.dates.filter(x => x !== date);
+      const el = document.getElementById('cySaved'); if (el && CY.date === date) el.textContent = '✅ 저장됨 ' + new Date().toLocaleTimeString('ko-KR'); }
+    catch (err) { const el = document.getElementById('cySaved'); if (el) el.textContent = '⚠️ 저장 실패 — ' + err.message; }
+  }, 500);
+}
+function cyFit() {   // PC: 화면 폭에 맞춰 줄임, 폰: 원래 크기로 옆으로 밀어 보기
+  const wrap = document.getElementById('cyWrap'), sh = document.getElementById('cySheet');
+  sh.style.transform = ''; wrap.style.height = '';
+  if (innerWidth <= 760) return;
+  const z = (wrap.clientWidth - 28) / sh.scrollWidth;
+  if (z < 1) { sh.style.transform = `scale(${z.toFixed(3)})`; wrap.style.height = Math.ceil(sh.scrollHeight * z + 28) + 'px'; wrap.style.overflow = 'hidden'; }
+  else wrap.style.overflow = 'auto';
+}
+addEventListener('resize', () => { if (S && activeTab() === 'cycle') cyFit(); });
+document.getElementById('cySheet').addEventListener('input', e => { if (e.target.classList.contains('t')) { cyCalcRow(e.target.closest('tr')); cyCalcAll(); } });
+document.getElementById('cySheet').addEventListener('change', e => {
+  if (e.target.classList.contains('t')) { const t = cyParse(e.target.value); if (t != null && !Number.isNaN(t)) e.target.value = cyFmt(t); cyCalcAll(); }
+  if (e.target.matches('input')) cySave();
+});
+document.getElementById('cyDir').onchange = e => { CY.dir = e.target.value; renderCycle(); };
+document.getElementById('cyDate').onchange = e => { if (e.target.value) { CY.date = e.target.value; renderCycle(); } };
+document.getElementById('cyPrev').onclick = () => { CY.date = addDays(CY.date, -1); renderCycle(); };
+document.getElementById('cyNext').onclick = () => { CY.date = addDays(CY.date, 1); renderCycle(); };
+document.getElementById('cyPrint').onclick = () => window.print();
+document.getElementById('cyClear').onclick = async () => {
+  if (!await askYesNo(`${CY.date} ${dirTitle(CY.dir)}의 시간을 모두 지울까요?`)) { toast('취소되었습니다.'); return; }
+  document.querySelectorAll('#cyBody input.t').forEach(i => { i.value = ''; }); cyCalcAll(); cySave(); toast('시간을 지웠습니다.');
+};
+document.getElementById('cyCopy').onclick = async () => {
+  const prev = CY.dates.filter(x => x < CY.date).sort().pop();
+  if (!prev) { toast('이 날짜보다 앞에 입력한 시간표가 없습니다.'); return; }
+  if (Object.keys(CY.data.rows || {}).length && !await askYesNo(`${prev} 시간표를 ${CY.date}에 덮어씁니다. 계속할까요?`)) { toast('취소되었습니다.'); return; }
+  try { const r = await GTX.api('GET', `/api/cycle/sheet?dir=${CY.dir}&date=${prev}`);
+    CY.data = JSON.parse(JSON.stringify(r.data || { rows: {} })); document.getElementById('cySheet').innerHTML = buildCycle(); cyCalcAll(); cyFit(); cySave(); toast(`${prev} 시간표를 복사했습니다.`); }
+  catch (err) { alert(err.message); }
+};
+window.addEventListener('beforeprint', () => document.body.classList.toggle('pr-cycle', activeTab() === 'cycle'));
+window.addEventListener('afterprint', () => document.body.classList.remove('pr-cycle'));
+
+/* 설정: 사이클 타임 작업 항목 */
+async function renderCycleJobs() {
+  try { await cyLoadJobs(); } catch (err) { document.getElementById('cyJobs').innerHTML = `<tr><td>${esc(err.message)}</td></tr>`; return; }
+  const J = CY.jobs;
+  document.getElementById('cyJobs').innerHTML = `<thead><tr><th>순서</th><th>작업명 <span class="hint">(칸 안 줄바꿈은 \\n)</span></th><th>특이사항 기본값</th><th class="ro-hide">이동 · 삭제</th></tr></thead><tbody>${
+    J.map((j, i) => `<tr data-i="${i}"><td class="no">${i + 1}</td><td><input class="t" data-jf="name" value="${esc(j.name.replace(/\n/g, '\\n'))}"></td><td><input class="t" data-jf="memo" value="${esc(j.memo)}" placeholder="예: 장비명"></td>
+      <td class="ro-hide"><div class="mv"><button class="btn g s" data-jm="-1" ${i ? '' : 'disabled'}>▲</button><button class="btn g s" data-jm="1" ${i < J.length - 1 ? '' : 'disabled'}>▼</button><button class="btn g s" data-jd style="color:var(--bad)">삭제</button></div></td></tr>`).join('')}</tbody>`;
+  document.getElementById('cyJobState').textContent = CY.isDefault ? '기본 항목 사용 중 (엑셀 양식)' : `${J.length}개 항목`;
+  applyReadOnly();
+}
+function cySaveJobs() {
+  clearTimeout(CY.jobTimer); document.getElementById('cyJobState').textContent = '저장 중…';
+  CY.jobTimer = setTimeout(async () => {
+    try { const r = await GTX.api('PUT', '/api/cycle/settings', { jobs: CY.jobs }); CY.jobs = r.jobs; CY.isDefault = false; CY.loadedKey = '';
+      document.getElementById('cyJobState').textContent = `✅ 저장됨 · ${r.jobs.length}개 항목`; }
+    catch (err) { document.getElementById('cyJobState').textContent = '⚠️ 저장 실패 — ' + err.message; }
+  }, 400);
+}
+document.getElementById('cyJobs').addEventListener('change', e => {
+  const f = e.target.dataset.jf; if (!f) return; const i = +e.target.closest('tr').dataset.i;
+  const v = e.target.value.trim(); if (f === 'name' && !v) { toast('작업명을 비울 수 없습니다.'); e.target.value = CY.jobs[i].name.replace(/\n/g, '\\n'); return; }
+  CY.jobs[i][f] = f === 'name' ? v.replace(/\\n/g, '\n') : v; cySaveJobs();
+});
+document.getElementById('cyJobs').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const i = +b.closest('tr').dataset.i, J = CY.jobs;
+  if (b.dataset.jm) { const j = i + +b.dataset.jm; [J[i], J[j]] = [J[j], J[i]]; }
+  else if (b.dataset.jd != null) { if (J.length < 2) { toast('항목이 하나는 있어야 합니다.'); return; }
+    if (!await askYesNo(`‘${J[i].name.replace(/\n/g, ' ')}’ 항목을 지울까요?\n이미 입력한 시간은 보관되지만 표에는 나오지 않습니다.`)) { toast('취소되었습니다.'); return; } J.splice(i, 1); }
+  else return;
+  renderCycleJobs(); cySaveJobs();
+});
+document.getElementById('cyJobAdd').onclick = () => {
+  let n = 1; while (CY.jobs.some(j => j.id === 'u' + n)) n++;
+  CY.jobs.push({ id: 'u' + n, name: '새 작업', memo: '' }); renderCycleJobs(); cySaveJobs();
+  setTimeout(() => { const ins = document.querySelectorAll('#cyJobs input[data-jf=name]'); const x = ins[ins.length - 1]; x.focus(); x.select(); }, 50);
+};
+document.getElementById('cyJobReset').onclick = async () => {
+  if (!await askYesNo('작업 항목을 엑셀 기본 항목(16줄)으로 되돌릴까요?\n기본 항목에 없던 항목의 시간은 보관되지만 표에는 나오지 않습니다.')) { toast('취소되었습니다.'); return; }
+  try { await GTX.api('DELETE', '/api/cycle/settings'); CY.jobs = null; await cyLoadJobs(true); CY.loadedKey = ''; renderCycleJobs(); toast('기본 항목으로 되돌렸습니다.'); }
+  catch (err) { alert(err.message); }
+};
+
 /* ---------------- 공통 ---------------- */
 function download(name, data, type) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click();
@@ -1473,7 +1744,7 @@ function render() {
   if (!S) return;
   renderHeader();
   const t = activeTab();
-  if (t === 'input') renderInput(); else if (t === 'report') renderReport(); else if (t === 'units') renderUnits(); else renderSettings();
+  if (t === 'input') renderInput(); else if (t === 'report') renderReport(); else if (t === 'units') renderUnits(); else if (t === 'cycle') renderCycle(); else { renderSettings(); renderCycleJobs(); }
   applyReadOnly();
 }
 // 작업자: 단위수량·설정 화면은 보기 전용 (서버에서도 저장 거부)

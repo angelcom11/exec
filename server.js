@@ -283,6 +283,66 @@ app.put('/api/state/days', canEditDaily, needSite, wrap(async (req, res) => {
   res.json({ ok: true, upserted: up, deleted: del });
 }));
 
+/* ------------------------------------------------------------------ 사이클 타임 */
+// 엑셀 「사이클타임.xlsx」 기본 작업 항목 (현장마다 설정에서 고칠 수 있음)
+const CYCLE_DEFAULT = ['천공', '검측', '락볼트 설치', '기계굴착', '장약/ 발파/ 환기', '버력 처리/인양', '부석 정리', '측량 / 맵핑 / 막장점검',
+  '숏크리트 타설\n(SEALING)', '지보 설치', '숏크리트타설\n(1차, 2차)', '바닥정리\n/반발재처리', '발파막이 및 매트설치/해체/정리/인양']
+  .map((name, i) => ({ id: 'j' + (i + 1), name, memo: '' }))
+  .concat(['B/H 08LC', '숏트머신', '점보드릴'].map((m, i) => ({ id: 'q' + (i + 1), name: '장비 인양 및 하역', memo: m })));
+const RE_TIME = /^([01]\d|2\d|30):[0-5]\d$/;
+const cleanJobs = list => {
+  const seen = new Set();
+  return (Array.isArray(list) ? list : []).slice(0, 60).map(j => ({ id: str(j && j.id, 20), name: str(j && j.name, 100), memo: str(j && j.memo, 100) }))
+    .filter(j => j.name && /^[A-Za-z0-9_-]{1,20}$/.test(j.id) && !seen.has(j.id) && seen.add(j.id));
+};
+app.get('/api/cycle/settings', auth(), needSite, wrap(async (req, res) => {
+  const [[r]] = await pool.query('SELECT jobs FROM cycle_settings WHERE site_id = ?', [req.siteId]);
+  let jobs = null; try { jobs = r ? cleanJobs(JSON.parse(r.jobs)) : null; } catch { jobs = null; }
+  res.json({ jobs: jobs && jobs.length ? jobs : CYCLE_DEFAULT, isDefault: !(jobs && jobs.length) });
+}));
+app.put('/api/cycle/settings', canEditMaster, needSite, wrap(async (req, res) => {
+  const jobs = cleanJobs(req.body && req.body.jobs);
+  if (!jobs.length) throw new HttpError(400, '작업 항목을 하나 이상 입력하세요.');
+  await pool.query(`INSERT INTO cycle_settings (site_id, jobs, updated_by) VALUES (?,?,?) ON DUPLICATE KEY UPDATE jobs=VALUES(jobs), updated_by=VALUES(updated_by)`,
+    [req.siteId, JSON.stringify(jobs), req.user.id]);
+  await audit(req, 'cycle_settings', `${jobs.length}개 항목`);
+  res.json({ ok: true, jobs });
+}));
+app.delete('/api/cycle/settings', canEditMaster, needSite, wrap(async (req, res) => {   // 기본 항목으로 되돌리기
+  await pool.query('DELETE FROM cycle_settings WHERE site_id = ?', [req.siteId]);
+  await audit(req, 'cycle_settings', '기본 항목으로 되돌림');
+  res.json({ ok: true });
+}));
+// 시간표: 한 방향·한 날짜씩
+app.get('/api/cycle/sheet', auth(), needSite, wrap(async (req, res) => {
+  const dir = String(req.query.dir || ''), date = String(req.query.date || '');
+  if (!DIR_KEYS.includes(dir) || !isDate(date)) throw new HttpError(400, '방향/날짜가 잘못되었습니다.');
+  const [[r]] = await pool.query('SELECT data, updated_at FROM cycle_sheets WHERE site_id=? AND dir_key=? AND work_date=?', [req.siteId, dir, date]);
+  const [dates] = await pool.query('SELECT work_date FROM cycle_sheets WHERE site_id=? AND dir_key=? ORDER BY work_date', [req.siteId, dir]);
+  let data = null; try { data = r ? JSON.parse(r.data) : null; } catch { data = null; }
+  res.json({ data, updatedAt: r ? r.updated_at : null, dates: dates.map(d => d.work_date) });
+}));
+app.put('/api/cycle/sheet', canEditDaily, needSite, wrap(async (req, res) => {
+  const b = req.body || {}, dir = String(b.dir || ''), date = String(b.date || '');
+  if (!DIR_KEYS.includes(dir) || !isDate(date)) throw new HttpError(400, '방향/날짜가 잘못되었습니다.');
+  const src = (b.data && typeof b.data === 'object') ? b.data : {}, rows = {};
+  Object.entries(src.rows || {}).slice(0, 60).forEach(([id, v]) => {
+    if (!/^[A-Za-z0-9_-]{1,20}$/.test(id) || !v) return;
+    const t = (Array.isArray(v.t) ? v.t : []).slice(0, 4).map(p => (Array.isArray(p) ? p : []).slice(0, 2).map(x => RE_TIME.test(String(x)) ? String(x) : ''));
+    while (t.length < 4) t.push(['', '']);
+    t.forEach(p => { while (p.length < 2) p.push(''); });
+    const memo = str(v.memo, 200);
+    if (t.some(p => p[0] || p[1]) || memo) rows[id] = { t, memo };
+  });
+  const data = { rows, day: str(src.day, 200), night: str(src.night, 200), note: str(src.note, 500) };
+  const empty = !Object.keys(rows).length && !data.day && !data.night && !data.note;
+  if (empty) await pool.query('DELETE FROM cycle_sheets WHERE site_id=? AND dir_key=? AND work_date=?', [req.siteId, dir, date]);
+  else await pool.query(`INSERT INTO cycle_sheets (site_id, dir_key, work_date, data, updated_by) VALUES (?,?,?,?,?)
+    ON DUPLICATE KEY UPDATE data=VALUES(data), updated_by=VALUES(updated_by)`, [req.siteId, dir, date, JSON.stringify(data), req.user.id]);
+  await audit(req, 'cycle_sheet', `${dir}:${date}${empty ? ' (비움)' : ''}`);
+  res.json({ ok: true, deleted: empty });
+}));
+
 // 초기 설정 마법사 완료 표시
 app.post('/api/state/setup-done', canEditMaster, needSite, wrap(async (req, res) => {
   await pool.query('UPDATE sites SET setup_done = 1, initialized = 1 WHERE id = ?', [req.siteId]);

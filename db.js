@@ -138,6 +138,24 @@ const SCHEMA = [
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY idx_site_time (site_id, created_at)
   ) ${T} COMMENT='작업 이력'`,
+  // ---- 사이클 타임 ----
+  `CREATE TABLE IF NOT EXISTS cycle_settings (
+    site_id INT UNSIGNED NOT NULL PRIMARY KEY,
+    jobs MEDIUMTEXT NOT NULL COMMENT '작업 항목 목록 JSON [{id,name,memo}]',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    updated_by INT UNSIGNED NULL,
+    CONSTRAINT fk_cys_site FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+  ) ${T} COMMENT='사이클 타임 - 현장별 작업 항목'`,
+  `CREATE TABLE IF NOT EXISTS cycle_sheets (
+    site_id INT UNSIGNED NOT NULL,
+    dir_key CHAR(1) NOT NULL,
+    work_date DATE NOT NULL,
+    data MEDIUMTEXT NOT NULL COMMENT '시간표 JSON {rows:{작업id:{t:[[시작,종료]×4],memo}},day,night}',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    updated_by INT UNSIGNED NULL,
+    PRIMARY KEY (site_id, dir_key, work_date),
+    CONSTRAINT fk_cyc_site FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+  ) ${T} COMMENT='사이클 타임 - 방향·날짜별 시간표'`,
 ];
 
 async function waitForDb(tries = 30) {

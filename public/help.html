@@ -175,8 +175,8 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 0 20px}
   <p>새 현장의 현장 관리자가 처음 로그인하면 자동으로 열립니다. 4단계만 입력하면 바로 작업내용 입력을 시작할 수 있습니다.</p>
   <div class="tw"><table>
     <tr><th>단계</th><th>입력 내용</th></tr>
-    <tr><td>① 현장 정보</td><td><b>현장명</b> — 관리도 상단 “현장명 : …”에 표시되며, 현장·사용자 관리의 현장 이름도 같은 이름으로 바뀝니다.</td></tr>
-    <tr><td>② 방향 설정</td><td>방향 1·2 각각 <b>사용</b> 여부, <b>방향 제목</b>(작업내용 입력 구역 제목), <b>현장명</b>(관리도 왼쪽 세로 제목), <b>상반·하반 시작 STA</b>. 한 방향만 굴진하면 방향 2의 ‘사용’을 끕니다.</td></tr>
+    <tr><td>① 현장 정보</td><td><b>공사명</b> — 관리도 상단 “공사명 : …”에 표시되며, 현장·사용자 관리의 현장 이름도 같은 이름으로 바뀝니다.</td></tr>
+    <tr><td>② 방향 설정</td><td>방향 1·2 각각 <b>사용</b> 여부, <b>굴진방향</b>(작업내용 입력 구역 제목), <b>현장명</b>(관리도 왼쪽 세로 제목), <b>상반·하반 시작 STA</b>. 한 방향만 굴진하면 방향 2의 ‘사용’을 끕니다.</td></tr>
     <tr><td>③ 단위수량</td><td>TYPE별 <b>굴진장</b>(m), <b>숏크리트</b>(m³/m), <b>락볼트</b>(개/일) 상반·하반 값과 <b>보조공법</b>(공법명·약어). 보조공법 8종은 미리 채워져 있으니 필요 없는 것만 ✕로 지우세요.</td></tr>
     <tr><td>④ 기본 설정·확인</td><td>시공 기간 시작일·일수, 관리도 제목 연월, 결재란을 확인하고 <span class="btnx">✅ 설정 완료</span>.</td></tr>
   </table></div>
@@ -206,7 +206,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 0 20px}
     <tr><td>설계 TYPE</td><td>설계상 TYPE이 시공 TYPE과 다를 때만 입력합니다. 비우면 시공 TYPE과 같다고 봅니다.</td></tr>
     <tr><td>계획 (m)</td><td>비워 두면 단위수량의 굴진장이 자동으로 들어갑니다. 다르게 계획했을 때만 입력하세요.</td></tr>
     <tr><td>시공 (m)</td><td>비워 두면 <b>계획대로 시공</b>한 것으로 계산합니다. 덜 나갔거나 더 나갔을 때 실제 값을 입력합니다. 못 나갔으면 <code>0</code>을 입력하세요.</td></tr>
-    <tr><td>STA</td><td>자동 계산. 입력하지 않습니다. 시작 STA에 누적 시공 굴진량을 <b>더합니다</b>. 단, 방향 제목이 <b>시점방향</b>이면 STA가 줄어드는 방향이므로 <b>뺍니다</b>. (<a href="#formula">계산 규칙</a>)</td></tr>
+    <tr><td>STA</td><td>자동 계산. 입력하지 않습니다. 시작 STA에 누적 시공 굴진량을 <b>더합니다</b>. 단, 굴진방향이 <b>시점방향</b>이면 STA가 줄어드는 방향이므로 <b>뺍니다</b>. (<a href="#formula">계산 규칙</a>)</td></tr>
     <tr><td>S/C 설계 · R/B 설계</td><td>자동 계산 (단위수량 기준).</td></tr>
     <tr><td><b>S/C 시공</b> (m³)</td><td>실제 타설한 숏크리트 양을 입력합니다.</td></tr>
     <tr><td><b>R/B 시공</b> (개)</td><td>실제 시공한 락볼트 개수를 입력합니다.</td></tr>
@@ -244,7 +244,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 0 20px}
   </ul>
   <div class="tw"><table>
     <tr><th>열 순서</th><th>적는 법</th></tr>
-    <tr><td>방향</td><td>방향 제목 (예: 시점방향). <code>방향 1</code>·<code>방향 2</code>도 됩니다.</td></tr>
+    <tr><td>방향</td><td>굴진방향 (예: 시점방향). <code>방향 1</code>·<code>방향 2</code>도 됩니다.</td></tr>
     <tr><td>날짜</td><td><code>2026-12-01</code> · <code>2026/12/1</code> · <code>2026.12.01</code></td></tr>
     <tr><td>구분</td><td><code>상반</code> 또는 <code>하반</code></td></tr>
     <tr><td>시공TYPE, 설계TYPE, 계획굴진(m), 시공굴진(m), 숏크리트 시공(m³), 락볼트 시공(개), 보조공법, 미달사유</td><td>입력표와 같습니다. 숫자 칸의 쉼표는 천 단위 구분으로 보고 지웁니다.</td></tr>
@@ -296,7 +296,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 0 20px}
   <p>작업내용 입력과 단위수량·설정을 바탕으로 원본 엑셀과 같은 양식의 월간 관리도를 자동으로 만듭니다.</p>
   <div class="tw"><table>
     <tr><th>부분</th><th>내용</th></tr>
-    <tr><td>상단</td><td>왼쪽 현장명·시공 기간, 가운데 제목(○○○○년 ○○월), 오른쪽 결재란</td></tr>
+    <tr><td>상단</td><td>왼쪽 공사명·시공 기간, 가운데 제목(○○○○년 ○○월), 오른쪽 결재란</td></tr>
     <tr><td>본문 (방향별)</td><td>날짜별 설계·시공 TYPE, 계획·시공 굴진량(상부·하부), 대비 굴진량, 보조공법, 숏크리트 설계·시공·대비</td></tr>
     <tr><td>오른쪽 합계 열</td><td><b>전월까지</b> · <b>월계</b> · <b>총누계</b> (<a href="#formula">계산 규칙</a>)</td></tr>
     <tr><td>하단</td><td>발파계획 미달 사유 표(날짜·구분·계획·시공·차이·사유)와 보조공법 범례</td></tr>
@@ -310,7 +310,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 0 20px}
     <li><span class="btnx">🖨️ 인쇄 / PDF 저장 (A3 가로)</span> — 인쇄 창에서 용지 <b>A3, 가로</b>를 고르세요. ‘PDF로 저장’을 고르면 PDF 파일이 됩니다.</li>
     <li><span class="btnx">📥 엑셀(.xlsx)로 내보내기</span> — 화면의 관리도와 같은 선·색·글자 위치(병합 칸 포함)로 엑셀 파일을 받습니다. 숫자는 숫자 칸으로 들어가고, A3 가로 한 장 인쇄 설정이 되어 있습니다.</li>
     <li><span class="btnx">종점방향 표시</span> — 방향 2를 관리도에 함께 표시할지 정합니다. (글자는 방향 2의 제목으로 바뀝니다)</li>
-    <li><span class="btnx">✏️ 현장명 변경</span> — 관리도 상단의 현장명을 바로 고칩니다.</li>
+    <li><span class="btnx">✏️ 공사명 변경</span> — 관리도 상단의 공사명을 바로 고칩니다.</li>
     <li><span class="btnx">🔍 원래 크기로 보기</span> / <span class="btnx">↔ 화면에 맞추기</span> — 기본은 화면 폭에 맞춰 줄여서 보여 줍니다. 폰에서 글씨가 작으면 ‘원래 크기로 보기’를 누르고 옆으로 밀어서 보세요.</li>
   </ul>
   <a class="top" href="#">▲ 맨 위로</a>
@@ -346,7 +346,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 0 20px}
   <h2>⚙️ 7. 설정 · 백업 <span style="font-size:13px;font-weight:400;color:var(--mute)">(현장 관리자 편집)</span></h2>
   <h3>현장 정보</h3>
   <ul>
-    <li><b>공사명</b> — 관리도 상단 “현장명 : …” 줄에 표시. 현장·사용자 관리의 현장 이름과 항상 같습니다.</li>
+    <li><b>공사명</b> — 관리도 상단 “공사명 : …” 줄에 표시. 현장·사용자 관리의 현장 이름과 항상 같습니다.</li>
     <li><b>관리도 제목 연월</b> — 관리도 제목의 ‘○○○○년 ○○월’.</li>
     <li><b>결재란</b> — 쉼표로 구분해 입력합니다. 예) <code>담 당, 공 사, 공 무, 관 리, 소 장</code></li>
   </ul>
@@ -354,7 +354,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 0 20px}
   <div class="tw"><table>
     <tr><th>항목</th><th>설명</th></tr>
     <tr><td>사용</td><td>끄면 작업내용 입력과 관리도에서 숨깁니다.</td></tr>
-    <tr><td>방향 제목</td><td>작업내용 입력 구역 제목. <b>‘시점방향’</b>으로 적으면 STA를 시작 STA에서 <b>빼면서</b> 계산합니다 (띄어쓰기는 무시). 다른 제목은 더합니다.</td></tr>
+    <tr><td>굴진방향</td><td>작업내용 입력 구역 제목. <b>‘시점방향’</b>으로 적으면 STA를 시작 STA에서 <b>빼면서</b> 계산합니다 (띄어쓰기는 무시). 다른 제목은 더합니다.</td></tr>
     <tr><td>현장명</td><td>관리도 왼쪽 세로 제목, 통합 현황의 방향 이름</td></tr>
     <tr><td>상반·하반 시작 STA</td><td>STA 자동 계산의 출발점</td></tr>
     <tr><td>기초 계획·시공·S/C</td><td>이 프로그램을 쓰기 <b>전</b>까지의 누계입니다. 관리도의 ‘전월까지’·‘총누계’에 더해집니다.</td></tr>
@@ -377,7 +377,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 0 20px}
   <div class="formula"><b>계획 굴진</b> = 직접 입력값, 비우면 단위수량의 굴진장 (기타 작업은 0)</div>
   <div class="formula"><b>시공 굴진</b> = 직접 입력값, 비우면 계획 굴진과 같음</div>
   <div class="formula"><b>계획 대비</b> = 시공 굴진 − 계획 굴진 (음수면 미달)</div>
-  <div class="formula"><b>STA</b> = 시작 STA <b>+</b> 그날까지의 누적 시공 굴진량 &nbsp;·&nbsp; 방향 제목이 <b>시점방향</b>이면 시작 STA <b>−</b> 누적 시공 굴진량</div>
+  <div class="formula"><b>STA</b> = 시작 STA <b>+</b> 그날까지의 누적 시공 굴진량 &nbsp;·&nbsp; 굴진방향이 <b>시점방향</b>이면 시작 STA <b>−</b> 누적 시공 굴진량</div>
   <div class="formula"><b>숏크리트 설계</b> = 단위수량 숏크리트(m³/m) × 계획 굴진</div>
   <div class="formula"><b>락볼트 설계</b> = 단위수량 락볼트(개/일), 계획 굴진이 있는 날만</div>
   <div class="formula"><b>월계</b> = 관리 기간 안의 합계</div>
@@ -447,13 +447,13 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 0 20px}
     <dt>발파를 못 해서 굴진이 0이에요.</dt>
     <dd>시공 칸에 <code>0</code>을 입력하고 미달 사유를 적으세요. 작업 자체가 없던 날은 시공 TYPE에서 <b>Shutdown</b>·<b>발파준비</b> 같은 기타 작업을 고르면 계획도 0이 됩니다.</dd>
     <dt>STA가 줄어들어요.</dt>
-    <dd>방향 제목이 ‘시점방향’이면 STA를 시작 STA에서 빼면서 계산합니다. 늘어나는 방향이면 ⚙️ 설정 · 백업 → 방향 설정에서 방향 제목을 바꾸세요.</dd>
+    <dd>굴진방향이 ‘시점방향’이면 STA를 시작 STA에서 빼면서 계산합니다. 늘어나는 방향이면 ⚙️ 설정 · 백업 → 방향 설정에서 굴진방향을 바꾸세요.</dd>
     <dt>관리도의 ‘전월까지’와 ‘총누계’가 같아요.</dt>
     <dd>정상입니다. 두 칸 모두 최초 기록일부터 관리 기간 마지막 날까지의 누계(기초 누계 포함)를 보여 줍니다. 이번 기간만의 합계는 ‘월계’를 보세요.</dd>
     <dt>엑셀로 정리한 일일 기록을 한 번에 넣고 싶어요.</dt>
     <dd>작업내용 입력의 <span class="btnx">⬇️ CSV 내보내기</span>로 양식을 받아 채운 뒤 ‘CSV UTF-8’로 저장하고 <span class="btnx">📂 CSV 불러오기</span>를 누르세요. 같은 날짜가 여러 줄이면 자동으로 합산됩니다 (<a href="#daily-csv">자세히</a>).</dd>
     <dt>CSV를 불러오면 한글이 깨지거나 “방향을 찾을 수 없음”이 나와요.</dt>
-    <dd>엑셀에서 ‘CSV UTF-8’로 다시 저장하세요. 방향 칸에는 설정의 방향 제목(예: 시점방향)을 그대로 적어야 합니다.</dd>
+    <dd>엑셀에서 ‘CSV UTF-8’로 다시 저장하세요. 방향 칸에는 설정의 굴진방향(예: 시점방향)을 그대로 적어야 합니다.</dd>
     <dt>TYPE 목록에 원하는 TYPE이 없어요.</dt>
     <dd>현장 관리자가 단위수량 탭에서 TYPE을 추가하면 바로 목록에 나옵니다.</dd>
     <dt>단위수량·설정을 고칠 수 없어요.</dt>

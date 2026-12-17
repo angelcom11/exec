@@ -564,7 +564,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
     </div>
   </div>
   <div class="dbar noprint">
-    <p class="hint">계획/시공 굴진량은 비워두면 단위수량 기준으로 자동 계산(회색 글씨)되고, 직접 입력하면 주황색으로 표시됩니다. 방향 제목·사용 여부는 ⚙️ 설정에서 바꿀 수 있습니다.</p>
+    <p class="hint">계획/시공 굴진량은 비워두면 단위수량 기준으로 자동 계산(회색 글씨)되고, 직접 입력하면 주황색으로 표시됩니다. 굴진방향·사용 여부는 ⚙️ 설정에서 바꿀 수 있습니다.</p>
   </div>
   <p class="hint dcsv-h noprint">같은 날짜·구분이 여러 행이면 시공TYPE은 첫 행, 굴진·숏크리트·락볼트는 합계로 합쳐집니다 · CSV 열 순서: 방향, 날짜(YYYY-MM-DD), 구분(상반/하반), 시공TYPE, 설계TYPE, 계획굴진(m), 시공굴진(m), 숏크리트 시공(m³), 락볼트 시공(개), 보조공법, 미달사유 · 불러오면 CSV에 있는 날짜·구분만 바뀌고 나머지 날짜는 그대로입니다 · 엑셀은 ‘CSV UTF-8’로 저장</p>
   <div id="dirCards"></div>
@@ -598,7 +598,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
       <button class="btn" onclick="window.print()">🖨️ 인쇄 / PDF 저장 (A3 가로)</button>
       <button class="btn g" id="btnXls" title="화면의 굴착관리도와 같은 선·색·글자 위치로 엑셀 파일(.xlsx)을 만듭니다">📥 엑셀(.xlsx)로 내보내기</button>
       <label class="btn g chk"><input type="checkbox" id="showJong"> <span><span id="showJongLbl">종점방향</span> 표시</span></label>
-      <button class="btn g" id="btnEditSite">✏️ 현장명 변경</button>
+      <button class="btn g" id="btnEditSite">✏️ 공사명 변경</button>
       <button class="btn g" id="btnZoom" title="화면 폭에 맞춰 보기 ↔ 원래 크기로 보기">🔍 원래 크기로 보기</button>
       <span class="hint">미달 사유는 작업내용 입력의 ‘미달 사유’ 칸에서 자동으로 모입니다.</span>
     </div>
@@ -651,7 +651,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   </div>
   <div class="card">
     <h2>방향 설정 · 기초값</h2>
-    <p class="hint">방향 제목은 작업내용 입력 화면의 구역 제목, 현장명은 관리도 왼쪽 세로 제목으로 쓰입니다. ‘사용’을 끄면 작업내용 입력과 관리도에서 숨겨집니다. ‘기초 누계’는 이 웹에 입력하기 전까지의 누계입니다. 굴착관리도의 전월까지 = 기초 누계 + 최초 기록일부터 관리 기간 마지막 날까지의 일일 기록 합계 (자동, 총누계와 같은 값).</p>
+    <p class="hint">굴진방향은 작업내용 입력 화면의 구역 제목, 현장명은 관리도 왼쪽 세로 제목으로 쓰입니다. ‘사용’을 끄면 작업내용 입력과 관리도에서 숨겨집니다. ‘기초 누계’는 이 웹에 입력하기 전까지의 누계입니다. 굴착관리도의 전월까지 = 기초 누계 + 최초 기록일부터 관리 기간 마지막 날까지의 일일 기록 합계 (자동, 총누계와 같은 값).</p>
     <div class="scroll"><table class="in" id="baseTable"></table></div>
   </div>
   <div class="card">
@@ -781,7 +781,7 @@ function seed() {
   };
 }
 function migrate(j) {
-  if (j.siteName == null) j.siteName = String(j.site || '').replace(/^\s*현장명\s*:\s*/, '');
+  if (j.siteName == null) j.siteName = String(j.site || '').replace(/^\s*(현장명|공사명)\s*:\s*/, '');
   delete j.site;
   if (!Array.isArray(j.etcTypes)) j.etcTypes = seed().etcTypes;
   Object.keys(DIRS).forEach(k => { if (j.dirs[k] && j.dirs[k].title == null) j.dirs[k].title = DIRS[k]; });
@@ -795,7 +795,7 @@ function migrate(j) {
   return j;
 }
 const dirTitle = k => (S.dirs[k] && S.dirs[k].title) || DIRS[k];
-const siteLine = () => `현장명 : ${S.siteName || ''}`;
+const siteLine = () => `공사명 : ${S.siteName || ''}`;
 // 전체 초기화용 빈 데이터 (관리 기간은 동작에 필요하므로 이번 달 1일 기준으로 둠)
 function emptyState() {
   const now = new Date(), first = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -1600,7 +1600,7 @@ function renderSettings() {
   document.getElementById('sSite').value = S.siteName;
   document.getElementById('sMonth').value = S.month;
   document.getElementById('sAppr').value = S.approvals.map(a => a.replace(/\s+/g, ' ')).join(', ');
-  const F = [['title','방향 제목','t'],['name','현장명','t'],['staU','상반 시작 STA'],['staL','하반 시작 STA'],['planU','기초 계획 상부'],['planL','기초 계획 하부'],
+  const F = [['title','굴진방향','t'],['name','현장명','t'],['staU','상반 시작 STA'],['staL','하반 시작 STA'],['planU','기초 계획 상부'],['planL','기초 계획 하부'],
              ['actU','기초 시공 상부'],['actL','기초 시공 하부'],['scD','기초 S/C 설계'],['scA','기초 S/C 시공']];
   let h = `<thead><tr><th>구분</th><th>사용</th>${F.map(x => `<th>${x[1]}</th>`).join('')}</tr></thead><tbody>`;
   Object.keys(DIRS).forEach(k => { const D = S.dirs[k];
@@ -1817,7 +1817,7 @@ function buildCycle(xl) {
     ? `<div class="cy-meta"><span class="xt">주간 : ${esc(crew.day)}</span><span class="xt">야간 : ${esc(crew.night)}</span><span class="xt">날짜 : ${dt}</span></div>`
     : `<div class="cy-meta"><span>주간 : ${crewSel('day', crew.day)}</span><span>야간 : ${crewSel('night', crew.night)}</span><span>날짜 : <b>${dt}</b></span></div>`;
   return `<div class="cy-head"><h1 class="cy-title">Tunnel Cycle Time</h1>${appr}</div>
-    <div class="cy-top"><b class="xt">현장명 : ${esc(S.siteName || SITE.name)}</b></div>
+    <div class="cy-top"><b class="xt">공사명 : ${esc(S.siteName || SITE.name)}</b></div>
     ${dirs.map(k => cyBlock(k, xl, meta)).join('')}
     <div class="cy-legend">${xl ? '<span class="xt">07:00 ~ 다음날 07:00 (1분 단위) · 칸 색 = 1회~4회 시작·종료 칸 색</span>'
       : `${CY_SEG.map((c, i) => `<span><i style="background:${c}"></i>${i + 1}회</span>`).join('')}<span>· 07:00 ~ 다음날 07:00 (1분 단위)</span><span class="noprint" id="cySaved"></span>`}</div>`;
@@ -2142,7 +2142,7 @@ async function boot() {
     if (!st.state && canMaster()) save();          // 새 현장: 초기 데이터를 서버에 기록
     if (!SITE.setupDone) {
       if (canMaster()) openWizard();
-      else { document.getElementById('setupMsg').textContent = '🧙 현장 관리자가 아직 초기 설정(현장명·방향·단위수량)을 하지 않았습니다. 현장 관리자에게 요청하세요.';
+      else { document.getElementById('setupMsg').textContent = '🧙 현장 관리자가 아직 초기 설정(공사명·방향·단위수량)을 하지 않았습니다. 현장 관리자에게 요청하세요.';
              document.getElementById('btnOpenWizard').hidden = true; document.getElementById('setupBanner').hidden = false; }
     }
   } catch (e) { setSaveState('⚠️ ' + e.message, true); }
@@ -2180,7 +2180,7 @@ function drawWizard() {
   document.getElementById('wzNext').textContent = wzStep === WZ_STEPS.length - 1 ? '✅ 설정 완료' : '다음 ▶';
   let h = '';
   if (wzStep === 0) {
-    h = `<h3>① 현장 정보</h3><p class="lead">관리도 상단에 “현장명 : …”으로 표시되는 이름입니다. 현장·사용자 관리의 현장 이름도 같은 이름으로 맞춰집니다.</p>
+    h = `<h3>① 현장 정보</h3><p class="lead">관리도 상단에 “공사명 : …”으로 표시되는 이름입니다. 현장·사용자 관리의 현장 이름도 같은 이름으로 맞춰집니다.</p>
       <div class="wz-grid"><label class="wz-f" style="grid-column:1/-1"><span>공사명 <i>*</i></span><input data-w="siteName" value="${wv(W.siteName)}" placeholder="예: GTX B2-2공구 작업구#3 연결통로" autocomplete="off"></label></div>`;
   } else if (wzStep === 1) {
     h = `<h3>② 방향 설정</h3><p class="lead">굴진하는 방향별로 제목과 시작 STA를 입력하세요. 쓰지 않는 방향은 ‘사용’을 끄면 됩니다 (방향 3·4는 기본 꺼짐).</p>` +
@@ -2188,7 +2188,7 @@ function drawWizard() {
         return `<div class="wz-dir ${D.enabled ? '' : 'off'}"><div class="wz-dir-h">🧭 방향 ${i + 1}
           <label><input type="checkbox" data-w="dirs.${k}.enabled" ${D.enabled ? 'checked' : ''}> 사용</label></div>
           <div class="wz-grid">
-            <label class="wz-f"><span>방향 제목 <i>*</i></span><input data-w="dirs.${k}.title" value="${wv(D.title)}" placeholder="예: ${DIRS[k]} (서울역 방면)"><small>작업내용 입력 화면의 구역 제목</small></label>
+            <label class="wz-f"><span>굴진방향 <i>*</i></span><input data-w="dirs.${k}.title" value="${wv(D.title)}" placeholder="예: ${DIRS[k]} (서울역 방면)"><small>작업내용 입력 화면의 구역 제목</small></label>
             <label class="wz-f"><span>현장명 <i>*</i></span><input data-w="dirs.${k}.name" value="${wv(D.name)}" placeholder="예: 작업구#3(연결통로) ${DIRS[k]}"><small>굴착관리도 왼쪽 세로 제목</small></label>
             <label class="wz-f"><span>상반 시작 STA <i>*</i></span><input inputmode="decimal" data-w="dirs.${k}.staU" value="${wv(D.staU)}" placeholder="예: 5.40"></label>
             <label class="wz-f"><span>하반 시작 STA <i>*</i></span><input inputmode="decimal" data-w="dirs.${k}.staL" value="${wv(D.staL)}" placeholder="예: 5.33"></label>
@@ -2243,7 +2243,7 @@ function wzValidate() {
     const on = Object.keys(DIRS).filter(k => W.dirs[k].enabled);
     if (!on.length) err.push('사용할 방향을 하나 이상 선택하세요.');
     on.forEach((k, i) => { const D = W.dirs[k], n = DIR_NO[k];
-      if (!D.title.trim()) { err.push(`방향 ${n}: 방향 제목을 입력하세요.`); bad.add(`dirs.${k}.title`); }
+      if (!D.title.trim()) { err.push(`방향 ${n}: 굴진방향을 입력하세요.`); bad.add(`dirs.${k}.title`); }
       if (!D.name.trim()) { err.push(`방향 ${n}: 현장명을 입력하세요.`); bad.add(`dirs.${k}.name`); }
       ['staU', 'staL'].forEach(f => { if (String(D[f]).trim() === '' || !isNum(D[f])) { err.push(`방향 ${n}: ${f === 'staU' ? '상반' : '하반'} 시작 STA를 숫자로 입력하세요.`); bad.add(`dirs.${k}.${f}`); } }); });
   }

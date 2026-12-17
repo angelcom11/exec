@@ -436,10 +436,10 @@ app.put('/api/cycle/sheet', canEditDaily, needSite, wrap(async (req, res) => {
     const memo = str(v.memo, 200);
     if (t.some(p => p[0] || p[1]) || memo) rows[id] = { t, memo };
   });
-  // 발파 스티커: x = 07:00부터 분(스티커 가운데), y = 표 위쪽부터 px, t = 발파시간 (최대 20개)
+  // 발파 스티커: x = 07:00부터 분(스티커 가운데), y = 표 위쪽부터 px, s = 아이콘 크기 px, t = 발파시간 (최대 20개)
   const fin = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n * 10) / 10)) : 0; };
   const blasts = (Array.isArray(src.blasts) ? src.blasts : []).slice(0, 20).filter(v => v && /^[a-z0-9]{1,16}$/.test(String(v.id || '')))
-    .map(v => ({ id: String(v.id), x: fin(v.x, -900, 2400), y: fin(v.y, -200, 4000), t: RE_TIME.test(String(v.t || '')) ? String(v.t) : '' }));
+    .map(v => ({ id: String(v.id), x: fin(v.x, -900, 2400), y: fin(v.y, -200, 4000), ...(v.s != null ? { s: Math.round(fin(v.s, 16, 160)) } : {}), t: RE_TIME.test(String(v.t || '')) ? String(v.t) : '' }));
   const data = { rows, day: str(src.day, 200), night: str(src.night, 200), note: str(src.note, 500), blasts };
   const empty = !Object.keys(rows).length && !data.day && !data.night && !data.note && !blasts.length;
   if (empty) await pool.query('DELETE FROM cycle_sheets WHERE site_id=? AND dir_key=? AND work_date=?', [req.siteId, dir, date]);

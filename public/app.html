@@ -297,13 +297,19 @@ table.staff input{width:100%;text-align:left}
 .cy-block{margin-top:10px;position:relative}
 /* 발파 스티커 — 끌어서 옮김, 아래에 발파시간 */
 .blast{position:absolute;z-index:5;width:84px;display:flex;flex-direction:column;align-items:center;user-select:none;-webkit-user-select:none}
-.blast .bimg{width:64px;height:64px;cursor:grab;touch-action:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.28))}
-.blast .bimg svg{display:block;width:64px;height:64px}
+.blast .bimg{position:relative;width:var(--bs,32px);height:var(--bs,32px);cursor:grab;touch-action:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.28))}
+.blast .bimg svg{display:block;width:100%;height:100%}
+/* 크기 조절 손잡이 (오른쪽 아래) */
+.blast .brs{position:absolute;right:-7px;bottom:-5px;width:14px;height:14px;border-radius:3px;background:#fff;border:1.5px solid #13294b;cursor:nwse-resize;touch-action:none;display:none;z-index:2;box-sizing:border-box}
+.blast .brs::after{content:'';position:absolute;right:2px;bottom:2px;width:5px;height:5px;border-right:2px solid #13294b;border-bottom:2px solid #13294b}
+.blast:hover .brs,.blast.drag .brs,.blast:focus-within .brs{display:block}
+@media (pointer:coarse){.blast .brs{display:block}}
+@media print{.blast .brs{display:none!important}}
 .blast.drag{z-index:6}.blast.drag .bimg{cursor:grabbing;transform:scale(1.08)}
 .blast .bt{margin-top:-3px;background:#fff;border:1.5px solid #c62828;border-radius:4px;padding:1px 5px;font-size:11px;font-weight:700;color:#c62828;white-space:nowrap;display:flex;align-items:center;gap:2px;line-height:18px}
 .blast .bt input{width:42px;border:0;font:inherit;color:inherit;text-align:center;padding:0;background:transparent;outline:0}
 .blast .bt input:focus{background:#fff3f3}
-.blast .bx{position:absolute;top:-6px;right:4px;width:20px;height:20px;border-radius:50%;border:0;background:#13294b;color:#fff;font-size:13px;line-height:20px;cursor:pointer;display:none;padding:0}
+.blast .bx{position:absolute;top:-9px;right:-11px;z-index:3;width:16px;height:16px;border-radius:50%;border:0;background:#13294b;color:#fff;font-size:11px;line-height:16px;cursor:pointer;display:none;padding:0}
 .blast:hover .bx,.blast:focus-within .bx{display:block}
 @media (pointer:coarse){.blast .bx{display:block}}
 @media print{.blast .bx{display:none!important}.blast .bt input::placeholder{color:transparent}}
@@ -1950,7 +1956,8 @@ const cySaveAll = () => cyDirs().forEach(cySave);
 /* ---- 💥 발파 스티커 ----
    CY.sheets[방향].blasts = [{ id, x: 07:00부터 분(스티커 가운데), y: 표 위쪽부터 px(스티커 위쪽), t: 'HH:MM' }]
    시간 축 기준으로 저장하므로 화면 폭(1시간 칸 폭)이 바뀌어도 같은 시각 위에 놓임 */
-const BLAST_W = 84;
+const BLAST_W = 84, BLAST_S = 32;   // 스티커 칸 기본 폭, 아이콘 기본 크기(px) — 손잡이로 16~160px 조절
+const blastBox = bl => Math.max(BLAST_W, (bl.s || BLAST_S) + 12);
 function blastSvg(noText) {
   const star = (n, ro, ri, rot = 0) => Array.from({ length: n * 2 }, (_, i) => { const r = i % 2 ? ri : ro, a = Math.PI * i / n + rot;
     return `${(32 + r * Math.sin(a)).toFixed(1)},${(32 - r * Math.cos(a)).toFixed(1)}`; }).join(' ');
@@ -1969,9 +1976,10 @@ function cyPlaceBlasts() {
     const k = blk.dataset.dir, L = (CY.sheets[k] || {}).blasts || [], g = cyTlGeom(blk); if (!g || !L.length) return;
     L.forEach(bl => {
       const el = document.createElement('div'); el.className = 'blast'; el.dataset.bid = bl.id; el.dataset.dir = k;
-      el.innerHTML = `<button type="button" class="bx" title="스티커 지우기">×</button><div class="bimg" title="끌어서 옮기기">${blastSvg()}</div>`
+      const sz = bl.s || BLAST_S, w = blastBox(bl); el.style.width = w + 'px'; el.style.setProperty('--bs', sz + 'px');
+      el.innerHTML = `<div class="bimg" title="끌어서 옮기기">${blastSvg()}<button type="button" class="bx" title="스티커 지우기">×</button><span class="brs" title="끌어서 크기 조절"></span></div>`
         + `<div class="bt">발파시간 : <input data-bt value="${esc(bl.t || '')}" placeholder="00:00" inputmode="numeric" maxlength="5"></div>`;
-      el.style.left = (g.x0 + bl.x * g.ppm - BLAST_W / 2) + 'px'; el.style.top = (g.top + bl.y) + 'px';
+      el.style.left = (g.x0 + bl.x * g.ppm - w / 2) + 'px'; el.style.top = (g.top + bl.y) + 'px';
       blk.appendChild(el);
     });
   });
@@ -1996,6 +2004,19 @@ document.getElementById('cySheet').addEventListener('click', e => {   // 스티�
   sh.blasts = (sh.blasts || []).filter(b => b.id !== el.dataset.bid); el.remove(); cySave(k); toast('발파 스티커를 지웠습니다.');
 });
 document.getElementById('cySheet').addEventListener('pointerdown', e => {   // 스티커 끌어서 옮기기 (마우스·터치)
+  const rs = e.target.closest('.blast .brs');
+  if (rs) {   // 크기 조절: 손잡이를 오른쪽 아래로 끌면 커지고 왼쪽 위로 끌면 작아짐
+    if (e.button > 0) return; e.preventDefault();
+    const el = rs.closest('.blast'), k = el.dataset.dir, bl = (CY.sheets[k].blasts || []).find(x => x.id === el.dataset.bid); if (!bl) return;
+    const s0 = bl.s || BLAST_S, sx = e.clientX, sy = e.clientY, cx = el.offsetLeft + el.offsetWidth / 2; el.classList.add('drag'); rs.setPointerCapture(e.pointerId);
+    const mv = ev => { const d = ((ev.clientX - sx) + (ev.clientY - sy)) / 2; bl.s = Math.round(Math.min(160, Math.max(16, s0 + d)));
+      const w = blastBox(bl); el.style.setProperty('--bs', bl.s + 'px'); el.style.width = w + 'px'; el.style.left = (cx - w / 2) + 'px'; };   // 가운데(시각) 고정
+    const up = () => { rs.removeEventListener('pointermove', mv); rs.removeEventListener('pointerup', up); rs.removeEventListener('pointercancel', up);
+      el.classList.remove('drag'); if (bl.s !== s0) cySave(k); };
+    rs.addEventListener('pointermove', mv); rs.addEventListener('pointerup', up); rs.addEventListener('pointercancel', up);
+    return;
+  }
+  if (e.target.closest('.blast .bx')) return;   // 지우기 버튼은 클릭으로
   const img = e.target.closest('.blast .bimg'); if (!img || e.button > 0) return;
   e.preventDefault();
   const el = img.closest('.blast'), from = el.closest('.cy-block'), sx = e.clientX, sy = e.clientY, l0 = el.offsetLeft, t0 = el.offsetTop;
@@ -2005,29 +2026,29 @@ document.getElementById('cySheet').addEventListener('pointerdown', e => {   // �
   const up = () => {
     img.removeEventListener('pointermove', move); img.removeEventListener('pointerup', up); img.removeEventListener('pointercancel', up);
     el.classList.remove('drag'); if (!moved) return;
-    const r = el.getBoundingClientRect(), cxp = r.left + r.width / 2, cyp = r.top + 32;
+    const r = el.getBoundingClientRect(), cxp = r.left + r.width / 2, cyp = r.top + img.offsetHeight / 2;
     el.style.pointerEvents = 'none';
     const to = document.elementsFromPoint(cxp, cyp).map(n => n.closest && n.closest('#cySheet .cy-block')).find(Boolean) || from;   // 다른 방향 표로 옮기면 그 방향에 저장
     el.style.pointerEvents = '';
     const kf = from.dataset.dir, kt = to.dataset.dir, g = cyTlGeom(to), b = to.getBoundingClientRect();
     const Lf = CY.sheets[kf].blasts, i = Lf.findIndex(x => x.id === el.dataset.bid); if (i < 0) return;
     const bl = Lf[i];
-    bl.x = Math.round((r.left - b.left + BLAST_W / 2 - g.x0) / g.ppm * 10) / 10; bl.y = Math.round(r.top - b.top - g.top);
+    bl.x = Math.round((r.left - b.left + r.width / 2 - g.x0) / g.ppm * 10) / 10; bl.y = Math.round(r.top - b.top - g.top);
     if (kt !== kf) { Lf.splice(i, 1); const st = CY.sheets[kt] || (CY.sheets[kt] = { rows: {} }); (st.blasts || (st.blasts = [])).push(bl); cySave(kt); }
     cySave(kf); cyPlaceBlasts();
   };
   img.addEventListener('pointermove', move); img.addEventListener('pointerup', up); img.addEventListener('pointercancel', up);
 });
 // 엑셀: 스티커를 그림(PNG)으로 같은 위치에 넣음
-async function blastPng(t) {
+async function blastPng(t, size) {
   await (document.fonts ? document.fonts.ready : null);
-  const sc = 3, W = 104, H = 88, cv = document.createElement('canvas'); cv.width = W * sc; cv.height = H * sc;
+  const S = size || BLAST_S, sc = 3, W = Math.max(104, S + 12), H = S + 24, cv = document.createElement('canvas'); cv.width = W * sc; cv.height = H * sc;
   const c = cv.getContext('2d'); c.scale(sc, sc);
   const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(blastSvg(true));   // 그림 안 글자는 캔버스로 씀 (SVG 그림 안에서는 한글 글꼴이 안 잡힐 수 있음)
-  await img.decode(); c.drawImage(img, (W - 64) / 2, 0, 64, 64);
-  c.font = '900 13.5px "Malgun Gothic","Noto Sans KR",sans-serif'; c.fillStyle = '#b71c1c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('발파', W / 2, 32.5);
+  await img.decode(); c.drawImage(img, (W - S) / 2, 0, S, S);
+  c.font = `900 ${(13.5 * S / 64).toFixed(1)}px "Malgun Gothic","Noto Sans KR",sans-serif`; c.fillStyle = '#b71c1c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('발파', W / 2, S / 2 + 0.5);
   const label = `발파시간 : ${t || ''}`; c.font = 'bold 11px "Malgun Gothic","Noto Sans KR",sans-serif';
-  const tw = Math.max(c.measureText(label).width + 12, 60), x = (W - tw) / 2, y = 63;
+  const tw = Math.max(c.measureText(label).width + 12, 60), x = (W - tw) / 2, y = S - 1;
   c.fillStyle = '#fff'; c.strokeStyle = '#c62828'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(x, y, tw, 20, 4); c.fill(); c.stroke();
   c.fillStyle = '#c62828'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, W / 2, y + 10.5);
   return { png: cv.toDataURL('image/png').split(',')[1], w: W, h: H };
@@ -2108,7 +2129,7 @@ document.getElementById('cyXls').onclick = () => {
         const L = (CY.sheets[blk.dataset.dir] || {}).blasts || []; if (!L.length) continue;
         const hs = blk.querySelectorAll('th.hh'), x0 = hs[0].getBoundingClientRect().left - R0.left, ppm = (hs[hs.length - 1].getBoundingClientRect().right - R0.left - x0) / 1440;
         const top = blk.querySelector('table.cy').getBoundingClientRect().top - R0.top;
-        for (const bl of L) { const im = await blastPng(bl.t); out.push({ ...im, x: x0 + bl.x * ppm - im.w / 2, y: top + bl.y }); }
+        for (const bl of L) { const im = await blastPng(bl.t, bl.s); out.push({ ...im, x: x0 + bl.x * ppm - im.w / 2, y: top + bl.y }); }
       }
       return out;
     }, sheet: `사이클타임 ${CY.date}`, file: `사이클타임_${safeName(S.siteName)}_${CY.date}.xlsx` });

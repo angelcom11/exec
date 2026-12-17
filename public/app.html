@@ -298,7 +298,16 @@ table.staff input{width:100%;text-align:left}
 table.cyjobs td.no{width:40px;text-align:center;color:var(--mute)}
 table.cyjobs .mv{display:flex;gap:4px;justify-content:center}
 table.cyjobs .mv .btn{height:28px;padding:0 8px}
-@media (max-width:760px){.cy-bar select{width:100%}.cy-wrap{padding:8px}}
+@media (max-width:760px){.cy-bar select{width:100%}.cy-wrap{padding:8px}
+  /* 사이클 타임 툴바: 폰에서는 날짜 한 줄 + 버튼 2열 격자, 같은 크기 */
+  .cy-bar{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px!important}
+  .cy-bar .sp,.m-hide{display:none!important}
+  .cy-bar .f{width:100%;min-width:0;margin:0}
+  .cy-bar .f:not(:first-child) > .fl{display:none}
+  .cy-bar input[type=date]{width:100%;height:40px;box-sizing:border-box}
+  .cy-bar .row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
+  .cy-bar .btn{width:100%;min-width:0;height:40px;margin:0;padding:0 6px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+}
 body.pr-cycle section#tab-report{display:none!important}
 @media print{body.pr-cycle section#tab-cycle{display:block!important}body.pr-cycle .cy-wrap{border:0;padding:0;overflow:visible}body.pr-cycle .cy-sheet{transform:none!important;zoom:.93}body.pr-cycle .cy-block{break-inside:avoid}
   body.pr-cycle .cy input.t::placeholder{color:transparent}body.pr-cycle *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
@@ -565,8 +574,8 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
       <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
         <button class="btn g" id="cyCopy" title="바로 전에 입력한 날의 시간표를 이 날짜로 복사">⧉ 전날 시간 복사</button>
         <button class="btn g" id="cyClear" title="이 날짜의 시간을 모두 지움">시간 지우기</button>
-        <button class="btn g" id="cyXls" title="화면의 사이클 타임 표와 같은 선·색·글자 위치로 엑셀 파일(.xlsx)을 만듭니다">📥 엑셀(.xlsx)로 내보내기</button>
-        <button class="btn" id="cyPrint">🖨️ 인쇄 (A3 가로)</button></div></div>
+        <button class="btn g" id="cyXls" title="화면의 사이클 타임 표와 같은 선·색·글자 위치로 엑셀 파일(.xlsx)을 만듭니다"><span>📥 엑셀<span class="m-hide">(.xlsx)로</span> 내보내기</span></button>
+        <button class="btn" id="cyPrint"><span>🖨️ 인쇄<span class="m-hide"> (A3 가로)</span></span></button></div></div>
     </div>
     <p class="hint" id="cyHint" style="margin:10px 0 0">시간은 <b>0730</b> · <b>7:30</b> · <b>1835</b>처럼 1분 단위로 입력하고 <b>Enter</b>를 누르면 다음 칸으로 넘어갑니다. 07:00보다 이른 시각은 다음날로 봅니다. 굴진장·STA·지보패턴은 같은 날짜의 일일 입력에서 자동으로 가져옵니다. 굴착관리도처럼 ⚙️ 설정 · 백업 → 방향 설정 · 기초값에서 ‘사용’을 켠 방향이 모두 한 장에 차례로 나옵니다. 작업 항목도 설정에서 바꿀 수 있습니다.</p>
   </div>

@@ -257,6 +257,7 @@ td.lk select,td.lk input{cursor:not-allowed}
 /* ---- 사이클 타임 ---- */
 :root{--cyH:36px}
 .cy-bar select{height:34px;min-width:150px}
+.cy-help{margin:8px 0 0}.cy-help summary{cursor:pointer;color:var(--pri);font-weight:700;width:max-content}.cy-help[open] summary{margin-bottom:4px}
 .cy-bar #cyHideT.on{background:#e8f0fc;border-color:#1f5fbf;color:#1f5fbf}
 .cy-wrap{background:#fff;border:1px solid var(--line);padding:14px;overflow:auto}
 .cy-sheet{width:max-content;margin:0 auto;transform-origin:0 0}
@@ -275,10 +276,11 @@ table.cy{border-collapse:collapse;table-layout:fixed}
 .cy thead tr.h2 th{height:20px;font-size:10px;color:#1f5fbf}
 .cy .rh{font-weight:700;color:#c62828}
 .cy .r1{background:#00b0f0}.cy .r2{background:#a9d08e}.cy .r3{background:#9bd3ee}.cy .r4{background:#f8cbad}
-.cy .vt{writing-mode:vertical-rl;font-size:16px;letter-spacing:4px;font-weight:700;padding:6px 0}
-.cy td.job{font-size:11px;line-height:1.25;padding:0 3px;white-space:pre-line}
+.cy .vt{writing-mode:vertical-rl;font-size:min(16px,calc(var(--cyRH,28px) * .57));letter-spacing:min(4px,calc(var(--cyRH,28px) - 24px));font-weight:700;padding:6px 0}
+.cy td.job{font-size:min(11px,calc(var(--cyRH,28px) / 2.6));line-height:1.25;padding:0 3px;white-space:pre-line}
 .cy tbody tr{height:28px}
-.cy input.t{width:100%;height:26px;border:0;background:transparent;text-align:center;font:inherit;font-size:11.5px;color:#0b2a55;padding:0}
+#cySheet .cy tbody tr[data-id]{height:var(--cyRH,28px)}
+.cy input.t{width:100%;height:calc(var(--cyRH,28px) - 2px);border:0;background:transparent;text-align:center;font:inherit;font-size:11.5px;color:#0b2a55;padding:0}
 .cy input.t:focus{outline:2px solid #13294b;background:#fff}
 .cy input.t.bad{background:#ffe3e3!important;color:#c62828}
 .cy-hours{display:flex}
@@ -286,12 +288,12 @@ table.cy{border-collapse:collapse;table-layout:fixed}
 .cy-hours span:last-child{border-right:0}
 .cy-sheet.narrow .cy-hours span{font-size:9.5px;letter-spacing:-.3px}
 .cy-hours span.hl{background:#9bd3ee}
-.cy-tl{position:relative;height:28px;background:repeating-linear-gradient(to right,transparent 0 calc(var(--cyH) - 1px),#555 calc(var(--cyH) - 1px) var(--cyH))}
+.cy-tl{position:relative;height:var(--cyRH,28px);background:repeating-linear-gradient(to right,transparent 0 calc(var(--cyH) - 1px),#555 calc(var(--cyH) - 1px) var(--cyH))}
 .cy-tl .seg{position:absolute;z-index:1;top:7px;height:14px;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
 .cy-tl .s1{background:#00b0f0}.cy-tl .s2{background:#7fbf5f}.cy-tl .s3{background:#5fb9e6}.cy-tl .s4{background:#f2a37a}
 .cy-tl .seg span{position:absolute;left:3px;top:-1px;font-size:9.5px;color:#0b2a55;font-weight:700}
 .cy td.sum{font-size:11.5px;white-space:nowrap}
-.cy td.memo input{width:100%;height:26px;border:0;text-align:center;font:inherit;font-size:11.5px;color:#c62828;font-weight:700;background:transparent}
+.cy td.memo input{width:100%;height:calc(var(--cyRH,28px) - 2px);border:0;text-align:center;font:inherit;font-size:11.5px;color:#c62828;font-weight:700;background:transparent}
 .cy tr.tot td{height:26px;font-weight:700}
 .cy-top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:6px 0 2px;font-size:12px;flex-wrap:wrap}
 .cy-top .cy-meta{margin:0}
@@ -416,7 +418,9 @@ body.pr-cycle section#tab-report{display:none!important}
 .fv-body.fit .dcsv-h{margin-bottom:6px}
 @media (max-width:560px){.modal.fv{width:100vw;height:100vh;max-height:100vh;border-radius:0;padding:10px}}
 body.fv-open{overflow:hidden}
-@media (min-width:1280px){.day-panel .dm-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(600px,1fr));align-items:start}}
+@media (min-width:1400px){.day-panel .mgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:900px) and (max-width:1399px){.day-panel .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:900px){.day-panel .dm-dir{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}.day-panel .dm-dir>.dm-dt,.day-panel .dm-dir>.fld{grid-column:1/-1}}
 @media (max-width:560px){.day-panel #btnFull{margin-left:0;flex:1 1 100%}.day-panel .dm-head input[type=date]{flex:1 1 auto}}
 .dm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .dm-head h2{margin:0;font-size:17px}
@@ -682,7 +686,7 @@ body>main{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
         <label class="btn g" id="cyCsvIn" title="CSV의 날짜·방향 시간표를 사이클 타임에 반영"><span>📂 CSV 불러오기</span><input type="file" id="cyCsvFile" accept=".csv,text/csv" hidden></label>
         <button class="btn" id="cyPrint"><span>🖨️ 인쇄<span class="m-hide"> (A3 가로)</span></span></button></div></div>
     </div>
-    <p class="hint" id="cyHint" style="margin:10px 0 0">시간은 <b>0730</b> · <b>7:30</b> · <b>1835</b>처럼 1분 단위로 입력하고 <b>Enter</b>를 누르면 다음 칸으로 넘어갑니다. 07:00보다 이른 시각은 다음날로 봅니다. 굴진장·STA·지보패턴은 같은 날짜의 작업내용 입력에서 자동으로 가져옵니다. 굴착관리도처럼 ⚙️ 설정 · 백업 → 방향 설정 · 기초값에서 ‘사용’을 켠 방향이 모두 한 장에 차례로 나옵니다. 작업 항목도 설정에서 바꿀 수 있습니다.</p>
+    <details class="hint cy-help" id="cyHint"><summary>ℹ️ 입력 방법</summary>시간은 <b>0730</b> · <b>7:30</b> · <b>1835</b>처럼 1분 단위로 입력하고 <b>Enter</b>를 누르면 다음 칸으로 넘어갑니다. 07:00보다 이른 시각은 다음날로 봅니다. 굴진장·STA·지보패턴은 같은 날짜의 작업내용 입력에서 자동으로 가져옵니다. 굴착관리도처럼 ⚙️ 설정 · 백업 → 방향 설정 · 기초값에서 ‘사용’을 켠 방향이 모두 한 장에 차례로 나옵니다. 작업 항목도 설정에서 바꿀 수 있습니다.</details>
   </div>
   <div class="cy-wrap" id="cyWrap"><div class="cy-sheet" id="cySheet"></div></div>
 </section>
@@ -1351,8 +1355,18 @@ document.getElementById('btnFull').onclick = () => setFullView(true);
 document.getElementById('fvClose').onclick = () => setFullView(false);
 document.getElementById('fullView').addEventListener('click', e => { if (e.target.id === 'fullView') setFullView(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('fullView').hidden && document.getElementById('modal').hidden) setFullView(false); });
+// PC: 하루치 입력이 화면보다 길면 화면 높이에 맞게 줄여 보여 줌 (최소 75%)
+function fitDayPanel() {
+  const p = document.querySelector('#tab-input .day-panel'), main = document.querySelector('body>main'); if (!p || !main) return;
+  p.style.zoom = 1;
+  if (innerWidth <= 760 || document.getElementById('tab-input').hidden) return;
+  const over = main.scrollHeight - main.clientHeight, h = p.getBoundingClientRect().height;
+  if (over > 0) p.style.zoom = Math.max(0.75, (h - over - 2) / h).toFixed(3);
+}
+addEventListener('resize', () => { if (S && activeTab() === 'input') fitDayPanel(); });
 function renderDayModal() {
   if (!S) return;
+  requestAnimationFrame(fitDayPanel);
   const d = DM.date, dt = parse(d), wd = dt.getDay(), dirs = Object.keys(DIRS).filter(k => S.dirs[k].enabled);
   document.getElementById('dmDate').value = d;
   const wdEl = document.getElementById('dmWd');
@@ -1502,6 +1516,15 @@ function fitReport(target) {
   const avail = target || (wrap.clientWidth - parseFloat(getComputedStyle(wrap).paddingLeft) * 2 - 2);
   const z = (repFit || target) ? Math.min(1, avail / sheet.offsetWidth) : 1;
   sheet.style.zoom = z < 0.999 ? z.toFixed(3) : 1;
+  // PC: 높이도 화면에 맞춤 (아래 스크롤 없이 한 화면에)
+  const main = document.querySelector('body>main');
+  if (repFit && !target && innerWidth > 760 && main) {
+    const over = main.scrollHeight - main.clientHeight, h = sheet.getBoundingClientRect().height;
+    for (let n = 0, zz = z; n < 3 && over > 0; n++) {   // 배율을 바꾸면 줄바꿈이 달라질 수 있어 몇 번 다시 잼
+      const hh = sheet.getBoundingClientRect().height, ov = main.scrollHeight - main.clientHeight; if (ov <= 0 || hh <= ov) break;
+      zz = Math.max(0.35, zz * (hh - ov - 3) / hh); sheet.style.zoom = zz.toFixed(3);
+    }
+  }
   wrap.classList.toggle('native', !repFit && !target);
   const b = document.getElementById('btnZoom');
   if (b) b.textContent = repFit ? '🔍 원래 크기로 보기' : '↔ 화면에 맞추기';
@@ -2214,8 +2237,12 @@ function blastSvg(noText) {
 function cyTlGeom(blk) {   // 시간 축 위치 (블록 기준 px): x0 = 07:00 왼쪽, ppm = 1분 px, top = 표 위쪽
   const b = blk.getBoundingClientRect(), h = blk.querySelector('.cy-hours'), t = blk.querySelector('table.cy');
   if (!h || !t) return null; const r = h.getBoundingClientRect();
-  return { x0: r.left - b.left, ppm: r.width / 1440, top: t.getBoundingClientRect().top - b.top };
+  const j = t.querySelector('tr[data-id]'), z = CY.zoom || 1, hy = j ? (j.getBoundingClientRect().top - t.getBoundingClientRect().top) / z : 0;
+  return { x0: (r.left - b.left) / z, ppm: r.width / 1440 / z, top: (t.getBoundingClientRect().top - b.top) / z, hy, ys: CY.ys || 1 };   // 화면 맞춤 배율(zoom)을 뺀 CSS px
 }
+// 화면 맞춤으로 줄 높이를 줄였을 때 스티커 세로 위치: 저장 값은 원래 줄 높이(28px) 기준, 머리글 아래만 비율로 줄임
+const cyYShow = (y, g) => y <= g.hy ? y : g.hy + (y - g.hy) * g.ys;
+const cyYSave = (y, g) => y <= g.hy ? y : g.hy + (y - g.hy) / g.ys;
 function cyPlaceBlasts() {
   document.querySelectorAll('#cySheet .cy-block').forEach(blk => {
     blk.querySelectorAll(':scope > .blast').forEach(x => x.remove());
@@ -2225,7 +2252,7 @@ function cyPlaceBlasts() {
       const w = blastStyle(el, bl);
       el.innerHTML = `<div class="bimg" title="끌어서 옮기기">${blastSvg()}<button type="button" class="bx" title="스티커 지우기">×</button><span class="brs" title="끌어서 크기 조절"></span></div>`
         + `<div class="bt">발파시간 : <input data-bt value="${esc(bl.t || '')}" placeholder="00:00" inputmode="numeric" maxlength="5"></div>`;
-      el.style.left = (g.x0 + bl.x * g.ppm - w / 2) + 'px'; el.style.top = (g.top + bl.y) + 'px';
+      el.style.left = (g.x0 + bl.x * g.ppm - w / 2) + 'px'; el.style.top = (g.top + cyYShow(bl.y, g)) + 'px';
       blk.appendChild(el);
     });
   });
@@ -2236,7 +2263,7 @@ document.getElementById('cyBlast').onclick = () => {
   // 화면에 보이는 방향 표에 넣음 (가로는 보이는 부분 가운데, 세로는 작업 첫 줄 쯤)
   const blk = blks.find(b => { const r = b.getBoundingClientRect(); return r.top <= mid && r.bottom >= mid; }) || blks.find(b => b.getBoundingClientRect().bottom > 0) || blks[0];
   const k = blk.dataset.dir, g = cyTlGeom(blk), b = blk.getBoundingClientRect();
-  const cx = (Math.max(wrap.left, b.left + g.x0) + Math.min(wrap.right, b.left + g.x0 + 1440 * g.ppm)) / 2 - b.left;
+  const z = CY.zoom || 1, cx = ((Math.max(wrap.left, b.left + g.x0 * z) + Math.min(wrap.right, b.left + (g.x0 + 1440 * g.ppm) * z)) / 2 - b.left) / z;
   const sh = CY.sheets[k] || (CY.sheets[k] = { rows: {} }), L = sh.blasts || (sh.blasts = []);
   if (L.length >= 20) { toast('한 방향에 스티커는 20개까지 넣을 수 있습니다.'); return; }
   const bl = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), x: Math.round((cx - g.x0) / g.ppm), y: 48 + (L.length % 4) * 12, t: '' };
@@ -2255,7 +2282,7 @@ document.getElementById('cySheet').addEventListener('pointerdown', e => {   // �
     if (e.button > 0) return; e.preventDefault();
     const el = rs.closest('.blast'), k = el.dataset.dir, bl = (CY.sheets[k].blasts || []).find(x => x.id === el.dataset.bid); if (!bl) return;
     const s0 = bl.s || BLAST_S, sx = e.clientX, sy = e.clientY, cx = el.offsetLeft + el.offsetWidth / 2; el.classList.add('drag'); rs.setPointerCapture(e.pointerId);
-    const mv = ev => { const d = ((ev.clientX - sx) + (ev.clientY - sy)) / 2; bl.s = Math.round(Math.min(160, Math.max(16, s0 + d)));
+    const mv = ev => { const d = ((ev.clientX - sx) + (ev.clientY - sy)) / 2 / (CY.zoom || 1); bl.s = Math.round(Math.min(160, Math.max(16, s0 + d)));
       const w = blastStyle(el, bl); el.style.left = (cx - w / 2) + 'px'; };   // 가운데(시각) 고정
     const up = () => { rs.removeEventListener('pointermove', mv); rs.removeEventListener('pointerup', up); rs.removeEventListener('pointercancel', up);
       el.classList.remove('drag'); if (bl.s !== s0) cySave(k); };
@@ -2268,7 +2295,7 @@ document.getElementById('cySheet').addEventListener('pointerdown', e => {   // �
   const el = img.closest('.blast'), from = el.closest('.cy-block'), sx = e.clientX, sy = e.clientY, l0 = el.offsetLeft, t0 = el.offsetTop;
   let moved = false; el.classList.add('drag'); img.setPointerCapture(e.pointerId);
   const move = ev => { const dx = ev.clientX - sx, dy = ev.clientY - sy; if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
-    el.style.left = (l0 + dx) + 'px'; el.style.top = (t0 + dy) + 'px'; };
+    const z = CY.zoom || 1; el.style.left = (l0 + dx / z) + 'px'; el.style.top = (t0 + dy / z) + 'px'; };
   const up = () => {
     img.removeEventListener('pointermove', move); img.removeEventListener('pointerup', up); img.removeEventListener('pointercancel', up);
     el.classList.remove('drag'); if (!moved) return;
@@ -2279,7 +2306,8 @@ document.getElementById('cySheet').addEventListener('pointerdown', e => {   // �
     const kf = from.dataset.dir, kt = to.dataset.dir, g = cyTlGeom(to), b = to.getBoundingClientRect();
     const Lf = CY.sheets[kf].blasts, i = Lf.findIndex(x => x.id === el.dataset.bid); if (i < 0) return;
     const bl = Lf[i];
-    bl.x = Math.round((r.left - b.left + r.width / 2 - g.x0) / g.ppm * 10) / 10; bl.y = Math.round(r.top - b.top - g.top);
+    const z = CY.zoom || 1;
+    bl.x = Math.round(((r.left - b.left + r.width / 2) / z - g.x0) / g.ppm * 10) / 10; bl.y = Math.round(cyYSave((r.top - b.top) / z - g.top, g));
     if (kt !== kf) { Lf.splice(i, 1); const st = CY.sheets[kt] || (CY.sheets[kt] = { rows: {} }); (st.blasts || (st.blasts = [])).push(bl); cySave(kt); }
     cySave(kf); cyPlaceBlasts();
   };
@@ -2299,10 +2327,22 @@ async function blastPng(t, size) {
   c.fillStyle = '#c62828'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, W / 2, y + 10.5 * K);
   return { png: cv.toDataURL('image/png').split(',')[1], w: W, h: H };
 }
-function cyFit() {   // 확대·축소하지 않음 (선 간격이 고르지 않게 보이는 원인) — 화면보다 넓으면 옆으로 밀어 보기
+function cyFit(full) {   // 확대·축소하지 않음 (선 간격이 고르지 않게 보이는 원인) — 화면보다 넓으면 옆으로 밀어 보기
   const wrap = document.getElementById('cyWrap'), sh = document.getElementById('cySheet');
   sh.style.transform = ''; wrap.style.height = ''; wrap.style.overflow = 'auto';
   sh.classList.toggle('narrow', CY_HW < 28);
+  // PC: 아래 스크롤 없이 한 화면에 — ① 작업 줄 높이를 줄이고(28px → 최소 22px) ② 그래도 넘치면 표 전체를 줄여 보여 줌
+  //   (1시간 칸이 화면에서 정수 px가 되는 배율만 써서 세로선 간격이 고르게)
+  sh.style.setProperty('--cyRH', '28px'); sh.style.zoom = ''; CY.ys = 1; CY.zoom = 1;
+  const main = document.querySelector('body>main'), rows = sh.querySelectorAll('tr[data-id]').length;
+  if (!full && innerWidth > 760 && rows && main) {
+    let over = main.scrollHeight - main.clientHeight;
+    if (over > 0) { const rh = Math.max(22, Math.min(28, Math.floor(28 - (over + 2) / rows))); sh.style.setProperty('--cyRH', rh + 'px'); CY.ys = rh / 28; over = main.scrollHeight - main.clientHeight; }
+    if (over > 0) {
+      const H = sh.getBoundingClientRect().height, z0 = Math.max(0.5, (H - over - 4) / H), hw = Math.max(1, Math.floor(CY_HW * z0));
+      CY.zoom = hw / CY_HW; sh.style.zoom = CY.zoom.toFixed(4);
+    }
+  }
   cyPlaceBlasts();
 }
 addEventListener('resize', () => {
@@ -2535,8 +2575,8 @@ document.getElementById('cxMonthBtn').onclick = () => { const k = document.getEl
   return cyExportDates(g.dates, document.getElementById('cxMonthBtn'), `사이클타임_${safeName(S.siteName)}_${k}.xlsx`); };
 document.getElementById('cxAllBtn').onclick = () => { const a = cyAllDates();
   return cyExportDates(a, document.getElementById('cxAllBtn'), `사이클타임_${safeName(S.siteName)}_전체_${a[0]}~${a[a.length - 1]}.xlsx`); };
-window.addEventListener('beforeprint', () => document.body.classList.toggle('pr-cycle', activeTab() === 'cycle'));
-window.addEventListener('afterprint', () => document.body.classList.remove('pr-cycle'));
+window.addEventListener('beforeprint', () => { document.body.classList.toggle('pr-cycle', activeTab() === 'cycle'); if (activeTab() === 'cycle') cyFit(true); });   // 인쇄는 원래 줄 높이
+window.addEventListener('afterprint', () => { const c = document.body.classList.contains('pr-cycle'); document.body.classList.remove('pr-cycle'); if (c) cyFit(); });
 
 /* 설정: 현장 직원 */
 let staffTimer = null;

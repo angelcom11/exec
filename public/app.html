@@ -85,6 +85,16 @@ table.in.fit td.sd{font-weight:700;font-size:.92em}
 table.in.fit.stack tr.day-first td{border-top:2px solid #b8c2d0}
 table.in.fit td.calc{font-size:.92em;overflow:hidden;text-overflow:ellipsis}
 table.in.fit .btn.s{padding:3px 4px;width:100%}
+/* 전체 작업내용: 보기 전용 칸은 글자만, 수정 중인 날짜는 노란 배경 */
+#dirCards .ro{background:transparent!important;border-color:transparent!important;color:var(--ink,#1b2430)!important;-webkit-text-fill-color:var(--ink,#1b2430);opacity:1;cursor:default;appearance:none;-webkit-appearance:none;resize:none}
+#dirCards .ro::placeholder{color:transparent}
+#dirCards button.ro{opacity:.35}
+#dirCards tr.editing td{background:#fff7e0}
+#dirCards .mday.editing{outline:2px solid #f0b429;outline-offset:-1px}
+#dirCards .ed-b{display:block;margin:4px auto 0;padding:0 4px;font-size:11px;white-space:nowrap}
+#dirCards .mday-foot{flex-direction:column;align-items:flex-end;gap:6px}
+#dirCards .mday-foot .ed-b{display:inline-flex;margin:0;font-size:13px;padding:0 10px}
+#dirCards .empty-in{padding:16px;text-align:center;color:var(--mute)}
 @media (max-width:1100px){ .cp-t{display:none} }
 table.in td.calc{color:var(--mute);font-size:12px}
 /* 굴착관리도 버튼 줄: 모두 높이 34px, 글자 가운데 (폰: 2열 같은 폭) */
@@ -1019,7 +1029,17 @@ function renderInput() {
   document.getElementById('dirCards').innerHTML = dirs.length
     ? dirs.map(k => dirCard(k, dates)).join('')
     : `<div class="card">사용 중인 방향이 없습니다. ⚙️ 설정 → 방향 설정에서 ‘사용’을 체크하세요.</div>`;
+  // 보기 전용: ‘✏️ 수정’을 누른 날짜만 입력칸·전날 복사를 풀어 줌
+  document.querySelectorAll('#dirCards [data-k], #dirCards [data-copy]').forEach(el => {
+    const k = cardDir(el), d = el.dataset.copy || el.dataset.k.split('|')[0];
+    if (!editDays.has(k + '|' + d)) { el.disabled = true; el.classList.add('ro'); }
+  });
 }
+// 전체 작업내용: 작업이 입력된 날짜만 보여 줌
+const dayEntered = rec => !!rec && (['u', 'l', 'f'].some(s => sideUsed(rec[s])) || !!(rec.u && rec.u.reason));
+const editDays = new Set();
+const editBtn = (k, d, long) => { const on = editDays.has(k + '|' + d);
+  return `<button type="button" class="btn ${on ? '' : 'g'} s ed-b" data-edit="${d}" title="${on ? '수정 끝내기' : '이 날짜 작업내용 수정'}">${on ? '✅ 완료' : long ? '✏️ 작업내용 수정' : '✏️ 수정'}</button>`; };
 function dirCard(k, dates) {
   const D = S.dirs[k];
   const m = totals(k, dates), p = cumTotals(k, dates[dates.length - 1]);   // 굴착관리도와 같은 기준 (최초 기록일 ~ 관리 기간 마지막 날)
@@ -1070,14 +1090,16 @@ function dirCard(k, dates) {
     cg = `<colgroup><col style="width:6.5%"><col style="width:4.2%">${COLS.map(c => `<col style="width:${c[2]}%">`).join('')}<col><col style="width:4.8%"></colgroup>`;
     h = `<thead><tr><th>날짜</th><th>구분</th>${COLS.map(c => `<th>${c[0]}</th>`).join('')}<th>미달 사유</th><th></th></tr></thead><tbody>`;
   }
-  dates.forEach(d => {
+  const shown = dates.filter(d => dayEntered(D.days[d]));
+  if (!shown.length) h += `<tr><td class="empty-in" colspan="${wide ? 33 : 14}">관리 기간에 입력된 작업내용이 없습니다. 위 📝 작업내용 입력에서 입력하세요.</td></tr>`;
+  shown.forEach(d => {
     const rec = D.days[d] || blankDay();
     const c = dayCalc(k, d); const dt = parse(d); const wd = dt.getDay();
     const st = sta[d];
     const dcell = (rs) => `<td class="d ${wd===0||wd===6?'we':''}"${rs ? ` rowspan="${rs}"` : ''}>${dt.getMonth()+1}/${dt.getDate()}<br><small>(${WD[wd]})</small></td>`;
     const reason = (rs) => `<td${rs ? ` rowspan="${rs}"` : ''}><textarea class="r" rows="${rs ? 2 : 1}" data-k="${d}|u|reason" placeholder="${['u','l','f'].some(x => c[x].act < c[x].plan - 1e-9)?'⚠ 계획 미달 — 사유 입력':''}">${esc(rec.u.reason)}</textarea></td>`;
-    const copy = (rs) => `<td${rs ? ` rowspan="${rs}"` : ''}><button class="btn g s" data-copy="${d}" title="전날 내용 복사">⧉<span class="cp-t"> 전날</span></button></td>`;
-    const tcls = d === today ? 'today' : '';
+    const copy = (rs) => `<td${rs ? ` rowspan="${rs}"` : ''}><button class="btn g s" data-copy="${d}" title="전날 내용 복사">⧉<span class="cp-t"> 전날</span></button>${editBtn(k, d)}</td>`;
+    const tcls = (d === today ? 'today' : '') + (editDays.has(k + '|' + d) ? ' editing' : '');
     if (wide) {
       h += `<tr class="${tcls}">${dcell()}${cells(d,'u',rec,c.u,st)}${cells(d,'l',rec,c.l,st)}${cells(d,'f',rec,c.f,st)}${reason()}${copy()}</tr>`;
     } else {
@@ -1141,17 +1163,19 @@ function mobileCards(k, dates, sta) {
   if (!openInit) { openInit = true; if (dates.includes(today)) openDays.add(k + '|' + today); }
   const num2 = v => f(v, 2) || '0';
   const side = mSide;
-  return `<div class="mcards">${dates.map(d => {
+  const shown = dates.filter(d => dayEntered(D.days[d]));
+  if (!shown.length) return '<p class="hint empty-in">관리 기간에 입력된 작업내용이 없습니다. 위 📝 작업내용 입력에서 입력하세요.</p>';
+  return `<div class="mcards">${shown.map(d => {
     const rec = D.days[d] || blankDay();
     const c = dayCalc(k, d), dt = parse(d), wd = dt.getDay(), key = k + '|' + d;
     const short = ['u', 'l', 'f'].some(x => c[x].act < c[x].plan - 1e-9), lk = lockOf(rec);
     const typ = rec.u.type || rec.l.type, ftyp = sideUsed(rec.f) && !sideUsed(rec.u) && !sideUsed(rec.l);
     const sum = ftyp ? `${esc(rec.f.type || '-')} · 전단면 <b>${num2(c.f.act)}</b> m` : typ ? `${esc(typ)} · 상 <b>${num2(c.u.act)}</b> / 하 <b>${num2(c.l.act)}</b> m` : '<span>미입력</span>';
-    return `<details class="mday ${d === today ? 'today' : ''}" data-day="${key}"${openDays.has(key) ? ' open' : ''}>
+    return `<details class="mday ${d === today ? 'today' : ''}${editDays.has(key) ? ' editing' : ''}" data-day="${key}"${openDays.has(key) ? ' open' : ''}>
       <summary><span class="md-date ${wd===0||wd===6?'we':''}">${dt.getMonth()+1}/${dt.getDate()} (${WD[wd]})</span><span class="md-sum">${sum}</span>${short ? '<span class="md-flag">미달</span>' : ''}</summary>
       <div class="mday-body">${side(d,'u',rec.u,c.u,sta[d],lk.u)}${side(d,'l',rec.l,c.l,sta[d],lk.l)}${side(d,'f',rec.f,c.f,sta[d],lk.f)}
         <label class="fld"><span>미달 사유${short ? ' <b style="color:var(--bad)">⚠ 계획 미달</b>' : ''}</span><textarea data-k="${d}|u|reason" rows="2">${esc(rec.u.reason)}</textarea></label>
-        <div class="mday-foot"><button class="btn g s" data-copy="${d}">⧉ 전날 내용 복사</button></div></div></details>`;
+        <div class="mday-foot"><button class="btn g s" data-copy="${d}">⧉ 전날 내용 복사</button>${editBtn(k, d, true)}</div></div></details>`;
   }).join('')}</div>`;
 }
 document.getElementById('dirCards').addEventListener('toggle', e => {
@@ -1204,7 +1228,13 @@ document.getElementById('dirCards').addEventListener('change', e => {
   if (box && !matchMedia('(pointer:coarse)').matches) box.nextElementSibling?.querySelector('input,select')?.focus();
 });
 document.getElementById('dirCards').addEventListener('click', e => {
-  const d = e.target.dataset.copy; if (!d) return;
+  const eb = e.target.closest('[data-edit]');
+  if (eb) { const k = cardDir(eb), key = k + '|' + eb.dataset.edit;
+    if (editDays.has(key)) editDays.delete(key); else { editDays.add(key); openDays.add(key); }
+    renderInput();
+    if (editDays.has(key)) document.querySelector(`#dir-${k} [data-k^="${eb.dataset.edit}|"]:not(:disabled)`)?.focus();
+    return; }
+  const d = e.target.closest('[data-copy]')?.dataset.copy; if (!d) return;
   curDir = cardDir(e.target);
   if (copyPrevDay(curDir, d)) renderInput();
 });

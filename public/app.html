@@ -349,7 +349,7 @@ body.pr-cycle section#tab-report{display:none!important}
   section{display:none!important}
   section#tab-report{display:block!important}
 }
-.toast{position:fixed;bottom:18px;right:18px;background:#13294b;color:#fff;padding:9px 14px;border-radius:6px;font-size:13px;opacity:0;transition:.25s;pointer-events:none}
+.toast{position:fixed;z-index:200;bottom:18px;right:18px;background:#13294b;color:#fff;padding:9px 14px;border-radius:6px;font-size:13px;opacity:0;transition:.25s;pointer-events:none}
 .toast.on{opacity:1}
 .modal-bg{position:fixed;inset:0;background:rgba(15,25,45,.45);display:flex;align-items:center;justify-content:center;z-index:100}
 .modal-bg[hidden]{display:none}
@@ -363,8 +363,16 @@ body.pr-cycle section#tab-report{display:none!important}
 /* 작업내용 입력: 하루치 입력 패널 + 전체 작업내용(기간 표) 펼치기 */
 .day-panel{margin-bottom:12px}
 .day-panel #btnFull{margin-left:auto;font-weight:700}
-.day-panel #btnFull[aria-expanded=true]{background:var(--pri);color:#fff;border-color:var(--pri)}
-#fullView{margin-top:4px}
+/* 전체 작업내용: 띄운 창 (폰은 전체 화면) */
+.fv-bg{z-index:90}
+.modal.fv{width:min(1600px,97vw);height:94vh;max-height:94vh;display:flex;flex-direction:column;text-align:left;padding:12px 14px;background:var(--bg,#f4f6f9)}
+.fv-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.fv-head h2{margin:0;font-size:17px}
+.fv-head .btn{margin-left:auto}
+.fv-body{flex:1;overflow:auto;min-height:0}
+.fv-body .card{margin-top:0}
+@media (max-width:560px){.modal.fv{width:100vw;height:100vh;max-height:100vh;border-radius:0;padding:10px}}
+body.fv-open{overflow:hidden}
 @media (min-width:1280px){.day-panel .dm-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(600px,1fr));align-items:start}}
 @media (max-width:560px){.day-panel #btnFull{margin-left:0;flex:1 1 100%}.day-panel .dm-head input[type=date]{flex:1 1 auto}}
 .dm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
@@ -577,7 +585,10 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
     <div class="dm-body" id="dmBody"></div>
     <div class="dm-foot"><span class="hint" id="dmState">입력하면 바로 저장됩니다. 다른 날짜는 위 날짜를 바꿔 입력하세요.</span></div>
   </div>
-  <div id="fullView" hidden>
+  <div class="modal-bg fv-bg" id="fullView" hidden>
+  <div class="modal fv" role="dialog" aria-modal="true" aria-labelledby="fvTitle">
+  <div class="fv-head"><h2 id="fvTitle">📋 전체 작업내용</h2><button type="button" class="btn g s" id="fvClose">✕ 닫기</button></div>
+  <div class="fv-body" id="fvBody">
   <div class="card noprint">
     <div class="toolbar">
       <div class="f"><span class="fl">방향</span><div class="seg" id="dirSeg" title="누르면 해당 방향 입력표로 이동"></div></div>
@@ -600,7 +611,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   </div>
   <p class="hint dcsv-h noprint">같은 날짜·구분이 여러 행이면 시공TYPE은 첫 행, 굴진·숏크리트·락볼트는 합계로 합쳐집니다 · CSV 열 순서: 방향, 날짜(YYYY-MM-DD), 구분(상반/하반/전단면), 시공TYPE, 설계TYPE, 계획굴진(m), 시공굴진(m), 숏크리트 시공(m³), 락볼트 시공(개), 보조공법, 미달사유 · 불러오면 CSV에 있는 날짜·구분만 바뀌고 나머지 날짜는 그대로입니다 · 엑셀은 ‘CSV UTF-8’로 저장</p>
   <div id="dirCards"></div>
-  </div>
+  </div></div></div>
   <datalist id="typeList"></datalist>
   <datalist id="auxList"></datalist>
 </section>
@@ -1219,15 +1230,14 @@ document.getElementById('btnNextMonth').onclick = () => shiftMonth(1);
 const DM = { date: iso(new Date()) };
 function setFullView(on) {
   document.getElementById('fullView').hidden = !on;
-  const b = document.getElementById('btnFull');
-  b.setAttribute('aria-expanded', on); b.textContent = on ? '▲ 전체 작업내용 닫기' : '📋 전체 작업내용 보기';
-  try { localStorage.setItem('gtx.inFull', on ? '1' : ''); } catch {}
+  document.getElementById('btnFull').setAttribute('aria-expanded', on);
+  document.body.classList.toggle('fv-open', on);
+  if (on) { renderInput(); document.getElementById('fvBody').scrollTop = 0; } else renderDayModal();
 }
-setFullView((() => { try { return localStorage.getItem('gtx.inFull') === '1'; } catch { return false; } })());
-document.getElementById('btnFull').onclick = () => {
-  const on = document.getElementById('fullView').hidden; setFullView(on); renderInput();
-  if (on) document.getElementById('fullView').scrollIntoView({ behavior: 'smooth', block: 'start' });
-};
+document.getElementById('btnFull').onclick = () => setFullView(true);
+document.getElementById('fvClose').onclick = () => setFullView(false);
+document.getElementById('fullView').addEventListener('click', e => { if (e.target.id === 'fullView') setFullView(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('fullView').hidden && document.getElementById('modal').hidden) setFullView(false); });
 function renderDayModal() {
   if (!S) return;
   const d = DM.date, dt = parse(d), wd = dt.getDay(), dirs = Object.keys(DIRS).filter(k => S.dirs[k].enabled);

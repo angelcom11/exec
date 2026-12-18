@@ -2337,7 +2337,7 @@ document.getElementById('cySheet').addEventListener('paste', e => {
   toast(`${n}칸 붙여넣었습니다${bad ? ` · 시간 형식이 아닌 ${bad}칸은 건너뜀` : ''}`);
 });
 // CSV 내보내기 · 불러오기 (날짜·방향마다 작업별 1~4회 시작·종료, 비고) — 담당자·발파 스티커는 CSV에 넣지 않음
-const CY_CSV_HEAD = ['날짜', '방향', '항목ID', '작업', '비고', ...[1, 2, 3, 4].flatMap(n => [`${n}회 시작`, `${n}회 종료`])];
+const CY_CSV_HEAD = ['날짜', '방향', '작업', '비고', ...[1, 2, 3, 4].flatMap(n => [`${n}회 시작`, `${n}회 종료`])];
 document.getElementById('cyCsv').onclick = async () => {
   const dirs = cyDirs(); if (!dirs.length || !CY.jobs) { toast('표가 없습니다.'); return; }
   dirs.forEach(k => { CY.sheets[k] = cyCollect(k); });
@@ -2349,7 +2349,7 @@ document.getElementById('cyCsv').onclick = async () => {
     for (const [k, d] of pairs) {
       const data = d === CY.date ? CY.sheets[k] : ((await GTX.api('GET', `/api/cycle/sheet?dir=${k}&date=${d}`)).data || { rows: {} });
       CY.jobs.forEach(j => { const r = (data.rows || {})[j.id]; if (!r) return; const t = r.t || [];
-        out.push([d, dirTitle(k), j.id, j.name, r.memo || j.memo || '', ...[0, 1, 2, 3].flatMap(n => [(t[n] || [])[0] || '', (t[n] || [])[1] || ''])]); });
+        out.push([d, dirTitle(k), j.name, r.memo || j.memo || '', ...[0, 1, 2, 3].flatMap(n => [(t[n] || [])[0] || '', (t[n] || [])[1] || ''])]); });
     }
     download(`사이클타임_${safeName(S.siteName)}_${pairs[0][1]}~${pairs[pairs.length - 1][1]}.csv`, '\ufeff' + out.map(csvLine).join('\r\n'), 'text/csv');
     toast(`${pairs.length}개 시간표 (${out.length - 1}줄)를 CSV로 저장했습니다.`);
@@ -2369,12 +2369,13 @@ async function cyCsvImport(text) {
   const dirOf = v => { v = String(v || '').trim(); return dirs.find(k => k === v || dirTitle(k) === v || S.dirs[k].name === v); };
   rows.slice(1).forEach((r, i) => {
     const ln = i + 2, g = n => (n < 0 ? '' : String(r[n] ?? '').trim());
-    const d = g(col('날짜')).replace(/[./]/g, '-'), k = dirOf(g(col('방향'))), id = g(col('항목ID')), nm = g(col('작업')), memo = g(col('비고'));
+    const d = g(col('날짜')).replace(/[./]/g, '-'), k = dirOf(g(col('방향'))), nm = g(col('작업')), memo = g(col('비고'));
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { errs.push(`${ln}줄: 날짜 형식(YYYY-MM-DD)이 아닙니다`); return; }
     if (!k) { errs.push(`${ln}줄: 사용 중인 방향이 아닙니다 (${g(col('방향'))})`); return; }
     const key = k + '|' + d, u = used[key] || (used[key] = new Set());
-    const j = CY.jobs.find(x => x.id === id && !u.has(x.id)) || CY.jobs.find(x => x.name === nm && (x.memo || '') === memo && !u.has(x.id)) || CY.jobs.find(x => x.name === nm && !u.has(x.id));
-    if (!j) { errs.push(`${ln}줄: 작업 항목을 찾지 못했습니다 (${nm || id})`); return; }
+    // 작업 이름으로 찾음 — 같은 이름이 여러 줄이면(장비 인양 및 하역 등) 비고가 같은 항목 → 아직 안 쓴 항목 순서
+    const j = CY.jobs.find(x => x.name === nm && (x.memo || '') === memo && !u.has(x.id)) || CY.jobs.find(x => x.name === nm && !u.has(x.id));
+    if (!j) { errs.push(`${ln}줄: 작업 항목을 찾지 못했습니다 (${nm || '빈칸'})`); return; }
     const t = tCol.map(([a, b]) => [a, b].map(n => { const v = g(n); if (!v) return ''; const m = cyParse(v); if (m == null || Number.isNaN(m)) { errs.push(`${ln}줄: 시간 형식이 아닙니다 (${v})`); return ''; } return cyFmt(m); }));
     u.add(j.id); (sheets[key] = sheets[key] || {})[j.id] = { t, memo: memo !== (j.memo || '') ? memo : '' };
   });

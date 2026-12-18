@@ -372,6 +372,23 @@ body.pr-cycle section#tab-report{display:none!important}
 .modal-btns .btn{min-width:96px;height:38px;font-size:14px;font-weight:700}
 .btn.danger{background:var(--bad)}
 @media print{.modal-bg{display:none!important}}
+/* 엑셀로 내보내기 창 (당월분 · 연도별 · 전체) */
+.modal.xm{width:min(560px,96vw);text-align:left;padding:16px 18px 12px}
+.xm-head{display:flex;align-items:center;gap:10px}.xm-head h2{margin:0;font-size:17px}.xm-head .btn{margin-left:auto}
+.xm-lead{margin:6px 0 10px;font-size:12px}
+.xm-opt{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;background:#fbfcfe}
+.xm-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.xm-t b{font-size:14px}.xm-t .hint{font-size:12px;margin:0}
+.xm-opt>.btn{flex:0 0 auto;min-width:92px;height:36px;font-weight:700}
+.ydrop{position:relative;margin-top:4px;max-width:260px}
+.ydrop summary{list-style:none;cursor:pointer;height:34px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;border:1px solid var(--line);border-radius:5px;background:#fff;font-size:13px}
+.ydrop summary::-webkit-details-marker{display:none}.ydrop summary::after{content:'▾';color:var(--mute)}
+.ydrop[open] summary::after{content:'▴'}
+.ydrop .ylist{position:absolute;left:0;right:0;top:38px;z-index:5;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.15);padding:6px;max-height:220px;overflow:auto}
+.ydrop .ylist label{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:4px;cursor:pointer;font-size:14px}
+.ydrop .ylist label:hover{background:#f0f4fa}.ydrop .ylist input{width:18px;height:18px;margin:0}
+.ydrop .ylist small{margin-left:auto;color:var(--mute)}
+.ydrop .yall{border-bottom:1px solid var(--line);margin-bottom:4px;font-weight:700}
+@media (max-width:560px){.xm-opt{flex-direction:column;align-items:stretch}.xm-opt>.btn{width:100%}.ydrop{max-width:none}}
 /* 작업내용 입력: 하루치 입력 패널 + 전체 작업내용(기간 표) 펼치기 */
 .day-panel{margin-bottom:12px}
 .day-panel #btnFull{margin-left:auto;font-weight:700}
@@ -652,8 +669,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   <div class="card noprint">
     <div class="row rbar">
       <button class="btn" onclick="window.print()">🖨️ 인쇄 / PDF 저장 (A3 가로)</button>
-      <button class="btn g" id="btnXls" title="지금 보고 있는 관리 기간(당월)의 굴착관리도만 엑셀 파일(.xlsx)로 만듭니다">📥 엑셀 (당월분)</button>
-      <button class="btn g" id="btnXlsAll" title="작업내용이 있는 모든 달의 굴착관리도를 달마다 시트 하나씩 엑셀 파일(.xlsx) 하나로 만듭니다">📚 엑셀 (전체 · 월별 시트)</button>
+      <button class="btn g" id="btnXlsOpen" title="당월분 · 연도별 · 전체 중에서 골라 엑셀 파일(.xlsx)로 내보냅니다">📥 엑셀로 내보내기</button>
       <label class="btn g chk"><input type="checkbox" id="showJong"> <span><span id="showJongLbl">종점방향</span> 표시</span></label>
       <button class="btn g" id="btnEditSite">✏️ 공사명 변경</button>
       <button class="btn g" id="btnZoom" title="화면 폭에 맞춰 보기 ↔ 원래 크기로 보기">🔍 원래 크기로 보기</button>
@@ -752,6 +768,20 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
       <button type="button" class="btn g" id="wzPrev">◀ 이전</button>
       <button type="button" class="btn" id="wzNext">다음 ▶</button>
     </div>
+  </div>
+</div>
+<div class="modal-bg" id="xlsModal" hidden>
+  <div class="modal xm" role="dialog" aria-modal="true" aria-labelledby="xmTitle">
+    <div class="xm-head"><h2 id="xmTitle">📥 엑셀로 내보내기</h2><button type="button" class="btn g s" id="xmClose">✕ 닫기</button></div>
+    <p class="hint xm-lead">화면의 굴착관리도와 같은 선·색·글자 위치로 엑셀 파일(.xlsx)을 만듭니다. 여러 달이면 달마다 시트 하나씩 들어갑니다.</p>
+    <div class="xm-opt"><div class="xm-t"><b>📄 당월분</b><span class="hint" id="xmCur"></span></div>
+      <button type="button" class="btn" id="btnXls">내보내기</button></div>
+    <div class="xm-opt"><div class="xm-t"><b>🗓️ 연도별</b><span class="hint">고른 해마다 파일을 따로 만듭니다 (달마다 시트)</span>
+        <details class="ydrop" id="xmYears"><summary id="xmYearSum">연도 선택</summary><div class="ylist" id="xmYearList"></div></details></div>
+      <button type="button" class="btn" id="btnXlsYear">내보내기</button></div>
+    <div class="xm-opt"><div class="xm-t"><b>📚 전체</b><span class="hint" id="xmAll"></span></div>
+      <button type="button" class="btn" id="btnXlsAll">내보내기</button></div>
+    <p class="hint" id="xmState"></p>
   </div>
 </div>
 <div class="modal-bg" id="modal" hidden>
@@ -1596,20 +1626,69 @@ function monthPeriods() {
   }
   return out;
 }
-function exportXlsxAll() {
-  const ps = monthPeriods(), seen = {};
-  const pages = ps.map(p => {
+function monthPages(ps) {
+  const seen = {};
+  return ps.map(p => {
     let name = monthLabel(p.month); seen[name] = (seen[name] || 0) + 1; if (seen[name] > 1) name += ` (${seen[name]})`;
     return { sheet: name, html: () => {   // 그 달 기간으로 잠깐 바꿔 그린 뒤 바로 되돌림 (저장하지 않음)
       const keep = [S.periodStart, S.periodDays, S.month];
       S.periodStart = p.start; S.periodDays = p.days; S.month = p.month;
       try { return buildReport(); } finally { [S.periodStart, S.periodDays, S.month] = keep; } } };
   });
-  const a = ps[0].month, b = ps[ps.length - 1].month;
-  return xlsxFromHtml({ btn: document.getElementById('btnXlsAll'), hostClass: 'rep-wrap native', pages, root: '.rep-sheet', collect: repCollect,
+}
+const rangeLabel = ps => { const a = ps[0].month, b = ps[ps.length - 1].month; return a === b ? monthLabel(a) : `${monthLabel(a)} ~ ${monthLabel(b)}`; };
+function exportXlsxAll() {
+  const ps = monthPeriods(), a = ps[0].month, b = ps[ps.length - 1].month;
+  return xlsxFromHtml({ btn: document.getElementById('btnXlsAll'), hostClass: 'rep-wrap native', pages: monthPages(ps), root: '.rep-sheet', collect: repCollect,
     file: `굴착관리도_${safeName(S.siteName)}_전체_${a}${a === b ? '' : '~' + b}.xlsx` });
 }
+// 연도별: 고른 해마다 파일 하나 (그 해에 속한 달 = 기간 가운데 날짜의 해)
+const yearsOf = ps => [...new Set(ps.map(p => p.month.slice(0, 4)))].sort();
+async function exportXlsxYears() {
+  const ys = [...document.querySelectorAll('#xmYearList input[data-y]:checked')].map(i => i.dataset.y);
+  const st = document.getElementById('xmState');
+  if (!ys.length) { st.textContent = '⚠️ 내보낼 연도를 하나 이상 고르세요.'; return; }
+  const ps = monthPeriods();
+  for (const [i, y] of ys.entries()) {
+    st.textContent = `⏳ ${y}년 파일 만드는 중… (${i + 1}/${ys.length})`;
+    const yp = ps.filter(p => p.month.startsWith(y + '-'));
+    await xlsxFromHtml({ btn: document.getElementById('btnXlsYear'), hostClass: 'rep-wrap native', pages: monthPages(yp), root: '.rep-sheet', collect: repCollect,
+      file: `굴착관리도_${safeName(S.siteName)}_${y}년.xlsx` });
+    if (i < ys.length - 1) await new Promise(r => setTimeout(r, 700));   // 파일 여러 개 — 브라우저가 연속 다운로드를 받도록 잠깐 쉼
+  }
+  st.textContent = `✅ ${ys.map(y => y + '년').join(', ')} 파일 ${ys.length}개를 만들었습니다.${ys.length > 1 ? ' (브라우저가 ‘여러 파일 다운로드’를 물으면 허용하세요)' : ''}`;
+}
+function yearSummary() {
+  const ys = [...document.querySelectorAll('#xmYearList input[data-y]:checked')].map(i => i.dataset.y + '년');
+  document.getElementById('xmYearSum').textContent = ys.length ? ys.join(', ') + (ys.length > 1 ? ` (${ys.length}개 파일)` : '') : '연도 선택';
+  const all = document.querySelector('#xmYearList input[data-yall]'), n = document.querySelectorAll('#xmYearList input[data-y]').length;
+  if (all) { all.checked = ys.length === n; all.indeterminate = ys.length > 0 && ys.length < n; }
+}
+function openXlsModal() {
+  const ps = monthPeriods(), cy = S.month.slice(0, 4), ys = yearsOf(ps);
+  const fd = d => d.slice(5).replace('-', '/');
+  document.getElementById('xmCur').textContent = `${monthLabel(S.month)} (${fd(S.periodStart)}~${fd(addDays(S.periodStart, S.periodDays - 1))}) 한 장`;
+  document.getElementById('xmAll').textContent = `작업이 있는 모든 달 — ${rangeLabel(ps)}, 시트 ${ps.length}장 · 파일 하나`;
+  document.getElementById('xmYearList').innerHTML = (ys.length > 1 ? '<label class="yall"><input type="checkbox" data-yall> 전체 선택</label>' : '') +
+    ys.map(y => `<label><input type="checkbox" data-y="${y}"${y === cy ? ' checked' : ''}> ${y}년<small>${ps.filter(p => p.month.startsWith(y + '-')).length}개월</small></label>`).join('');
+  document.getElementById('xmYears').open = false; document.getElementById('xmState').textContent = '';
+  yearSummary(); document.getElementById('xlsModal').hidden = false;
+}
+const closeXlsModal = () => { document.getElementById('xlsModal').hidden = true; };
+document.getElementById('btnXlsOpen').onclick = openXlsModal;
+document.getElementById('xmClose').onclick = closeXlsModal;
+document.getElementById('xlsModal').addEventListener('click', e => {
+  if (e.target.id === 'xlsModal') closeXlsModal();
+  else if (!e.target.closest('#xmYears')) document.getElementById('xmYears').open = false;   // 드롭다운 바깥을 누르면 접음
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('xlsModal').hidden && document.getElementById('modal').hidden) {
+  const dd = document.getElementById('xmYears'); if (dd.open) dd.open = false; else closeXlsModal(); } });
+document.getElementById('xmYearList').addEventListener('change', e => {
+  if (e.target.dataset.yall != null) document.querySelectorAll('#xmYearList input[data-y]').forEach(i => i.checked = e.target.checked);
+  yearSummary();
+});
 document.getElementById('btnXls').onclick = exportXlsx;
+document.getElementById('btnXlsYear').onclick = exportXlsxYears;
 document.getElementById('btnXlsAll').onclick = exportXlsxAll;
 
 /* ---------------- 단위수량 ---------------- */

@@ -1357,15 +1357,9 @@ document.getElementById('btnFull').onclick = () => setFullView(true);
 document.getElementById('fvClose').onclick = () => setFullView(false);
 document.getElementById('fullView').addEventListener('click', e => { if (e.target.id === 'fullView') setFullView(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('fullView').hidden && document.getElementById('modal').hidden) setFullView(false); });
-// PC: 하루치 입력이 화면보다 길면 화면 높이에 맞게 줄여 보여 줌 (최소 75%)
+// 하루치 입력: 줄이지 않고 화면 폭에 맞춤 (길면 아래로 스크롤)
 function fitDayPanel() {
-  const p = document.querySelector('#tab-input .day-panel'), main = document.querySelector('body>main'); if (!p || !main) return;
-  p.style.zoom = 1;
-  if (innerWidth <= 760 || document.getElementById('tab-input').hidden) return;
-  for (let n = 0, z = 1; n < 3; n++) {   // 배율을 바꾸면 줄바꿈이 달라질 수 있어 몇 번 다시 잼
-    const over = main.scrollHeight - main.clientHeight, h = p.getBoundingClientRect().height; if (over <= 0 || h <= over) break;
-    z = Math.max(0.7, z * (h - over - 3) / h); p.style.zoom = z.toFixed(3); if (z === 0.7) break;
-  }
+  const p = document.querySelector('#tab-input .day-panel'); if (p) p.style.zoom = 1;
 }
 addEventListener('resize', () => { if (S && activeTab() === 'input') fitDayPanel(); });
 function renderDayModal() {
@@ -1518,17 +1512,9 @@ function fitReport(target) {
   const wrap = document.getElementById('report');
   sheet.style.zoom = 1;
   const avail = target || (wrap.clientWidth - parseFloat(getComputedStyle(wrap).paddingLeft) * 2 - 2);
-  const z = (repFit || target) ? Math.min(1, avail / sheet.offsetWidth) : 1;
-  sheet.style.zoom = z < 0.999 ? z.toFixed(3) : 1;
-  // PC: 높이도 화면에 맞춤 (아래 스크롤 없이 한 화면에)
-  const main = document.querySelector('body>main');
-  if (repFit && !target && innerWidth > 760 && main) {
-    const over = main.scrollHeight - main.clientHeight, h = sheet.getBoundingClientRect().height;
-    for (let n = 0, zz = z; n < 3 && over > 0; n++) {   // 배율을 바꾸면 줄바꿈이 달라질 수 있어 몇 번 다시 잼
-      const hh = sheet.getBoundingClientRect().height, ov = main.scrollHeight - main.clientHeight; if (ov <= 0 || hh <= ov) break;
-      zz = Math.max(0.35, zz * (hh - ov - 3) / hh); sheet.style.zoom = zz.toFixed(3);
-    }
-  }
+  // 화면 폭에 맞춤 — 넓은 화면에서는 키우고(최대 1.6배) 좁으면 줄임. 세로는 스크롤 (인쇄는 target 폭에 맞춤)
+  const z = target ? Math.min(1, avail / sheet.offsetWidth) : repFit ? Math.min(innerWidth > 760 ? 1.6 : 1, avail / sheet.offsetWidth) : 1;
+  sheet.style.zoom = Math.abs(z - 1) > 0.001 ? z.toFixed(3) : 1;
   wrap.classList.toggle('native', !repFit && !target);
   const b = document.getElementById('btnZoom');
   if (b) b.textContent = repFit ? '🔍 원래 크기로 보기' : '↔ 화면에 맞추기';
@@ -2091,7 +2077,7 @@ function cyHourW() {
   if (innerWidth <= 760) return 36;   // 폰: 원래 크기로 옆으로 밀어 보기
   const avail = document.getElementById('cyWrap').clientWidth - 28;
   // 시작·종료시간을 숨기면 빈 폭만큼 시간 칸을 넓혀 표가 화면 폭을 채우게 함 (최대 1시간 = 60px)
-  return Math.max(22, Math.min(CY.hideT ? 60 : 36, Math.floor((avail - cyFixedW()) / 24)));
+  return Math.max(22, Math.min(60, Math.floor((avail - cyFixedW()) / 24)));   // 화면 폭을 채움 (1시간 최대 60px)
 }
 function cyDraw() {
   const sh = document.getElementById('cySheet');
@@ -2336,18 +2322,8 @@ function cyFit(full) {   // 확대·축소하지 않음 (선 간격이 고르지
   const wrap = document.getElementById('cyWrap'), sh = document.getElementById('cySheet');
   sh.style.transform = ''; wrap.style.height = ''; wrap.style.overflow = 'auto';
   sh.classList.toggle('narrow', CY_HW < 28);
-  // PC: 아래 스크롤 없이 한 화면에 — ① 작업 줄 높이를 줄이고(28px → 최소 22px) ② 그래도 넘치면 표 전체를 줄여 보여 줌
-  //   (1시간 칸이 화면에서 정수 px가 되는 배율만 써서 세로선 간격이 고르게)
+  // 줄이지 않음 — 시간 칸이 화면 폭을 채우고(cyHourW), 길면 아래로 스크롤
   sh.style.setProperty('--cyRH', '28px'); sh.style.zoom = ''; CY.ys = 1; CY.zoom = 1;
-  const main = document.querySelector('body>main'), rows = sh.querySelectorAll('tr[data-id]').length;
-  if (!full && innerWidth > 760 && rows && main) {
-    let over = main.scrollHeight - main.clientHeight;
-    if (over > 0) { const rh = Math.max(22, Math.min(28, Math.floor(28 - (over + 2) / rows))); sh.style.setProperty('--cyRH', rh + 'px'); CY.ys = rh / 28; over = main.scrollHeight - main.clientHeight; }
-    if (over > 0) {
-      const H = sh.getBoundingClientRect().height, z0 = Math.max(0.5, (H - over - 4) / H), hw = Math.max(1, Math.floor(CY_HW * z0));
-      CY.zoom = hw / CY_HW; sh.style.zoom = CY.zoom.toFixed(4);
-    }
-  }
   cyPlaceBlasts();
 }
 addEventListener('resize', () => {

@@ -101,6 +101,10 @@ table.in td.calc{color:var(--mute);font-size:12px}
 .rbar{gap:8px;align-items:center}
 .rbar .btn{height:34px;box-sizing:border-box;margin:0;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:13px;line-height:1;white-space:nowrap}
 .rbar .btn.chk{cursor:pointer;font-weight:400}
+.mnav{display:inline-flex;align-items:center;gap:0}
+.mnav .btn{border-radius:0;margin-left:-1px}.mnav .btn:first-child{border-radius:5px 0 0 5px;margin-left:0}.mnav #rNext{border-radius:0 5px 5px 0}
+.mnav #rCur.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.mnav-l{margin-left:10px;font-size:13px;font-weight:700;white-space:nowrap}.mnav-l.off{color:#b45309}
 .rbar .btn.chk input{margin:0;width:15px;height:15px;flex:0 0 auto}
 .rbar .btn.chk:has(input:checked){background:var(--pri2);border-color:#8fb3e8}
 #btnZoom{min-width:150px}
@@ -108,6 +112,7 @@ table.in td.calc{color:var(--mute);font-size:12px}
   .rbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .rbar .btn{width:100%;min-width:0;padding:0 6px;overflow:hidden;text-overflow:ellipsis}
   .rbar>.btn:first-child{grid-column:1/-1}
+  .rbar .mnav{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr}.rbar .mnav-l{grid-column:1/-1;margin:4px 0 0;text-align:center}
   .rbar .hint{grid-column:1/-1}
 }
 /* 백업·복원 버튼: 모두 같은 크기 (PC 170×34 한 줄, 폰 2열) */
@@ -669,6 +674,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   <div class="card noprint">
     <div class="row rbar">
       <button class="btn" onclick="window.print()">🖨️ 인쇄 / PDF 저장 (A3 가로)</button>
+      <div class="mnav" role="group" aria-label="관리도 달 이동"><button type="button" class="btn g" id="rPrev" title="전월 관리도 보기">◀ 전월</button><button type="button" class="btn g" id="rCur" title="지금 관리 기간으로 돌아가기">당월</button><button type="button" class="btn g" id="rNext" title="다음월 관리도 보기">다음월 ▶</button><span class="mnav-l" id="rMon"></span></div>
       <button class="btn g" id="btnXlsOpen" title="당월분 · 연도별 · 전체 중에서 골라 엑셀 파일(.xlsx)로 내보냅니다">📥 엑셀로 내보내기</button>
       <label class="btn g chk"><input type="checkbox" id="showJong"> <span><span id="showJongLbl">종점방향</span> 표시</span></label>
       <button class="btn g" id="btnEditSite">✏️ 공사명 변경</button>
@@ -1468,9 +1474,31 @@ window.addEventListener('afterprint', () => fitReport());
 function renderReport() {
   document.getElementById('showJong').checked = S.dirs.e.enabled;
   document.getElementById('showJongLbl').textContent = dirTitle('e');
-  document.getElementById('report').innerHTML = buildReport();
+  const p = repPeriod();
+  document.getElementById('report').innerHTML = withPeriod(p, buildReport);
+  const fd = d => d.slice(5).replace('-', '/'), lab = document.getElementById('rMon');
+  lab.textContent = `${monthLabel(p.month)} (${fd(p.start)}~${fd(addDays(p.start, p.days - 1))})${REP.off ? ' · 보기만 — 관리 기간은 그대로' : ''}`;
+  lab.classList.toggle('off', !!REP.off); document.getElementById('rCur').classList.toggle('on', !REP.off);
   requestAnimationFrame(() => fitReport());
 }
+// 굴착관리도 전월 · 당월 · 다음월 보기 (화면에서만 옮겨 봄 — 저장된 관리 기간은 바뀌지 않음)
+const REP = { off: 0 };
+function periodAt(n) {   // 지금 관리 기간에서 n달 옮긴 기간 (같은 시작일, 끝은 다음 기간 시작 전날)
+  if (!n) return { start: S.periodStart, days: S.periodDays, month: periodMonth() };
+  const base = parse(S.periodStart), day = base.getDate();
+  const at = k => { const y = base.getFullYear(), m = base.getMonth() + k, last = new Date(y, m + 1, 0).getDate(); return iso(new Date(y, m, Math.min(day, last))); };
+  const start = at(n), days = Math.round((parse(at(n + 1)) - parse(start)) / 864e5);
+  return { start, days, month: periodMonth(start, days) };
+}
+const repPeriod = () => periodAt(REP.off);
+function withPeriod(p, fn) {   // 기간을 잠깐 바꿔 그린 뒤 바로 되돌림 (저장하지 않음)
+  const keep = [S.periodStart, S.periodDays, S.month];
+  S.periodStart = p.start; S.periodDays = p.days; S.month = p.month;
+  try { return fn(); } finally { [S.periodStart, S.periodDays, S.month] = keep; }
+}
+document.getElementById('rPrev').onclick = () => { REP.off--; renderReport(); };
+document.getElementById('rNext').onclick = () => { REP.off++; renderReport(); };
+document.getElementById('rCur').onclick = () => { REP.off = 0; renderReport(); };
 document.getElementById('showJong').addEventListener('change', e => { S.dirs.e.enabled = e.target.checked; save(); renderReport(); });
 /* ---------------- 엑셀(.xlsx) 내보내기 ----------------
    화면에 그려진 관리도를 화면 밖에 원래 크기(배율 1)로 한 번 더 그린 뒤,
@@ -1606,9 +1634,10 @@ const safeName = v => String(v || '현장').replace(/[\\/:*?"<>|]/g, '_');
 const repCollect = root => [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.closest('.rep-head > tbody > tr > td.l, .rep-head > tbody > tr > td.c'))
   .concat([...root.querySelectorAll('.rep-site,.rep-meta,.rep-title,.sec-title')]);
 const monthLabel = m => `${m.slice(0, 4)}년 ${+m.slice(5)}월`;
-function exportXlsx() {   // 당월분: 지금 관리 기간 한 장
-  return xlsxFromHtml({ btn: document.getElementById('btnXls'), hostClass: 'rep-wrap native', html: buildReport(), root: '.rep-sheet', collect: repCollect,
-    sheet: `굴착관리도 ${S.month}`, file: `굴착관리도_${safeName(S.siteName)}_${S.month}.xlsx` });
+function exportXlsx() {   // 당월분: 화면에 보이는 달 한 장 (전월·다음월로 옮겨 봤으면 그 달)
+  const p = repPeriod();
+  return xlsxFromHtml({ btn: document.getElementById('btnXls'), hostClass: 'rep-wrap native', html: withPeriod(p, buildReport), root: '.rep-sheet', collect: repCollect,
+    sheet: `굴착관리도 ${p.month}`, file: `굴착관리도_${safeName(S.siteName)}_${p.month}.xlsx` });
 }
 // 전체: 지금 관리 기간과 같은 시작일(예: 매달 21일)로 달마다 기간을 나눠, 작업내용이 있는 달마다 시트 하나
 function monthPeriods() {
@@ -1667,7 +1696,9 @@ function yearSummary() {
 function openXlsModal() {
   const ps = monthPeriods(), cy = S.month.slice(0, 4), ys = yearsOf(ps);
   const fd = d => d.slice(5).replace('-', '/');
-  document.getElementById('xmCur').textContent = `${monthLabel(S.month)} (${fd(S.periodStart)}~${fd(addDays(S.periodStart, S.periodDays - 1))}) 한 장`;
+  const rp = repPeriod();
+  document.querySelector('#xmCur').previousElementSibling.textContent = REP.off ? '📄 화면에 보이는 달' : '📄 당월분';
+  document.getElementById('xmCur').textContent = `${monthLabel(rp.month)} (${fd(rp.start)}~${fd(addDays(rp.start, rp.days - 1))}) 한 장`;
   document.getElementById('xmAll').textContent = `작업이 있는 모든 달 — ${rangeLabel(ps)}, 시트 ${ps.length}장 · 파일 하나`;
   document.getElementById('xmYearList').innerHTML = (ys.length > 1 ? '<label class="yall"><input type="checkbox" data-yall> 전체 선택</label>' : '') +
     ys.map(y => `<label><input type="checkbox" data-y="${y}"${y === cy ? ' checked' : ''}> ${y}년<small>${ps.filter(p => p.month.startsWith(y + '-')).length}개월</small></label>`).join('');

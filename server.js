@@ -8,7 +8,7 @@ const express = require('express');
 const session = require('express-session');
 const MySQLStore = require('express-mysql-session')(session);
 const bcrypt = require('bcryptjs');
-const { pool, dbConfig, migrate, tx } = require('./db');
+const { pool, dbConfig, migrate, tx, syncSiteNames } = require('./db');
 
 const env = process.env;
 const PORT = +env.PORT || 3000;
@@ -179,7 +179,8 @@ const tgPublic = c => ({ enabled: !!c.enabled, recipients: c.recipients, tokenSe
 
 /* 직원 등록 (로그인 화면, 로그인 없이) — 작업자 계정을 '승인 대기'로 만들고 임시 비밀번호를 돌려줌. 아이디 = 전화번호 숫자 */
 app.get('/api/public/sites', wrap(async (req, res) => {
-  const [r] = await pool.query('SELECT id, name FROM sites WHERE is_active = 1 ORDER BY name');
+  const [r] = await pool.query(`SELECT s.id, s.name, p.name AS projectName, s.part_name AS partName FROM sites s JOIN projects p ON p.id = s.project_id
+    WHERE s.is_active = 1 AND p.is_active = 1 ORDER BY p.name, s.part_name`);
   res.json({ sites: r });
 }));
 const regHits = new Map();   // 같은 IP 1시간에 5건까지
@@ -191,8 +192,8 @@ app.post('/api/register', wrap(async (req, res) => {
   if (!name) throw new HttpError(400, '이름을 입력하세요.');
   if (!/^0\d{8,10}$/.test(phone)) throw new HttpError(400, '전화번호를 숫자로 정확히 입력하세요. (예: 010-1234-5678)');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'E-mail 형식이 올바르지 않습니다.');
-  const [[site]] = await pool.query('SELECT id, name FROM sites WHERE id = ? AND is_active = 1', [siteId]);
-  if (!site) throw new HttpError(400, '현장을 선택하세요.');
+  const [[site]] = await pool.query('SELECT s.id, s.name FROM sites s JOIN projects p ON p.id = s.project_id WHERE s.id = ? AND s.is_active = 1 AND p.is_active = 1', [siteId]);
+  if (!site) throw new HttpError(400, '공사명과 현장명을 선택하세요.');
   const [[pend]] = await pool.query('SELECT COUNT(*) n FROM users WHERE approved = 0');
   if (pend.n >= 200) throw new HttpError(429, '승인 대기 중인 등록이 너무 많습니다. 관리자에게 문의하세요.');
   const temp = genPassword(), phoneFmt = phone.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
@@ -202,7 +203,7 @@ app.post('/api/register', wrap(async (req, res) => {
   } catch (e) { if (e.code === 'ER_DUP_ENTRY') throw new HttpError(409, '이미 등록된 전화번호입니다. 관리자에게 문의하세요.'); throw e; }
   h.push(Date.now()); regHits.set(k, h);
   await audit(req, 'register', `${name} · ${phoneFmt} · ${site.name}`, site.id, { username: phone });
-  notify('register', `이름: ${name}\n전화: ${phoneFmt}\nE-mail: ${email}\n현장: ${site.name}\n→ 현장·사용자 관리에서 승인하세요.`);
+  notify('register', `이름: ${name}\n전화: ${phoneFmt}\nE-mail: ${email}\n현장: ${site.name}\n→ 공사·사용자 관리에서 승인하세요.`);
   res.json({ ok: true, username: phone, tempPassword: temp, siteName: site.name });
 }));
 
@@ -212,7 +213,7 @@ app.get('/api/me', auth(null, { allowPwChange: true }), wrap(async (req, res) =>
   const u = req.user;
   const sid = u.role === 'admin' ? req.session.siteId : u.site_id;
   let site = null;
-  if (sid) [[site]] = await pool.query('SELECT id, code, name FROM sites WHERE id = ?', [sid]);
+  if (sid) [[site]] = await pool.query('SELECT s.id, s.code, s.name, p.name AS projectName, s.part_name AS partName FROM sites s LEFT JOIN projects p ON p.id = s.project_id WHERE s.id = ?', [sid]);
   res.json({ user: { id: u.id, username: u.username, displayName: u.display_name, role: u.role, mustChangePassword: !!u.must_change_pw }, site: site || null });
 }));
 
@@ -234,7 +235,7 @@ const blankDir = k => ({ title: '', name: '', enabled: k === 's', staStart: { u:
 
 async function loadState(siteId) {
   const q = (sql) => pool.query(sql, [siteId]).then(r => r[0]);
-  const [st, ap, dirs, units, etc, aux, days] = await Promise.all([
+  const [st, ap, dirs, units, etc, aux, days, pj] = await Promise.all([
     q('SELECT * FROM site_settings WHERE site_id = ?'),
     q('SELECT label FROM site_approvals WHERE site_id = ? ORDER BY seq'),
     q('SELECT * FROM directions WHERE site_id = ?'),
@@ -242,10 +243,11 @@ async function loadState(siteId) {
     q('SELECT name FROM etc_types WHERE site_id = ? ORDER BY seq'),
     q('SELECT name, code FROM aux_methods WHERE site_id = ? ORDER BY seq'),
     q('SELECT * FROM daily_records WHERE site_id = ? ORDER BY work_date, dir_key, side'),
+    q('SELECT p.name AS project_name, s.part_name FROM sites s LEFT JOIN projects p ON p.id = s.project_id WHERE s.id = ?'),
   ]);
   const s = st[0] || {};
   const S = {
-    siteName: s.site_name || '', month: s.title_month || '', periodStart: s.period_start || '', periodDays: s.period_days || 31,
+    siteName: s.site_name || '', projectName: (pj[0] || {}).project_name || '', partName: (pj[0] || {}).part_name || '', month: s.title_month || '', periodStart: s.period_start || '', periodDays: s.period_days || 31,
     approvals: ap.map(a => a.label),
     units: units.map(u => ({ type: u.type_name, adv: [out(u.adv_u), out(u.adv_l), out(u.adv_f)], sc: [out(u.sc_u), out(u.sc_l), out(u.sc_f)], rb: [out(u.rb_u), out(u.rb_l), out(u.rb_f)] })),
     etcTypes: etc.map(e => e.name),
@@ -272,7 +274,8 @@ async function loadState(siteId) {
 
 app.get('/api/state', auth(), needSite, wrap(async (req, res) => {
   const { id, code, name, template, initialized, setup_done } = req.site;
-  res.json({ site: { id, code, name, template, initialized: !!initialized, setupDone: !!setup_done },
+  const [[pj]] = await pool.query('SELECT p.name AS projectName, s.part_name AS partName FROM sites s LEFT JOIN projects p ON p.id = s.project_id WHERE s.id = ?', [id]);
+  res.json({ site: { id, code, name, projectName: pj?.projectName || '', partName: pj?.partName || '', template, initialized: !!initialized, setupDone: !!setup_done },
              state: initialized ? await loadState(req.siteId) : null,
              role: req.user.role });
 }));
@@ -303,10 +306,9 @@ app.put('/api/state/settings', canEditMaster, needSite, wrap(async (req, res) =>
          dec(base.planU), dec(base.planL), dec(base.actU), dec(base.actL), dec(base.scD), dec(base.scA)]);
     }
     await c.query('UPDATE sites SET initialized = 1 WHERE id = ?', [req.siteId]);
-    // 현장정보의 현장명 = 현장·사용자 관리의 현장 이름 (항상 일치)
-    const nm = str(b.siteName, 200);
-    if (nm) await c.query('UPDATE sites SET name = ? WHERE id = ?', [nm, req.siteId]);
-    else await c.query('UPDATE site_settings t JOIN sites s ON s.id = t.site_id SET t.site_name = s.name WHERE t.site_id = ?', [req.siteId]);
+    // 현장명은 설정에서 바꿀 수 있음(공사명은 전체 관리자가 관리 화면에서). 관리도 상단 이름 = 공사명 + 현장명 (자동)
+    if (b.partName != null) await c.query('UPDATE sites SET part_name = ? WHERE id = ?', [str(b.partName, 200), req.siteId]);
+    await syncSiteNames(c, req.siteId);
   });
   await audit(req, 'save_settings');
   res.json({ ok: true });
@@ -463,33 +465,82 @@ const RE_USER = /^[A-Za-z0-9][A-Za-z0-9._-]{2,39}$/;
 const ROLES = ['admin', 'manager', 'worker'];
 
 app.get('/api/admin/sites', admin, wrap(async (req, res) => {
-  const [r] = await pool.query(`SELECT s.id, s.code, s.name, s.template, s.initialized, s.setup_done, s.is_active, s.created_at,
+  const [r] = await pool.query(`SELECT s.id, s.code, s.name, s.project_id, p.name AS project_name, s.part_name, s.template, s.initialized, s.setup_done, s.is_active, s.created_at,
       (SELECT COUNT(*) FROM users u WHERE u.site_id = s.id) AS users,
       (SELECT COUNT(DISTINCT work_date) FROM daily_records d WHERE d.site_id = s.id) AS record_days,
-      (SELECT MAX(work_date) FROM daily_records d WHERE d.site_id = s.id) AS last_date
-    FROM sites s ORDER BY s.id`);
-  res.json({ sites: r, currentSiteId: req.session.siteId || null });
+      (SELECT MAX(work_date) FROM daily_records d WHERE d.site_id = s.id) AS last_date,
+      (SELECT GROUP_CONCAT(NULLIF(x.block_name, '') ORDER BY FIELD(x.dir_key, 's', 'e', 'c', 'd') SEPARATOR '\n') FROM directions x WHERE x.site_id = s.id AND x.enabled = 1) AS parts
+    FROM sites s LEFT JOIN projects p ON p.id = s.project_id ORDER BY p.name, s.part_name, s.id`);
+  const [pr] = await pool.query(`SELECT p.id, p.name, p.is_active, (SELECT COUNT(*) FROM sites s WHERE s.project_id = p.id) AS parts FROM projects p ORDER BY p.name`);
+  res.json({ sites: r, projects: pr, currentSiteId: req.session.siteId || null });
 }));
+/* 공사명 */
+async function projectId(b) {
+  const id = +b.projectId || 0;
+  if (!id) throw new HttpError(400, '공사명을 고르세요.');
+  const [[p]] = await pool.query('SELECT id FROM projects WHERE id = ?', [id]);
+  if (!p) throw new HttpError(404, '공사명이 없습니다.');
+  return id;
+}
+app.post('/api/admin/projects', admin, wrap(async (req, res) => {
+  const name = str(req.body.name, 200);
+  if (!name) throw new HttpError(400, '공사명을 입력하세요.');
+  try {
+    const [r] = await pool.query('INSERT INTO projects (name) VALUES (?)', [name]);
+    await audit(req, 'project_create', name, null);
+    res.json({ ok: true, id: r.insertId });
+  } catch (e) { if (e.code === 'ER_DUP_ENTRY') throw new HttpError(409, '이미 있는 공사명입니다.'); throw e; }
+}));
+app.put('/api/admin/projects/:id', admin, wrap(async (req, res) => {
+  const id = +req.params.id, name = str(req.body.name, 200);
+  if (!name) throw new HttpError(400, '공사명을 입력하세요.');
+  try {
+    await tx(async c => {
+      const [r] = await c.query('UPDATE projects SET name = ?, is_active = ? WHERE id = ?', [name, req.body.isActive === false ? 0 : 1, id]);
+      if (!r.affectedRows) throw new HttpError(404, '공사명이 없습니다.');
+      const [ss] = await c.query('SELECT id FROM sites WHERE project_id = ?', [id]);
+      for (const s of ss) await syncSiteNames(c, s.id);   // 현장들의 표시 이름·관리도 상단 이름도 함께 바뀜
+    });
+  } catch (e) { if (e.code === 'ER_DUP_ENTRY') throw new HttpError(409, '이미 있는 공사명입니다.'); throw e; }
+  await audit(req, 'project_update', `${name} active=${req.body.isActive === false ? 0 : 1}`, null);
+  res.json({ ok: true });
+}));
+app.delete('/api/admin/projects/:id', admin, wrap(async (req, res) => {
+  const id = +req.params.id;
+  const [[p]] = await pool.query('SELECT name, (SELECT COUNT(*) FROM sites s WHERE s.project_id = projects.id) AS n FROM projects WHERE id = ?', [id]);
+  if (!p) throw new HttpError(404, '공사명이 없습니다.');
+  if (p.n) throw new HttpError(400, `이 공사명에 현장이 ${p.n}개 있습니다. 현장을 먼저 다른 공사명으로 옮기거나 삭제하세요.`);
+  await pool.query('DELETE FROM projects WHERE id = ?', [id]);
+  await audit(req, 'project_delete', p.name, null);
+  res.json({ ok: true });
+}));
+/* 현장 (공사명 아래) */
 app.post('/api/admin/sites', admin, wrap(async (req, res) => {
-  const code = str(req.body.code, 40).toLowerCase(), name = str(req.body.name, 200);
+  const code = str(req.body.code, 40).toLowerCase(), part = str(req.body.partName, 200);
   const template = req.body.template === 'sample' ? 'sample' : 'empty';
   if (!RE_CODE.test(code)) throw new HttpError(400, '현장 코드는 영문 소문자/숫자/-/_ 2~40자입니다.');
-  if (!name) throw new HttpError(400, '현장 이름을 입력하세요.');
+  const pid = await projectId(req.body);
+  if (!part) throw new HttpError(400, '현장명을 입력하세요.');
   try {
-    const [r] = await pool.query('INSERT INTO sites (code, name, template, setup_done) VALUES (?,?,?,?)', [code, name, template, template === 'sample' ? 1 : 0]);
-    await pool.query('INSERT INTO site_settings (site_id, site_name) VALUES (?,?)', [r.insertId, name]);
-    await audit(req, 'site_create', `${code} ${name}`, r.insertId);
-    res.json({ ok: true, id: r.insertId });
+    const id = await tx(async c => {
+      const [r] = await c.query('INSERT INTO sites (project_id, code, name, part_name, template, setup_done) VALUES (?,?,?,?,?,?)', [pid, code, part, part, template, template === 'sample' ? 1 : 0]);
+      await c.query('INSERT INTO site_settings (site_id, site_name) VALUES (?,?)', [r.insertId, part]);
+      await syncSiteNames(c, r.insertId);
+      return r.insertId;
+    });
+    await audit(req, 'site_create', `${code} ${part}`, id);
+    res.json({ ok: true, id });
   } catch (e) { if (e.code === 'ER_DUP_ENTRY') throw new HttpError(409, '이미 있는 현장 코드입니다.'); throw e; }
 }));
 app.put('/api/admin/sites/:id', admin, wrap(async (req, res) => {
-  const id = +req.params.id, name = str(req.body.name, 200);
-  if (!name) throw new HttpError(400, '현장 이름을 입력하세요.');
+  const id = +req.params.id, part = str(req.body.partName, 200);
+  const pid = await projectId(req.body);
+  if (!part) throw new HttpError(400, '현장명을 입력하세요.');
   await tx(async c => {
-    await c.query('UPDATE sites SET name = ?, is_active = ? WHERE id = ?', [name, req.body.isActive ? 1 : 0, id]);
-    await c.query('UPDATE site_settings SET site_name = ? WHERE site_id = ?', [name, id]);   // 현장정보 현장명과 일치
+    await c.query('UPDATE sites SET project_id = ?, part_name = ?, is_active = ? WHERE id = ?', [pid, part, req.body.isActive ? 1 : 0, id]);
+    await syncSiteNames(c, id);   // 표시 이름·관리도 상단 이름 = 공사명 + 현장명
   });
-  await audit(req, 'site_update', `${name} active=${req.body.isActive ? 1 : 0}`, id);
+  await audit(req, 'site_update', `${part} active=${req.body.isActive ? 1 : 0}`, id);
   res.json({ ok: true });
 }));
 app.delete('/api/admin/sites/:id', admin, wrap(async (req, res) => {
@@ -560,9 +611,11 @@ app.post('/api/admin/users/:id/password', admin, wrap(async (req, res) => {
 }));
 // 전체 현장 데이터 (통합 현황 페이지용)
 app.get('/api/admin/all-states', admin, wrap(async (req, res) => {
-  const [sites] = await pool.query('SELECT id, code, name, is_active, initialized FROM sites ORDER BY id');
+  const [sites] = await pool.query(`SELECT s.id, s.code, s.name, s.part_name, s.is_active, s.initialized, p.id AS pid, p.name AS pname, p.is_active AS p_active
+    FROM sites s LEFT JOIN projects p ON p.id = s.project_id ORDER BY p.name, s.part_name, s.id`);
   const list = [];
-  for (const s of sites) list.push({ site: { id: s.id, code: s.code, name: s.name, isActive: !!s.is_active }, state: s.initialized ? await loadState(s.id) : null });
+  for (const s of sites) list.push({ site: { id: s.id, code: s.code, name: s.name, projectId: s.pid, projectName: s.pname || '', partName: s.part_name || '',
+    isActive: !!s.is_active && s.p_active !== 0 }, state: s.initialized ? await loadState(s.id) : null });
   res.json({ sites: list });
 }));
 app.post('/api/admin/users/:id/approve', admin, wrap(async (req, res) => {   // 직원 등록 승인
@@ -707,7 +760,12 @@ async function bootstrap() {
   }
   const [[{ c }]] = await pool.query('SELECT COUNT(*) AS c FROM sites');
   if (!c && env.SEED_SITE_CODE) {
-    const [r] = await pool.query("INSERT INTO sites (code, name, template, setup_done) VALUES (?,?,'sample',1)", [env.SEED_SITE_CODE, env.SEED_SITE_NAME || env.SEED_SITE_CODE]);
+    const { splitSiteName } = require('./db');
+    const nm = splitSiteName(env.SEED_SITE_NAME || env.SEED_SITE_CODE);
+    await pool.query('INSERT IGNORE INTO projects (name) VALUES (?)', [nm.project]);
+    const [[p]] = await pool.query('SELECT id FROM projects WHERE name = ?', [nm.project]);
+    const [r] = await pool.query("INSERT INTO sites (project_id, code, name, part_name, template, setup_done) VALUES (?,?,?,?,'sample',1)", [p.id, env.SEED_SITE_CODE, env.SEED_SITE_NAME || env.SEED_SITE_CODE, nm.part]);
+    await syncSiteNames(pool, r.insertId);
     console.log(`예시 현장 생성: ${env.SEED_SITE_CODE}`);
     if (env.SEED_SITE_USER && env.SEED_SITE_PASSWORD) {
       await pool.query("INSERT INTO users (site_id, username, password_hash, display_name, role, must_change_pw) VALUES (?,?,?,?,'manager',1)",

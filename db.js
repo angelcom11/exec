@@ -27,7 +27,15 @@ const T = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
 const D = 'DECIMAL(14,4) NULL';
 
 const SCHEMA = [
-  // 현장
+  // 공사명 (한 공사 안에 여러 현장, 현장 안에 여러 공종 = directions)
+  `CREATE TABLE IF NOT EXISTS projects (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(200) NOT NULL UNIQUE COMMENT '공사명 (예: GTX B2-2공구)',
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  ) ${T} COMMENT='공사명'`,
+  // 현장 — name = 공사명 + 현장명 (관리도·목록 표시용, 자동)
   `CREATE TABLE IF NOT EXISTS sites (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     code VARCHAR(40) NOT NULL UNIQUE COMMENT '현장 코드(로그인/URL 식별용)',
@@ -216,9 +224,39 @@ async function migrate() {
   }
   if (!await hasColumn('users', 'phone')) await pool.query("ALTER TABLE users ADD COLUMN phone VARCHAR(40) NOT NULL DEFAULT '' COMMENT '전화번호' AFTER display_name");
   if (!await hasColumn('users', 'email')) await pool.query("ALTER TABLE users ADD COLUMN email VARCHAR(120) NOT NULL DEFAULT '' COMMENT 'E-mail' AFTER phone");
+  // v5: 공사명 → 공종 구조. 기존 현장 이름을 '…공구' 앞뒤로 나눠 공사명/현장명으로 분리
+  if (!await hasColumn('sites', 'project_id')) {
+    await pool.query("ALTER TABLE sites ADD COLUMN project_id INT UNSIGNED NULL COMMENT '공사명' AFTER id, ADD COLUMN part_name VARCHAR(200) NOT NULL DEFAULT '' COMMENT '현장명 (예: 환기구#10)' AFTER name");
+    await pool.query('ALTER TABLE sites ADD CONSTRAINT fk_sites_project FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE RESTRICT');
+    console.log('마이그레이션: sites.project_id, part_name 추가');
+  }
+  const [orphans] = await pool.query('SELECT id, name FROM sites WHERE project_id IS NULL');
+  for (const s of orphans) {
+    const { project, part } = splitSiteName(s.name);
+    await pool.query('INSERT IGNORE INTO projects (name) VALUES (?)', [project]);
+    const [[p]] = await pool.query('SELECT id FROM projects WHERE name = ?', [project]);
+    await pool.query('UPDATE sites SET project_id = ?, part_name = ? WHERE id = ?', [p.id, part, s.id]);
+    console.log(`공사명/현장명 분리: '${s.name}' → '${project}' / '${part}'`);
+  }
+  await syncSiteNames(pool);
   // 현장 이름 일치: 관리 화면의 현장 이름(sites.name)을 기준으로 현장정보 현장명 맞춤
   const [r] = await pool.query('UPDATE site_settings t JOIN sites s ON s.id = t.site_id SET t.site_name = s.name WHERE t.site_name <> s.name');
   if (r.affectedRows) console.log(`현장명 동기화: ${r.affectedRows}개 현장`);
+}
+
+// 기존 현장 이름 → 공사명 / 현장명. 'GTX_B2-2공구_작업구 #3' → 'GTX B2-2공구' / '작업구 #3'
+function splitSiteName(name) {
+  const n = String(name || '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+  const m = n.match(/^(.*?공구)\s*(.*)$/);
+  if (m && m[2]) return { project: m[1].trim(), part: m[2].trim() };
+  return { project: n || '공사명 없음', part: '' };
+}
+// sites.name(표시용) = 공사명 + 현장명, 관리도 상단 공사명(site_settings.site_name)도 같게
+async function syncSiteNames(c, siteId) {
+  const w = siteId ? ' WHERE s.id = ?' : '';
+  await c.query(`UPDATE sites s JOIN projects p ON p.id = s.project_id
+    SET s.name = TRIM(CONCAT(p.name, IF(s.part_name = '', '', CONCAT(' ', s.part_name))))${w}`, siteId ? [siteId] : []);
+  await c.query(`UPDATE site_settings t JOIN sites s ON s.id = t.site_id SET t.site_name = s.name${w}`, siteId ? [siteId] : []);
 }
 
 // 트랜잭션 헬퍼
@@ -237,4 +275,4 @@ async function tx(fn) {
   }
 }
 
-module.exports = { pool, dbConfig, migrate, tx };
+module.exports = { pool, dbConfig, migrate, tx, syncSiteNames, splitSiteName };

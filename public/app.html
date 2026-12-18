@@ -737,7 +737,8 @@ body>main{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
   <div class="card">
     <h2 style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">현장 정보</h2>
     <div class="site-grid">
-      <label class="f"><span class="fl">공사명</span><input id="sSite" placeholder="예: GTX_B2-2공구_작업구 #3 연결통로"></label>
+      <label class="f"><span class="fl">공사명</span><input id="sProject" readonly title="공사명은 전체 관리자가 공사명·현장 관리에서 바꿉니다" style="background:#f3f6fa"></label>
+      <label class="f"><span class="fl">현장명</span><input id="sSite" placeholder="예: 작업구 #3"></label>
       <label class="f"><span class="fl">관리 기간 시작</span><input type="date" id="pStart"></label>
       <label class="f"><span class="fl">일수</span><input type="number" id="pDays" min="1" max="45" inputmode="numeric"></label>
       <label class="f"><span class="fl">관리도 제목 연월 <span class="hint">(자동)</span></span><input type="text" id="sMonth" readonly tabindex="-1" title="관리 기간의 시작 달과 끝 달 사이(기간 가운데 날짜)의 달로 자동으로 정해집니다"></label>
@@ -955,7 +956,8 @@ let curDir = 's';
 let ROLE = 'worker', SITE = null, ME = null, snap = null;
 let syncTimer = null, syncing = false, again = false, retryTimer = null;
 const canMaster = () => ROLE === 'admin' || ROLE === 'manager';
-const partSettings = X => JSON.stringify({ siteName: X.siteName, month: X.month, periodStart: X.periodStart, periodDays: X.periodDays,
+const fullSiteName = X => [X.projectName, X.partName].map(v => String(v || '').trim()).filter(Boolean).join(' ');
+const partSettings = X => JSON.stringify({ siteName: X.siteName, partName: X.partName, month: X.month, periodStart: X.periodStart, periodDays: X.periodDays,
   approvals: X.approvals, dirs: Object.fromEntries(Object.keys(DIRS).map(k => { const D = X.dirs[k] || {};
     return [k, { title: D.title, name: D.name, enabled: D.enabled, staStart: D.staStart, base: D.base }]; })) });
 const partUnits = X => JSON.stringify({ units: X.units, etcTypes: X.etcTypes, aux: X.aux });
@@ -1887,7 +1889,8 @@ document.getElementById('btnAddAux').onclick = () => { S.aux.push(['', '']); sav
 
 /* ---------------- 설정 ---------------- */
 function renderSettings() {
-  document.getElementById('sSite').value = S.siteName;
+  document.getElementById('sProject').value = S.projectName || '';
+  document.getElementById('sSite').value = S.partName || '';
   S.month = periodMonth(); document.getElementById('sMonth').value = S.month ? `${S.month.slice(0, 4)}년 ${+S.month.slice(5)}월` : '';
   document.getElementById('pStart').value = S.periodStart;
   document.getElementById('pDays').value = S.periodDays;
@@ -1908,7 +1911,7 @@ document.getElementById('baseTable').addEventListener('change', e => {
 document.getElementById('baseTable').addEventListener('click', e => {
   const k = e.target.dataset.en; if (!k) return; S.dirs[k].enabled = e.target.checked; save();
 });
-document.getElementById('sSite').oninput = e => { S.siteName = e.target.value.trim(); if (S.siteName && SITE) { SITE.name = S.siteName; updateHeaderUser(); } save(); renderHeader(); };
+document.getElementById('sSite').oninput = e => { S.partName = e.target.value.trim(); S.siteName = fullSiteName(S) || S.siteName; if (S.siteName && SITE) { SITE.name = S.siteName; SITE.partName = S.partName; updateHeaderUser(); } save(); renderHeader(); };
 document.getElementById('sAppr').onchange = e => { S.approvals = e.target.value.split(',').map(s => s.trim()).filter(Boolean); save(); };
 document.getElementById('btnExport').onclick = async () => {   // 현장 직원 목록도 함께 (staff)
   try { await cyLoadStaff(true); } catch (err) { alert('현장 직원 목록을 불러오지 못했습니다: ' + err.message); return; }
@@ -2721,6 +2724,8 @@ async function boot() {
     if (!S.periodStart) { const e = emptyState(); S.periodStart = e.periodStart; S.periodDays = S.periodDays || e.periodDays; }
     S.month = periodMonth();   // 관리도 제목 연월은 관리 기간 기준
     if (!S.siteName && SITE.name) S.siteName = SITE.name;
+    if (SITE.projectName != null) S.projectName = SITE.projectName;
+    if (!S.partName && SITE.partName) S.partName = SITE.partName;
     updateHeaderUser();
     if (ROLE === 'admin') { GTX.mountAdminTabs(document.querySelector('body > header'), SITE); document.getElementById('navHelp').hidden = true; }   // 전체 관리자 공통 탭 (사용법 포함)
     document.body.classList.toggle('ro', !canMaster());
@@ -2746,7 +2751,7 @@ const isNum = v => v === '' || v == null || (String(v).trim() !== '' && !isNaN(+
 function openWizard() {
   const e = emptyState();
   W = {
-    siteName: S.siteName || (SITE && SITE.name) || '',
+    siteName: S.siteName || (SITE && SITE.name) || '', partName: S.partName || '',
     dirs: Object.fromEntries(Object.keys(DIRS).map(k => { const D = S.dirs[k];
       return [k, { enabled: k === 's' ? true : !!D.enabled, title: D.title || DIRS[k], name: D.name || '', staU: D.staStart.u ?? '', staL: D.staStart.l ?? '' }]; })),
     units: S.units.length ? S.units.map(u => ({ type: u.type, ...Object.fromEntries(['adv', 'sc', 'rb'].map(g => [g, [0, 1, 2].map(j => u[g][j] ?? '')])) })) : [{ type: '', adv: ['', '', ''], sc: ['', '', ''], rb: ['', '', ''] }],
@@ -2769,8 +2774,9 @@ function drawWizard() {
   document.getElementById('wzNext').textContent = wzStep === WZ_STEPS.length - 1 ? '✅ 설정 완료' : '다음 ▶';
   let h = '';
   if (wzStep === 0) {
-    h = `<h3>① 현장 정보</h3><p class="lead">관리도 상단에 “공사명 : …”으로 표시되는 이름입니다. 현장·사용자 관리의 현장 이름도 같은 이름으로 맞춰집니다.</p>
-      <div class="wz-grid"><label class="wz-f" style="grid-column:1/-1"><span>공사명 <i>*</i></span><input data-w="siteName" value="${wv(W.siteName)}" placeholder="예: GTX B2-2공구 작업구#3 연결통로" autocomplete="off"></label></div>`;
+    h = `<h3>① 현장 정보</h3><p class="lead">관리도 상단에는 “공사명 : 공사명 + 현장명”으로 표시됩니다. 공사명은 전체 관리자가 정하고, 현장명은 여기서 입력합니다. 이 현장의 공종(연결통로 등)은 다음 단계에서 정합니다.</p>
+      <div class="wz-grid"><label class="wz-f"><span>공사명</span><input value="${wv(S.projectName || '')}" readonly style="background:#f3f6fa"></label>
+      <label class="wz-f"><span>현장명 <i>*</i></span><input data-w="partName" value="${wv(W.partName)}" placeholder="예: 작업구 #3" autocomplete="off"></label></div>`;
   } else if (wzStep === 1) {
     h = `<h3>② 방향 설정</h3><p class="lead">굴진하는 방향별로 제목과 시작 STA를 입력하세요. 쓰지 않는 방향은 ‘사용’을 끄면 됩니다 (방향 3·4는 기본 꺼짐).</p>` +
       Object.keys(DIRS).map((k, i) => { const D = W.dirs[k];
@@ -2810,7 +2816,7 @@ function drawWizard() {
       </div>
       <div class="wz-sec">📋 입력 내용 확인</div>
       <table class="wz-sum">
-        <tr><th>공사명</th><td>${wv(W.siteName)}</td></tr>
+        <tr><th>공사명</th><td>${wv(S.projectName || '')}</td></tr><tr><th>현장명</th><td>${wv(W.partName)}</td></tr>
         ${dirsOn.map((k, i) => `<tr><th>🧭 ${wv(W.dirs[k].title)}</th><td>${wv(W.dirs[k].name)}<br><span class="hint">시작 STA 상반 ${wv(W.dirs[k].staU)} / 하반 ${wv(W.dirs[k].staL)}</span></td></tr>`).join('')}
         <tr><th>단위수량 TYPE</th><td>${units.map(u => `<b>${wv(u.type)}</b> <span class="hint">굴진 ${[0,1,2].map(j => wv(u.adv[j]) || '-').join('/')} · S/C ${[0,1,2].map(j => wv(u.sc[j]) || '-').join('/')} · R/B ${[0,1,2].map(j => wv(u.rb[j]) || '-').join('/')} <small>(상/하/전단면)</small></span>`).join('<br>') || '-'}</td></tr>
         <tr><th>보조공법</th><td>${W.aux.filter(a => a[0] || a[1]).map(a => `${wv(a[1])} <span class="hint">${wv(a[0])}</span>`).join(' · ') || '-'}</td></tr>
@@ -2826,7 +2832,7 @@ function wzSet(path, val) {
 }
 function wzValidate() {
   const err = []; const bad = new Set();
-  if (wzStep === 0 && !W.siteName.trim()) { err.push('공사명을 입력하세요.'); bad.add('siteName'); }
+  if (wzStep === 0 && !W.partName.trim()) { err.push('현장명을 입력하세요.'); bad.add('partName'); }
   if (wzStep === 1) {
     const on = Object.keys(DIRS).filter(k => W.dirs[k].enabled);
     if (!on.length) err.push('사용할 방향을 하나 이상 선택하세요.');
@@ -2859,7 +2865,7 @@ function wzValidate() {
 async function wzFinish() {
   const btn = document.getElementById('wzNext'); btn.disabled = true; btn.textContent = '저장 중…';
   try {
-    S.siteName = W.siteName.trim();
+    S.partName = W.partName.trim(); S.siteName = fullSiteName(S) || S.siteName;
     Object.keys(DIRS).forEach(k => { const D = S.dirs[k], w = W.dirs[k];
       D.enabled = !!w.enabled; D.title = w.title.trim() || DIRS[k]; D.name = w.name.trim();
       D.staStart = { u: String(w.staU).trim(), l: String(w.staL).trim() }; });
@@ -2903,7 +2909,8 @@ document.getElementById('wzLater').onclick = () => { closeWizard(); if (!SITE.se
 document.getElementById('btnOpenWizard').onclick = openWizard;
 document.getElementById('btnWizard2').onclick = openWizard;
 function updateHeaderUser() {
-  document.getElementById('hdrUser').textContent = `🏗️ ${SITE.name}  ·  👤 ${ME.displayName || ME.username} (${GTX.ROLE_NAME[ROLE]})`;
+  const nm = SITE.projectName ? `🏢 ${SITE.projectName} › 🏗️ ${SITE.partName || S.partName || ''}` : `🏗️ ${SITE.name}`;
+  document.getElementById('hdrUser').textContent = `${nm}  ·  👤 ${ME.displayName || ME.username} (${GTX.ROLE_NAME[ROLE]})`;
   const gs = document.querySelector('nav.g-tabs a[data-tab=site] .g-site'); if (gs) gs.textContent = '· ' + SITE.name;
 }
 

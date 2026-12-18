@@ -49,7 +49,7 @@
   const TABS = [
     { id: 'overview', href: '/overview', label: '📊 통합 현황' },
     { id: 'site', href: '/', label: '🏗️ 현장관리' },
-    { id: 'admin', href: '/admin', label: '⚙️ 현장·사용자 관리' },
+    { id: 'admin', href: '/admin', label: '⚙️ 공사·현장·사용자 관리' },
     { id: 'help', href: '/help', label: '❓ 사용법' },
   ];
   const shellCss = `
@@ -90,7 +90,7 @@
   const escH = v => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   function tabsHtml(active, site) {
     return TABS.map(t => {
-      const extra = t.id === 'site' ? (site ? ` <span class="g-site">· ${escH(site.name)}</span>` : ' <span class="g-site">· 현장 선택 필요</span>') : '';
+      const extra = t.id === 'site' ? (site ? ` <span class="g-site">· ${escH(site.projectName ? site.projectName + ' › ' + (site.partName || '') : site.name)}</span>` : ' <span class="g-site">· 현장 선택 필요</span>') : '';
       return `<a href="${t.href}" class="${t.id === active ? 'on' : ''}${t.id === 'site' && !site ? ' off' : ''}" data-tab="${t.id}">${t.label}${extra}</a>`;
     }).join('') + '<span class="g-role">전체 관리자</span>';
   }

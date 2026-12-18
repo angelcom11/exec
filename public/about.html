@@ -164,6 +164,18 @@ footer .sp{flex:1}
   .rise.in{opacity:1;transform:none}
 }
 @media print{.top{position:static}.rise{opacity:1!important;transform:none!important}section{break-inside:avoid}}
+
+/* 09 개발 과정 (버전별 타임라인) */
+ol.timeline{list-style:none;margin:0;padding:0;border-left:2px solid var(--navy);margin-left:8px}
+ol.timeline>li{position:relative;display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;padding:0 0 26px 26px}
+ol.timeline>li::before{content:'';position:absolute;left:-8px;top:4px;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid var(--navy)}
+ol.timeline>li.now::before{background:var(--yellow,#f5c400);border-color:var(--navy)}
+.tl-v b{display:block;font-size:22px;font-weight:900;color:var(--navy);line-height:1.1}
+.tl-v span{font-size:13px;color:var(--mute)}
+.tl-b h3{margin:2px 0 6px;font-size:17px}
+.tl-b ul{margin:0;padding-left:18px;color:var(--ink);line-height:1.6;font-size:14.5px}
+.now .tl-v b::after{content:'최신';display:inline-block;margin-left:8px;padding:2px 7px;border-radius:10px;background:var(--navy);color:#fff;font-size:11px;font-weight:700;vertical-align:middle}
+@media (max-width:760px){ol.timeline>li{grid-template-columns:1fr;gap:4px;padding-left:20px}}
 </style>
 </head>
 <body>
@@ -194,7 +206,7 @@ footer .sp{flex:1}
         <a class="btn p" href="/login">로그인</a>
         <a class="btn o" href="#install">직접 설치하기</a>
       </div>
-      <p class="meta"><b id="ver">v1.0.4</b> · 오픈소스 · Docker Compose 한 번에 설치</p>
+      <p class="meta"><b id="ver">v1.0.5</b> · 오픈소스 · Docker Compose 한 번에 설치</p>
     </div>
     <div class="hero-shot"><img src="/static/about/report.webp" width="1400" height="568" alt="자동으로 만들어진 월간 굴착관리도 화면 — 날짜별 시공 TYPE, 계획·시공 굴진량, 숏크리트 설계·시공·대비, 미달 사유 표"></div>
   </div>
@@ -210,7 +222,8 @@ footer .sp{flex:1}
         <li><b>TYPE만 고르면 나머지는 자동</b><span>계획 굴진, 숏크리트·락볼트 설계량, STA를 단위수량 기준으로 계산합니다. 다른 날만 직접 고칩니다.</span></li>
         <li><b>저장 버튼이 없습니다</b><span>칸에서 빠져나오면 서버에 바로 저장되고, 통신이 끊기면 다시 연결될 때 자동으로 저장합니다.</span></li>
         <li><b>상반 · 하반 · 전단면</b><span>반씩 나눠 굴진한 날은 상반·하반, 전체 면을 한 번에 굴진한 날은 전단면 줄에 입력합니다. 한쪽을 넣으면 다른 쪽은 자동으로 잠기고, 전단면 굴진은 상반·하반 STA를 함께 전진시킵니다.</span></li>
-        <li><b>오늘 입력이 첫 화면</b><span>탭을 열면 오늘 날짜의 상반·하반·전단면 입력 칸이 바로 나옵니다. 기간 전체 표는 ‘📋 전체 작업내용 보기’를 누르면 창으로 뜹니다. 폰에서도 화면 폭에 맞춰 나옵니다.</span></li>
+        <li><b>오늘 입력이 첫 화면</b><span>탭을 열면 오늘 날짜의 상반·하반·전단면이 세 줄로 바로 나옵니다. PC에서는 스크롤 없이 한 화면에 맞춰집니다.</span></li>
+        <li><b>📋 전체 작업내용</b><span>기간 전체 표는 창으로 띄워 봅니다. 입력된 날짜만 보기 전용으로 나오고, 고칠 날짜만 ‘✏️ 작업내용 수정’으로 엽니다.</span></li>
         <li><b>전날 복사</b><span>어제와 같은 TYPE·공법이면 한 번 눌러 가져옵니다.</span></li>
         <li><b>미달 사유</b><span>계획보다 덜 나간 날의 사유는 관리도 하단 표에 자동으로 모입니다.</span></li>
       </ul>
@@ -232,7 +245,9 @@ footer .sp{flex:1}
     <figure class="frame wide zoom rise" role="img" aria-label="굴착관리도 오른쪽 부분 확대 — 일자별 실적, 월계·총누계 열, 숏크리트 대비 색 표시, 미달 사유 표와 보조공법 범례"></figure>
     <p class="cap rise">위 첫 화면 관리도의 오른쪽 부분을 확대한 모습 — 일자별 실적 옆에 월계·총누계가 붙고, 아래에 미달 사유와 보조공법 범례가 자동으로 정리됩니다.</p>
     <div class="facts rise">
-      <div><b>A3 가로 인쇄 · PDF · 엑셀(.xlsx)</b><span>결재란까지 들어간 양식 그대로, 엑셀 파일도 화면과 같은 선·색·병합으로 만듭니다.</span></div>
+      <div><b>A3 가로 인쇄 · PDF · 엑셀(.xlsx)</b><span>결재란까지 들어간 양식 그대로. 엑셀은 당월분 · 연도별(해마다 파일) · 전체(달마다 시트) 중에서 골라 화면과 같은 선·색·병합으로 만듭니다.</span></div>
+      <div><b>◀ 전월 · 당월 · 다음월 ▶</b><span>지난달·다음달 관리도를 버튼 하나로 넘겨 봅니다. 제목 연월은 관리 기간에 맞춰 자동으로 정해집니다.</span></div>
+      <div><b>화면에 꼭 맞게</b><span>PC에서는 관리도 전체가 창 크기에 맞춰 줄어 한 화면에 보입니다. 원래 크기로 보기도 버튼 하나입니다.</span></div>
       <div><b>전월까지 · 월계 · 총누계</b><span>기초 누계와 지난 기록을 상반·하반·전단면별로 자동으로 쌓아 계산합니다.</span></div>
       <div><b>대비가 한눈에</b><span>숏크리트 대비가 100%를 넘으면 <span class="chip r">155%</span>, 이하면 <span class="chip b">69%</span>로 표시합니다.</span></div>
     </div>
@@ -248,11 +263,11 @@ footer .sp{flex:1}
     </div>
     <figure class="frame wide rise" style="margin:0"><img src="/static/about/cycle.webp?v=2" width="1608" height="707" alt="사이클 타임 화면 — 작업별 1~4회 시작·종료 시각과 07시~다음날 07시 시간표 막대, 발파시간 10:50·00:20 발파 스티커, 확인시간, 주간·야간 담당자" loading="lazy"></figure>
     <div class="facts rise">
-      <div><b>빠른 입력</b><span><code>0735</code>처럼 숫자만 넣고 Enter로 다음 칸. 자정을 넘긴 시각은 다음날로 계산합니다. 전날 시간도 한 번에 복사합니다.</span></div>
+      <div><b>빠른 입력</b><span><code>0735</code>처럼 숫자만 넣고 Enter·방향키로 다음 칸. 엑셀에서 여러 칸을 복사해 붙여넣으면 한 번에 채워집니다. 전날 시간도 한 번에 복사합니다.</span></div>
       <div><b>💥 발파 스티커</b><span>발파 모양 스티커를 넣어 끌어서 발파한 시각 위에 놓고, 아래에 ‘발파시간’을 적습니다. 손잡이로 크기를 바꾸고 인쇄·엑셀에도 그대로 나옵니다.</span></div>
       <div><b>🙈 시작·종료 숨기기</b><span>시작·종료시간 칸을 숨기면 시간 막대가 화면 폭에 맞게 넓어집니다. 입력한 시간은 그대로 남습니다.</span></div>
       <div><b>작업내용 입력과 연결</b><span>지보패턴(설계·시공), 굴진장, STA는 같은 날짜의 작업내용 입력에서 가져옵니다. 담당자는 현장 직원 목록에서 여러 명 고릅니다.</span></div>
-      <div><b>A3 인쇄 · 엑셀(.xlsx)</b><span>화면과 같은 막대·선·여백으로 내보냅니다. 작업 항목은 현장마다 설정에서 바꿉니다.</span></div>
+      <div><b>A3 인쇄 · 엑셀 · CSV</b><span>엑셀은 당일분 · 전월분 · 전체분(날짜마다 시트), 화면과 같은 막대·선·여백으로 내보냅니다. 시간표는 CSV로 주고받습니다.</span></div>
       <div><b>한 장에 모든 굴진방향</b><span>사용 중인 굴진방향이 한 장에 차례로 나옵니다. 전단면으로 굴진한 날은 지보패턴·굴진장·STA가 한 줄로 정리됩니다.</span></div>
     </div>
   </div>
@@ -328,7 +343,8 @@ footer .sp{flex:1}
       <div><h3>작업내용 입력 CSV</h3><p>상반·하반·전단면 기록을 내보내고 다시 불러옵니다. 같은 날짜가 여러 줄이면 굴진·숏크리트·락볼트를 합산해 한 줄로 넣습니다.</p></div>
       <div><h3>단위수량 CSV</h3><p>TYPE별 굴진장·숏크리트·락볼트(상반·하반·전단면) 표를 엑셀에서 고쳐 한 번에 바꿉니다.</p></div>
       <div><h3>현장 직원 CSV</h3><p>직원 명단(성명·직위·직책·연락처·E-mail)을 엑셀에서 정리해 한 번에 불러옵니다. 틀린 줄은 줄 번호로 알려 줍니다.</p></div>
-      <div><h3>관리도 · 사이클 타임 엑셀</h3><p>두 양식 모두 <code>.xlsx</code>로 내보냅니다. 선·색·병합·숫자 서식이 화면 그대로 들어갑니다.</p></div>
+      <div><h3>관리도 · 사이클 타임 엑셀</h3><p>두 양식 모두 <code>.xlsx</code>로 내보냅니다. 한 달·한 해·전체를 달마다·날짜마다 시트로 나눠 담고, 선·색·병합·숫자 서식이 화면 그대로 들어갑니다.</p></div>
+      <div><h3>사이클 타임 CSV</h3><p>날짜·방향·작업별 1~4회 시작·종료를 내보내고, 엑셀에서 고쳐 다시 불러옵니다. 틀린 줄이 있으면 아무것도 바꾸지 않고 줄 번호로 알려 줍니다.</p></div>
       <div><h3>JSON 백업</h3><p>현장의 모든 데이터와 현장 직원 목록을 파일 하나로 받아 두고, 필요할 때 <code>복원</code>합니다.</p></div>
     </div>
   </div>
@@ -351,14 +367,32 @@ footer .sp{flex:1}
     </div>
     <div class="rise">
 <pre><span class="c"># 묶음 받기 · 풀기 · 설치</span>
-curl -LO https://github.com/angelcom11/exec/releases/download/v1.0.4/exec-1.0.4-docker.tar.gz
-tar -xzf exec-1.0.4-docker.tar.gz && cd exec-1.0.4
+curl -LO https://github.com/angelcom11/exec/releases/download/v1.0.5/exec-1.0.5-docker.tar.gz
+tar -xzf exec-1.0.5-docker.tar.gz && cd exec-1.0.5
 ./install.sh
 
 <span class="c"># 확인</span>
 curl http://localhost:8095/healthz
-<span class="c"># {"ok":true,"version":"1.0.4"}</span></pre>
+<span class="c"># {"ok":true,"version":"1.0.5"}</span></pre>
     </div>
+  </div>
+</section>
+
+<section id="history" class="alt">
+  <div class="wrap">
+    <div class="rise">
+      <p class="sec-no">09 · 개발 과정</p>
+      <h2>현장 의견을 받아 매일 고쳐 왔습니다</h2>
+      <p class="sec-lead">원본 엑셀 한 장에서 시작해 현장에서 써 보며 바꿔 온 기록입니다. 버전마다 무엇이 달라졌는지 간단히 정리했습니다.</p>
+    </div>
+    <ol class="timeline rise">
+      <li class="now"><div class="tl-v"><b>v1.0.5</b><span>2026-12-18</span></div><div class="tl-b"><h3>입력은 간단하게, 내보내기는 넓게</h3><ul><li>작업내용 입력 첫 화면 = 오늘 하루치 입력, 기간 전체는 ‘📋 전체 작업내용’ 창(입력된 날만 · 보기 전용 · ✏️ 수정)</li><li>관리 기간 시작·일수를 설정 · 백업으로, 관리도 제목 연월은 기간에 맞춰 자동</li><li>굴착관리도 ◀ 전월 · 당월 · 다음월 ▶, 엑셀 당월분 · 연도별(여러 해) · 전체(월별 시트)</li><li>사이클 타임 엑셀 당일분 · 전월분 · 전체분, CSV 내보내기·불러오기, 방향키 이동, 여러 칸 붙여넣기</li><li>상단 메뉴 고정, PC에서는 스크롤 없이 한 화면에 맞춤, 텔레그램 받는 사람 폰 카드</li></ul></div></li>
+      <li><div class="tl-v"><b>v1.0.4</b><span>2026-12-17</span></div><div class="tl-b"><h3>직원 등록과 전단면</h3><ul><li>로그인 화면 👷 직원 등록 → 관리자 승인, 🔔 텔레그램 알림(여러 사람·단체방)</li><li>전체 관리자 첫 화면 = 통합 현황(승인 대기 알림)</li><li>⛏️ 전단면 — 단위수량·작업내용 입력·관리도·통합 현황·CSV·엑셀</li><li>💥 발파 스티커, 🙈 시작·종료 숨기기, 메뉴·용어 정리(현장관리·공사명·굴진방향·공종)</li></ul></div></li>
+      <li><div class="tl-v"><b>v1.0.3</b><span>2026-12-17</span></div><div class="tl-b"><h3>사이클 타임</h3><ul><li>⏱️ 사이클 타임 탭 — 1~4회 시간표, 1분 단위 막대, 엑셀 내보내기, 현장별 작업 항목</li><li>📝 당일 데이터 입력 창, 👷 현장 직원 목록(CSV · JSON 백업)</li></ul></div></li>
+      <li><div class="tl-v"><b>v1.0.2</b><span>2026-12-17</span></div><div class="tl-b"><h3>엑셀과 함께</h3><ul><li>굴착관리도 엑셀(.xlsx) 내보내기 — 화면과 같은 선·색·병합</li><li>일일 입력 CSV 내보내기·불러오기, 굴진방향 최대 4개, 시점방향 STA 감소 계산</li></ul></div></li>
+      <li><div class="tl-v"><b>v1.0.1</b><span>2026-12-16</span></div><div class="tl-b"><h3>보기 좋게</h3><ul><li>숏크리트 대비(%) 색 표시, 단위수량 CSV</li><li>폰 카드 보기와 화면 정렬</li></ul></div></li>
+      <li><div class="tl-v"><b>v1.0.0</b><span>2026-12-16</span></div><div class="tl-b"><h3>첫 배포</h3><ul><li>엑셀 굴착관리도를 웹으로 — 날짜별 입력, 월간 관리도 자동 작성</li><li>현장별 로그인, MySQL 저장, Docker Compose 설치</li></ul></div></li>
+    </ol>
   </div>
 </section>
 

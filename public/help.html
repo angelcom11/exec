@@ -122,6 +122,7 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
   <a href="#admin-users" class="s2">현장 · 사용자 관리</a>
   <a href="#admin-data" class="s2">전체 데이터</a>
   <a href="#faq">10. 자주 묻는 질문</a>
+  <a href="#versions">11. 버전 기록</a>
 </nav></details></aside>
 
 <article>
@@ -493,6 +494,20 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
     <dd>전체 관리자에게 비밀번호 초기화를 요청하세요. 받은 임시 비밀번호로 로그인하면 새 비밀번호로 바꾸는 화면이 나옵니다.</dd>
   </dl>
   <a class="top" href="#">▲ 맨 위로</a>
+</section>
+
+<section id="versions">
+  <h2>11. 버전 기록</h2>
+  <p>버전마다 달라진 점입니다. 지금 쓰는 버전은 <code>/healthz</code>에서 확인합니다. 자세한 이야기는 <a href="/about#history">소개 페이지의 개발 과정</a>에 있습니다.</p>
+  <div class="tw"><table>
+    <tr><th style="width:110px">버전</th><th>바뀐 점</th></tr>
+    <tr><td><b>v1.0.5</b><br><small>2026-12-18</small></td><td><b>입력은 간단하게, 내보내기는 넓게</b> — 작업내용 입력 첫 화면 = 오늘 하루치 입력, 기간 전체는 ‘📋 전체 작업내용’ 창(입력된 날만 · 보기 전용 · ✏️ 수정) · 관리 기간 시작·일수를 설정 · 백업으로, 관리도 제목 연월은 기간에 맞춰 자동 · 굴착관리도 ◀ 전월 · 당월 · 다음월 ▶, 엑셀 당월분 · 연도별(여러 해) · 전체(월별 시트) · 사이클 타임 엑셀 당일분 · 전월분 · 전체분, CSV 내보내기·불러오기, 방향키 이동, 여러 칸 붙여넣기 · 상단 메뉴 고정, PC에서는 스크롤 없이 한 화면에 맞춤, 텔레그램 받는 사람 폰 카드</td></tr>
+    <tr><td><b>v1.0.4</b><br><small>2026-12-17</small></td><td><b>직원 등록과 전단면</b> — 로그인 화면 👷 직원 등록 → 관리자 승인, 🔔 텔레그램 알림(여러 사람·단체방) · 전체 관리자 첫 화면 = 통합 현황(승인 대기 알림) · ⛏️ 전단면 — 단위수량·작업내용 입력·관리도·통합 현황·CSV·엑셀 · 💥 발파 스티커, 🙈 시작·종료 숨기기, 메뉴·용어 정리(현장관리·공사명·굴진방향·공종)</td></tr>
+    <tr><td><b>v1.0.3</b><br><small>2026-12-17</small></td><td><b>사이클 타임</b> — ⏱️ 사이클 타임 탭 — 1~4회 시간표, 1분 단위 막대, 엑셀 내보내기, 현장별 작업 항목 · 📝 당일 데이터 입력 창, 👷 현장 직원 목록(CSV · JSON 백업)</td></tr>
+    <tr><td><b>v1.0.2</b><br><small>2026-12-17</small></td><td><b>엑셀과 함께</b> — 굴착관리도 엑셀(.xlsx) 내보내기 — 화면과 같은 선·색·병합 · 일일 입력 CSV 내보내기·불러오기, 굴진방향 최대 4개, 시점방향 STA 감소 계산</td></tr>
+    <tr><td><b>v1.0.1</b><br><small>2026-12-16</small></td><td><b>보기 좋게</b> — 숏크리트 대비(%) 색 표시, 단위수량 CSV · 폰 카드 보기와 화면 정렬</td></tr>
+    <tr><td><b>v1.0.0</b><br><small>2026-12-16</small></td><td><b>첫 배포</b> — 엑셀 굴착관리도를 웹으로 — 날짜별 입력, 월간 관리도 자동 작성 · 현장별 로그인, MySQL 저장, Docker Compose 설치</td></tr>
+  </table></div>
 </section>
 <footer>⛏️ 굴착관리도 · 만든이 : 박순환</footer>
 </article>

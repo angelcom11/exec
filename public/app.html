@@ -663,6 +663,8 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
         <button class="btn g" id="cyCopy" title="바로 전에 입력한 날의 시간표를 이 날짜로 복사">⧉ 전날 시간 복사</button>
         <button class="btn g" id="cyClear" title="이 날짜의 시간을 모두 지움">시간 지우기</button>
         <button class="btn g" id="cyXls" title="당일분 · 월분(전월) · 전체분 중에서 골라 엑셀 파일(.xlsx)로 내보냅니다"><span>📥 엑셀<span class="m-hide">(.xlsx)로</span> 내보내기</span></button>
+        <button class="btn g" id="cyCsv" title="시간표가 있는 모든 날짜를 CSV로 저장 (날짜·방향·작업별 1~4회 시작·종료)"><span>⬇️ CSV 내보내기</span></button>
+        <label class="btn g" id="cyCsvIn" title="CSV의 날짜·방향 시간표를 사이클 타임에 반영"><span>📂 CSV 불러오기</span><input type="file" id="cyCsvFile" accept=".csv,text/csv" hidden></label>
         <button class="btn" id="cyPrint"><span>🖨️ 인쇄<span class="m-hide"> (A3 가로)</span></span></button></div></div>
     </div>
     <p class="hint" id="cyHint" style="margin:10px 0 0">시간은 <b>0730</b> · <b>7:30</b> · <b>1835</b>처럼 1분 단위로 입력하고 <b>Enter</b>를 누르면 다음 칸으로 넘어갑니다. 07:00보다 이른 시각은 다음날로 봅니다. 굴진장·STA·지보패턴은 같은 날짜의 작업내용 입력에서 자동으로 가져옵니다. 굴착관리도처럼 ⚙️ 설정 · 백업 → 방향 설정 · 기초값에서 ‘사용’을 켠 방향이 모두 한 장에 차례로 나옵니다. 작업 항목도 설정에서 바꿀 수 있습니다.</p>
@@ -1978,6 +1980,7 @@ const CY_START = 7 * 60; let CY_HW = 36;   // 07:00 시작, 1시간 = 36px (CSS 
 const CY_SEG = ['#00b0f0', '#7fbf5f', '#5fb9e6', '#f2a37a'];   // 1회~4회 막대 색
 function cyParse(v) {   // '730' '0730' '7:30' '19.30' → 07:00 기준 분 (07:00 이전 = 다음날)
   let x = String(v || '').trim().replace(/[.\s]/g, ':'); if (!x) return null;
+  x = x.replace(/^(\d{1,2}:\d{1,2}):\d{1,2}$/, '$1');   // 엑셀에서 붙여넣은 07:30:00
   let h, m;
   if (/^\d{1,2}:\d{1,2}$/.test(x)) [h, m] = x.split(':').map(Number);
   else if (/^\d{3,4}$/.test(x)) { h = +x.slice(0, -2); m = +x.slice(-2); }
@@ -2302,6 +2305,98 @@ document.getElementById('cySheet').addEventListener('change', e => {
     cySaveAll();
   } else { const blk = e.target.closest('.cy-block'); if (blk) cySave(blk.dataset.dir); }
 });
+// 방향키로 칸 이동 — 위·아래: 같은 열의 윗줄·아랫줄 (방향 표가 여러 개면 이어서), 왼쪽·오른쪽: 글자 끝에서 옆 칸
+const cyRows = () => [...document.querySelectorAll('#cySheet tr[data-id]')];
+const cyCells = tr => [...tr.querySelectorAll('input.t, input[data-memo]')].filter(i => i.offsetParent !== null);
+function cyPos(el) { const rows = cyRows(), tr = el.closest('tr[data-id]'), r = rows.indexOf(tr); return { rows, r, c: tr ? cyCells(tr).indexOf(el) : -1 }; }
+function cyGo(el, nx) { if (!nx) return; el.dispatchEvent(new Event('change', { bubbles: true })); nx.focus(); nx.select(); }
+document.getElementById('cySheet').addEventListener('keydown', e => {
+  if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || !e.target.matches('input.t, input[data-memo]')) return;
+  const el = e.target, { rows, r, c } = cyPos(el); if (r < 0 || c < 0) return;
+  const at = (rr, cc) => { const row = rows[rr]; if (!row) return null; const cs = cyCells(row); return cs[Math.min(cc, cs.length - 1)] || null; };
+  const all = el.selectionStart === 0 && el.selectionEnd === el.value.length;
+  if (e.key === 'ArrowDown') { e.preventDefault(); cyGo(el, at(r + 1, c)); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); cyGo(el, at(r - 1, c)); }
+  else if (e.key === 'ArrowRight' && (all || el.selectionStart === el.value.length)) { e.preventDefault(); cyGo(el, cyCells(rows[r])[c + 1] || at(r + 1, 0)); }
+  else if (e.key === 'ArrowLeft' && (all || el.selectionEnd === 0)) { e.preventDefault(); const p = cyCells(rows[r])[c - 1]; cyGo(el, p || (rows[r - 1] ? cyCells(rows[r - 1]).pop() : null)); }
+});
+// 붙여넣기: 엑셀·표에서 여러 칸(탭/줄바꿈)을 복사해 오면 지금 칸부터 오른쪽·아래로 채움
+document.getElementById('cySheet').addEventListener('paste', e => {
+  if (!e.target.matches('input.t, input[data-memo]')) return;
+  const txt = (e.clipboardData || window.clipboardData).getData('text') || '';
+  if (!/[\t\n]/.test(txt.replace(/\r?\n$/, ''))) return;   // 한 칸짜리는 보통 붙여넣기
+  e.preventDefault();
+  const lines = txt.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(l => l.split('\t'));
+  const { rows, r, c } = cyPos(e.target); let n = 0, bad = 0; const blks = new Set();
+  lines.forEach((cols, i) => { const row = rows[r + i]; if (!row) return; const cs = cyCells(row);
+    cols.forEach((v, j) => { const inp = cs[c + j]; if (!inp) return; v = v.trim();
+      if (inp.matches('input.t')) { const t = cyParse(v); if (v && (t == null || Number.isNaN(t))) { bad++; return; } inp.value = v ? cyFmt(t) : ''; }
+      else inp.value = v;
+      n++; blks.add(row.closest('.cy-block').dataset.dir); }); });
+  cyCalcAll(); blks.forEach(k => cySave(k));
+  toast(`${n}칸 붙여넣었습니다${bad ? ` · 시간 형식이 아닌 ${bad}칸은 건너뜀` : ''}`);
+});
+// CSV 내보내기 · 불러오기 (날짜·방향마다 작업별 1~4회 시작·종료, 비고) — 담당자·발파 스티커는 CSV에 넣지 않음
+const CY_CSV_HEAD = ['날짜', '방향', '항목ID', '작업', '비고', ...[1, 2, 3, 4].flatMap(n => [`${n}회 시작`, `${n}회 종료`])];
+document.getElementById('cyCsv').onclick = async () => {
+  const dirs = cyDirs(); if (!dirs.length || !CY.jobs) { toast('표가 없습니다.'); return; }
+  dirs.forEach(k => { CY.sheets[k] = cyCollect(k); });
+  const pairs = dirs.flatMap(k => (CY.dates[k] || []).map(d => [k, d])).sort((a, b) => a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : dirs.indexOf(a[0]) - dirs.indexOf(b[0]));
+  if (!pairs.length) { toast('내보낼 시간표가 없습니다.'); return; }
+  const btn = document.getElementById('cyCsv'); btn.disabled = true;
+  try {
+    const out = [CY_CSV_HEAD];
+    for (const [k, d] of pairs) {
+      const data = d === CY.date ? CY.sheets[k] : ((await GTX.api('GET', `/api/cycle/sheet?dir=${k}&date=${d}`)).data || { rows: {} });
+      CY.jobs.forEach(j => { const r = (data.rows || {})[j.id]; if (!r) return; const t = r.t || [];
+        out.push([d, dirTitle(k), j.id, j.name, r.memo || j.memo || '', ...[0, 1, 2, 3].flatMap(n => [(t[n] || [])[0] || '', (t[n] || [])[1] || ''])]); });
+    }
+    download(`사이클타임_${safeName(S.siteName)}_${pairs[0][1]}~${pairs[pairs.length - 1][1]}.csv`, '\ufeff' + out.map(csvLine).join('\r\n'), 'text/csv');
+    toast(`${pairs.length}개 시간표 (${out.length - 1}줄)를 CSV로 저장했습니다.`);
+  } catch (err) { alert('CSV 내보내기 실패: ' + err.message); } finally { btn.disabled = false; }
+};
+document.getElementById('cyCsvFile').onchange = e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const rd = new FileReader(); rd.onload = () => cyCsvImport(String(rd.result)); rd.readAsText(f, 'utf-8');
+};
+async function cyCsvImport(text) {
+  const dirs = cyDirs(); if (!dirs.length || !CY.jobs) { toast('표가 없습니다.'); return; }
+  const rows = parseCsv(text); if (!rows.length) { alert('CSV가 비어 있습니다.'); return; }
+  const h = rows[0].map(x => x.trim()), col = n => h.indexOf(n);
+  if (col('날짜') < 0 || col('방향') < 0 || col('작업') < 0) { alert('CSV 첫 줄(머리글)에 날짜 · 방향 · 작업 열이 있어야 합니다. ⬇️ CSV 내보내기로 받은 파일 형식을 쓰세요.'); return; }
+  const tCol = [1, 2, 3, 4].map(n => [col(`${n}회 시작`), col(`${n}회 종료`)]);
+  const errs = [], sheets = {}, used = {};
+  const dirOf = v => { v = String(v || '').trim(); return dirs.find(k => k === v || dirTitle(k) === v || S.dirs[k].name === v); };
+  rows.slice(1).forEach((r, i) => {
+    const ln = i + 2, g = n => (n < 0 ? '' : String(r[n] ?? '').trim());
+    const d = g(col('날짜')).replace(/[./]/g, '-'), k = dirOf(g(col('방향'))), id = g(col('항목ID')), nm = g(col('작업')), memo = g(col('비고'));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { errs.push(`${ln}줄: 날짜 형식(YYYY-MM-DD)이 아닙니다`); return; }
+    if (!k) { errs.push(`${ln}줄: 사용 중인 방향이 아닙니다 (${g(col('방향'))})`); return; }
+    const key = k + '|' + d, u = used[key] || (used[key] = new Set());
+    const j = CY.jobs.find(x => x.id === id && !u.has(x.id)) || CY.jobs.find(x => x.name === nm && (x.memo || '') === memo && !u.has(x.id)) || CY.jobs.find(x => x.name === nm && !u.has(x.id));
+    if (!j) { errs.push(`${ln}줄: 작업 항목을 찾지 못했습니다 (${nm || id})`); return; }
+    const t = tCol.map(([a, b]) => [a, b].map(n => { const v = g(n); if (!v) return ''; const m = cyParse(v); if (m == null || Number.isNaN(m)) { errs.push(`${ln}줄: 시간 형식이 아닙니다 (${v})`); return ''; } return cyFmt(m); }));
+    u.add(j.id); (sheets[key] = sheets[key] || {})[j.id] = { t, memo: memo !== (j.memo || '') ? memo : '' };
+  });
+  if (errs.length) { alert(`CSV에 고칠 줄이 있어 아무것도 바꾸지 않았습니다.\n\n${errs.slice(0, 12).join('\n')}${errs.length > 12 ? `\n… 외 ${errs.length - 12}건` : ''}`); return; }
+  const keys = Object.keys(sheets).sort((a, b) => a.slice(2) < b.slice(2) ? -1 : 1); if (!keys.length) { alert('반영할 줄이 없습니다.'); return; }
+  const ds = [...new Set(keys.map(x => x.slice(2)))].sort(), over = keys.filter(x => (CY.dates[x[0]] || []).includes(x.slice(2))).length;
+  if (!await askYesNo(`CSV의 시간표를 반영할까요?\n\n날짜 ${ds.length}일 (${ds[0]} ~ ${ds[ds.length - 1]}) · 방향별 시간표 ${keys.length}개\n이미 있는 시간표 ${over}개는 CSV 내용으로 바뀝니다 (담당자·발파 스티커는 그대로).`)) { toast('취소되었습니다.'); return; }
+  dirs.forEach(k => { CY.sheets[k] = cyCollect(k); });
+  Object.values(CY.timers).forEach(clearTimeout);   // 입력 중이던 값은 위에서 모아 함께 저장 — 늦게 도는 자동 저장이 CSV 내용을 덮지 않게
+  let ok = 0;
+  try {
+    for (const key of keys) {
+      const k = key[0], d = key.slice(2);
+      const cur = d === CY.date ? CY.sheets[k] : ((await GTX.api('GET', `/api/cycle/sheet?dir=${k}&date=${d}`)).data || {});
+      const data = { ...cur, rows: { ...Object.fromEntries(Object.entries(cur.rows || {}).filter(([id]) => !CY.jobs.some(x => x.id === id))), ...sheets[key] } };
+      await GTX.api('PUT', '/api/cycle/sheet', { dir: k, date: d, data }); ok++;
+      const L = CY.dates[k] || (CY.dates[k] = []); if (!L.includes(d)) L.push(d);
+    }
+  } catch (err) { alert(`CSV 반영 중 오류 (${ok}/${keys.length}개 반영됨): ${err.message}`); }
+  CY.loadedKey = ''; await renderCycle();
+  toast(`CSV에서 시간표 ${ok}개를 반영했습니다.`);
+}
 // 시간 칸에서 Enter → 다음 칸 (Shift+Enter → 앞 칸)
 document.getElementById('cySheet').addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.isComposing || !e.target.matches('input.t')) return;

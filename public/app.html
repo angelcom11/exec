@@ -406,6 +406,14 @@ body.pr-cycle section#tab-report{display:none!important}
 .fv-head .btn{margin-left:auto}
 .fv-body{flex:1;overflow:auto;min-height:0}
 .fv-body .card{margin-top:0}
+/* 표 보기: 창 안을 꽉 채우고 바깥 스크롤 없이 표 안쪽 스크롤 하나만 */
+.fv-body.fit{overflow:hidden;display:flex;flex-direction:column}
+.fv-body.fit>*{flex:0 0 auto}
+.fv-body.fit #dirCards{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.fv-body.fit .dir-card{display:none}
+.fv-body.fit .dir-card.sel{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;margin:0}
+.fv-body.fit .dir-card.sel>.scroll{flex:1 1 auto;min-height:120px;max-height:none!important}
+.fv-body.fit .dcsv-h{margin-bottom:6px}
 @media (max-width:560px){.modal.fv{width:100vw;height:100vh;max-height:100vh;border-radius:0;padding:10px}}
 body.fv-open{overflow:hidden}
 @media (min-width:1280px){.day-panel .dm-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(600px,1fr));align-items:start}}
@@ -1088,6 +1096,12 @@ function renderInput() {
   document.getElementById('dirCards').innerHTML = dirs.length
     ? dirs.map(k => dirCard(k, dates)).join('')
     : `<div class="card">사용 중인 방향이 없습니다. ⚙️ 설정 → 방향 설정에서 ‘사용’을 체크하세요.</div>`;
+  // 표 보기: 창 높이에 맞춰 표 안쪽 스크롤 하나만 — 방향이 여러 개면 위 방향 버튼으로 하나씩 봄
+  const fit = lastMode !== 'card' && dirs.length > 0;
+  document.getElementById('fvBody').classList.toggle('fit', fit);
+  if (!dirs.includes(curDir)) curDir = dirs[0];
+  document.querySelectorAll('#dirCards .dir-card').forEach(c => c.classList.toggle('sel', c.dataset.dir === curDir));
+  document.querySelectorAll('#dirSeg button[data-d]').forEach(b => b.classList.toggle('on', fit && b.dataset.d === curDir));
   // 보기 전용: ‘✏️ 수정’을 누른 날짜만 입력칸·전날 복사를 풀어 줌
   document.querySelectorAll('#dirCards [data-k], #dirCards [data-copy]').forEach(el => {
     const k = cardDir(el), d = el.dataset.copy || el.dataset.k.split('|')[0];
@@ -1272,7 +1286,9 @@ document.getElementById('viewSeg').addEventListener('click', e => {
   viewPref = b.dataset.v; try { localStorage.setItem(VIEW_KEY, viewPref); } catch (err) {}
   syncViewSeg(); renderInput();
 });
-document.getElementById('dirSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) document.getElementById('dir-' + b.dataset.d)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+document.getElementById('dirSeg').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (!b) return;
+  if (document.getElementById('fvBody').classList.contains('fit')) { curDir = b.dataset.d; renderInput(); return; }   // 표 보기: 그 방향 표로 바꿔 보여 줌
+  document.getElementById('dir-' + b.dataset.d)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 const cardDir = el => el.closest('[data-dir]')?.dataset.dir;
 document.getElementById('dirCards').addEventListener('change', e => {
   const k = e.target.dataset.k; if (!k) return;

@@ -241,7 +241,7 @@ body>main{width:100%;max-width:none;margin:0;box-sizing:border-box;padding:18px 
 .chip{background:#eef4ff;color:#2a5bd7;border:0;font-weight:600;font-size:12px;padding:3px 10px;border-radius:999px}
 /* 공사명 카드 */
 #tree{display:flex!important;flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 10px;margin-bottom:0}
-.pc{flex:0 0 min(340px,86vw);background:#fff;border:1px solid #e3e8ef;border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.05);padding:14px;scroll-snap-align:start;display:flex;flex-direction:column;gap:12px;transition:box-shadow .15s,border-color .15s}
+.pc{flex:0 0 auto;min-width:230px;max-width:min(340px,86vw);background:#fff;border:1px solid #e3e8ef;border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.05);padding:14px;scroll-snap-align:start;display:flex;flex-direction:column;gap:12px;transition:box-shadow .15s,border-color .15s}
 .pc:hover{box-shadow:0 6px 18px rgba(19,41,75,.09)}
 .pc.off{background:#fafbfc}.pc.off .pc-t b{color:#8a94a3}
 .pc.editing{border-color:#9dbcf2;box-shadow:0 0 0 3px #e3edfd}
@@ -296,6 +296,15 @@ body>main{width:100%;max-width:none;margin:0;box-sizing:border-box;padding:18px 
 .tag.role{background:#eef4ff;color:#2a5bd7;border:0;border-radius:999px;padding:2px 9px}
 .tag.role.pm{background:#fff3c4;color:#8a6100}
 @media (max-width:760px){.pc,.sc2{flex-basis:84vw}}
+.pc{padding:10px 12px;gap:0;align-self:flex-start}
+.pc-h{cursor:pointer;user-select:none}
+.pc-ic{width:32px;height:32px;font-size:16px}
+.pc-v{color:#8a94a3;font-size:13px;transition:transform .15s;margin-left:2px}
+.pc.open .pc-v{transform:rotate(180deg)}
+.pc:not(.open) .pc-s,.pc:not(.open) .pc-e{display:none}
+.pc.open{flex-basis:min(340px,86vw);gap:12px;padding:14px}
+.pc.open .pc-h{padding-bottom:2px}
+#tree{align-items:flex-start}
 </style>
 </head>
 <body>
@@ -411,10 +420,10 @@ function renderProjects() {
   const adm = !isPM();
   $('tree').innerHTML = projects.map(p => {
     const ss = sites.filter(s => s.project_id === p.id), nu = users.filter(u => u.role !== 'admin' && (u.role === 'pmanager' ? u.project_id === p.id : ss.some(s => s.id === u.site_id))).length;
-    return `<div class="pc${p.is_active ? '' : ' off'}" data-pid="${p.id}">
-      <div class="pc-h"><div class="pc-ic">🏢</div><div class="pc-t"><b>${esc(p.name)}</b><span>현장 ${ss.length} · 사용자 ${nu}</span></div>
+    return `<div class="pc${p.is_active ? '' : ' off'}${openCards.has('p' + p.id) ? ' open' : ''}" data-pid="${p.id}">
+      <div class="pc-h" data-pa="fold" title="눌러서 현장·공종 보기"><div class="pc-ic">🏢</div><div class="pc-t"><b>${esc(p.name)}</b><span>현장 ${ss.length} · 사용자 ${nu}</span></div>
         <span class="dot ${p.is_active ? 'on' : 'off'}" title="${p.is_active ? '사용' : '중지'}">${p.is_active ? '사용' : '중지'}</span>
-        ${adm ? '<button type="button" class="ib" data-pa="edit" title="공사명 수정">✏️</button>' : ''}</div>
+        ${adm ? '<button type="button" class="ib" data-pa="edit" title="공사명 수정">✏️</button>' : ''}<span class="pc-v">▾</span></div>
       ${adm ? `<div class="pc-e" hidden><input data-f="name" value="${esc(p.name)}" placeholder="공사명">
         <select data-f="active"><option value="1"${p.is_active ? ' selected' : ''}>사용</option><option value="0"${p.is_active ? '' : ' selected'}>중지</option></select>
         <div class="pc-eb"><button class="btn p" data-pa="save">저장</button><button class="btn" data-pa="cancel">취소</button><button class="btn d" data-pa="del"${ss.length ? ' disabled title="현장이 있는 공사명은 삭제할 수 없습니다"' : ''}>삭제</button></div></div>` : ''}
@@ -611,6 +620,8 @@ async function onSiteAction(e) {
 $('tree').addEventListener('click', async e => {
   const a = e.target.closest('[data-pa]')?.dataset.pa; if (!a) return;
   const tr = e.target.closest('[data-pid]'), id = +tr.dataset.pid, p = projects.find(x => x.id === id);
+  if (a === 'fold') { const o = tr.classList.toggle('open'); o ? openCards.add('p' + id) : openCards.delete('p' + id); if (!o) { tr.querySelector('.pc-e') && (tr.querySelector('.pc-e').hidden = true); tr.classList.remove('editing'); } return; }
+  if (a === 'edit') { tr.classList.add('open'); openCards.add('p' + id); }
   if (a === 'edit' || a === 'cancel') { const ed = tr.querySelector('.pc-e'); ed.hidden = a === 'cancel'; tr.classList.toggle('editing', a === 'edit'); if (a === 'edit') ed.querySelector('input').focus(); return; }
   try {
     if (a === 'save') { await api('PUT', `/api/admin/projects/${id}`, { name: tr.querySelector('[data-f=name]').value.trim(), isActive: tr.querySelector('[data-f=active]').value === '1' }); toast('저장했습니다. 소속 현장 이름도 함께 바뀌었습니다.'); loadAll(); }

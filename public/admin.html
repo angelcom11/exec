@@ -226,6 +226,76 @@ body>main{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
 body>main{width:100%;max-width:none;margin:0;box-sizing:border-box;padding:18px max(16px,calc((100% - 1600px)/2))}
 @media (max-width:760px){body>main{padding:10px}}
 @media print{body>main{padding:0}}
+
+/* ===== 카드 디자인 (깔끔하게) ===== */
+#cSites .srow,#tree{gap:14px}
+.gh{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:#13294b;margin:18px 0 10px;padding:0;border:0;background:none}
+.gh .cnt{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 7px;border-radius:999px;background:#eef2f7;color:#4a5b72;font-size:12px;font-weight:700}
+.gh::after{content:'';flex:1;height:1px;background:#e6ebf2;margin-left:6px}
+.sg:first-child .gh,.ug:first-child .gh{margin-top:6px}
+.pc-ic{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:#eef4ff;font-size:18px;flex:0 0 auto}
+.pc-ic.sm{width:28px;height:28px;border-radius:8px;font-size:14px}
+.dot{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:#3f7d4a;white-space:nowrap}
+.dot::before{content:'';width:7px;height:7px;border-radius:50%;background:#3fb950}
+.dot.off{color:#8a94a3}.dot.off::before{background:#b9c2cf}
+.chip{background:#eef4ff;color:#2a5bd7;border:0;font-weight:600;font-size:12px;padding:3px 10px;border-radius:999px}
+/* 공사명 카드 */
+#tree{display:flex!important;flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 10px;margin-bottom:0}
+.pc{flex:0 0 min(340px,86vw);background:#fff;border:1px solid #e3e8ef;border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.05);padding:14px;scroll-snap-align:start;display:flex;flex-direction:column;gap:12px;transition:box-shadow .15s,border-color .15s}
+.pc:hover{box-shadow:0 6px 18px rgba(19,41,75,.09)}
+.pc.off{background:#fafbfc}.pc.off .pc-t b{color:#8a94a3}
+.pc.editing{border-color:#9dbcf2;box-shadow:0 0 0 3px #e3edfd}
+.pc-h{display:flex;align-items:center;gap:10px}
+.pc-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.pc-t b{font-size:15.5px;color:#13294b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-t span{font-size:12px;color:#6b7a90;margin-top:1px}
+.ib{border:0;background:transparent;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:14px;opacity:.6}
+.ib:hover{background:#f0f3f8;opacity:1}
+.pc-e{display:grid;grid-template-columns:1fr 84px;gap:8px;padding:10px;border-radius:10px;background:#f6f8fb}
+.pc-e[hidden]{display:none}
+.pc-e input,.pc-e select{height:34px;width:100%;box-sizing:border-box}
+.pc-eb{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pc-eb .btn{height:32px}
+.pc-s{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-top:1px solid #eef1f5}
+.pc-s li{padding:9px 2px;border-bottom:1px solid #eef1f5;display:flex;flex-direction:column;gap:5px}
+.pc-s li:last-child{border-bottom:0;padding-bottom:0}
+.pc-s li.off{opacity:.5}
+.pc-s li.empty{color:#8a94a3;font-size:12.5px}
+.pc-sn{font-weight:700;font-size:13.5px;color:#1d2533}
+/* 현장 카드 */
+.srow{padding:2px 2px 8px}
+.sc2{flex:0 0 min(300px,84vw);border:1px solid #e3e8ef;border-left:1px solid #e3e8ef;border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.05);transition:box-shadow .15s,border-color .15s;overflow:hidden}
+.sc2:hover{box-shadow:0 6px 18px rgba(19,41,75,.09)}
+.sc2[open]{border-color:#9dbcf2;box-shadow:0 0 0 3px #e3edfd}
+.sc2.cur{background:#fff;box-shadow:0 0 0 2px #cfe0fb}
+.sc2.off{border-left-color:#e3e8ef;background:#fafbfc}
+.sc2>summary{padding:13px 36px 13px 14px;gap:8px}
+.sc2>summary::after{top:16px;right:14px}
+.sc2[open]>summary{border-bottom:1px solid #eef1f5;background:#fbfcfe}
+.sc2-t{gap:8px;font-size:15px;flex-wrap:nowrap}
+.sc2-t b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#13294b}
+.sc2-s{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#6b7a90;align-items:center}
+.sc2-s .tag{font-size:11px;padding:1px 7px}
+.sc2-b{padding:14px;gap:10px}
+.sc2-m{background:#f6f8fb;border-radius:8px;padding:8px 10px}
+/* 사용자 카드 */
+.ugrid{grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:12px}
+.uc{border:1px solid #e3e8ef;border-left:1px solid #e3e8ef;border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.05);padding:12px 14px;gap:8px;background:#fff}
+.uc:hover{box-shadow:0 6px 18px rgba(19,41,75,.09);transform:none;border-color:#c9d8f0}
+.uc.off{border-left-color:#e3e8ef;background:#fafbfc}
+.uc.wait{border-color:#f5c58a;border-left-color:#f5c58a;background:#fffaf2}
+.uc .n1{flex-wrap:nowrap;gap:10px}
+.av{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#e8f0fb;color:#1f4f99;font-weight:800;font-size:14px;flex:0 0 auto}
+.av.pm{background:#fff3c4;color:#8a6100}
+.uc .nm{display:flex;flex-direction:column;min-width:0;flex:1;font-size:14.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uc .n1 .tag{align-self:flex-start;white-space:nowrap}
+.ugrid{align-items:start}
+.uc .nm small{font-weight:400;color:#6b7a90;font-size:12px}
+.uc .n2{font-size:12.5px;color:#4a5b72;padding-left:44px;display:flex;gap:10px;flex-wrap:wrap}
+.uc .tags{padding-left:44px}
+.tag.role{background:#eef4ff;color:#2a5bd7;border:0;border-radius:999px;padding:2px 9px}
+.tag.role.pm{background:#fff3c4;color:#8a6100}
+@media (max-width:760px){.pc,.sc2{flex-basis:84vw}}
 </style>
 </head>
 <body>
@@ -340,13 +410,16 @@ const scopeVal = v => v.startsWith('p') ? { projectId: +v.slice(1), siteId: '' }
 function renderProjects() {
   const adm = !isPM();
   $('tree').innerHTML = projects.map(p => {
-    const ss = sites.filter(s => s.project_id === p.id);
-    const head = adm ? `<div class="tp-e" data-pid="${p.id}">🏢<input data-f="name" value="${esc(p.name)}" title="공사명 — 고친 뒤 저장">
-        <select data-f="active" title="상태"><option value="1"${p.is_active ? ' selected' : ''}>사용</option><option value="0"${p.is_active ? '' : ' selected'}>중지</option></select>
-        <button class="btn" data-pa="save">저장</button><button class="btn d" data-pa="del"${ss.length ? ' disabled title="현장이 있는 공사명은 삭제할 수 없습니다"' : ''}>삭제</button></div>`
-      : `<div class="tp-h">🏢 <b>${esc(p.name)}</b></div>`;
-    return `<div class="tp${p.is_active ? '' : ' off'}">${head}<div class="tp-m">현장 ${ss.length}개${p.is_active ? '' : ' · <span class="tag off">중지</span>'}</div>
-      <div class="tp-s">${ss.map(s => `<div class="ts${s.is_active ? '' : ' off'}"><div class="ts-h">🏗️ ${esc(s.part_name || '(현장명 없음)')} <span class="code">${esc(s.code)}</span></div><div class="ts-p">${chips(s)}</div></div>`).join('') || '<div class="hint">현장이 없습니다. 아래 🏗️ 현장에서 추가하세요.</div>'}</div></div>`;
+    const ss = sites.filter(s => s.project_id === p.id), nu = users.filter(u => u.role !== 'admin' && (u.role === 'pmanager' ? u.project_id === p.id : ss.some(s => s.id === u.site_id))).length;
+    return `<div class="pc${p.is_active ? '' : ' off'}" data-pid="${p.id}">
+      <div class="pc-h"><div class="pc-ic">🏢</div><div class="pc-t"><b>${esc(p.name)}</b><span>현장 ${ss.length} · 사용자 ${nu}</span></div>
+        <span class="dot ${p.is_active ? 'on' : 'off'}" title="${p.is_active ? '사용' : '중지'}">${p.is_active ? '사용' : '중지'}</span>
+        ${adm ? '<button type="button" class="ib" data-pa="edit" title="공사명 수정">✏️</button>' : ''}</div>
+      ${adm ? `<div class="pc-e" hidden><input data-f="name" value="${esc(p.name)}" placeholder="공사명">
+        <select data-f="active"><option value="1"${p.is_active ? ' selected' : ''}>사용</option><option value="0"${p.is_active ? '' : ' selected'}>중지</option></select>
+        <div class="pc-eb"><button class="btn p" data-pa="save">저장</button><button class="btn" data-pa="cancel">취소</button><button class="btn d" data-pa="del"${ss.length ? ' disabled title="현장이 있는 공사명은 삭제할 수 없습니다"' : ''}>삭제</button></div></div>` : ''}
+      <ul class="pc-s">${ss.map(s => `<li class="${s.is_active ? '' : 'off'}"><div class="pc-sn">🏗️ ${esc(s.part_name || '(현장명 없음)')}</div><div class="pts">${chips(s)}</div></li>`).join('') || '<li class="empty">현장이 없습니다</li>'}</ul>
+    </div>`;
   }).join('') || '<div class="hint">공사명이 없습니다.</div>';
   if ($('newProject')) $('newProject').innerHTML = projOptions('');
 }
@@ -354,8 +427,8 @@ function renderSites() {
   renderProjects();
   const adm = !isPM();
   const card = s => `<details class="sc2${s.id === curSite ? ' cur' : ''}${s.is_active ? '' : ' off'}" data-id="${s.id}" data-k="s${s.id}"${openCards.has('s' + s.id) ? ' open' : ''}>
-      <summary><div class="sc2-t"><b>🏗️ ${esc(s.part_name || '(현장명 없음)')}</b>${s.id === curSite ? '<span class="tag cur">선택됨</span>' : ''}${s.is_active ? '' : '<span class="tag off">중지</span>'}${s.setup_done ? '' : '<span class="tag off">⏳ 설정 대기</span>'}</div>
-        <div class="sc2-s">사용자 ${s.users}명 · 기록 ${s.record_days}일 · 최근 ${esc(s.last_date ? s.last_date.slice(2).replace(/-/g, '.') : '-')}</div>
+      <summary><div class="sc2-t"><span class="pc-ic sm">🏗️</span><b>${esc(s.part_name || '(현장명 없음)')}</b><span class="dot ${s.is_active ? 'on' : 'off'}">${s.is_active ? '사용' : '중지'}</span></div>
+        <div class="sc2-s"><span>👤 ${s.users}명</span><span>📅 ${s.record_days}일</span><span>🕘 ${esc(s.last_date ? s.last_date.slice(2).replace(/-/g, '.') : '-')}</span>${s.id === curSite ? '<span class="tag cur">선택됨</span>' : ''}${s.setup_done ? '' : '<span class="tag wait">설정 대기</span>'}</div>
         <div class="pts">${chips(s)}</div></summary>
       <div class="sc2-b">
         <div class="sc2-e"><label>현장명<input data-f="part" value="${esc(s.part_name)}"></label>
@@ -367,7 +440,7 @@ function renderSites() {
     </details>`;
   const groups = projects.map(p => ({ p, list: sites.filter(s => s.project_id === p.id) }));
   const rest = sites.filter(s => !projects.some(p => p.id === s.project_id));
-  $('cSites').innerHTML = groups.map(g => `<div class="sg"><div class="ug-h">🏢 ${esc(g.p.name)} <span class="hint">현장 ${g.list.length}개</span></div>
+  $('cSites').innerHTML = groups.map(g => `<div class="sg"><div class="gh">🏢 ${esc(g.p.name)} <span class="cnt">${g.list.length}</span></div>
       <div class="srow">${g.list.map(card).join('') || '<div class="hint" style="padding:8px">현장이 없습니다. 위에서 이 공사명을 고르고 현장을 추가하세요.</div>'}</div></div>`).join('')
     + (rest.length ? `<div class="sg"><div class="ug-h">공사명 없음</div><div class="srow">${rest.map(card).join('')}</div></div>` : '')
     || '<div class="hint">등록된 현장이 없습니다.</div>';
@@ -411,15 +484,16 @@ function renderUsers() {
   const order = { pmanager: 0, manager: 1, worker: 2 };
   const card = u => {
     const sc = u.role === 'pmanager' ? '🏢 공사 전체' : '🏗️ ' + ((sites.find(s => s.id === u.site_id) || {}).part_name || u.site_name || '-');
+    const RS = { pmanager: '공사 관리자', manager: '현장 관리자', worker: '작업자' };
+    const st = (u.approved ? '' : '<span class="tag wait">승인 대기</span>') + (u.must_change_pw ? '<span class="tag off">임시 비번</span>' : '') + (u.is_active ? '' : '<span class="tag off">중지</span>');
     return `<button type="button" class="uc${u.is_active ? '' : ' off'}${u.approved ? '' : ' wait'}" data-uid="${u.id}">
-      <div class="n1">${esc(u.display_name || u.username)} <small>${esc(u.username)}</small></div>
-      <div class="n2">${esc(sc)}${u.phone ? ' · ' + esc(u.phone) : ''}</div>
-      <div class="tags"><span class="tag role${u.role === 'pmanager' ? ' pm' : ''}">${esc(ROLE_NAME[u.role] || u.role)}</span>${u.approved ? '' : '<span class="tag wait">승인 대기</span>'}${u.must_change_pw ? '<span class="tag off">임시 비번</span>' : ''}${u.is_active ? '' : '<span class="tag off">중지</span>'}</div></button>`;
+      <div class="n1"><span class="av${u.role === 'pmanager' ? ' pm' : ''}">${esc((u.display_name || u.username).slice(0, 1))}</span><span class="nm">${esc(u.display_name || u.username)}<small>${esc(u.username)}</small></span><span class="tag role${u.role === 'pmanager' ? ' pm' : ''}">${esc(RS[u.role] || u.role)}</span></div>
+      <div class="n2"><span>${esc(sc)}</span>${u.phone ? '<span>📞 ' + esc(u.phone) + '</span>' : ''}</div>${st ? `<div class="tags">${st}</div>` : ''}</button>`;
   };
   const groups = projects.map(p => ({ name: p.name, list: others.filter(u => projOf(u) === p.id) })).filter(g => g.list.length);
   const rest = others.filter(u => !projects.some(p => p.id === projOf(u)));
   if (rest.length) groups.push({ name: '소속 없음', list: rest });
-  $('cUsers').innerHTML = groups.map(g => `<div class="ug"><div class="ug-h">🏢 ${esc(g.name)} <span class="hint">${g.list.length}명</span></div><div class="ugrid">${
+  $('cUsers').innerHTML = groups.map(g => `<div class="ug"><div class="gh">🏢 ${esc(g.name)} <span class="cnt">${g.list.length}</span></div><div class="ugrid">${
     g.list.sort((a, b) => (a.approved - b.approved) || (order[a.role] - order[b.role]) || String(a.site_id).localeCompare(String(b.site_id)) || a.username.localeCompare(b.username)).map(card).join('')}</div></div>`).join('')
     || '<div class="hint" style="margin-top:10px">사용자가 없습니다.</div>';
 }
@@ -535,8 +609,9 @@ async function onSiteAction(e) {
 }
 
 $('tree').addEventListener('click', async e => {
-  const a = e.target.dataset.pa; if (!a) return;
+  const a = e.target.closest('[data-pa]')?.dataset.pa; if (!a) return;
   const tr = e.target.closest('[data-pid]'), id = +tr.dataset.pid, p = projects.find(x => x.id === id);
+  if (a === 'edit' || a === 'cancel') { const ed = tr.querySelector('.pc-e'); ed.hidden = a === 'cancel'; tr.classList.toggle('editing', a === 'edit'); if (a === 'edit') ed.querySelector('input').focus(); return; }
   try {
     if (a === 'save') { await api('PUT', `/api/admin/projects/${id}`, { name: tr.querySelector('[data-f=name]').value.trim(), isActive: tr.querySelector('[data-f=active]').value === '1' }); toast('저장했습니다. 소속 현장 이름도 함께 바뀌었습니다.'); loadAll(); }
     if (a === 'del') { if (!confirm(`공사명 '${p.name}'을(를) 삭제할까요?`)) return; await api('DELETE', `/api/admin/projects/${id}`); toast('삭제했습니다.'); loadAll(); }

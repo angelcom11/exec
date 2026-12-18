@@ -79,6 +79,16 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 0 20px}
   .h-head{padding:8px 12px}.h-head h1{font-size:16px}.h-head .sub{display:none}
 }
 @media print{.h-head,.toc,.g-head,.g-tabs,.top{display:none!important}.wrap{display:block}section{break-inside:avoid;border-color:#999}}
+
+/* 상단 머리글·메뉴는 고정, 그 아래(본문)만 스크롤 */
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+body>*:not(.wrap){flex:0 0 auto}
+body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scroll-behavior:smooth;scroll-padding-top:16px;
+  width:100%;max-width:none;margin:0;box-sizing:border-box;padding-left:max(16px,calc((100% - 1148px)/2));padding-right:max(16px,calc((100% - 1148px)/2))}
+.toc{max-height:calc(100dvh - 150px)}
+@media (max-width:760px){body>.wrap{padding-left:10px;padding-right:10px}}
+@media print{html,body{height:auto!important;display:block!important;overflow:visible!important}body>.wrap{overflow:visible!important;padding:0}}
 </style>
 </head>
 <body>

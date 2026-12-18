@@ -146,6 +146,17 @@ tr.cur td{background:#f5f9ff}
   .tg-tbl .st{white-space:normal}
   .tg-tbl .st:empty{display:none}
 }
+
+/* 상단 머리글·메뉴는 고정, 그 아래(main)만 스크롤 */
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+body>*:not(main){flex:0 0 auto}
+body>main{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+@media print{html,body{height:auto!important;display:block!important;overflow:visible!important}body>main{overflow:visible!important}}
+/* 가운데 1600px 폭은 안쪽 여백으로 — 스크롤바는 화면 오른쪽 끝에 */
+body>main{width:100%;max-width:none;margin:0;box-sizing:border-box;padding:18px max(16px,calc((100% - 1600px)/2))}
+@media (max-width:760px){body>main{padding:10px}}
+@media print{body>main{padding:0}}
 </style>
 </head>
 <body>

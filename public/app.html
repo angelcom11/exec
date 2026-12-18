@@ -591,6 +591,13 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   .wz-tbl td.w2{grid-column:1/-1}
   .wz-tbl td.dl{grid-column:1/-1;text-align:right}
 }
+
+/* 상단 머리글·메뉴는 고정, 그 아래(main)만 스크롤 */
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+body>*:not(main){flex:0 0 auto}
+body>main{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+@media print{html,body{height:auto!important;display:block!important;overflow:visible!important}body>main{overflow:visible!important}}
 </style>
 </head>
 <body>

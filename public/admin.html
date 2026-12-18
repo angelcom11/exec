@@ -171,20 +171,26 @@ tr.cur td{background:#f5f9ff}
 /* 현장 카드: 공사명별 한 줄(옆으로 밀어서 보기) */
 .sg{margin-top:12px}
 .srow{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:10px;padding-bottom:6px;scroll-snap-type:x proximity}
-.sc2{flex:0 0 min(330px,86vw);scroll-snap-align:start;border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:9px;background:#fff;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.srow{align-items:flex-start}
+.sc2{flex:0 0 min(300px,84vw);scroll-snap-align:start;border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:9px;background:#fff}
 .sc2.cur{background:#f5f9ff;box-shadow:0 0 0 2px #cfe0fb}
-.sc2.off{border-left-color:#b9c2cf;opacity:.7}
-.sc2-e{display:flex;gap:6px;align-items:center}
-.sc2-e .ic{font-size:16px}
-.sc2-e input{flex:1;min-width:0;height:32px;font-weight:700;font-size:14px}
-.sc2-e select,.sc2-p select{height:32px}
-.sc2-p{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--mute)}
-.sc2-p select{flex:1;min-width:0}
+.sc2.off{border-left-color:#b9c2cf}
+.sc2.off>summary{opacity:.65}
+.sc2>summary{list-style:none;cursor:pointer;padding:9px 30px 9px 12px;position:relative;display:flex;flex-direction:column;gap:4px}
+.sc2>summary::-webkit-details-marker{display:none}
+.sc2>summary::after{content:'▾';position:absolute;right:10px;top:10px;color:var(--mute);transition:transform .15s}
+.sc2[open]>summary::after{transform:rotate(180deg)}
+.sc2[open]>summary{border-bottom:1px solid var(--line)}
+.sc2-t{display:flex;gap:5px;align-items:center;flex-wrap:wrap;font-size:14.5px}
+.sc2-t .tag{font-size:11px;padding:1px 6px}
+.sc2-s{font-size:12px;color:var(--mute)}
+.sc2-b{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.sc2-e{display:grid;grid-template-columns:1fr 90px;gap:8px}
+.sc2-e label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--mute)}
+.sc2-e input,.sc2-e select{height:32px;width:100%;box-sizing:border-box}
 .sc2-m{font-size:12px;color:var(--mute);line-height:1.7}
 .sc2-m .code{font-weight:700;color:var(--ink)}
-.sc2-g{border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
-.sc2-g .k{font-size:12px;font-weight:700;color:var(--mute)}
-.sc2-g .btn{align-self:flex-start;height:28px;padding:0 10px;font-size:12px}
+.sc2-b>.btn{align-self:flex-start;height:28px;padding:0 10px;font-size:12px}
 .sc2-a{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .sc2-a .btn{height:32px}
 /* 사용자 카드 (전체 관리자 제외) */
@@ -235,7 +241,7 @@ body>main{width:100%;max-width:none;margin:0;box-sizing:border-box;padding:18px 
   </div>
 
   <div class="card">
-    <h2 class="sh2">🏗️ 현장 <span class="hint">— 카드에서 바로 고치고 저장 · ‘열기’로 그 현장 화면에 들어갑니다 · 공종은 ‘⚙️ 공종 설정’(그 현장의 설정 → 방향 설정 · 기초값)에서 고릅니다</span></h2>
+    <h2 class="sh2">🏗️ 현장 <span class="hint">— 카드를 누르면 펼쳐져 수정·열기 · 공종은 ‘⚙️ 공종 설정’(그 현장의 설정 → 방향 설정 · 기초값)에서 고릅니다</span></h2>
     <form class="form admOnly" id="fSite" style="margin:0 0 12px">
       <label>공사명<select name="projectId" id="newProject" required style="width:220px"></select></label>
       <label title="공사명 뒤에 붙는 현장 이름">현장명<input name="partName" placeholder="예: 작업구 #3" required style="width:200px"></label>
@@ -347,14 +353,18 @@ function renderProjects() {
 function renderSites() {
   renderProjects();
   const adm = !isPM();
-  const card = s => `<div class="sc2${s.id === curSite ? ' cur' : ''}${s.is_active ? '' : ' off'}" data-id="${s.id}">
-      <div class="sc2-e"><span class="ic">🏗️</span><input data-f="part" value="${esc(s.part_name)}" title="현장명 — 고친 뒤 저장">
-        <select data-f="active" title="상태"><option value="1"${s.is_active ? ' selected' : ''}>사용</option><option value="0"${s.is_active ? '' : ' selected'}>중지</option></select></div>
-      <label class="sc2-p">공사명<select data-f="project"${adm ? '' : ' disabled'}>${projOptions(s.project_id)}</select></label>
-      <div class="sc2-m"><span class="code">${esc(s.code)}</span>${s.id === curSite ? ' <span class="tag cur">선택됨</span>' : ''} · 사용자 ${s.users}명 · 기록 ${s.record_days}일 · 최근 ${esc(s.last_date ? s.last_date.slice(2).replace(/-/g, '.') : '-')} · ${s.setup_done ? '<span class="tag on">✅ 설정 완료</span>' : '<span class="tag off" title="현장 관리자가 처음 로그인하면 설정 마법사가 열립니다">⏳ 설정 대기</span>'}</div>
-      <div class="sc2-g"><div class="k">공종</div><div class="pts">${chips(s)}</div><button class="btn s" data-a="gj" title="이 현장의 ⚙️ 설정 → 방향 설정 · 기초값에서 공종을 고릅니다">⚙️ 공종 설정</button></div>
-      <div class="sc2-a"><button class="btn p" data-a="open">열기</button><button class="btn" data-a="save">저장</button>${adm ? '<button class="btn d" data-a="del">삭제</button>' : ''}</div>
-    </div>`;
+  const card = s => `<details class="sc2${s.id === curSite ? ' cur' : ''}${s.is_active ? '' : ' off'}" data-id="${s.id}" data-k="s${s.id}"${openCards.has('s' + s.id) ? ' open' : ''}>
+      <summary><div class="sc2-t"><b>🏗️ ${esc(s.part_name || '(현장명 없음)')}</b>${s.id === curSite ? '<span class="tag cur">선택됨</span>' : ''}${s.is_active ? '' : '<span class="tag off">중지</span>'}${s.setup_done ? '' : '<span class="tag off">⏳ 설정 대기</span>'}</div>
+        <div class="sc2-s">사용자 ${s.users}명 · 기록 ${s.record_days}일 · 최근 ${esc(s.last_date ? s.last_date.slice(2).replace(/-/g, '.') : '-')}</div>
+        <div class="pts">${chips(s)}</div></summary>
+      <div class="sc2-b">
+        <div class="sc2-e"><label>현장명<input data-f="part" value="${esc(s.part_name)}"></label>
+          <label>상태<select data-f="active"><option value="1"${s.is_active ? ' selected' : ''}>사용</option><option value="0"${s.is_active ? '' : ' selected'}>중지</option></select></label></div>
+        <div class="sc2-m">현장 코드 <span class="code">${esc(s.code)}</span> · 초기 설정 ${s.setup_done ? '<span class="tag on">✅ 완료</span>' : '<span class="tag off" title="현장 관리자가 처음 로그인하면 설정 마법사가 열립니다">⏳ 대기</span>'}<br>관리도 이름: ${esc(s.name)}</div>
+        <button class="btn s" data-a="gj" title="이 현장의 ⚙️ 설정 → 방향 설정 · 기초값에서 공종을 고릅니다">⚙️ 공종 설정</button>
+        <div class="sc2-a"><button class="btn p" data-a="open">열기</button><button class="btn" data-a="save">저장</button>${adm ? '<button class="btn d" data-a="del">삭제</button>' : ''}</div>
+      </div>
+    </details>`;
   const groups = projects.map(p => ({ p, list: sites.filter(s => s.project_id === p.id) }));
   const rest = sites.filter(s => !projects.some(p => p.id === s.project_id));
   $('cSites').innerHTML = groups.map(g => `<div class="sg"><div class="ug-h">🏢 ${esc(g.p.name)} <span class="hint">현장 ${g.list.length}개</span></div>
@@ -515,7 +525,7 @@ async function onSiteAction(e) {
   try {
     if (a === 'open') { await api('POST', '/api/admin/select-site', { siteId: id }); location.href = '/'; }
     if (a === 'gj') { await api('POST', '/api/admin/select-site', { siteId: id }); location.href = '/#dirs'; }
-    if (a === 'save') { await api('PUT', `/api/admin/sites/${id}`, { projectId: tr.querySelector('[data-f=project]').value, partName: tr.querySelector('[data-f=part]').value.trim(), isActive: tr.querySelector('[data-f=active]').value === '1' }); toast('저장했습니다.'); loadAll(); }
+    if (a === 'save') { await api('PUT', `/api/admin/sites/${id}`, { projectId: s.project_id, partName: tr.querySelector('[data-f=part]').value.trim(), isActive: tr.querySelector('[data-f=active]').value === '1' }); toast('저장했습니다.'); loadAll(); }
     if (a === 'del') {
       const c = prompt(`현장 '${s.name}'과(와) 소속 사용자·모든 데이터가 삭제됩니다. 되돌릴 수 없습니다.\n삭제하려면 현장 코드(${s.code})를 입력하세요.`);
       if (c == null) return toast('취소되었습니다.');
@@ -537,6 +547,7 @@ if ($('fProject')) $('fProject').onsubmit = async e => {
   try { await api('POST', '/api/admin/projects', { name: f.name.value.trim() }); f.reset(); toast('공사명을 추가했습니다.'); loadAll(); } catch (err) { fail(err); }
 };
 $('cSites').addEventListener('click', onSiteAction);
+$('cSites').addEventListener('toggle', e => { const k = e.target.dataset?.k; if (k) e.target.open ? openCards.add(k) : openCards.delete(k); }, true);
 async function onUserAction(e) {
   const a = e.target.dataset.a; if (!a) return;
   const tr = e.target.closest('[data-id]'), id = +tr.dataset.id, u = users.find(x => x.id === id);

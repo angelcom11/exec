@@ -208,8 +208,9 @@ body>main{width:100%;max-width:none;margin:0;box-sizing:border-box;padding:18px 
     <form class="form" id="fUser">
       <label>아이디<input name="username" required pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,39}" style="width:150px"></label>
       <label>이름<input name="displayName" style="width:140px"></label>
-      <label>역할<select name="role" id="newRole"><option value="manager">현장 관리자</option><option value="worker">작업자(작업내용 입력)</option><option value="pmanager" class="admOnly">공사 관리자</option><option value="admin" class="admOnly">전체 관리자</option></select></label>
-      <label>소속 (공사·현장)<select name="siteId" id="newSite" style="width:260px"></select></label>
+      <label>공사<select name="proj" id="newProj" style="width:220px"></select></label>
+      <label>현장 · 공사 관리자<select name="siteId" id="newSite" style="width:260px"></select></label>
+      <label>역할<select name="role" id="newRole"></select></label>
       <button class="btn p">+ 사용자 추가</button>
     </form>
     <div id="pwShow"></div>
@@ -325,7 +326,7 @@ function renderSites() {
       </div>
     </details>`).join('') || '<div class="hint">등록된 현장이 없습니다.</div>';
   applySiteView();
-  $('newSite').innerHTML = scopeOptions({ role: 'manager' }); { const o = $('newSite').querySelector('option[value^=s]'); if (o) $('newSite').value = o.value; }
+  fillNewUser(true);
 }
 /* 현장·사용자 보기: 자동(폰·태블릿 터치 → 카드) / 카드 / 표. 카드는 접혀 있고 누르면 펼쳐짐 */
 const openCards = new Set();
@@ -498,8 +499,9 @@ if ($('fSite')) $('fSite').onsubmit = async e => {
 $('fUser').onsubmit = async e => {
   e.preventDefault(); const f = e.target;
   try {
-    const r = await api('POST', '/api/admin/users', { username: f.username.value.trim(), displayName: f.displayName.value.trim(), role: f.role.value, ...scopeVal(f.siteId.value) });
-    showPw(f.username.value.trim(), r.tempPassword); f.reset(); loadAll();
+    if (!f.role.value) throw new Error('공사와 현장(또는 공사 관리자)을 고르세요.');
+    const r = await api('POST', '/api/admin/users', { username: f.username.value.trim(), displayName: f.displayName.value.trim(), role: f.role.value, ...(f.role.value === 'admin' ? {} : scopeVal(f.siteId.value)) });
+    showPw(f.username.value.trim(), r.tempPassword); f.reset(); fillNewUser(true); loadAll();
   } catch (err) { fail(err); }
 };
 // 관리자가 비밀번호 직접 지정
@@ -522,7 +524,31 @@ function setPwDialog(u) {
   };
   f.p1.focus();
 }
-$('newRole').onchange = e => { $('newSite').disabled = e.target.value === 'admin'; };
+/* 사용자 추가: 공사 → (현장 | 공사 관리자) → 역할 순서로 고름 */
+function fillNewUser(reset) {
+  const pSel = $('newProj'), sSel = $('newSite'), rSel = $('newRole');
+  if (reset) {
+    const cur = pSel.value;
+    pSel.innerHTML = (isPM() ? '' : '<option value="">— 공사 선택 —</option>') + projects.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('') + (isPM() ? '' : '<option value="admin">— 없음 (전체 관리자)</option>');
+    if ([...pSel.options].some(o => o.value === cur)) pSel.value = cur;
+  }
+  const pv = pSel.value, curS = sSel.value;
+  if (pv === 'admin') { sSel.innerHTML = '<option value="">— 모든 공사 —</option>'; sSel.disabled = true; }
+  else if (!pv) { sSel.innerHTML = '<option value="">— 먼저 공사를 고르세요 —</option>'; sSel.disabled = true; }
+  else {
+    const ss = sites.filter(x => x.project_id === +pv);
+    sSel.innerHTML = '<option value="">— 현장 또는 공사 관리자 —</option>' + (isPM() ? '' : `<option value="p${pv}">🏢 공사 관리자 (이 공사의 모든 현장)</option>`) +
+      ss.map(x => `<option value="s${x.id}">🏗️ ${esc(x.part_name || x.name)} (${esc(x.code)})</option>`).join('');
+    sSel.disabled = false;
+    if ([...sSel.options].some(o => o.value === curS)) sSel.value = curS;
+  }
+  const sv = sSel.value, curR = rSel.value;
+  const roles = pv === 'admin' ? ['admin'] : sv.startsWith('p') ? ['pmanager'] : sv.startsWith('s') ? ['manager', 'worker'] : [];
+  rSel.innerHTML = roles.length ? roles.map(k => `<option value="${k}">${ROLE_NAME[k]}</option>`).join('') : '<option value="">— 소속을 먼저 고르세요 —</option>';
+  rSel.disabled = !roles.length;
+  if (roles.includes(curR)) rSel.value = curR;
+}
+$('newProj').onchange = () => fillNewUser(); $('newSite').onchange = () => fillNewUser();
 const isPM = () => me && me.role === 'pmanager';
 
 api('GET', '/api/me').then(r => {

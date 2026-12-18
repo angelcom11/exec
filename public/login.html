@@ -80,7 +80,8 @@ select:focus{outline:2px solid #1f5fbf33;border-color:#1f5fbf}
       <label for="rName">이름 <span class="req">*</span></label><input id="rName" autocomplete="name" maxlength="60" required>
       <label for="rPhone">전화번호 <span class="req">*</span> <small style="font-weight:400;color:#6b7685">— 로그인 아이디가 됩니다</small></label><input id="rPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-1234-5678" required>
       <label for="rEmail">E-mail <span class="req">*</span></label><input id="rEmail" type="email" autocomplete="email" maxlength="120" placeholder="name@example.com" required>
-      <label for="rSite">현장 <span class="req">*</span></label><select id="rSite" required><option value="">— 현장 선택 —</option></select>
+      <label for="rProj">공사명 <span class="req">*</span></label><select id="rProj" required><option value="">— 공사명 선택 —</option></select>
+      <label for="rSite">현장명 <span class="req">*</span></label><select id="rSite" required disabled><option value="">— 먼저 공사명을 고르세요 —</option></select>
       <div class="err" id="rErr"></div>
       <div class="mbtns"><button type="button" class="sec" id="rClose">닫기</button><button id="rSubmit">등록</button></div>
     </form>
@@ -100,7 +101,7 @@ async function api(url, body) {
   return j;
 }
 function showChange() { $('fLogin').hidden = true; $('fChange').hidden = false; $('c0').focus(); }
-const go = role => location.href = role === 'admin' ? '/overview' : '/';   // 전체 관리자: 첫 화면 = 통합 현황
+const go = role => location.href = role === 'admin' || role === 'pmanager' ? '/overview' : '/';   // 전체 관리자: 첫 화면 = 통합 현황
 
 $('fLogin').onsubmit = async e => {
   e.preventDefault(); $('err').textContent = ''; $('bLogin').disabled = true;
@@ -114,13 +115,23 @@ $('fLogin').onsubmit = async e => {
 };
 /* 직원 등록 */
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-let reg = null;
+let reg = null, REG_SITES = [];
+function fillRegSites() {   // 공사명을 고르면 그 공사의 현장만
+  const p = $('rProj').value, cur = $('rSite').value, ss = REG_SITES.filter(s => s.projectName === p);
+  $('rSite').disabled = !p;
+  $('rSite').innerHTML = (p ? '<option value="">— 현장명 선택 —</option>' : '<option value="">— 먼저 공사명을 고르세요 —</option>') +
+    ss.map(s => `<option value="${s.id}"${String(s.id) === cur ? ' selected' : ''}>${esc(s.partName || s.name)}</option>`).join('');
+  if (ss.length === 1) $('rSite').value = ss[0].id;
+}
+$('rProj').onchange = fillRegSites;
 $('bReg').onclick = async () => {
   $('fReg').hidden = false; $('rDone').hidden = true; $('rErr').textContent = ''; $('mReg').hidden = false;
   try {
     const j = await fetch('/api/public/sites').then(r => r.json());
-    const cur = $('rSite').value;
-    $('rSite').innerHTML = '<option value="">— 현장 선택 —</option>' + j.sites.map(s => `<option value="${s.id}"${String(s.id) === cur ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
+    REG_SITES = j.sites;
+    const cur = $('rProj').value, projs = [...new Set(j.sites.map(s => s.projectName))];
+    $('rProj').innerHTML = '<option value="">— 공사명 선택 —</option>' + projs.map(p => `<option${p === cur ? ' selected' : ''}>${esc(p)}</option>`).join('');
+    fillRegSites();
   } catch (e) { $('rErr').textContent = '현장 목록을 불러오지 못했습니다.'; }
   $('rName').focus();
 };

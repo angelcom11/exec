@@ -326,6 +326,16 @@ table.staff input{width:100%;text-align:left}
 .blast:hover .brs,.blast.drag .brs,.blast:focus-within .brs{display:block}
 @media (pointer:coarse){.blast .brs{display:block}}
 @media print{.blast .brs{display:none!important}}
+.cmemo{position:absolute;z-index:5;min-width:60px;min-height:26px;background:#fffbe6;border:1.5px solid #e0b100;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.18);display:flex;flex-direction:column;box-sizing:border-box;cursor:move;touch-action:none}
+.cmemo.drag{z-index:6;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.cmemo .mt{flex:1;padding:4px 7px;font-size:12px;line-height:1.35;color:#3b2f00;min-height:18px;outline:0;white-space:pre-wrap;word-break:break-word;overflow:hidden;cursor:inherit}
+.cmemo.edit{cursor:auto;touch-action:auto}.cmemo.edit .mt{cursor:text;background:#fff;border-radius:5px}
+.cmemo .mt:empty::before{content:attr(data-ph);color:#b59a3a}
+.cmemo .mx{position:absolute;top:-9px;right:-9px;z-index:3;width:16px;height:16px;border-radius:50%;border:0;background:#13294b;color:#fff;font-size:11px;line-height:16px;cursor:pointer;display:none;padding:0}
+.cmemo .mrs{position:absolute;right:-6px;bottom:-6px;width:13px;height:13px;border-radius:3px;background:#fff;border:1.5px solid #13294b;cursor:nwse-resize;touch-action:none;display:none;box-sizing:border-box}
+.cmemo:hover .mx,.cmemo:focus-within .mx,.cmemo:hover .mrs,.cmemo:focus-within .mrs,.cmemo.drag .mrs{display:block}
+@media (pointer:coarse){.cmemo .mx,.cmemo .mrs{display:block}}
+@media print{.cmemo .mx,.cmemo .mrs{display:none!important}.cmemo .mt:empty::before{content:''}.cmemo{box-shadow:none}.cmemo.edit .mt{background:transparent}}
 .blast.drag{z-index:6}.blast.drag .bimg{cursor:grabbing;transform:scale(1.08)}
 .blast .bt{margin-top:calc(-3px * var(--bk,1));background:#fff;border:1.5px solid #c62828;border-radius:calc(4px * var(--bk,1));padding:calc(1px * var(--bk,1)) calc(5px * var(--bk,1));font-size:calc(11px * var(--bk,1));font-weight:700;color:#c62828;white-space:nowrap;display:flex;align-items:center;gap:2px;line-height:calc(18px * var(--bk,1))}
 .blast .bt input{width:calc(42px * var(--bk,1));border:0;font:inherit;color:inherit;text-align:center;padding:0;background:transparent;outline:0}
@@ -353,7 +363,7 @@ table.cyjobs .mv .btn{height:28px;padding:0 8px}
   .cy-bar .f:not(:first-child) > .fl{display:none}
   .cy-bar input[type=date]{width:100%;height:40px;box-sizing:border-box}
   .cy-bar .row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
-  .cy-bar #cyBlast,.cy-bar #cyHideT{grid-column:1/-1}
+  .cy-bar #cyHideT{grid-column:1/-1}
   .cy-bar .btn{width:100%;min-width:0;height:40px;margin:0;padding:0 6px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
 }
 body.pr-cycle section#tab-report{display:none!important}
@@ -678,6 +688,7 @@ body>main{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
       <div class="sp"></div>
       <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
         <button class="btn g" id="cyBlast" title="발파 스티커 넣기 — 끌어서 옮기고, 아래 칸에 발파시간을 입력">💥 발파</button>
+        <button class="btn g" id="cyMemo" title="그래프 위에 붙이는 입력상자 — 위쪽 막대를 끌어서 옮기고, 안에 글을 씀">📝 입력상자</button>
         <button class="btn g" id="cyCopy" title="바로 전에 입력한 날의 시간표를 이 날짜로 복사">⧉ 전날 시간 복사</button>
         <button class="btn g" id="cyClear" title="이 날짜의 시간을 모두 지움">시간 지우기</button>
         <button class="btn g" id="cyXls" title="당일분 · 월분(전월) · 전체분 중에서 골라 엑셀 파일(.xlsx)로 내보냅니다"><span>📥 엑셀<span class="m-hide">(.xlsx)로</span> 내보내기</span></button>
@@ -1357,15 +1368,9 @@ document.getElementById('btnFull').onclick = () => setFullView(true);
 document.getElementById('fvClose').onclick = () => setFullView(false);
 document.getElementById('fullView').addEventListener('click', e => { if (e.target.id === 'fullView') setFullView(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('fullView').hidden && document.getElementById('modal').hidden) setFullView(false); });
-// PC: 하루치 입력이 화면보다 길면 화면 높이에 맞게 줄여 보여 줌 (최소 75%)
+// 하루치 입력: 줄이지 않고 화면 폭에 맞춤 (길면 아래로 스크롤)
 function fitDayPanel() {
-  const p = document.querySelector('#tab-input .day-panel'), main = document.querySelector('body>main'); if (!p || !main) return;
-  p.style.zoom = 1;
-  if (innerWidth <= 760 || document.getElementById('tab-input').hidden) return;
-  for (let n = 0, z = 1; n < 3; n++) {   // 배율을 바꾸면 줄바꿈이 달라질 수 있어 몇 번 다시 잼
-    const over = main.scrollHeight - main.clientHeight, h = p.getBoundingClientRect().height; if (over <= 0 || h <= over) break;
-    z = Math.max(0.7, z * (h - over - 3) / h); p.style.zoom = z.toFixed(3); if (z === 0.7) break;
-  }
+  const p = document.querySelector('#tab-input .day-panel'); if (p) p.style.zoom = 1;
 }
 addEventListener('resize', () => { if (S && activeTab() === 'input') fitDayPanel(); });
 function renderDayModal() {
@@ -1518,17 +1523,9 @@ function fitReport(target) {
   const wrap = document.getElementById('report');
   sheet.style.zoom = 1;
   const avail = target || (wrap.clientWidth - parseFloat(getComputedStyle(wrap).paddingLeft) * 2 - 2);
-  const z = (repFit || target) ? Math.min(1, avail / sheet.offsetWidth) : 1;
-  sheet.style.zoom = z < 0.999 ? z.toFixed(3) : 1;
-  // PC: 높이도 화면에 맞춤 (아래 스크롤 없이 한 화면에)
-  const main = document.querySelector('body>main');
-  if (repFit && !target && innerWidth > 760 && main) {
-    const over = main.scrollHeight - main.clientHeight, h = sheet.getBoundingClientRect().height;
-    for (let n = 0, zz = z; n < 3 && over > 0; n++) {   // 배율을 바꾸면 줄바꿈이 달라질 수 있어 몇 번 다시 잼
-      const hh = sheet.getBoundingClientRect().height, ov = main.scrollHeight - main.clientHeight; if (ov <= 0 || hh <= ov) break;
-      zz = Math.max(0.35, zz * (hh - ov - 3) / hh); sheet.style.zoom = zz.toFixed(3);
-    }
-  }
+  // 화면 폭에 맞춤 — 넓은 화면에서는 키우고(최대 1.6배) 좁으면 줄임. 세로는 스크롤 (인쇄는 target 폭에 맞춤)
+  const z = target ? Math.min(1, avail / sheet.offsetWidth) : repFit ? Math.min(innerWidth > 760 ? 1.6 : 1, avail / sheet.offsetWidth) : 1;
+  sheet.style.zoom = Math.abs(z - 1) > 0.001 ? z.toFixed(3) : 1;
   wrap.classList.toggle('native', !repFit && !target);
   const b = document.getElementById('btnZoom');
   if (b) b.textContent = repFit ? '🔍 원래 크기로 보기' : '↔ 화면에 맞추기';
@@ -2091,7 +2088,7 @@ function cyHourW() {
   if (innerWidth <= 760) return 36;   // 폰: 원래 크기로 옆으로 밀어 보기
   const avail = document.getElementById('cyWrap').clientWidth - 28;
   // 시작·종료시간을 숨기면 빈 폭만큼 시간 칸을 넓혀 표가 화면 폭을 채우게 함 (최대 1시간 = 60px)
-  return Math.max(22, Math.min(CY.hideT ? 60 : 36, Math.floor((avail - cyFixedW()) / 24)));
+  return Math.max(22, Math.min(60, Math.floor((avail - cyFixedW()) / 24)));   // 화면 폭을 채움 (1시간 최대 60px)
 }
 function cyDraw() {
   const sh = document.getElementById('cySheet');
@@ -2210,7 +2207,7 @@ function cyCollect(k) {
   // 지금 표에 없는 항목(설정에서 지운 항목)의 기록도 그대로 보관
   Object.entries(prev.rows || {}).forEach(([id, v]) => { if (!CY.jobs.some(x => x.id === id)) rows[id] = v; });
   const crew = n => { const el = document.querySelector(`#cySheet [data-crew="${n}"]`); return el ? crewVal(el) : (prev[n] || ''); };
-  return { rows, day: crew('day'), night: crew('night'), note: prev.note || '', blasts: prev.blasts || [] };
+  return { rows, day: crew('day'), night: crew('night'), note: prev.note || '', blasts: prev.blasts || [], memos: prev.memos || [] };
 }
 function cySave(k) {
   clearTimeout(CY.timers[k]); const sv = document.getElementById('cySaved'); if (sv) sv.textContent = '저장 중…';
@@ -2250,8 +2247,16 @@ const cyYShow = (y, g) => y <= g.hy ? y : g.hy + (y - g.hy) * g.ys;
 const cyYSave = (y, g) => y <= g.hy ? y : g.hy + (y - g.hy) / g.ys;
 function cyPlaceBlasts() {
   document.querySelectorAll('#cySheet .cy-block').forEach(blk => {
-    blk.querySelectorAll(':scope > .blast').forEach(x => x.remove());
-    const k = blk.dataset.dir, L = (CY.sheets[k] || {}).blasts || [], g = cyTlGeom(blk); if (!g || !L.length) return;
+    blk.querySelectorAll(':scope > .blast, :scope > .cmemo').forEach(x => x.remove());
+    const k = blk.dataset.dir, L = (CY.sheets[k] || {}).blasts || [], M = (CY.sheets[k] || {}).memos || [], g = cyTlGeom(blk); if (!g || (!L.length && !M.length)) return;
+    M.forEach(m => {   // 📝 입력상자: x = 07:00부터 분(상자 왼쪽), y = 표 위쪽부터 px, w = 폭 px, t = 글
+      const el = document.createElement('div'); el.className = 'cmemo'; el.dataset.mid = m.id; el.dataset.dir = k; el.style.width = (m.w || MEMO_W) + 'px'; if (m.h) el.style.height = m.h + 'px';
+      el.title = '끌어서 옮기기 · 누르면 글쓰기';
+      el.innerHTML = `<div class="mt" contenteditable="plaintext-only" data-ph="글을 입력하세요" spellcheck="false"></div><button type="button" class="mx" title="입력상자 지우기">×</button><span class="mrs" title="끌어서 크기 조절 (가로·세로)"></span>`;
+      el.querySelector('.mt').textContent = m.t || '';
+      el.style.left = (g.x0 + m.x * g.ppm) + 'px'; el.style.top = (g.top + cyYShow(m.y, g)) + 'px';
+      blk.appendChild(el);
+    });
     L.forEach(bl => {
       const el = document.createElement('div'); el.className = 'blast'; el.dataset.bid = bl.id; el.dataset.dir = k;
       const w = blastStyle(el, bl);
@@ -2276,6 +2281,77 @@ document.getElementById('cyBlast').onclick = () => {
   const inp = blk.querySelector(`.blast[data-bid="${bl.id}"] input`); if (inp) inp.focus();
   toast('💥 발파 스티커를 넣었습니다. 끌어서 옮기고 아래 칸에 발파시간을 입력하세요.');
 };
+/* ---- 📝 입력상자 (그래프 위에 붙이는 메모) ---- */
+const MEMO_W = 150;
+document.getElementById('cyMemo').onclick = () => {
+  const blks = [...document.querySelectorAll('#cySheet .cy-block')]; if (!blks.length) { toast('표가 없습니다.'); return; }
+  const wrap = document.getElementById('cyWrap').getBoundingClientRect(), mid = Math.max(wrap.top, 0) + Math.min(wrap.height, innerHeight) / 2;
+  const blk = blks.find(b => { const r = b.getBoundingClientRect(); return r.top <= mid && r.bottom >= mid; }) || blks.find(b => b.getBoundingClientRect().bottom > 0) || blks[0];
+  const k = blk.dataset.dir, g = cyTlGeom(blk), b = blk.getBoundingClientRect();
+  const cx = (Math.max(wrap.left, b.left + g.x0) + Math.min(wrap.right, b.left + g.x0 + 1440 * g.ppm)) / 2 - b.left;
+  const sh = CY.sheets[k] || (CY.sheets[k] = { rows: {} }), M = sh.memos || (sh.memos = []);
+  if (M.length >= 20) { toast('한 방향에 입력상자는 20개까지 넣을 수 있습니다.'); return; }
+  const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), x: Math.round((cx - MEMO_W / 2 - g.x0) / g.ppm), y: 60 + (M.length % 4) * 14, w: MEMO_W, t: '' };
+  M.push(m); cyPlaceBlasts(); cySave(k);
+  const nb = blk.querySelector(`.cmemo[data-mid="${m.id}"]`); if (nb) memoEdit(nb);
+  toast('📝 입력상자를 넣었습니다. 상자를 끌어서 옮기고, 누르면 글을 쓸 수 있습니다.');
+};
+function memoEdit(el) {   // 글쓰기 모드: 누른 상자의 글 칸에 커서
+  el.classList.add('edit'); const t = el.querySelector('.mt'); t.focus();
+  const r = document.createRange(); r.selectNodeContents(t); r.collapse(false); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+}
+document.getElementById('cySheet').addEventListener('focusout', e => { const el = e.target.closest && e.target.closest('.cmemo'); if (el && !el.contains(e.relatedTarget)) el.classList.remove('edit'); });
+const memoOf = el => ((CY.sheets[el.dataset.dir] || {}).memos || []).find(x => x.id === el.dataset.mid);
+document.getElementById('cySheet').addEventListener('input', e => {
+  const t = e.target.closest && e.target.closest('.cmemo .mt'); if (!t) return;
+  const el = t.closest('.cmemo'), m = memoOf(el); if (!m) return;
+  m.t = t.innerText.replace(/\n$/, '').slice(0, 300); cySave(el.dataset.dir);
+});
+document.getElementById('cySheet').addEventListener('click', e => {   // 입력상자 지우기
+  const x = e.target.closest('.cmemo .mx'); if (!x) return;
+  const el = x.closest('.cmemo'), k = el.dataset.dir, sh = CY.sheets[k], m = memoOf(el);
+  if (m && m.t && !confirm('이 입력상자를 지울까요?')) return;
+  sh.memos = (sh.memos || []).filter(v => v.id !== el.dataset.mid); el.remove(); cySave(k); toast('입력상자를 지웠습니다.');
+});
+document.getElementById('cySheet').addEventListener('pointerdown', e => {   // 입력상자 옮기기·폭 조절
+  const el = e.target.closest('.cmemo'); if (!el || e.button > 0 || e.target.closest('.cmemo .mx')) return;
+  const rs = e.target.closest('.cmemo .mrs');
+  if (!rs && el.classList.contains('edit')) return;   // 글쓰기 중에는 글 칸 안에서 보통처럼 선택·입력
+  e.preventDefault();
+  const m = memoOf(el); if (!m) return;
+  const from = el.closest('.cy-block'), sx = e.clientX, sy = e.clientY, l0 = el.offsetLeft, t0 = el.offsetTop, w0 = el.offsetWidth, h0 = el.offsetHeight, h = rs || el;
+  let moved = false; el.classList.add('drag'); h.setPointerCapture(e.pointerId);
+  const mv = ev => { const dx = ev.clientX - sx, dy = ev.clientY - sy; if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+    if (rs) { m.w = Math.round(Math.min(600, Math.max(60, w0 + dx))); m.h = Math.round(Math.min(600, Math.max(26, h0 + dy))); el.style.width = m.w + 'px'; el.style.height = m.h + 'px'; }
+    else { el.style.left = (l0 + dx) + 'px'; el.style.top = (t0 + dy) + 'px'; } };
+  const up = () => {
+    h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+    el.classList.remove('drag'); if (!moved) { if (!rs) memoEdit(el); return; }   // 끌지 않고 누르기만 하면 글쓰기
+    if (rs) { cySave(el.dataset.dir); return; }
+    const r = el.getBoundingClientRect();
+    el.style.pointerEvents = 'none';
+    const to = document.elementsFromPoint(r.left + 8, r.top + 6).map(n => n.closest && n.closest('#cySheet .cy-block')).find(Boolean) || from;
+    el.style.pointerEvents = '';
+    const kf = from.dataset.dir, kt = to.dataset.dir, g = cyTlGeom(to), b = to.getBoundingClientRect();
+    m.x = Math.round(((r.left - b.left) - g.x0) / g.ppm * 10) / 10; m.y = Math.round(cyYSave((r.top - b.top) - g.top, g));
+    if (kt !== kf) { const Lf = CY.sheets[kf].memos; Lf.splice(Lf.indexOf(m), 1); const st = CY.sheets[kt] || (CY.sheets[kt] = { rows: {} }); (st.memos || (st.memos = [])).push(m); cySave(kt); }
+    cySave(kf); cyPlaceBlasts();
+  };
+  h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+});
+// 엑셀: 입력상자를 그림(PNG)으로 — 화면과 같은 폭, 줄바꿈
+async function memoPng(t, w, hh) {
+  await (document.fonts ? document.fonts.ready : null);
+  const W = w || MEMO_W, sc = 3, fs = 12, lh = 16, pad = 6, font = `${fs}px "Malgun Gothic","Noto Sans KR",sans-serif`;
+  const m = document.createElement('canvas').getContext('2d'); m.font = font; try { await document.fonts.load(font, t || '가'); } catch (e) { }
+  const lines = [];
+  String(t || '').split('\n').forEach(par => { let cur = ''; for (const ch of par) { if (m.measureText(cur + ch).width > W - pad * 2 - 3 && cur) { lines.push(cur); cur = ch; } else cur += ch; } lines.push(cur); });
+  const H = Math.max(hh || 0, pad + Math.max(1, lines.length) * lh + 4), cv = document.createElement('canvas'); cv.width = W * sc; cv.height = H * sc;
+  const c = cv.getContext('2d'); c.scale(sc, sc);
+  c.fillStyle = '#fffbe6'; c.strokeStyle = '#e0b100'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(0.75, 0.75, W - 1.5, H - 1.5, 6); c.fill(); c.stroke();
+  c.fillStyle = '#3b2f00'; c.font = font; c.textBaseline = 'top'; lines.forEach((ln, i) => { if (5 + (i + 1) * lh <= H) c.fillText(ln, pad + 1, 5 + i * lh); });
+  return { png: cv.toDataURL('image/png').split(',')[1], w: W, h: H };
+}
 document.getElementById('cySheet').addEventListener('click', e => {   // 스티커 지우기
   const x = e.target.closest('.blast .bx'); if (!x) return;
   const el = x.closest('.blast'), k = el.dataset.dir, sh = CY.sheets[k];
@@ -2336,18 +2412,8 @@ function cyFit(full) {   // 확대·축소하지 않음 (선 간격이 고르지
   const wrap = document.getElementById('cyWrap'), sh = document.getElementById('cySheet');
   sh.style.transform = ''; wrap.style.height = ''; wrap.style.overflow = 'auto';
   sh.classList.toggle('narrow', CY_HW < 28);
-  // PC: 아래 스크롤 없이 한 화면에 — ① 작업 줄 높이를 줄이고(28px → 최소 22px) ② 그래도 넘치면 표 전체를 줄여 보여 줌
-  //   (1시간 칸이 화면에서 정수 px가 되는 배율만 써서 세로선 간격이 고르게)
+  // 줄이지 않음 — 시간 칸이 화면 폭을 채우고(cyHourW), 길면 아래로 스크롤
   sh.style.setProperty('--cyRH', '28px'); sh.style.zoom = ''; CY.ys = 1; CY.zoom = 1;
-  const main = document.querySelector('body>main'), rows = sh.querySelectorAll('tr[data-id]').length;
-  if (!full && innerWidth > 760 && rows && main) {
-    let over = main.scrollHeight - main.clientHeight;
-    if (over > 0) { const rh = Math.max(22, Math.min(28, Math.floor(28 - (over + 2) / rows))); sh.style.setProperty('--cyRH', rh + 'px'); CY.ys = rh / 28; over = main.scrollHeight - main.clientHeight; }
-    if (over > 0) {
-      const H = sh.getBoundingClientRect().height, z0 = Math.max(0.5, (H - over - 4) / H), hw = Math.max(1, Math.floor(CY_HW * z0));
-      CY.zoom = hw / CY_HW; sh.style.zoom = CY.zoom.toFixed(4);
-    }
-  }
   cyPlaceBlasts();
 }
 addEventListener('resize', () => {
@@ -2497,8 +2563,8 @@ document.getElementById('cyCopy').onclick = async () => {
   if (filled && !await askYesNo(`${src.map(x => `${dirTitle(x[0])} ${x[1]}`).join(', ')} 시간표를 ${CY.date}에 덮어씁니다. 계속할까요?`)) { toast('취소되었습니다.'); return; }
   try {
     const rs = await Promise.all(src.map(([k, dd]) => GTX.api('GET', `/api/cycle/sheet?dir=${k}&date=${dd}`)));
-    src.forEach(([k], i) => { const keep = (CY.sheets[k] || {}).blasts || [];   // 발파 스티커는 복사하지 않고 이 날짜 것을 그대로 둠
-      CY.sheets[k] = { ...JSON.parse(JSON.stringify(rs[i].data || { rows: {} })), blasts: keep }; });
+    src.forEach(([k], i) => { const keep = (CY.sheets[k] || {}).blasts || [], keepM = (CY.sheets[k] || {}).memos || [];   // 발파 스티커·입력상자는 복사하지 않고 이 날짜 것을 그대로 둠
+      CY.sheets[k] = { ...JSON.parse(JSON.stringify(rs[i].data || { rows: {} })), blasts: keep, memos: keepM }; });
     cyDraw(); src.forEach(([k]) => cySave(k));
     toast(`${src.map(x => x[1]).filter((v, i, a) => a.indexOf(v) === i).join(', ')} 시간표를 복사했습니다.`);
   } catch (err) { alert(err.message); }
@@ -2514,10 +2580,11 @@ const cyXlsBase = () => ({ hostClass: '', root: '.cy-sheet',
 const cyBlastImages = sheets => async (root, R0) => {   // 발파 스티커 (화면과 같은 시각·높이)
   const out = [];
   for (const blk of root.querySelectorAll('.cy-block')) {
-    const L = (sheets[blk.dataset.dir] || {}).blasts || []; if (!L.length) continue;
+    const L = (sheets[blk.dataset.dir] || {}).blasts || [], M = (sheets[blk.dataset.dir] || {}).memos || []; if (!L.length && !M.length) continue;
     const hs = blk.querySelectorAll('th.hh'), x0 = hs[0].getBoundingClientRect().left - R0.left, ppm = (hs[hs.length - 1].getBoundingClientRect().right - R0.left - x0) / 1440;
     const top = blk.querySelector('table.cy').getBoundingClientRect().top - R0.top;
     for (const bl of L) { const im = await blastPng(bl.t, bl.s); out.push({ ...im, x: x0 + bl.x * ppm - im.w / 2, y: top + bl.y }); }
+    for (const mm of M) { const im = await memoPng(mm.t, mm.w, mm.h); out.push({ ...im, x: x0 + mm.x * ppm, y: top + mm.y }); }
   }
   return out;
 };

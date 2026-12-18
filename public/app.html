@@ -85,12 +85,26 @@ table.in.fit td.sd{font-weight:700;font-size:.92em}
 table.in.fit.stack tr.day-first td{border-top:2px solid #b8c2d0}
 table.in.fit td.calc{font-size:.92em;overflow:hidden;text-overflow:ellipsis}
 table.in.fit .btn.s{padding:3px 4px;width:100%}
+/* 전체 작업내용: 보기 전용 칸은 글자만, 수정 중인 날짜는 노란 배경 */
+#dirCards .ro{background:transparent!important;border-color:transparent!important;color:var(--ink,#1b2430)!important;-webkit-text-fill-color:var(--ink,#1b2430);opacity:1;cursor:default;appearance:none;-webkit-appearance:none;resize:none}
+#dirCards .ro::placeholder{color:transparent}
+#dirCards button.ro{opacity:.35}
+#dirCards tr.editing td{background:#fff7e0}
+#dirCards .mday.editing{outline:2px solid #f0b429;outline-offset:-1px}
+#dirCards .ed-b{display:block;margin:4px auto 0;padding:0 4px;font-size:11px;white-space:nowrap}
+#dirCards .mday-foot{flex-direction:column;align-items:flex-end;gap:6px}
+#dirCards .mday-foot .ed-b{display:inline-flex;margin:0;font-size:13px;padding:0 10px}
+#dirCards .empty-in{padding:16px;text-align:center;color:var(--mute)}
 @media (max-width:1100px){ .cp-t{display:none} }
 table.in td.calc{color:var(--mute);font-size:12px}
 /* 굴착관리도 버튼 줄: 모두 높이 34px, 글자 가운데 (폰: 2열 같은 폭) */
 .rbar{gap:8px;align-items:center}
 .rbar .btn{height:34px;box-sizing:border-box;margin:0;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:13px;line-height:1;white-space:nowrap}
 .rbar .btn.chk{cursor:pointer;font-weight:400}
+.mnav{display:inline-flex;align-items:center;gap:0}
+.mnav .btn{border-radius:0;margin-left:-1px}.mnav .btn:first-child{border-radius:5px 0 0 5px;margin-left:0}.mnav #rNext{border-radius:0 5px 5px 0}
+.mnav #rCur.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.mnav-l{margin-left:10px;font-size:13px;font-weight:700;white-space:nowrap}.mnav-l.off{color:#b45309}
 .rbar .btn.chk input{margin:0;width:15px;height:15px;flex:0 0 auto}
 .rbar .btn.chk:has(input:checked){background:var(--pri2);border-color:#8fb3e8}
 #btnZoom{min-width:150px}
@@ -98,6 +112,7 @@ table.in td.calc{color:var(--mute);font-size:12px}
   .rbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .rbar .btn{width:100%;min-width:0;padding:0 6px;overflow:hidden;text-overflow:ellipsis}
   .rbar>.btn:first-child{grid-column:1/-1}
+  .rbar .mnav{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr}.rbar .mnav-l{grid-column:1/-1;margin:4px 0 0;text-align:center}
   .rbar .hint{grid-column:1/-1}
 }
 /* 백업·복원 버튼: 모두 같은 크기 (PC 170×34 한 줄, 폰 2열) */
@@ -138,11 +153,13 @@ td.lk select,td.lk input{cursor:not-allowed}
 .mside.lk small{font-weight:400;margin-left:6px}
 .mside.lk input,.mside.lk select{cursor:not-allowed}
 .hint{font-size:12px;color:var(--mute)}
-.site-grid{display:grid;grid-template-columns:360px 200px;gap:12px 20px;align-items:end}
+.site-grid{display:grid;grid-template-columns:360px 170px 90px 170px;gap:12px 20px;align-items:end}
 .site-grid .f{display:flex;flex-direction:column;gap:4px;margin:0}
 .site-grid .fl{font-size:13px;font-weight:700;line-height:1.2;white-space:nowrap}
 .site-grid input{width:100%;height:34px;box-sizing:border-box;padding:0 8px;font-size:14px}
-.site-grid label:nth-child(3){grid-column:1}
+.site-grid label.f-appr{grid-column:1}
+.site-grid #sMonth[readonly]{background:#f3f6fa;color:var(--ink);cursor:default}
+@media (max-width:900px){.site-grid{grid-template-columns:1fr 1fr}.site-grid label:first-child,.site-grid label.f-appr{grid-column:1/-1}}
 @media (max-width:640px){.site-grid{grid-template-columns:1fr}}
 .toolbar{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
 .dbar{display:flex;align-items:center;gap:12px;margin:0 0 4px}
@@ -150,7 +167,6 @@ td.lk select,td.lk input{cursor:not-allowed}
 .tbtns{gap:6px;flex-wrap:nowrap}
 .tbtns .btn{height:34px;box-sizing:border-box;margin:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap}
 .dcsv-h{margin:0 0 8px;font-size:12px}
-@media (max-width:760px){.tbtns #btnToday{flex:1 1 100%!important}}
 .toolbar .f{display:flex;flex-direction:column;gap:4px}
 .toolbar .fl{font-size:12px;color:var(--mute);font-weight:700;line-height:1}
 .toolbar .sp{flex:1}
@@ -241,6 +257,7 @@ td.lk select,td.lk input{cursor:not-allowed}
 /* ---- 사이클 타임 ---- */
 :root{--cyH:36px}
 .cy-bar select{height:34px;min-width:150px}
+.cy-help{margin:8px 0 0}.cy-help summary{cursor:pointer;color:var(--pri);font-weight:700;width:max-content}.cy-help[open] summary{margin-bottom:4px}
 .cy-bar #cyHideT.on{background:#e8f0fc;border-color:#1f5fbf;color:#1f5fbf}
 .cy-wrap{background:#fff;border:1px solid var(--line);padding:14px;overflow:auto}
 .cy-sheet{width:max-content;margin:0 auto;transform-origin:0 0}
@@ -259,10 +276,11 @@ table.cy{border-collapse:collapse;table-layout:fixed}
 .cy thead tr.h2 th{height:20px;font-size:10px;color:#1f5fbf}
 .cy .rh{font-weight:700;color:#c62828}
 .cy .r1{background:#00b0f0}.cy .r2{background:#a9d08e}.cy .r3{background:#9bd3ee}.cy .r4{background:#f8cbad}
-.cy .vt{writing-mode:vertical-rl;font-size:16px;letter-spacing:4px;font-weight:700;padding:6px 0}
-.cy td.job{font-size:11px;line-height:1.25;padding:0 3px;white-space:pre-line}
+.cy .vt{writing-mode:vertical-rl;font-size:min(16px,calc(var(--cyRH,28px) * .57));letter-spacing:min(4px,calc(var(--cyRH,28px) - 24px));font-weight:700;padding:6px 0}
+.cy td.job{font-size:min(11px,calc(var(--cyRH,28px) / 2.6));line-height:1.25;padding:0 3px;white-space:pre-line}
 .cy tbody tr{height:28px}
-.cy input.t{width:100%;height:26px;border:0;background:transparent;text-align:center;font:inherit;font-size:11.5px;color:#0b2a55;padding:0}
+#cySheet .cy tbody tr[data-id]{height:var(--cyRH,28px)}
+.cy input.t{width:100%;height:calc(var(--cyRH,28px) - 2px);border:0;background:transparent;text-align:center;font:inherit;font-size:11.5px;color:#0b2a55;padding:0}
 .cy input.t:focus{outline:2px solid #13294b;background:#fff}
 .cy input.t.bad{background:#ffe3e3!important;color:#c62828}
 .cy-hours{display:flex}
@@ -270,12 +288,12 @@ table.cy{border-collapse:collapse;table-layout:fixed}
 .cy-hours span:last-child{border-right:0}
 .cy-sheet.narrow .cy-hours span{font-size:9.5px;letter-spacing:-.3px}
 .cy-hours span.hl{background:#9bd3ee}
-.cy-tl{position:relative;height:28px;background:repeating-linear-gradient(to right,transparent 0 calc(var(--cyH) - 1px),#555 calc(var(--cyH) - 1px) var(--cyH))}
+.cy-tl{position:relative;height:var(--cyRH,28px);background:repeating-linear-gradient(to right,transparent 0 calc(var(--cyH) - 1px),#555 calc(var(--cyH) - 1px) var(--cyH))}
 .cy-tl .seg{position:absolute;z-index:1;top:7px;height:14px;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
 .cy-tl .s1{background:#00b0f0}.cy-tl .s2{background:#7fbf5f}.cy-tl .s3{background:#5fb9e6}.cy-tl .s4{background:#f2a37a}
 .cy-tl .seg span{position:absolute;left:3px;top:-1px;font-size:9.5px;color:#0b2a55;font-weight:700}
 .cy td.sum{font-size:11.5px;white-space:nowrap}
-.cy td.memo input{width:100%;height:26px;border:0;text-align:center;font:inherit;font-size:11.5px;color:#c62828;font-weight:700;background:transparent}
+.cy td.memo input{width:100%;height:calc(var(--cyRH,28px) - 2px);border:0;text-align:center;font:inherit;font-size:11.5px;color:#c62828;font-weight:700;background:transparent}
 .cy tr.tot td{height:26px;font-weight:700}
 .cy-top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:6px 0 2px;font-size:12px;flex-wrap:wrap}
 .cy-top .cy-meta{margin:0}
@@ -350,7 +368,7 @@ body.pr-cycle section#tab-report{display:none!important}
   section{display:none!important}
   section#tab-report{display:block!important}
 }
-.toast{position:fixed;bottom:18px;right:18px;background:#13294b;color:#fff;padding:9px 14px;border-radius:6px;font-size:13px;opacity:0;transition:.25s;pointer-events:none}
+.toast{position:fixed;z-index:200;bottom:18px;right:18px;background:#13294b;color:#fff;padding:9px 14px;border-radius:6px;font-size:13px;opacity:0;transition:.25s;pointer-events:none}
 .toast.on{opacity:1}
 .modal-bg{position:fixed;inset:0;background:rgba(15,25,45,.45);display:flex;align-items:center;justify-content:center;z-index:100}
 .modal-bg[hidden]{display:none}
@@ -361,12 +379,52 @@ body.pr-cycle section#tab-report{display:none!important}
 .modal-btns .btn{min-width:96px;height:38px;font-size:14px;font-weight:700}
 .btn.danger{background:var(--bad)}
 @media print{.modal-bg{display:none!important}}
-.modal.dm{width:min(1000px,96vw);max-height:92vh;display:flex;flex-direction:column;text-align:left;padding:14px 16px 12px}
+/* 엑셀로 내보내기 창 (당월분 · 연도별 · 전체) */
+.modal.xm{width:min(560px,96vw);text-align:left;padding:16px 18px 12px}
+.xm-head{display:flex;align-items:center;gap:10px}.xm-head h2{margin:0;font-size:17px}.xm-head .btn{margin-left:auto}
+.xm-lead{margin:6px 0 10px;font-size:12px}
+.xm-opt{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;background:#fbfcfe}
+.xm-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.xm-t b{font-size:14px}.xm-t .hint{font-size:12px;margin:0}
+.xm-opt>.btn{flex:0 0 auto;min-width:92px;height:36px;font-weight:700}
+.ydrop{position:relative;margin-top:4px;max-width:260px}
+.xm-sel{margin-top:4px;height:34px;max-width:100%;border:1px solid var(--line);border-radius:5px;padding:0 6px;font-family:inherit;font-size:13px;background:#fff}
+.ydrop summary{list-style:none;cursor:pointer;height:34px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;border:1px solid var(--line);border-radius:5px;background:#fff;font-size:13px}
+.ydrop summary::-webkit-details-marker{display:none}.ydrop summary::after{content:'▾';color:var(--mute)}
+.ydrop[open] summary::after{content:'▴'}
+.ydrop .ylist{position:absolute;left:0;right:0;top:38px;z-index:5;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.15);padding:6px;max-height:220px;overflow:auto}
+.ydrop .ylist label{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:4px;cursor:pointer;font-size:14px}
+.ydrop .ylist label:hover{background:#f0f4fa}.ydrop .ylist input{width:18px;height:18px;margin:0}
+.ydrop .ylist small{margin-left:auto;color:var(--mute)}
+.ydrop .yall{border-bottom:1px solid var(--line);margin-bottom:4px;font-weight:700}
+@media (max-width:560px){.xm-opt{flex-direction:column;align-items:stretch}.xm-opt>.btn{width:100%}.ydrop{max-width:none}}
+/* 작업내용 입력: 하루치 입력 패널 + 전체 작업내용(기간 표) 펼치기 */
+.day-panel{margin-bottom:12px}
+.day-panel #btnFull{margin-left:auto;font-weight:700}
+/* 전체 작업내용: 띄운 창 (폰은 전체 화면) */
+.fv-bg{z-index:90}
+.modal.fv{width:min(1600px,97vw);height:94vh;max-height:94vh;display:flex;flex-direction:column;text-align:left;padding:12px 14px;background:var(--bg,#f4f6f9)}
+.fv-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.fv-head h2{margin:0;font-size:17px}
+.fv-head .btn{margin-left:auto}
+.fv-body{flex:1;overflow:auto;min-height:0}
+.fv-body .card{margin-top:0}
+/* 표 보기: 창 안을 꽉 채우고 바깥 스크롤 없이 표 안쪽 스크롤 하나만 */
+.fv-body.fit{overflow:hidden;display:flex;flex-direction:column}
+.fv-body.fit>*{flex:0 0 auto}
+.fv-body.fit #dirCards{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.fv-body.fit .dir-card{display:none}
+.fv-body.fit .dir-card.sel{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;margin:0}
+.fv-body.fit .dir-card.sel>.scroll{flex:1 1 auto;min-height:120px;max-height:none!important}
+.fv-body.fit .dcsv-h{margin-bottom:6px}
+@media (max-width:560px){.modal.fv{width:100vw;height:100vh;max-height:100vh;border-radius:0;padding:10px}}
+body.fv-open{overflow:hidden}
+/* 작업내용 입력(PC): 상반·하반·전단면 세 줄 — 줄마다 입력칸을 한 줄로 (시공TYPE·설계TYPE·계획·시공·S/C·R/B·보조공법) */
+@media (min-width:900px){.day-panel .mgrid{grid-template-columns:repeat(10,minmax(0,1fr))}}
+@media (max-width:560px){.day-panel #btnFull{margin-left:0;flex:1 1 100%}.day-panel .dm-head input[type=date]{flex:1 1 auto}}
 .dm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .dm-head h2{margin:0;font-size:17px}
 .dm-head input[type=date]{height:34px;border:1px solid var(--line);border-radius:5px;padding:0 8px;font-family:inherit}
-.dm-head .dm-x{margin-left:auto}
-.dm-body{overflow:auto;flex:1;display:flex;flex-direction:column;gap:12px;padding-right:2px}
+.dm-body{display:flex;flex-direction:column;gap:12px}
 .dm-dir{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:10px;background:#fbfcfe}
 .dm-dt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .dm-dt .btn{margin-left:auto;white-space:nowrap;flex:0 0 auto}
@@ -374,7 +432,6 @@ body.pr-cycle section#tab-report{display:none!important}
 .dm-foot{display:flex;align-items:center;gap:10px;justify-content:flex-end;margin-top:10px}
 .dm-foot .hint{margin-right:auto}
 .dm-foot .btn{min-width:96px;height:38px;font-weight:700}
-@media (max-width:560px){.modal.dm{width:100vw;max-height:100vh;height:100vh;border-radius:0;padding:12px}}
 
 /* ===================== 반응형 (폰 · 태블릿 · PC 자동 맞춤) ===================== */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -537,6 +594,13 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   .wz-tbl td.w2{grid-column:1/-1}
   .wz-tbl td.dl{grid-column:1/-1;text-align:right}
 }
+
+/* 상단 머리글·메뉴는 고정, 그 아래(main)만 스크롤 */
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+body>*:not(main){flex:0 0 auto}
+body>main{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+@media print{html,body{height:auto!important;display:block!important;overflow:visible!important}body>main{overflow:visible!important}}
 </style>
 </head>
 <body>
@@ -567,16 +631,24 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
 
 <!-- ================= 일일 입력 ================= -->
 <section id="tab-input" hidden>
+  <div class="card noprint day-panel">
+    <div class="dm-head"><h2 id="dmTitle">📝 작업내용 입력</h2>
+      <input type="date" id="dmDate" title="날짜 (기본: 오늘)"><span class="hint" id="dmWd"></span>
+      <button type="button" class="btn g" id="btnFull" aria-expanded="false" aria-controls="fullView">📋 전체 작업내용 보기</button></div>
+    <div class="dm-body" id="dmBody"></div>
+    <div class="dm-foot"><span class="hint" id="dmState">입력하면 바로 저장됩니다. 다른 날짜는 위 날짜를 바꿔 입력하세요.</span></div>
+  </div>
+  <div class="modal-bg fv-bg" id="fullView" hidden>
+  <div class="modal fv" role="dialog" aria-modal="true" aria-labelledby="fvTitle">
+  <div class="fv-head"><h2 id="fvTitle">📋 전체 작업내용</h2><button type="button" class="btn g s" id="fvClose">✕ 닫기</button></div>
+  <div class="fv-body" id="fvBody">
   <div class="card noprint">
     <div class="toolbar">
       <div class="f"><span class="fl">방향</span><div class="seg" id="dirSeg" title="누르면 해당 방향 입력표로 이동"></div></div>
-      <label class="f f-start"><span class="fl">관리 기간 시작</span><input type="date" id="pStart"></label>
-      <label class="f f-days"><span class="fl">일수</span><input type="number" id="pDays" min="1" max="45"></label>
       <div class="f"><span class="fl">관리 기간</span><div class="range-box" id="pRange"></div></div>
       <div class="f"><span class="fl">입력 화면</span><div class="seg" id="viewSeg" title="자동: 화면 크기에 맞춰 카드/표 선택">
         <button type="button" data-v="auto">자동</button><button type="button" data-v="card">📱 카드</button><button type="button" data-v="table">📋 표</button></div></div>
       <div class="f"><span class="fl">&nbsp;</span><div class="row tbtns">
-        <button type="button" class="btn" id="btnToday" title="오늘 날짜의 상반·하반 값만 창에서 입력">📝 당일 데이터 입력</button>
         <button type="button" class="btn g" id="btnDayCsv" title="입력한 일일 기록 전체를 CSV로 저장">⬇️ CSV 내보내기</button>
         <label class="btn g" title="CSV의 날짜·구분 행을 작업내용 입력에 반영">📂 CSV 불러오기<input type="file" id="fileDayCsv" accept=".csv,text/csv" hidden></label></div></div>
       <div class="sp"></div>
@@ -588,8 +660,9 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   <div class="dbar noprint">
     <p class="hint">계획/시공 굴진량은 비워두면 단위수량 기준으로 자동 계산(회색 글씨)되고, 직접 입력하면 주황색으로 표시됩니다. 굴진방향·사용 여부는 ⚙️ 설정에서 바꿀 수 있습니다.</p>
   </div>
-  <p class="hint dcsv-h noprint">같은 날짜·구분이 여러 행이면 시공TYPE은 첫 행, 굴진·숏크리트·락볼트는 합계로 합쳐집니다 · CSV 열 순서: 방향, 날짜(YYYY-MM-DD), 구분(상반/하반), 시공TYPE, 설계TYPE, 계획굴진(m), 시공굴진(m), 숏크리트 시공(m³), 락볼트 시공(개), 보조공법, 미달사유 · 불러오면 CSV에 있는 날짜·구분만 바뀌고 나머지 날짜는 그대로입니다 · 엑셀은 ‘CSV UTF-8’로 저장</p>
+  <p class="hint dcsv-h noprint">같은 날짜·구분이 여러 행이면 시공TYPE은 첫 행, 굴진·숏크리트·락볼트는 합계로 합쳐집니다 · CSV 열 순서: 방향, 날짜(YYYY-MM-DD), 구분(상반/하반/전단면), 시공TYPE, 설계TYPE, 계획굴진(m), 시공굴진(m), 숏크리트 시공(m³), 락볼트 시공(개), 보조공법, 미달사유 · 불러오면 CSV에 있는 날짜·구분만 바뀌고 나머지 날짜는 그대로입니다 · 엑셀은 ‘CSV UTF-8’로 저장</p>
   <div id="dirCards"></div>
+  </div></div></div>
   <datalist id="typeList"></datalist>
   <datalist id="auxList"></datalist>
 </section>
@@ -607,10 +680,12 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
         <button class="btn g" id="cyBlast" title="발파 스티커 넣기 — 끌어서 옮기고, 아래 칸에 발파시간을 입력">💥 발파</button>
         <button class="btn g" id="cyCopy" title="바로 전에 입력한 날의 시간표를 이 날짜로 복사">⧉ 전날 시간 복사</button>
         <button class="btn g" id="cyClear" title="이 날짜의 시간을 모두 지움">시간 지우기</button>
-        <button class="btn g" id="cyXls" title="화면의 사이클 타임 표와 같은 선·색·글자 위치로 엑셀 파일(.xlsx)을 만듭니다"><span>📥 엑셀<span class="m-hide">(.xlsx)로</span> 내보내기</span></button>
+        <button class="btn g" id="cyXls" title="당일분 · 월분(전월) · 전체분 중에서 골라 엑셀 파일(.xlsx)로 내보냅니다"><span>📥 엑셀<span class="m-hide">(.xlsx)로</span> 내보내기</span></button>
+        <button class="btn g" id="cyCsv" title="시간표가 있는 모든 날짜를 CSV로 저장 (날짜·방향·작업별 1~4회 시작·종료)"><span>⬇️ CSV 내보내기</span></button>
+        <label class="btn g" id="cyCsvIn" title="CSV의 날짜·방향 시간표를 사이클 타임에 반영"><span>📂 CSV 불러오기</span><input type="file" id="cyCsvFile" accept=".csv,text/csv" hidden></label>
         <button class="btn" id="cyPrint"><span>🖨️ 인쇄<span class="m-hide"> (A3 가로)</span></span></button></div></div>
     </div>
-    <p class="hint" id="cyHint" style="margin:10px 0 0">시간은 <b>0730</b> · <b>7:30</b> · <b>1835</b>처럼 1분 단위로 입력하고 <b>Enter</b>를 누르면 다음 칸으로 넘어갑니다. 07:00보다 이른 시각은 다음날로 봅니다. 굴진장·STA·지보패턴은 같은 날짜의 작업내용 입력에서 자동으로 가져옵니다. 굴착관리도처럼 ⚙️ 설정 · 백업 → 방향 설정 · 기초값에서 ‘사용’을 켠 방향이 모두 한 장에 차례로 나옵니다. 작업 항목도 설정에서 바꿀 수 있습니다.</p>
+    <details class="hint cy-help" id="cyHint"><summary>ℹ️ 입력 방법</summary>시간은 <b>0730</b> · <b>7:30</b> · <b>1835</b>처럼 1분 단위로 입력하고 <b>Enter</b>를 누르면 다음 칸으로 넘어갑니다. 07:00보다 이른 시각은 다음날로 봅니다. 굴진장·STA·지보패턴은 같은 날짜의 작업내용 입력에서 자동으로 가져옵니다. 굴착관리도처럼 ⚙️ 설정 · 백업 → 방향 설정 · 기초값에서 ‘사용’을 켠 방향이 모두 한 장에 차례로 나옵니다. 작업 항목도 설정에서 바꿀 수 있습니다.</details>
   </div>
   <div class="cy-wrap" id="cyWrap"><div class="cy-sheet" id="cySheet"></div></div>
 </section>
@@ -620,7 +695,8 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   <div class="card noprint">
     <div class="row rbar">
       <button class="btn" onclick="window.print()">🖨️ 인쇄 / PDF 저장 (A3 가로)</button>
-      <button class="btn g" id="btnXls" title="화면의 굴착관리도와 같은 선·색·글자 위치로 엑셀 파일(.xlsx)을 만듭니다">📥 엑셀(.xlsx)로 내보내기</button>
+      <div class="mnav" role="group" aria-label="관리도 달 이동"><button type="button" class="btn g" id="rPrev" title="전월 관리도 보기">◀ 전월</button><button type="button" class="btn g" id="rCur" title="지금 관리 기간으로 돌아가기">당월</button><button type="button" class="btn g" id="rNext" title="다음월 관리도 보기">다음월 ▶</button><span class="mnav-l" id="rMon"></span></div>
+      <button class="btn g" id="btnXlsOpen" title="당월분 · 연도별 · 전체 중에서 골라 엑셀 파일(.xlsx)로 내보냅니다">📥 엑셀로 내보내기</button>
       <label class="btn g chk"><input type="checkbox" id="showJong"> <span><span id="showJongLbl">종점방향</span> 표시</span></label>
       <button class="btn g" id="btnEditSite">✏️ 공사명 변경</button>
       <button class="btn g" id="btnZoom" title="화면 폭에 맞춰 보기 ↔ 원래 크기로 보기">🔍 원래 크기로 보기</button>
@@ -662,8 +738,10 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
     <h2 style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">현장 정보</h2>
     <div class="site-grid">
       <label class="f"><span class="fl">공사명</span><input id="sSite" placeholder="예: GTX_B2-2공구_작업구 #3 연결통로"></label>
-      <label class="f"><span class="fl">관리도 제목 연월</span><input type="month" id="sMonth"></label>
-      <label class="f"><span class="fl">결재란 <span class="hint">(쉼표로 구분)</span></span><input id="sAppr"></label>
+      <label class="f"><span class="fl">관리 기간 시작</span><input type="date" id="pStart"></label>
+      <label class="f"><span class="fl">일수</span><input type="number" id="pDays" min="1" max="45" inputmode="numeric"></label>
+      <label class="f"><span class="fl">관리도 제목 연월 <span class="hint">(자동)</span></span><input type="text" id="sMonth" readonly tabindex="-1" title="관리 기간의 시작 달과 끝 달 사이(기간 가운데 날짜)의 달로 자동으로 정해집니다"></label>
+      <label class="f f-appr"><span class="fl">결재란 <span class="hint">(쉼표로 구분)</span></span><input id="sAppr"></label>
     </div>
     <h3 style="margin:16px 0 6px;font-size:14px">👷 현장 직원 <span class="hint">— 사이클 타임 주간·야간 담당자 목록에 나옵니다</span></h3>
     <div class="scroll"><table class="in staff" id="staffTable"></table></div>
@@ -719,13 +797,32 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
     </div>
   </div>
 </div>
-<div class="modal-bg" id="dayModal" hidden>
-  <div class="modal dm" role="dialog" aria-modal="true" aria-labelledby="dmTitle">
-    <div class="dm-head"><h2 id="dmTitle">📝 당일 데이터 입력</h2>
-      <input type="date" id="dmDate" title="날짜 (기본: 오늘)"><span class="hint" id="dmWd"></span>
-      <button type="button" class="btn g s dm-x" id="dmClose">✕ 닫기</button></div>
-    <div class="dm-body" id="dmBody"></div>
-    <div class="dm-foot"><span class="hint" id="dmState">입력하면 바로 저장됩니다. 다 입력했으면 닫기를 누르세요.</span><button type="button" class="btn" id="dmDone">닫기</button></div>
+<div class="modal-bg" id="xlsModal" hidden>
+  <div class="modal xm" role="dialog" aria-modal="true" aria-labelledby="xmTitle">
+    <div class="xm-head"><h2 id="xmTitle">📥 엑셀로 내보내기</h2><button type="button" class="btn g s" id="xmClose">✕ 닫기</button></div>
+    <p class="hint xm-lead">화면의 굴착관리도와 같은 선·색·글자 위치로 엑셀 파일(.xlsx)을 만듭니다. 여러 달이면 달마다 시트 하나씩 들어갑니다.</p>
+    <div class="xm-opt"><div class="xm-t"><b>📄 당월분</b><span class="hint" id="xmCur"></span></div>
+      <button type="button" class="btn" id="btnXls">내보내기</button></div>
+    <div class="xm-opt"><div class="xm-t"><b>🗓️ 연도별</b><span class="hint">고른 해마다 파일을 따로 만듭니다 (달마다 시트)</span>
+        <details class="ydrop" id="xmYears"><summary id="xmYearSum">연도 선택</summary><div class="ylist" id="xmYearList"></div></details></div>
+      <button type="button" class="btn" id="btnXlsYear">내보내기</button></div>
+    <div class="xm-opt"><div class="xm-t"><b>📚 전체</b><span class="hint" id="xmAll"></span></div>
+      <button type="button" class="btn" id="btnXlsAll">내보내기</button></div>
+    <p class="hint" id="xmState"></p>
+  </div>
+</div>
+<div class="modal-bg" id="cyXlsModal" hidden>
+  <div class="modal xm" role="dialog" aria-modal="true" aria-labelledby="cxTitle">
+    <div class="xm-head"><h2 id="cxTitle">📥 사이클 타임 엑셀로 내보내기</h2><button type="button" class="btn g s" id="cxClose">✕ 닫기</button></div>
+    <p class="hint xm-lead">화면의 사이클 타임 표와 같은 선·색·글자 위치(발파 스티커 포함)로 만듭니다. 여러 날이면 날짜마다 시트 하나씩 들어갑니다.</p>
+    <div class="xm-opt"><div class="xm-t"><b>📄 당일분</b><span class="hint" id="cxDay"></span></div>
+      <button type="button" class="btn" id="cyXlsDay">내보내기</button></div>
+    <div class="xm-opt"><div class="xm-t"><b>🗓️ 전월분 <small style="font-weight:400">(다른 달도 선택)</small></b><span class="hint">고른 달의 날짜마다 시트 하나 · 파일 하나</span>
+        <select id="cxMonth" class="xm-sel"></select></div>
+      <button type="button" class="btn" id="cxMonthBtn">내보내기</button></div>
+    <div class="xm-opt"><div class="xm-t"><b>📚 전체분</b><span class="hint" id="cxAll"></span></div>
+      <button type="button" class="btn" id="cxAllBtn">내보내기</button></div>
+    <p class="hint" id="cxState"></p>
   </div>
 </div>
 <div class="modal-bg" id="modal" hidden>
@@ -910,6 +1007,11 @@ const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`
 const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
 const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate()+n); return iso(d); };
 const WD = ['일','월','화','수','목','금','토'];
+// 관리도 제목 연월 = 관리 기간 시작 달과 끝 달 사이 — 기간 가운데 날짜의 달 (예: 11/21~12/20 → 12월, 12/1~12/31 → 12월)
+function periodMonth(start = S.periodStart, days = S.periodDays) {
+  if (!start) return S && S.month || '';
+  const m = addDays(start, Math.floor((Math.max(1, +days || 1) - 1) / 2)); return m.slice(0, 7);
+}
 function periodDates() { const a = []; for (let i = 0; i < S.periodDays; i++) a.push(addDays(S.periodStart, i)); return a; }
 
 /* ---------------- 계산 엔진 ---------------- */
@@ -990,10 +1092,10 @@ const activeTab = () => document.querySelector('nav button.on').dataset.tab;
 
 /* ---------------- 일일 입력 ---------------- */
 function renderInput() {
+  renderDayModal();
+  if (document.getElementById('fullView').hidden) return;   // 전체 작업내용은 펼쳤을 때만 그림
   const dirs = Object.keys(DIRS).filter(k => S.dirs[k].enabled);
   document.getElementById('dirSeg').innerHTML = dirs.length ? dirs.map(k => `<button data-d="${k}">🧭 ${esc(dirTitle(k))}</button>`).join('') : '<button disabled>사용 중인 방향 없음</button>';
-  document.getElementById('pStart').value = S.periodStart;
-  document.getElementById('pDays').value = S.periodDays;
   const dates = periodDates();
   const fmtD = x => { const t = parse(x), w = t.getDay();
     return `${t.getFullYear()}.${pad(t.getMonth()+1)}.${pad(t.getDate())} <span class="${w===0||w===6?'we':''}">(${WD[w]})</span>`; };
@@ -1004,7 +1106,23 @@ function renderInput() {
   document.getElementById('dirCards').innerHTML = dirs.length
     ? dirs.map(k => dirCard(k, dates)).join('')
     : `<div class="card">사용 중인 방향이 없습니다. ⚙️ 설정 → 방향 설정에서 ‘사용’을 체크하세요.</div>`;
+  // 표 보기: 창 높이에 맞춰 표 안쪽 스크롤 하나만 — 방향이 여러 개면 위 방향 버튼으로 하나씩 봄
+  const fit = lastMode !== 'card' && dirs.length > 0;
+  document.getElementById('fvBody').classList.toggle('fit', fit);
+  if (!dirs.includes(curDir)) curDir = dirs[0];
+  document.querySelectorAll('#dirCards .dir-card').forEach(c => c.classList.toggle('sel', c.dataset.dir === curDir));
+  document.querySelectorAll('#dirSeg button[data-d]').forEach(b => b.classList.toggle('on', fit && b.dataset.d === curDir));
+  // 보기 전용: ‘✏️ 수정’을 누른 날짜만 입력칸·전날 복사를 풀어 줌
+  document.querySelectorAll('#dirCards [data-k], #dirCards [data-copy]').forEach(el => {
+    const k = cardDir(el), d = el.dataset.copy || el.dataset.k.split('|')[0];
+    if (!editDays.has(k + '|' + d)) { el.disabled = true; el.classList.add('ro'); }
+  });
 }
+// 전체 작업내용: 작업이 입력된 날짜만 보여 줌
+const dayEntered = rec => !!rec && (['u', 'l', 'f'].some(s => sideUsed(rec[s])) || !!(rec.u && rec.u.reason));
+const editDays = new Set();
+const editBtn = (k, d, long) => { const on = editDays.has(k + '|' + d);
+  return `<button type="button" class="btn ${on ? '' : 'g'} s ed-b" data-edit="${d}" title="${on ? '수정 끝내기' : '이 날짜 작업내용 수정'}">${on ? '✅ 완료' : long ? '✏️ 작업내용 수정' : '✏️ 수정'}</button>`; };
 function dirCard(k, dates) {
   const D = S.dirs[k];
   const m = totals(k, dates), p = cumTotals(k, dates[dates.length - 1]);   // 굴착관리도와 같은 기준 (최초 기록일 ~ 관리 기간 마지막 날)
@@ -1055,14 +1173,16 @@ function dirCard(k, dates) {
     cg = `<colgroup><col style="width:6.5%"><col style="width:4.2%">${COLS.map(c => `<col style="width:${c[2]}%">`).join('')}<col><col style="width:4.8%"></colgroup>`;
     h = `<thead><tr><th>날짜</th><th>구분</th>${COLS.map(c => `<th>${c[0]}</th>`).join('')}<th>미달 사유</th><th></th></tr></thead><tbody>`;
   }
-  dates.forEach(d => {
+  const shown = dates.filter(d => dayEntered(D.days[d]));
+  if (!shown.length) h += `<tr><td class="empty-in" colspan="${wide ? 33 : 14}">관리 기간에 입력된 작업내용이 없습니다. 위 📝 작업내용 입력에서 입력하세요.</td></tr>`;
+  shown.forEach(d => {
     const rec = D.days[d] || blankDay();
     const c = dayCalc(k, d); const dt = parse(d); const wd = dt.getDay();
     const st = sta[d];
     const dcell = (rs) => `<td class="d ${wd===0||wd===6?'we':''}"${rs ? ` rowspan="${rs}"` : ''}>${dt.getMonth()+1}/${dt.getDate()}<br><small>(${WD[wd]})</small></td>`;
     const reason = (rs) => `<td${rs ? ` rowspan="${rs}"` : ''}><textarea class="r" rows="${rs ? 2 : 1}" data-k="${d}|u|reason" placeholder="${['u','l','f'].some(x => c[x].act < c[x].plan - 1e-9)?'⚠ 계획 미달 — 사유 입력':''}">${esc(rec.u.reason)}</textarea></td>`;
-    const copy = (rs) => `<td${rs ? ` rowspan="${rs}"` : ''}><button class="btn g s" data-copy="${d}" title="전날 내용 복사">⧉<span class="cp-t"> 전날</span></button></td>`;
-    const tcls = d === today ? 'today' : '';
+    const copy = (rs) => `<td${rs ? ` rowspan="${rs}"` : ''}><button class="btn g s" data-copy="${d}" title="전날 내용 복사">⧉<span class="cp-t"> 전날</span></button>${editBtn(k, d)}</td>`;
+    const tcls = (d === today ? 'today' : '') + (editDays.has(k + '|' + d) ? ' editing' : '');
     if (wide) {
       h += `<tr class="${tcls}">${dcell()}${cells(d,'u',rec,c.u,st)}${cells(d,'l',rec,c.l,st)}${cells(d,'f',rec,c.f,st)}${reason()}${copy()}</tr>`;
     } else {
@@ -1126,17 +1246,19 @@ function mobileCards(k, dates, sta) {
   if (!openInit) { openInit = true; if (dates.includes(today)) openDays.add(k + '|' + today); }
   const num2 = v => f(v, 2) || '0';
   const side = mSide;
-  return `<div class="mcards">${dates.map(d => {
+  const shown = dates.filter(d => dayEntered(D.days[d]));
+  if (!shown.length) return '<p class="hint empty-in">관리 기간에 입력된 작업내용이 없습니다. 위 📝 작업내용 입력에서 입력하세요.</p>';
+  return `<div class="mcards">${shown.map(d => {
     const rec = D.days[d] || blankDay();
     const c = dayCalc(k, d), dt = parse(d), wd = dt.getDay(), key = k + '|' + d;
     const short = ['u', 'l', 'f'].some(x => c[x].act < c[x].plan - 1e-9), lk = lockOf(rec);
     const typ = rec.u.type || rec.l.type, ftyp = sideUsed(rec.f) && !sideUsed(rec.u) && !sideUsed(rec.l);
     const sum = ftyp ? `${esc(rec.f.type || '-')} · 전단면 <b>${num2(c.f.act)}</b> m` : typ ? `${esc(typ)} · 상 <b>${num2(c.u.act)}</b> / 하 <b>${num2(c.l.act)}</b> m` : '<span>미입력</span>';
-    return `<details class="mday ${d === today ? 'today' : ''}" data-day="${key}"${openDays.has(key) ? ' open' : ''}>
+    return `<details class="mday ${d === today ? 'today' : ''}${editDays.has(key) ? ' editing' : ''}" data-day="${key}"${openDays.has(key) ? ' open' : ''}>
       <summary><span class="md-date ${wd===0||wd===6?'we':''}">${dt.getMonth()+1}/${dt.getDate()} (${WD[wd]})</span><span class="md-sum">${sum}</span>${short ? '<span class="md-flag">미달</span>' : ''}</summary>
       <div class="mday-body">${side(d,'u',rec.u,c.u,sta[d],lk.u)}${side(d,'l',rec.l,c.l,sta[d],lk.l)}${side(d,'f',rec.f,c.f,sta[d],lk.f)}
         <label class="fld"><span>미달 사유${short ? ' <b style="color:var(--bad)">⚠ 계획 미달</b>' : ''}</span><textarea data-k="${d}|u|reason" rows="2">${esc(rec.u.reason)}</textarea></label>
-        <div class="mday-foot"><button class="btn g s" data-copy="${d}">⧉ 전날 내용 복사</button></div></div></details>`;
+        <div class="mday-foot"><button class="btn g s" data-copy="${d}">⧉ 전날 내용 복사</button>${editBtn(k, d, true)}</div></div></details>`;
   }).join('')}</div>`;
 }
 document.getElementById('dirCards').addEventListener('toggle', e => {
@@ -1174,7 +1296,9 @@ document.getElementById('viewSeg').addEventListener('click', e => {
   viewPref = b.dataset.v; try { localStorage.setItem(VIEW_KEY, viewPref); } catch (err) {}
   syncViewSeg(); renderInput();
 });
-document.getElementById('dirSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) document.getElementById('dir-' + b.dataset.d)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+document.getElementById('dirSeg').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (!b) return;
+  if (document.getElementById('fvBody').classList.contains('fit')) { curDir = b.dataset.d; renderInput(); return; }   // 표 보기: 그 방향 표로 바꿔 보여 줌
+  document.getElementById('dir-' + b.dataset.d)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 const cardDir = el => el.closest('[data-dir]')?.dataset.dir;
 document.getElementById('dirCards').addEventListener('change', e => {
   const k = e.target.dataset.k; if (!k) return;
@@ -1189,7 +1313,13 @@ document.getElementById('dirCards').addEventListener('change', e => {
   if (box && !matchMedia('(pointer:coarse)').matches) box.nextElementSibling?.querySelector('input,select')?.focus();
 });
 document.getElementById('dirCards').addEventListener('click', e => {
-  const d = e.target.dataset.copy; if (!d) return;
+  const eb = e.target.closest('[data-edit]');
+  if (eb) { const k = cardDir(eb), key = k + '|' + eb.dataset.edit;
+    if (editDays.has(key)) editDays.delete(key); else { editDays.add(key); openDays.add(key); }
+    renderInput();
+    if (editDays.has(key)) document.querySelector(`#dir-${k} [data-k^="${eb.dataset.edit}|"]:not(:disabled)`)?.focus();
+    return; }
+  const d = e.target.closest('[data-copy]')?.dataset.copy; if (!d) return;
   curDir = cardDir(e.target);
   if (copyPrevDay(curDir, d)) renderInput();
 });
@@ -1200,29 +1330,44 @@ function copyPrevDay(k, d) {
   ['u', 'l', 'f'].forEach(x => { c[x] = Object.assign(blankSide(), c[x] || {}); c[x].act = ''; c[x].sc = ''; c[x].rb = ''; });
   S.dirs[k].days[d] = c; save(); toast(`${d}에 전날 TYPE/공법 복사`); return true;
 }
-document.getElementById('pStart').addEventListener('change', e => { if (e.target.value) { S.periodStart = e.target.value; save(); renderInput(); } });
-document.getElementById('pDays').addEventListener('change', e => { S.periodDays = Math.max(1, Math.min(45, +e.target.value || 31)); save(); renderInput(); });
+// 관리 기간(설정 · 백업) — 바꾸면 관리도 제목 연월도 기간 기준으로 다시 정함
+document.getElementById('pStart').addEventListener('change', e => { if (e.target.value) { S.periodStart = e.target.value; S.month = periodMonth(); save(); renderSettings(); } });
+document.getElementById('pDays').addEventListener('change', e => { S.periodDays = Math.max(1, Math.min(45, +e.target.value || 31)); S.month = periodMonth(); save(); renderSettings(); });
 function shiftMonth(n) {
   const d = parse(S.periodStart); d.setMonth(d.getMonth() + n); S.periodStart = iso(d);
   const end = new Date(d); end.setMonth(end.getMonth() + 1); S.periodDays = Math.round((end - d) / 864e5);
-  const mm = parse(S.month + '-01'); mm.setMonth(mm.getMonth() + n); S.month = `${mm.getFullYear()}-${pad(mm.getMonth()+1)}`;
+  S.month = periodMonth();
   save(); render(); toast(`관리 기간: ${S.periodStart}부터 ${S.periodDays}일 (${S.month.replace('-','년 ')}월)`);
 }
 document.getElementById('btnPrevMonth').onclick = () => shiftMonth(-1);
 document.getElementById('btnNextMonth').onclick = () => shiftMonth(1);
 
-/* ---------------- 당일 데이터 입력 창 ---------------- */
-const DM = { date: null, changed: false };
-function openDayModal() {
-  DM.date = iso(new Date()); DM.changed = false;
-  renderDayModal(); document.getElementById('dayModal').hidden = false;
-  setTimeout(() => document.querySelector('#dmBody select, #dmBody input')?.focus(), 30);
+/* ---------------- 작업내용 입력 (하루치 패널) ---------------- */
+const DM = { date: iso(new Date()) };
+function setFullView(on) {
+  document.getElementById('fullView').hidden = !on;
+  document.getElementById('btnFull').setAttribute('aria-expanded', on);
+  document.body.classList.toggle('fv-open', on);
+  if (on) { renderInput(); document.getElementById('fvBody').scrollTop = 0; } else renderDayModal();
 }
-function closeDayModal() {
-  document.getElementById('dayModal').hidden = true;
-  if (DM.changed && activeTab() === 'input') renderInput();
+document.getElementById('btnFull').onclick = () => setFullView(true);
+document.getElementById('fvClose').onclick = () => setFullView(false);
+document.getElementById('fullView').addEventListener('click', e => { if (e.target.id === 'fullView') setFullView(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('fullView').hidden && document.getElementById('modal').hidden) setFullView(false); });
+// PC: 하루치 입력이 화면보다 길면 화면 높이에 맞게 줄여 보여 줌 (최소 75%)
+function fitDayPanel() {
+  const p = document.querySelector('#tab-input .day-panel'), main = document.querySelector('body>main'); if (!p || !main) return;
+  p.style.zoom = 1;
+  if (innerWidth <= 760 || document.getElementById('tab-input').hidden) return;
+  for (let n = 0, z = 1; n < 3; n++) {   // 배율을 바꾸면 줄바꿈이 달라질 수 있어 몇 번 다시 잼
+    const over = main.scrollHeight - main.clientHeight, h = p.getBoundingClientRect().height; if (over <= 0 || h <= over) break;
+    z = Math.max(0.7, z * (h - over - 3) / h); p.style.zoom = z.toFixed(3); if (z === 0.7) break;
+  }
 }
+addEventListener('resize', () => { if (S && activeTab() === 'input') fitDayPanel(); });
 function renderDayModal() {
+  if (!S) return;
+  requestAnimationFrame(fitDayPanel);
   const d = DM.date, dt = parse(d), wd = dt.getDay(), dirs = Object.keys(DIRS).filter(k => S.dirs[k].enabled);
   document.getElementById('dmDate').value = d;
   const wdEl = document.getElementById('dmWd');
@@ -1236,25 +1381,20 @@ function renderDayModal() {
       <label class="fld"><span>미달 사유${short ? ' <b style="color:var(--bad)">⚠ 계획 미달</b>' : ''}</span><textarea data-k="${d}|u|reason" rows="2">${esc(rec.u.reason)}</textarea></label></section>`;
   }).join('') : '<p class="hint">사용 중인 방향이 없습니다. ⚙️ 설정 → 방향 설정에서 ‘사용’을 체크하세요.</p>';
 }
-document.getElementById('btnToday').onclick = openDayModal;
-document.getElementById('dmClose').onclick = closeDayModal;
-document.getElementById('dmDone').onclick = closeDayModal;
-document.getElementById('dayModal').addEventListener('click', e => { if (e.target.id === 'dayModal') closeDayModal(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('dayModal').hidden && document.getElementById('modal').hidden) closeDayModal(); });
 document.getElementById('dmDate').addEventListener('change', e => { if (e.target.value) { DM.date = e.target.value; renderDayModal(); } });
 document.getElementById('dmBody').addEventListener('change', e => {
   const key = e.target.dataset.k; if (!key) return;
   const k = cardDir(e.target), [d, sd, field] = key.split('|'), D = S.dirs[k];
   if (!D.days[d]) D.days[d] = blankDay();
   D.days[d][sd][field] = e.target.value.trim();
-  DM.changed = true; save(); renderDayModal();   // 자동값(계획·S/C 설계·STA)을 바로 다시 계산해서 보여 줌
+  save(); renderInput();   // 자동값(계획·S/C 설계·STA)과 펼친 전체 작업내용을 바로 다시 계산해서 보여 줌
   document.getElementById('dmState').textContent = '✅ 저장했습니다 ' + new Date().toLocaleTimeString('ko-KR');
   const nx = document.querySelector(`#dmBody [data-dir="${k}"] [data-k="${CSS.escape(key)}"]`), box = nx && nx.closest('.fld');
   if (box && !matchMedia('(pointer:coarse)').matches) (box.nextElementSibling?.querySelector('input,select,textarea') || nx).focus();
 });
 document.getElementById('dmBody').addEventListener('click', e => {
   const d = e.target.dataset.copy; if (!d) return;
-  if (copyPrevDay(cardDir(e.target), d)) { DM.changed = true; renderDayModal(); }
+  if (copyPrevDay(cardDir(e.target), d)) renderInput();
 });
 
 /* ---------------- 굴착관리도 (보고서) ---------------- */
@@ -1377,6 +1517,15 @@ function fitReport(target) {
   const avail = target || (wrap.clientWidth - parseFloat(getComputedStyle(wrap).paddingLeft) * 2 - 2);
   const z = (repFit || target) ? Math.min(1, avail / sheet.offsetWidth) : 1;
   sheet.style.zoom = z < 0.999 ? z.toFixed(3) : 1;
+  // PC: 높이도 화면에 맞춤 (아래 스크롤 없이 한 화면에)
+  const main = document.querySelector('body>main');
+  if (repFit && !target && innerWidth > 760 && main) {
+    const over = main.scrollHeight - main.clientHeight, h = sheet.getBoundingClientRect().height;
+    for (let n = 0, zz = z; n < 3 && over > 0; n++) {   // 배율을 바꾸면 줄바꿈이 달라질 수 있어 몇 번 다시 잼
+      const hh = sheet.getBoundingClientRect().height, ov = main.scrollHeight - main.clientHeight; if (ov <= 0 || hh <= ov) break;
+      zz = Math.max(0.35, zz * (hh - ov - 3) / hh); sheet.style.zoom = zz.toFixed(3);
+    }
+  }
   wrap.classList.toggle('native', !repFit && !target);
   const b = document.getElementById('btnZoom');
   if (b) b.textContent = repFit ? '🔍 원래 크기로 보기' : '↔ 화면에 맞추기';
@@ -1389,9 +1538,31 @@ window.addEventListener('afterprint', () => fitReport());
 function renderReport() {
   document.getElementById('showJong').checked = S.dirs.e.enabled;
   document.getElementById('showJongLbl').textContent = dirTitle('e');
-  document.getElementById('report').innerHTML = buildReport();
+  const p = repPeriod();
+  document.getElementById('report').innerHTML = withPeriod(p, buildReport);
+  const fd = d => d.slice(5).replace('-', '/'), lab = document.getElementById('rMon');
+  lab.textContent = `${monthLabel(p.month)} (${fd(p.start)}~${fd(addDays(p.start, p.days - 1))})${REP.off ? ' · 보기만 — 관리 기간은 그대로' : ''}`;
+  lab.classList.toggle('off', !!REP.off); document.getElementById('rCur').classList.toggle('on', !REP.off);
   requestAnimationFrame(() => fitReport());
 }
+// 굴착관리도 전월 · 당월 · 다음월 보기 (화면에서만 옮겨 봄 — 저장된 관리 기간은 바뀌지 않음)
+const REP = { off: 0 };
+function periodAt(n) {   // 지금 관리 기간에서 n달 옮긴 기간 (같은 시작일, 끝은 다음 기간 시작 전날)
+  if (!n) return { start: S.periodStart, days: S.periodDays, month: periodMonth() };
+  const base = parse(S.periodStart), day = base.getDate();
+  const at = k => { const y = base.getFullYear(), m = base.getMonth() + k, last = new Date(y, m + 1, 0).getDate(); return iso(new Date(y, m, Math.min(day, last))); };
+  const start = at(n), days = Math.round((parse(at(n + 1)) - parse(start)) / 864e5);
+  return { start, days, month: periodMonth(start, days) };
+}
+const repPeriod = () => periodAt(REP.off);
+function withPeriod(p, fn) {   // 기간을 잠깐 바꿔 그린 뒤 바로 되돌림 (저장하지 않음)
+  const keep = [S.periodStart, S.periodDays, S.month];
+  S.periodStart = p.start; S.periodDays = p.days; S.month = p.month;
+  try { return fn(); } finally { [S.periodStart, S.periodDays, S.month] = keep; }
+}
+document.getElementById('rPrev').onclick = () => { REP.off--; renderReport(); };
+document.getElementById('rNext').onclick = () => { REP.off++; renderReport(); };
+document.getElementById('rCur').onclick = () => { REP.off = 0; renderReport(); };
 document.getElementById('showJong').addEventListener('change', e => { S.dirs.e.enabled = e.target.checked; save(); renderReport(); });
 /* ---------------- 엑셀(.xlsx) 내보내기 ----------------
    화면에 그려진 관리도를 화면 밖에 원래 크기(배율 1)로 한 번 더 그린 뒤,
@@ -1416,10 +1587,14 @@ async function xlsxFromHtml(o) {
   const host = document.createElement('div');
   host.className = o.hostClass || '';
   host.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:-1;overflow:visible;padding:0;border:0;width:auto';
-  host.innerHTML = o.html;
   document.body.appendChild(host);
   try {
     const ExcelJS = await loadExcelLib();
+    const wb = new ExcelJS.Workbook(); wb.creator = '굴착관리도';
+    const pages = o.pages || [{ html: o.html, sheet: o.sheet }];   // 여러 장이면 시트를 하나씩 추가 (전체 · 월별)
+    for (const [pi, pg] of pages.entries()) {
+    if (pages.length > 1) btn.textContent = `⏳ 엑셀 만드는 중… (${pi + 1}/${pages.length})`;
+    host.innerHTML = typeof pg.html === 'function' ? pg.html() : pg.html;
     const root = host.querySelector(o.root); root.style.zoom = 1; root.style.transform = 'none';
     const R0 = root.getBoundingClientRect();
     // 1) 옮길 칸 모으기: 표 칸(안에 표가 없는 것) + 머리글 글자 + 구역 제목
@@ -1432,8 +1607,7 @@ async function xlsxFromHtml(o) {
     const grid = (vals, snap = 2) => { const v = [...vals].sort((a, b) => a - b), out = []; v.forEach(x => { if (!out.length || x - out[out.length - 1] > snap) out.push(x); }); return out; };
     const X = grid(boxes.flatMap(b => [b.x0, b.x1]), o.snapX ?? 2), Y = grid(boxes.flatMap(b => [b.y0, b.y1]));
     const idx = (arr, v) => { let best = 0; arr.forEach((a, i) => { if (Math.abs(a - v) < Math.abs(arr[best] - v)) best = i; }); return best; };
-    const wb = new ExcelJS.Workbook(); wb.creator = '굴착관리도';
-    const ws = wb.addWorksheet(o.sheet, { views: [{ showGridLines: false }],
+    const ws = wb.addWorksheet(pg.sheet, { views: [{ showGridLines: false }],
       pageSetup: { paperSize: 8, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: o.onePage ? 1 : 0, horizontalCentered: true,
         margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 } } });   // 8 = A3
     for (let i = 0; i < X.length - 1; i++) ws.getColumn(i + 1).width = Math.max(o.minColW ?? 0.6, (X[i + 1] - X[i]) / 7);   // 사이클 타임은 1분 칸이 아주 좁아서 최소 폭을 더 작게
@@ -1503,15 +1677,17 @@ async function xlsxFromHtml(o) {
       for (let r = r1; r <= r2; r++) { putB(r, c1, 'left', B.left); putB(r, c1 - 1, 'right', B.left); putB(r, c2, 'right', B.right); putB(r, c2 + 1, 'left', B.right); }
     }
     BD.forEach((o, key) => { const [r, c] = key.split(':').map(Number); const x = ws.getCell(r, c); x.style = { ...x.style, border: { ...o } }; });
-    if (o.images) {   // 그림(발파 스티커): px 위치 → 열·행 (칸 안 비율까지)
+    const imgs = pg.images || o.images;
+    if (imgs) {   // 그림(발파 스티커): px 위치 → 열·행 (칸 안 비율까지)
       const at = (arr, v) => { if (v <= arr[0]) return 0; for (let i = 0; i < arr.length - 1; i++) if (v < arr[i + 1]) return i + (v - arr[i]) / (arr[i + 1] - arr[i]); return arr.length - 1; };
-      for (const im of await o.images(root, R0)) {
+      for (const im of await imgs(root, R0)) {
         const id = wb.addImage({ base64: im.png, extension: 'png' });
         ws.addImage(id, { tl: { col: at(X, Math.max(0, im.x)), row: at(Y, Math.max(0, im.y)) }, ext: { width: im.w, height: im.h }, editAs: 'oneCell' });
       }
     }
     window.__xlsxCheck = { boxes: boxes.length, borderCells: BD.size, expect };   // 점검용 (테두리 검사)
     ws.pageSetup.printArea = `A1:${ws.getColumn(X.length - 1).letter}${Y.length - 1}`;
+    }
     const buf = await wb.xlsx.writeBuffer();
     download(o.file, buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     toast('엑셀 파일을 만들었습니다.');
@@ -1520,13 +1696,96 @@ async function xlsxFromHtml(o) {
 }
 const argbDark = a => parseInt(a.slice(2, 4), 16) + parseInt(a.slice(4, 6), 16) + parseInt(a.slice(6, 8), 16);
 const safeName = v => String(v || '현장').replace(/[\\/:*?"<>|]/g, '_');
-function exportXlsx() {
-  return xlsxFromHtml({ btn: document.getElementById('btnXls'), hostClass: 'rep-wrap native', html: buildReport(), root: '.rep-sheet',
-    collect: root => [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.closest('.rep-head > tbody > tr > td.l, .rep-head > tbody > tr > td.c'))
-      .concat([...root.querySelectorAll('.rep-site,.rep-meta,.rep-title,.sec-title')]),
-    sheet: `굴착관리도 ${S.month}`, file: `굴착관리도_${safeName(S.siteName)}_${S.month}.xlsx` });
+const repCollect = root => [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.closest('.rep-head > tbody > tr > td.l, .rep-head > tbody > tr > td.c'))
+  .concat([...root.querySelectorAll('.rep-site,.rep-meta,.rep-title,.sec-title')]);
+const monthLabel = m => `${m.slice(0, 4)}년 ${+m.slice(5)}월`;
+function exportXlsx() {   // 당월분: 화면에 보이는 달 한 장 (전월·다음월로 옮겨 봤으면 그 달)
+  const p = repPeriod();
+  return xlsxFromHtml({ btn: document.getElementById('btnXls'), hostClass: 'rep-wrap native', html: withPeriod(p, buildReport), root: '.rep-sheet', collect: repCollect,
+    sheet: `굴착관리도 ${p.month}`, file: `굴착관리도_${safeName(S.siteName)}_${p.month}.xlsx` });
 }
+// 전체: 지금 관리 기간과 같은 시작일(예: 매달 21일)로 달마다 기간을 나눠, 작업내용이 있는 달마다 시트 하나
+function monthPeriods() {
+  const base = parse(S.periodStart), day = base.getDate();
+  const startAt = n => { const y = base.getFullYear(), m = base.getMonth() + n, last = new Date(y, m + 1, 0).getDate(); return iso(new Date(y, m, Math.min(day, last))); };
+  const dirs = Object.keys(DIRS).filter(k => S.dirs[k].enabled);
+  const recDates = dirs.flatMap(k => Object.keys(S.dirs[k].days).filter(d => dayEntered(S.dirs[k].days[d]))).sort();
+  const lo = recDates[0] && recDates[0] < S.periodStart ? recDates[0] : S.periodStart;
+  const hi = recDates.length && recDates[recDates.length - 1] > addDays(S.periodStart, S.periodDays - 1) ? recDates[recDates.length - 1] : addDays(S.periodStart, S.periodDays - 1);
+  let n = 0; while (startAt(n) > lo) n--;
+  const out = [];
+  for (; startAt(n) <= hi && out.length < 240; n++) {
+    const start = startAt(n), days = n === 0 ? S.periodDays : Math.round((parse(startAt(n + 1)) - parse(start)) / 864e5), end = addDays(start, days - 1);
+    if (n === 0 || recDates.some(d => d >= start && d <= end)) out.push({ start, days, month: periodMonth(start, days) });
+  }
+  return out;
+}
+function monthPages(ps) {
+  const seen = {};
+  return ps.map(p => {
+    let name = monthLabel(p.month); seen[name] = (seen[name] || 0) + 1; if (seen[name] > 1) name += ` (${seen[name]})`;
+    return { sheet: name, html: () => {   // 그 달 기간으로 잠깐 바꿔 그린 뒤 바로 되돌림 (저장하지 않음)
+      const keep = [S.periodStart, S.periodDays, S.month];
+      S.periodStart = p.start; S.periodDays = p.days; S.month = p.month;
+      try { return buildReport(); } finally { [S.periodStart, S.periodDays, S.month] = keep; } } };
+  });
+}
+const rangeLabel = ps => { const a = ps[0].month, b = ps[ps.length - 1].month; return a === b ? monthLabel(a) : `${monthLabel(a)} ~ ${monthLabel(b)}`; };
+function exportXlsxAll() {
+  const ps = monthPeriods(), a = ps[0].month, b = ps[ps.length - 1].month;
+  return xlsxFromHtml({ btn: document.getElementById('btnXlsAll'), hostClass: 'rep-wrap native', pages: monthPages(ps), root: '.rep-sheet', collect: repCollect,
+    file: `굴착관리도_${safeName(S.siteName)}_전체_${a}${a === b ? '' : '~' + b}.xlsx` });
+}
+// 연도별: 고른 해마다 파일 하나 (그 해에 속한 달 = 기간 가운데 날짜의 해)
+const yearsOf = ps => [...new Set(ps.map(p => p.month.slice(0, 4)))].sort();
+async function exportXlsxYears() {
+  const ys = [...document.querySelectorAll('#xmYearList input[data-y]:checked')].map(i => i.dataset.y);
+  const st = document.getElementById('xmState');
+  if (!ys.length) { st.textContent = '⚠️ 내보낼 연도를 하나 이상 고르세요.'; return; }
+  const ps = monthPeriods();
+  for (const [i, y] of ys.entries()) {
+    st.textContent = `⏳ ${y}년 파일 만드는 중… (${i + 1}/${ys.length})`;
+    const yp = ps.filter(p => p.month.startsWith(y + '-'));
+    await xlsxFromHtml({ btn: document.getElementById('btnXlsYear'), hostClass: 'rep-wrap native', pages: monthPages(yp), root: '.rep-sheet', collect: repCollect,
+      file: `굴착관리도_${safeName(S.siteName)}_${y}년.xlsx` });
+    if (i < ys.length - 1) await new Promise(r => setTimeout(r, 700));   // 파일 여러 개 — 브라우저가 연속 다운로드를 받도록 잠깐 쉼
+  }
+  st.textContent = `✅ ${ys.map(y => y + '년').join(', ')} 파일 ${ys.length}개를 만들었습니다.${ys.length > 1 ? ' (브라우저가 ‘여러 파일 다운로드’를 물으면 허용하세요)' : ''}`;
+}
+function yearSummary() {
+  const ys = [...document.querySelectorAll('#xmYearList input[data-y]:checked')].map(i => i.dataset.y + '년');
+  document.getElementById('xmYearSum').textContent = ys.length ? ys.join(', ') + (ys.length > 1 ? ` (${ys.length}개 파일)` : '') : '연도 선택';
+  const all = document.querySelector('#xmYearList input[data-yall]'), n = document.querySelectorAll('#xmYearList input[data-y]').length;
+  if (all) { all.checked = ys.length === n; all.indeterminate = ys.length > 0 && ys.length < n; }
+}
+function openXlsModal() {
+  const ps = monthPeriods(), cy = S.month.slice(0, 4), ys = yearsOf(ps);
+  const fd = d => d.slice(5).replace('-', '/');
+  const rp = repPeriod();
+  document.querySelector('#xmCur').previousElementSibling.textContent = REP.off ? '📄 화면에 보이는 달' : '📄 당월분';
+  document.getElementById('xmCur').textContent = `${monthLabel(rp.month)} (${fd(rp.start)}~${fd(addDays(rp.start, rp.days - 1))}) 한 장`;
+  document.getElementById('xmAll').textContent = `작업이 있는 모든 달 — ${rangeLabel(ps)}, 시트 ${ps.length}장 · 파일 하나`;
+  document.getElementById('xmYearList').innerHTML = (ys.length > 1 ? '<label class="yall"><input type="checkbox" data-yall> 전체 선택</label>' : '') +
+    ys.map(y => `<label><input type="checkbox" data-y="${y}"${y === cy ? ' checked' : ''}> ${y}년<small>${ps.filter(p => p.month.startsWith(y + '-')).length}개월</small></label>`).join('');
+  document.getElementById('xmYears').open = false; document.getElementById('xmState').textContent = '';
+  yearSummary(); document.getElementById('xlsModal').hidden = false;
+}
+const closeXlsModal = () => { document.getElementById('xlsModal').hidden = true; };
+document.getElementById('btnXlsOpen').onclick = openXlsModal;
+document.getElementById('xmClose').onclick = closeXlsModal;
+document.getElementById('xlsModal').addEventListener('click', e => {
+  if (e.target.id === 'xlsModal') closeXlsModal();
+  else if (!e.target.closest('#xmYears')) document.getElementById('xmYears').open = false;   // 드롭다운 바깥을 누르면 접음
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('xlsModal').hidden && document.getElementById('modal').hidden) {
+  const dd = document.getElementById('xmYears'); if (dd.open) dd.open = false; else closeXlsModal(); } });
+document.getElementById('xmYearList').addEventListener('change', e => {
+  if (e.target.dataset.yall != null) document.querySelectorAll('#xmYearList input[data-y]').forEach(i => i.checked = e.target.checked);
+  yearSummary();
+});
 document.getElementById('btnXls').onclick = exportXlsx;
+document.getElementById('btnXlsYear').onclick = exportXlsxYears;
+document.getElementById('btnXlsAll').onclick = exportXlsxAll;
 
 /* ---------------- 단위수량 ---------------- */
 function renderUnits() {
@@ -1629,7 +1888,9 @@ document.getElementById('btnAddAux').onclick = () => { S.aux.push(['', '']); sav
 /* ---------------- 설정 ---------------- */
 function renderSettings() {
   document.getElementById('sSite').value = S.siteName;
-  document.getElementById('sMonth').value = S.month;
+  S.month = periodMonth(); document.getElementById('sMonth').value = S.month ? `${S.month.slice(0, 4)}년 ${+S.month.slice(5)}월` : '';
+  document.getElementById('pStart').value = S.periodStart;
+  document.getElementById('pDays').value = S.periodDays;
   document.getElementById('sAppr').value = S.approvals.map(a => a.replace(/\s+/g, ' ')).join(', ');
   const F = [['title','굴진방향','t'],['name','공종','t'],['staU','상반 시작 STA'],['staL','하반 시작 STA'],['planU','기초 계획 상부'],['planL','기초 계획 하부'],
              ['actU','기초 시공 상부'],['actL','기초 시공 하부'],['scD','기초 S/C 설계'],['scA','기초 S/C 시공']];
@@ -1648,7 +1909,6 @@ document.getElementById('baseTable').addEventListener('click', e => {
   const k = e.target.dataset.en; if (!k) return; S.dirs[k].enabled = e.target.checked; save();
 });
 document.getElementById('sSite').oninput = e => { S.siteName = e.target.value.trim(); if (S.siteName && SITE) { SITE.name = S.siteName; updateHeaderUser(); } save(); renderHeader(); };
-document.getElementById('sMonth').onchange = e => { if (e.target.value) { S.month = e.target.value; save(); } };
 document.getElementById('sAppr').onchange = e => { S.approvals = e.target.value.split(',').map(s => s.trim()).filter(Boolean); save(); };
 document.getElementById('btnExport').onclick = async () => {   // 현장 직원 목록도 함께 (staff)
   try { await cyLoadStaff(true); } catch (err) { alert('현장 직원 목록을 불러오지 못했습니다: ' + err.message); return; }
@@ -1767,6 +2027,7 @@ const CY_START = 7 * 60; let CY_HW = 36;   // 07:00 시작, 1시간 = 36px (CSS 
 const CY_SEG = ['#00b0f0', '#7fbf5f', '#5fb9e6', '#f2a37a'];   // 1회~4회 막대 색
 function cyParse(v) {   // '730' '0730' '7:30' '19.30' → 07:00 기준 분 (07:00 이전 = 다음날)
   let x = String(v || '').trim().replace(/[.\s]/g, ':'); if (!x) return null;
+  x = x.replace(/^(\d{1,2}:\d{1,2}):\d{1,2}$/, '$1');   // 엑셀에서 붙여넣은 07:30:00
   let h, m;
   if (/^\d{1,2}:\d{1,2}$/.test(x)) [h, m] = x.split(':').map(Number);
   else if (/^\d{3,4}$/.test(x)) { h = +x.slice(0, -2); m = +x.slice(-2); }
@@ -1977,8 +2238,12 @@ function blastSvg(noText) {
 function cyTlGeom(blk) {   // 시간 축 위치 (블록 기준 px): x0 = 07:00 왼쪽, ppm = 1분 px, top = 표 위쪽
   const b = blk.getBoundingClientRect(), h = blk.querySelector('.cy-hours'), t = blk.querySelector('table.cy');
   if (!h || !t) return null; const r = h.getBoundingClientRect();
-  return { x0: r.left - b.left, ppm: r.width / 1440, top: t.getBoundingClientRect().top - b.top };
+  const j = t.querySelector('tr[data-id]'), z = CY.zoom || 1, hy = j ? (j.getBoundingClientRect().top - t.getBoundingClientRect().top) / z : 0;
+  return { x0: (r.left - b.left) / z, ppm: r.width / 1440 / z, top: (t.getBoundingClientRect().top - b.top) / z, hy, ys: CY.ys || 1 };   // 화면 맞춤 배율(zoom)을 뺀 CSS px
 }
+// 화면 맞춤으로 줄 높이를 줄였을 때 스티커 세로 위치: 저장 값은 원래 줄 높이(28px) 기준, 머리글 아래만 비율로 줄임
+const cyYShow = (y, g) => y <= g.hy ? y : g.hy + (y - g.hy) * g.ys;
+const cyYSave = (y, g) => y <= g.hy ? y : g.hy + (y - g.hy) / g.ys;
 function cyPlaceBlasts() {
   document.querySelectorAll('#cySheet .cy-block').forEach(blk => {
     blk.querySelectorAll(':scope > .blast').forEach(x => x.remove());
@@ -1988,7 +2253,7 @@ function cyPlaceBlasts() {
       const w = blastStyle(el, bl);
       el.innerHTML = `<div class="bimg" title="끌어서 옮기기">${blastSvg()}<button type="button" class="bx" title="스티커 지우기">×</button><span class="brs" title="끌어서 크기 조절"></span></div>`
         + `<div class="bt">발파시간 : <input data-bt value="${esc(bl.t || '')}" placeholder="00:00" inputmode="numeric" maxlength="5"></div>`;
-      el.style.left = (g.x0 + bl.x * g.ppm - w / 2) + 'px'; el.style.top = (g.top + bl.y) + 'px';
+      el.style.left = (g.x0 + bl.x * g.ppm - w / 2) + 'px'; el.style.top = (g.top + cyYShow(bl.y, g)) + 'px';
       blk.appendChild(el);
     });
   });
@@ -1999,7 +2264,7 @@ document.getElementById('cyBlast').onclick = () => {
   // 화면에 보이는 방향 표에 넣음 (가로는 보이는 부분 가운데, 세로는 작업 첫 줄 쯤)
   const blk = blks.find(b => { const r = b.getBoundingClientRect(); return r.top <= mid && r.bottom >= mid; }) || blks.find(b => b.getBoundingClientRect().bottom > 0) || blks[0];
   const k = blk.dataset.dir, g = cyTlGeom(blk), b = blk.getBoundingClientRect();
-  const cx = (Math.max(wrap.left, b.left + g.x0) + Math.min(wrap.right, b.left + g.x0 + 1440 * g.ppm)) / 2 - b.left;
+  const z = CY.zoom || 1, cx = ((Math.max(wrap.left, b.left + g.x0 * z) + Math.min(wrap.right, b.left + (g.x0 + 1440 * g.ppm) * z)) / 2 - b.left) / z;
   const sh = CY.sheets[k] || (CY.sheets[k] = { rows: {} }), L = sh.blasts || (sh.blasts = []);
   if (L.length >= 20) { toast('한 방향에 스티커는 20개까지 넣을 수 있습니다.'); return; }
   const bl = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), x: Math.round((cx - g.x0) / g.ppm), y: 48 + (L.length % 4) * 12, t: '' };
@@ -2018,7 +2283,7 @@ document.getElementById('cySheet').addEventListener('pointerdown', e => {   // �
     if (e.button > 0) return; e.preventDefault();
     const el = rs.closest('.blast'), k = el.dataset.dir, bl = (CY.sheets[k].blasts || []).find(x => x.id === el.dataset.bid); if (!bl) return;
     const s0 = bl.s || BLAST_S, sx = e.clientX, sy = e.clientY, cx = el.offsetLeft + el.offsetWidth / 2; el.classList.add('drag'); rs.setPointerCapture(e.pointerId);
-    const mv = ev => { const d = ((ev.clientX - sx) + (ev.clientY - sy)) / 2; bl.s = Math.round(Math.min(160, Math.max(16, s0 + d)));
+    const mv = ev => { const d = ((ev.clientX - sx) + (ev.clientY - sy)) / 2 / (CY.zoom || 1); bl.s = Math.round(Math.min(160, Math.max(16, s0 + d)));
       const w = blastStyle(el, bl); el.style.left = (cx - w / 2) + 'px'; };   // 가운데(시각) 고정
     const up = () => { rs.removeEventListener('pointermove', mv); rs.removeEventListener('pointerup', up); rs.removeEventListener('pointercancel', up);
       el.classList.remove('drag'); if (bl.s !== s0) cySave(k); };
@@ -2031,7 +2296,7 @@ document.getElementById('cySheet').addEventListener('pointerdown', e => {   // �
   const el = img.closest('.blast'), from = el.closest('.cy-block'), sx = e.clientX, sy = e.clientY, l0 = el.offsetLeft, t0 = el.offsetTop;
   let moved = false; el.classList.add('drag'); img.setPointerCapture(e.pointerId);
   const move = ev => { const dx = ev.clientX - sx, dy = ev.clientY - sy; if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
-    el.style.left = (l0 + dx) + 'px'; el.style.top = (t0 + dy) + 'px'; };
+    const z = CY.zoom || 1; el.style.left = (l0 + dx / z) + 'px'; el.style.top = (t0 + dy / z) + 'px'; };
   const up = () => {
     img.removeEventListener('pointermove', move); img.removeEventListener('pointerup', up); img.removeEventListener('pointercancel', up);
     el.classList.remove('drag'); if (!moved) return;
@@ -2042,7 +2307,8 @@ document.getElementById('cySheet').addEventListener('pointerdown', e => {   // �
     const kf = from.dataset.dir, kt = to.dataset.dir, g = cyTlGeom(to), b = to.getBoundingClientRect();
     const Lf = CY.sheets[kf].blasts, i = Lf.findIndex(x => x.id === el.dataset.bid); if (i < 0) return;
     const bl = Lf[i];
-    bl.x = Math.round((r.left - b.left + r.width / 2 - g.x0) / g.ppm * 10) / 10; bl.y = Math.round(r.top - b.top - g.top);
+    const z = CY.zoom || 1;
+    bl.x = Math.round(((r.left - b.left + r.width / 2) / z - g.x0) / g.ppm * 10) / 10; bl.y = Math.round(cyYSave((r.top - b.top) / z - g.top, g));
     if (kt !== kf) { Lf.splice(i, 1); const st = CY.sheets[kt] || (CY.sheets[kt] = { rows: {} }); (st.blasts || (st.blasts = [])).push(bl); cySave(kt); }
     cySave(kf); cyPlaceBlasts();
   };
@@ -2062,10 +2328,22 @@ async function blastPng(t, size) {
   c.fillStyle = '#c62828'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, W / 2, y + 10.5 * K);
   return { png: cv.toDataURL('image/png').split(',')[1], w: W, h: H };
 }
-function cyFit() {   // 확대·축소하지 않음 (선 간격이 고르지 않게 보이는 원인) — 화면보다 넓으면 옆으로 밀어 보기
+function cyFit(full) {   // 확대·축소하지 않음 (선 간격이 고르지 않게 보이는 원인) — 화면보다 넓으면 옆으로 밀어 보기
   const wrap = document.getElementById('cyWrap'), sh = document.getElementById('cySheet');
   sh.style.transform = ''; wrap.style.height = ''; wrap.style.overflow = 'auto';
   sh.classList.toggle('narrow', CY_HW < 28);
+  // PC: 아래 스크롤 없이 한 화면에 — ① 작업 줄 높이를 줄이고(28px → 최소 22px) ② 그래도 넘치면 표 전체를 줄여 보여 줌
+  //   (1시간 칸이 화면에서 정수 px가 되는 배율만 써서 세로선 간격이 고르게)
+  sh.style.setProperty('--cyRH', '28px'); sh.style.zoom = ''; CY.ys = 1; CY.zoom = 1;
+  const main = document.querySelector('body>main'), rows = sh.querySelectorAll('tr[data-id]').length;
+  if (!full && innerWidth > 760 && rows && main) {
+    let over = main.scrollHeight - main.clientHeight;
+    if (over > 0) { const rh = Math.max(22, Math.min(28, Math.floor(28 - (over + 2) / rows))); sh.style.setProperty('--cyRH', rh + 'px'); CY.ys = rh / 28; over = main.scrollHeight - main.clientHeight; }
+    if (over > 0) {
+      const H = sh.getBoundingClientRect().height, z0 = Math.max(0.5, (H - over - 4) / H), hw = Math.max(1, Math.floor(CY_HW * z0));
+      CY.zoom = hw / CY_HW; sh.style.zoom = CY.zoom.toFixed(4);
+    }
+  }
   cyPlaceBlasts();
 }
 addEventListener('resize', () => {
@@ -2091,6 +2369,99 @@ document.getElementById('cySheet').addEventListener('change', e => {
     cySaveAll();
   } else { const blk = e.target.closest('.cy-block'); if (blk) cySave(blk.dataset.dir); }
 });
+// 방향키로 칸 이동 — 위·아래: 같은 열의 윗줄·아랫줄 (방향 표가 여러 개면 이어서), 왼쪽·오른쪽: 글자 끝에서 옆 칸
+const cyRows = () => [...document.querySelectorAll('#cySheet tr[data-id]')];
+const cyCells = tr => [...tr.querySelectorAll('input.t, input[data-memo]')].filter(i => i.offsetParent !== null);
+function cyPos(el) { const rows = cyRows(), tr = el.closest('tr[data-id]'), r = rows.indexOf(tr); return { rows, r, c: tr ? cyCells(tr).indexOf(el) : -1 }; }
+function cyGo(el, nx) { if (!nx) return; el.dispatchEvent(new Event('change', { bubbles: true })); nx.focus(); nx.select(); }
+document.getElementById('cySheet').addEventListener('keydown', e => {
+  if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || !e.target.matches('input.t, input[data-memo]')) return;
+  const el = e.target, { rows, r, c } = cyPos(el); if (r < 0 || c < 0) return;
+  const at = (rr, cc) => { const row = rows[rr]; if (!row) return null; const cs = cyCells(row); return cs[Math.min(cc, cs.length - 1)] || null; };
+  const all = el.selectionStart === 0 && el.selectionEnd === el.value.length;
+  if (e.key === 'ArrowDown') { e.preventDefault(); cyGo(el, at(r + 1, c)); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); cyGo(el, at(r - 1, c)); }
+  else if (e.key === 'ArrowRight' && (all || el.selectionStart === el.value.length)) { e.preventDefault(); cyGo(el, cyCells(rows[r])[c + 1] || at(r + 1, 0)); }
+  else if (e.key === 'ArrowLeft' && (all || el.selectionEnd === 0)) { e.preventDefault(); const p = cyCells(rows[r])[c - 1]; cyGo(el, p || (rows[r - 1] ? cyCells(rows[r - 1]).pop() : null)); }
+});
+// 붙여넣기: 엑셀·표에서 여러 칸(탭/줄바꿈)을 복사해 오면 지금 칸부터 오른쪽·아래로 채움
+document.getElementById('cySheet').addEventListener('paste', e => {
+  if (!e.target.matches('input.t, input[data-memo]')) return;
+  const txt = (e.clipboardData || window.clipboardData).getData('text') || '';
+  if (!/[\t\n]/.test(txt.replace(/\r?\n$/, ''))) return;   // 한 칸짜리는 보통 붙여넣기
+  e.preventDefault();
+  const lines = txt.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(l => l.split('\t'));
+  const { rows, r, c } = cyPos(e.target); let n = 0, bad = 0; const blks = new Set();
+  lines.forEach((cols, i) => { const row = rows[r + i]; if (!row) return; const cs = cyCells(row);
+    cols.forEach((v, j) => { const inp = cs[c + j]; if (!inp) return; v = v.trim();
+      if (inp.matches('input.t')) { const t = cyParse(v); if (v && (t == null || Number.isNaN(t))) { bad++; return; } inp.value = v ? cyFmt(t) : ''; }
+      else inp.value = v;
+      n++; blks.add(row.closest('.cy-block').dataset.dir); }); });
+  cyCalcAll(); blks.forEach(k => cySave(k));
+  toast(`${n}칸 붙여넣었습니다${bad ? ` · 시간 형식이 아닌 ${bad}칸은 건너뜀` : ''}`);
+});
+// CSV 내보내기 · 불러오기 (날짜·방향마다 작업별 1~4회 시작·종료, 비고) — 담당자·발파 스티커는 CSV에 넣지 않음
+const CY_CSV_HEAD = ['날짜', '방향', '작업', '비고', ...[1, 2, 3, 4].flatMap(n => [`${n}회 시작`, `${n}회 종료`])];
+document.getElementById('cyCsv').onclick = async () => {
+  const dirs = cyDirs(); if (!dirs.length || !CY.jobs) { toast('표가 없습니다.'); return; }
+  dirs.forEach(k => { CY.sheets[k] = cyCollect(k); });
+  const pairs = dirs.flatMap(k => (CY.dates[k] || []).map(d => [k, d])).sort((a, b) => a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : dirs.indexOf(a[0]) - dirs.indexOf(b[0]));
+  if (!pairs.length) { toast('내보낼 시간표가 없습니다.'); return; }
+  const btn = document.getElementById('cyCsv'); btn.disabled = true;
+  try {
+    const out = [CY_CSV_HEAD];
+    for (const [k, d] of pairs) {
+      const data = d === CY.date ? CY.sheets[k] : ((await GTX.api('GET', `/api/cycle/sheet?dir=${k}&date=${d}`)).data || { rows: {} });
+      CY.jobs.forEach(j => { const r = (data.rows || {})[j.id]; if (!r) return; const t = r.t || [];
+        out.push([d, dirTitle(k), j.name, r.memo || j.memo || '', ...[0, 1, 2, 3].flatMap(n => [(t[n] || [])[0] || '', (t[n] || [])[1] || ''])]); });
+    }
+    download(`사이클타임_${safeName(S.siteName)}_${pairs[0][1]}~${pairs[pairs.length - 1][1]}.csv`, '\ufeff' + out.map(csvLine).join('\r\n'), 'text/csv');
+    toast(`${pairs.length}개 시간표 (${out.length - 1}줄)를 CSV로 저장했습니다.`);
+  } catch (err) { alert('CSV 내보내기 실패: ' + err.message); } finally { btn.disabled = false; }
+};
+document.getElementById('cyCsvFile').onchange = e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const rd = new FileReader(); rd.onload = () => cyCsvImport(String(rd.result)); rd.readAsText(f, 'utf-8');
+};
+async function cyCsvImport(text) {
+  const dirs = cyDirs(); if (!dirs.length || !CY.jobs) { toast('표가 없습니다.'); return; }
+  const rows = parseCsv(text); if (!rows.length) { alert('CSV가 비어 있습니다.'); return; }
+  const h = rows[0].map(x => x.trim()), col = n => h.indexOf(n);
+  if (col('날짜') < 0 || col('방향') < 0 || col('작업') < 0) { alert('CSV 첫 줄(머리글)에 날짜 · 방향 · 작업 열이 있어야 합니다. ⬇️ CSV 내보내기로 받은 파일 형식을 쓰세요.'); return; }
+  const tCol = [1, 2, 3, 4].map(n => [col(`${n}회 시작`), col(`${n}회 종료`)]);
+  const errs = [], sheets = {}, used = {};
+  const dirOf = v => { v = String(v || '').trim(); return dirs.find(k => k === v || dirTitle(k) === v || S.dirs[k].name === v); };
+  rows.slice(1).forEach((r, i) => {
+    const ln = i + 2, g = n => (n < 0 ? '' : String(r[n] ?? '').trim());
+    const d = g(col('날짜')).replace(/[./]/g, '-'), k = dirOf(g(col('방향'))), nm = g(col('작업')), memo = g(col('비고'));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { errs.push(`${ln}줄: 날짜 형식(YYYY-MM-DD)이 아닙니다`); return; }
+    if (!k) { errs.push(`${ln}줄: 사용 중인 방향이 아닙니다 (${g(col('방향'))})`); return; }
+    const key = k + '|' + d, u = used[key] || (used[key] = new Set());
+    // 작업 이름으로 찾음 — 같은 이름이 여러 줄이면(장비 인양 및 하역 등) 비고가 같은 항목 → 아직 안 쓴 항목 순서
+    const j = CY.jobs.find(x => x.name === nm && (x.memo || '') === memo && !u.has(x.id)) || CY.jobs.find(x => x.name === nm && !u.has(x.id));
+    if (!j) { errs.push(`${ln}줄: 작업 항목을 찾지 못했습니다 (${nm || '빈칸'})`); return; }
+    const t = tCol.map(([a, b]) => [a, b].map(n => { const v = g(n); if (!v) return ''; const m = cyParse(v); if (m == null || Number.isNaN(m)) { errs.push(`${ln}줄: 시간 형식이 아닙니다 (${v})`); return ''; } return cyFmt(m); }));
+    u.add(j.id); (sheets[key] = sheets[key] || {})[j.id] = { t, memo: memo !== (j.memo || '') ? memo : '' };
+  });
+  if (errs.length) { alert(`CSV에 고칠 줄이 있어 아무것도 바꾸지 않았습니다.\n\n${errs.slice(0, 12).join('\n')}${errs.length > 12 ? `\n… 외 ${errs.length - 12}건` : ''}`); return; }
+  const keys = Object.keys(sheets).sort((a, b) => a.slice(2) < b.slice(2) ? -1 : 1); if (!keys.length) { alert('반영할 줄이 없습니다.'); return; }
+  const ds = [...new Set(keys.map(x => x.slice(2)))].sort(), over = keys.filter(x => (CY.dates[x[0]] || []).includes(x.slice(2))).length;
+  if (!await askYesNo(`CSV의 시간표를 반영할까요?\n\n날짜 ${ds.length}일 (${ds[0]} ~ ${ds[ds.length - 1]}) · 방향별 시간표 ${keys.length}개\n이미 있는 시간표 ${over}개는 CSV 내용으로 바뀝니다 (담당자·발파 스티커는 그대로).`)) { toast('취소되었습니다.'); return; }
+  dirs.forEach(k => { CY.sheets[k] = cyCollect(k); });
+  Object.values(CY.timers).forEach(clearTimeout);   // 입력 중이던 값은 위에서 모아 함께 저장 — 늦게 도는 자동 저장이 CSV 내용을 덮지 않게
+  let ok = 0;
+  try {
+    for (const key of keys) {
+      const k = key[0], d = key.slice(2);
+      const cur = d === CY.date ? CY.sheets[k] : ((await GTX.api('GET', `/api/cycle/sheet?dir=${k}&date=${d}`)).data || {});
+      const data = { ...cur, rows: { ...Object.fromEntries(Object.entries(cur.rows || {}).filter(([id]) => !CY.jobs.some(x => x.id === id))), ...sheets[key] } };
+      await GTX.api('PUT', '/api/cycle/sheet', { dir: k, date: d, data }); ok++;
+      const L = CY.dates[k] || (CY.dates[k] = []); if (!L.includes(d)) L.push(d);
+    }
+  } catch (err) { alert(`CSV 반영 중 오류 (${ok}/${keys.length}개 반영됨): ${err.message}`); }
+  CY.loadedKey = ''; await renderCycle();
+  toast(`CSV에서 시간표 ${ok}개를 반영했습니다.`);
+}
 // 시간 칸에서 Enter → 다음 칸 (Shift+Enter → 앞 칸)
 document.getElementById('cySheet').addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.isComposing || !e.target.matches('input.t')) return;
@@ -2128,29 +2499,85 @@ document.getElementById('cyCopy').onclick = async () => {
     toast(`${src.map(x => x[1]).filter((v, i, a) => a.indexOf(v) === i).join(', ')} 시간표를 복사했습니다.`);
   } catch (err) { alert(err.message); }
 };
-document.getElementById('cyXls').onclick = () => {
+// 사이클 타임 엑셀: 날짜 하루 = 시트 한 장. 당일분 / 월분(기본: 전월) / 전체분
+const cyXlsBase = () => ({ hostClass: '', root: '.cy-sheet',
+  collect: root => [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.hasAttribute('data-skip')).concat([...root.querySelectorAll('.cy-title,.xt')]),
+  onePage: true, snapX: 0.25, minColW: 0.02,
+  fixX: (boxes, root, R0) => root.querySelectorAll('.cy-block').forEach(blk => {   // 시간표 칸: 분 단위로 정확히 (07시 머리글 왼쪽 ~ 06시 머리글 오른쪽 = 1440분)
+    const hs = blk.querySelectorAll('th.hh'), a = hs[0].getBoundingClientRect().left - R0.left, K = (hs[hs.length - 1].getBoundingClientRect().right - R0.left - a) / 1440;
+    boxes.forEach(bx => { if (bx.el.dataset.m0 != null && blk.contains(bx.el)) { bx.x0 = a + bx.el.dataset.m0 * K; bx.x1 = a + bx.el.dataset.m1 * K; } });
+  }) });
+const cyBlastImages = sheets => async (root, R0) => {   // 발파 스티커 (화면과 같은 시각·높이)
+  const out = [];
+  for (const blk of root.querySelectorAll('.cy-block')) {
+    const L = (sheets[blk.dataset.dir] || {}).blasts || []; if (!L.length) continue;
+    const hs = blk.querySelectorAll('th.hh'), x0 = hs[0].getBoundingClientRect().left - R0.left, ppm = (hs[hs.length - 1].getBoundingClientRect().right - R0.left - x0) / 1440;
+    const top = blk.querySelector('table.cy').getBoundingClientRect().top - R0.top;
+    for (const bl of L) { const im = await blastPng(bl.t, bl.s); out.push({ ...im, x: x0 + bl.x * ppm - im.w / 2, y: top + bl.y }); }
+  }
+  return out;
+};
+const cyDayName = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
+function cyExportDay() {   // 당일분: 화면의 날짜 한 장
   if (!cyDirs().length || !CY.jobs) { toast('표가 없습니다.'); return; }
   cyDirs().forEach(k => { CY.sheets[k] = cyCollect(k); });   // 화면에 입력 중인 값까지 반영
-  return xlsxFromHtml({ btn: document.getElementById('cyXls'), html: `<div class="cy-sheet cy-xl">${buildCycle(true)}</div>`, root: '.cy-sheet',
-    collect: root => [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.hasAttribute('data-skip')).concat([...root.querySelectorAll('.cy-title,.xt')]),
-    onePage: true, snapX: 0.25, minColW: 0.02,
-    fixX: (boxes, root, R0) => root.querySelectorAll('.cy-block').forEach(blk => {   // 시간표 칸: 분 단위로 정확히 (07시 머리글 왼쪽 ~ 06시 머리글 오른쪽 = 1440분)
-      const hs = blk.querySelectorAll('th.hh'), a = hs[0].getBoundingClientRect().left - R0.left, K = (hs[hs.length - 1].getBoundingClientRect().right - R0.left - a) / 1440;
-      boxes.forEach(bx => { if (bx.el.dataset.m0 != null && blk.contains(bx.el)) { bx.x0 = a + bx.el.dataset.m0 * K; bx.x1 = a + bx.el.dataset.m1 * K; } });
-    }),
-    images: async (root, R0) => {   // 발파 스티커 (화면과 같은 시각·높이)
-      const out = [];
-      for (const blk of root.querySelectorAll('.cy-block')) {
-        const L = (CY.sheets[blk.dataset.dir] || {}).blasts || []; if (!L.length) continue;
-        const hs = blk.querySelectorAll('th.hh'), x0 = hs[0].getBoundingClientRect().left - R0.left, ppm = (hs[hs.length - 1].getBoundingClientRect().right - R0.left - x0) / 1440;
-        const top = blk.querySelector('table.cy').getBoundingClientRect().top - R0.top;
-        for (const bl of L) { const im = await blastPng(bl.t, bl.s); out.push({ ...im, x: x0 + bl.x * ppm - im.w / 2, y: top + bl.y }); }
-      }
-      return out;
-    }, sheet: `사이클타임 ${CY.date}`, file: `사이클타임_${safeName(S.siteName)}_${CY.date}.xlsx` });
-};
-window.addEventListener('beforeprint', () => document.body.classList.toggle('pr-cycle', activeTab() === 'cycle'));
-window.addEventListener('afterprint', () => document.body.classList.remove('pr-cycle'));
+  return xlsxFromHtml({ ...cyXlsBase(), btn: document.getElementById('cyXlsDay'), html: `<div class="cy-sheet cy-xl">${buildCycle(true)}</div>`,
+    images: cyBlastImages(CY.sheets), sheet: `사이클타임 ${CY.date}`, file: `사이클타임_${safeName(S.siteName)}_${CY.date}.xlsx` });
+}
+// 여러 날짜: 서버에서 그날 시간표를 받아 잠깐 그 날짜로 그린 뒤 되돌림 (저장하지 않음)
+async function cyExportDates(dates, btn, file) {
+  if (!dates.length) { toast('내보낼 사이클 타임이 없습니다.'); return; }
+  cyDirs().forEach(k => { CY.sheets[k] = cyCollect(k); });
+  const st = document.getElementById('cxState'); st.textContent = `⏳ 시간표 ${dates.length}일 불러오는 중…`;
+  const dirs = cyDirs(), got = {};
+  try {
+    for (const d of dates) {
+      const rs = await Promise.all(dirs.map(k => GTX.api('GET', `/api/cycle/sheet?dir=${k}&date=${d}`)));
+      got[d] = Object.fromEntries(dirs.map((k, i) => [k, rs[i].data || { rows: {}, day: '', night: '', note: '' }]));
+    }
+  } catch (err) { st.textContent = '⚠️ 불러오기 실패: ' + err.message; return; }
+  st.textContent = '';
+  const pages = dates.map(d => ({ sheet: cyDayName(d), images: cyBlastImages(got[d]), html: () => {
+    const keep = [CY.date, CY.sheets]; CY.date = d; CY.sheets = got[d];
+    try { return `<div class="cy-sheet cy-xl">${buildCycle(true)}</div>`; } finally { [CY.date, CY.sheets] = keep; } } }));
+  await xlsxFromHtml({ ...cyXlsBase(), btn, pages, file });
+  st.textContent = `✅ ${dates.length}일 (시트 ${dates.length}장) 파일을 만들었습니다.`;
+}
+const cyAllDates = () => [...new Set(cyDirs().flatMap(k => CY.dates[k] || []))].sort();
+// 날짜 → 관리도와 같은 달 (지금 관리 기간과 같은 시작일로 나눈 기간의 가운데 날짜의 달)
+function monthKeyOf(d) {
+  let n = 0; while (periodAt(n).start > d) n--; while (periodAt(n + 1).start <= d) n++;
+  const p = periodAt(n), days = n ? p.days : Math.round((parse(periodAt(1).start) - parse(p.start)) / 864e5);
+  return { key: periodMonth(p.start, days), start: p.start, end: addDays(p.start, days - 1) };
+}
+function openCyXlsModal() {
+  if (!cyDirs().length || !CY.jobs) { toast('표가 없습니다.'); return; }
+  const all = cyAllDates(), groups = {};
+  all.forEach(d => { const m = monthKeyOf(d); (groups[m.key] = groups[m.key] || { ...m, dates: [] }).dates.push(d); });
+  const keys = Object.keys(groups).sort();
+  const cur = monthKeyOf(CY.date).key, prevKey = keys.filter(k => k < cur).pop();
+  const fd = d => d.slice(5).replace('-', '/');
+  document.getElementById('cxDay').textContent = `${CY.date} (${WD[parse(CY.date).getDay()]}) 한 장`;
+  const sel = document.getElementById('cxMonth');
+  sel.innerHTML = keys.length ? keys.slice().reverse().map(k => `<option value="${k}"${k === (prevKey || keys[keys.length - 1]) ? ' selected' : ''}>${monthLabel(k)}${k === prevKey ? ' (전월)' : k === cur ? ' (당월)' : ''} · ${fd(groups[k].start)}~${fd(groups[k].end)} · ${groups[k].dates.length}일</option>`).join('') : '<option value="">입력된 시간표 없음</option>';
+  sel.disabled = !keys.length; document.getElementById('cxMonthBtn').disabled = !keys.length; document.getElementById('cxAllBtn').disabled = !all.length;
+  CY.xlGroups = groups;
+  document.getElementById('cxAll').textContent = all.length ? `시간표가 있는 모든 날짜 — ${all[0]} ~ ${all[all.length - 1]}, ${all.length}일 (시트 ${all.length}장) · 파일 하나` : '입력된 시간표가 없습니다.';
+  document.getElementById('cxState').textContent = '';
+  document.getElementById('cyXlsModal').hidden = false;
+}
+const closeCyXls = () => { document.getElementById('cyXlsModal').hidden = true; };
+document.getElementById('cyXls').onclick = openCyXlsModal;
+document.getElementById('cxClose').onclick = closeCyXls;
+document.getElementById('cyXlsModal').addEventListener('click', e => { if (e.target.id === 'cyXlsModal') closeCyXls(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('cyXlsModal').hidden && document.getElementById('modal').hidden) closeCyXls(); });
+document.getElementById('cyXlsDay').onclick = cyExportDay;
+document.getElementById('cxMonthBtn').onclick = () => { const k = document.getElementById('cxMonth').value, g = CY.xlGroups && CY.xlGroups[k]; if (!g) return;
+  return cyExportDates(g.dates, document.getElementById('cxMonthBtn'), `사이클타임_${safeName(S.siteName)}_${k}.xlsx`); };
+document.getElementById('cxAllBtn').onclick = () => { const a = cyAllDates();
+  return cyExportDates(a, document.getElementById('cxAllBtn'), `사이클타임_${safeName(S.siteName)}_전체_${a[0]}~${a[a.length - 1]}.xlsx`); };
+window.addEventListener('beforeprint', () => { document.body.classList.toggle('pr-cycle', activeTab() === 'cycle'); if (activeTab() === 'cycle') cyFit(true); });   // 인쇄는 원래 줄 높이
+window.addEventListener('afterprint', () => { const c = document.body.classList.contains('pr-cycle'); document.body.classList.remove('pr-cycle'); if (c) cyFit(); });
 
 /* 설정: 현장 직원 */
 let staffTimer = null;
@@ -2291,7 +2718,8 @@ async function boot() {
     ME = me.user; ROLE = st.role; SITE = st.site;
     if (st.state) { S = migrate(st.state); snap = takeSnap(S); }
     else { S = SITE.template === 'sample' ? seed() : emptyState(); snap = canMaster() ? takeSnap(null) : takeSnap(S); }
-    if (!S.periodStart) { const e = emptyState(); S.periodStart = e.periodStart; S.periodDays = S.periodDays || e.periodDays; if (!S.month) S.month = e.month; }
+    if (!S.periodStart) { const e = emptyState(); S.periodStart = e.periodStart; S.periodDays = S.periodDays || e.periodDays; }
+    S.month = periodMonth();   // 관리도 제목 연월은 관리 기간 기준
     if (!S.siteName && SITE.name) S.siteName = SITE.name;
     updateHeaderUser();
     if (ROLE === 'admin') { GTX.mountAdminTabs(document.querySelector('body > header'), SITE); document.getElementById('navHelp').hidden = true; }   // 전체 관리자 공통 탭 (사용법 포함)
@@ -2378,7 +2806,6 @@ function drawWizard() {
       <div class="wz-grid">
         <label class="wz-f"><span>시공 기간 시작일 <i>*</i></span><input type="date" data-w="periodStart" value="${wv(W.periodStart)}"></label>
         <label class="wz-f"><span>일수 <i>*</i></span><input type="number" min="1" max="62" data-w="periodDays" value="${wv(W.periodDays)}"></label>
-        <label class="wz-f"><span>관리도 제목 연월</span><input type="month" data-w="month" value="${wv(W.month)}"></label>
         <label class="wz-f" style="grid-column:1/-1"><span>결재란 <small>(쉼표로 구분)</small></span><input data-w="approvals" value="${wv(W.approvals)}"></label>
       </div>
       <div class="wz-sec">📋 입력 내용 확인</div>
@@ -2439,7 +2866,7 @@ async function wzFinish() {
     const oldTypes = S.units.map(u => u.type);
     S.units = W.units.filter(u => u.type.trim()).map(u => ({ type: u.type.trim(), adv: u.adv.map(v => String(v).trim()), sc: u.sc.map(v => String(v).trim()), rb: u.rb.map(v => String(v).trim()) }));
     S.aux = W.aux.filter(a => a[0].trim() || a[1].trim()).map(a => [a[0].trim(), a[1].trim()]);
-    S.periodStart = W.periodStart; S.periodDays = +W.periodDays; if (W.month) S.month = W.month;
+    S.periodStart = W.periodStart; S.periodDays = +W.periodDays; S.month = periodMonth();
     S.approvals = W.approvals.split(',').map(x => x.trim()).filter(Boolean);
     clearTimeout(syncTimer); syncTimer = null; clearTimeout(retryTimer); retryTimer = null;
     while (syncing) await new Promise(r => setTimeout(r, 100));

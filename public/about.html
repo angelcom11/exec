@@ -206,7 +206,7 @@ ol.timeline>li.now::before{background:var(--yellow,#f5c400);border-color:var(--n
         <a class="btn p" href="/login">로그인</a>
         <a class="btn o" href="#install">직접 설치하기</a>
       </div>
-      <p class="meta"><b id="ver">v1.1.0</b> · 오픈소스 · Docker Compose 한 번에 설치</p>
+      <p class="meta"><b id="ver">v1.1.1</b> · 오픈소스 · Docker Compose 한 번에 설치</p>
     </div>
     <div class="hero-shot"><img src="/static/about/report.webp" width="1400" height="568" alt="자동으로 만들어진 월간 굴착관리도 화면 — 날짜별 시공 TYPE, 계획·시공 굴진량, 숏크리트 설계·시공·대비, 미달 사유 표"></div>
   </div>
@@ -370,13 +370,13 @@ ol.timeline>li.now::before{background:var(--yellow,#f5c400);border-color:var(--n
     </div>
     <div class="rise">
 <pre><span class="c"># 묶음 받기 · 풀기 · 설치</span>
-curl -LO https://github.com/angelcom11/exec/releases/download/v1.1.0/exec-1.1.0-docker.tar.gz
-tar -xzf exec-1.1.0-docker.tar.gz && cd exec-1.1.0
+curl -LO https://github.com/angelcom11/exec/releases/download/v1.1.1/exec-1.1.1-docker.tar.gz
+tar -xzf exec-1.1.1-docker.tar.gz && cd exec-1.1.1
 ./install.sh
 
 <span class="c"># 확인</span>
 curl http://localhost:8095/healthz
-<span class="c"># {"ok":true,"version":"1.1.0"}</span></pre>
+<span class="c"># {"ok":true,"version":"1.1.1"}</span></pre>
     </div>
   </div>
 </section>
@@ -389,7 +389,8 @@ curl http://localhost:8095/healthz
       <p class="sec-lead">원본 엑셀 한 장에서 시작해 현장에서 써 보며 바꿔 온 기록입니다. 버전마다 무엇이 달라졌는지 간단히 정리했습니다.</p>
     </div>
     <ol class="timeline rise">
-      <li class="now"><div class="tl-v"><b>v1.1.0</b><span>2026-12-19</span></div><div class="tl-b"><h3>공사 → 현장 → 공종, 공사 관리자</h3><ul><li>🏢 공사명 아래 여러 현장, 현장 아래 여러 공종 — 기존 현장 이름은 공사명/현장명으로 자동 분리</li><li>공사 관리자 역할 — 같은 공사의 모든 현장 관리(통합 현황·편집·직원 승인)</li><li>사용자 추가: 공사 → 현장·공사 관리자 → 역할, 직원 등록: 공사명 → 현장명</li><li>통합 현황을 공사명별로 묶어 표시, 사용법 캡처 새로 촬영</li></ul></div></li>
+      <li class="now"><div class="tl-v"><b>v1.1.1</b><span>2026-12-19</span></div><div class="tl-b"><h3>관리 화면을 카드로</h3><ul><li>공사명·현장·사용자를 깔끔한 카드로 — 공사명은 ✏️로 수정, 현장은 눌러서 펼치기, 사용자는 눌러서 수정 창</li><li>⚙️ 공종 설정 → 그 현장의 방향 설정으로 바로, 공종은 목록에서 고르기</li></ul></div></li>
+      <li><div class="tl-v"><b>v1.1.0</b><span>2026-12-19</span></div><div class="tl-b"><h3>공사 → 현장 → 공종, 공사 관리자</h3><ul><li>🏢 공사명 아래 여러 현장, 현장 아래 여러 공종 — 기존 현장 이름은 공사명/현장명으로 자동 분리</li><li>공사 관리자 역할 — 같은 공사의 모든 현장 관리(통합 현황·편집·직원 승인)</li><li>사용자 추가: 공사 → 현장·공사 관리자 → 역할, 직원 등록: 공사명 → 현장명</li><li>통합 현황을 공사명별로 묶어 표시, 사용법 캡처 새로 촬영</li></ul></div></li>
       <li><div class="tl-v"><b>v1.0.5</b><span>2026-12-18</span></div><div class="tl-b"><h3>사용법 화면 캡처 · 입력은 간단하게, 내보내기는 넓게</h3><ul><li>📸 사용법 ‘따라 하기’ — 실제 화면 캡처 18장과 예제 데이터로 1번부터 순서대로 안내, 처음 쓰는 순서 로드맵</li><li>작업내용 입력 첫 화면 = 오늘 하루치, 기간 전체는 ‘📋 전체 작업내용’ 창(✏️ 수정)</li><li>관리 기간을 설정 · 백업으로, 관리도 제목 연월 자동</li><li>굴착관리도 ◀ 전월 · 당월 · 다음월 ▶, 엑셀 당월분 · 연도별 · 전체</li><li>사이클 타임 엑셀 당일분 · 전월분 · 전체분, CSV, 방향키 이동, 여러 칸 붙여넣기</li><li>상단 메뉴 고정, PC 한 화면 맞춤, 텔레그램 받는 사람 폰 카드</li></ul></div></li>
       <li><div class="tl-v"><b>v1.0.4</b><span>2026-12-17</span></div><div class="tl-b"><h3>직원 등록과 전단면</h3><ul><li>로그인 화면 👷 직원 등록 → 관리자 승인, 🔔 텔레그램 알림(여러 사람·단체방)</li><li>전체 관리자 첫 화면 = 통합 현황(승인 대기 알림)</li><li>⛏️ 전단면 — 단위수량·작업내용 입력·관리도·통합 현황·CSV·엑셀</li><li>💥 발파 스티커, 🙈 시작·종료 숨기기, 메뉴·용어 정리(현장관리·공사명·굴진방향·공종)</li></ul></div></li>
       <li><div class="tl-v"><b>v1.0.3</b><span>2026-12-17</span></div><div class="tl-b"><h3>사이클 타임</h3><ul><li>⏱️ 사이클 타임 탭 — 1~4회 시간표, 1분 단위 막대, 엑셀 내보내기, 현장별 작업 항목</li><li>📝 당일 데이터 입력 창, 👷 현장 직원 목록(CSV · JSON 백업)</li></ul></div></li>

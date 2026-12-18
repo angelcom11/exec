@@ -385,6 +385,7 @@ body.pr-cycle section#tab-report{display:none!important}
 .xm-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.xm-t b{font-size:14px}.xm-t .hint{font-size:12px;margin:0}
 .xm-opt>.btn{flex:0 0 auto;min-width:92px;height:36px;font-weight:700}
 .ydrop{position:relative;margin-top:4px;max-width:260px}
+.xm-sel{margin-top:4px;height:34px;max-width:100%;border:1px solid var(--line);border-radius:5px;padding:0 6px;font-family:inherit;font-size:13px;background:#fff}
 .ydrop summary{list-style:none;cursor:pointer;height:34px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;border:1px solid var(--line);border-radius:5px;background:#fff;font-size:13px}
 .ydrop summary::-webkit-details-marker{display:none}.ydrop summary::after{content:'▾';color:var(--mute)}
 .ydrop[open] summary::after{content:'▴'}
@@ -661,7 +662,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
         <button class="btn g" id="cyBlast" title="발파 스티커 넣기 — 끌어서 옮기고, 아래 칸에 발파시간을 입력">💥 발파</button>
         <button class="btn g" id="cyCopy" title="바로 전에 입력한 날의 시간표를 이 날짜로 복사">⧉ 전날 시간 복사</button>
         <button class="btn g" id="cyClear" title="이 날짜의 시간을 모두 지움">시간 지우기</button>
-        <button class="btn g" id="cyXls" title="화면의 사이클 타임 표와 같은 선·색·글자 위치로 엑셀 파일(.xlsx)을 만듭니다"><span>📥 엑셀<span class="m-hide">(.xlsx)로</span> 내보내기</span></button>
+        <button class="btn g" id="cyXls" title="당일분 · 월분(전월) · 전체분 중에서 골라 엑셀 파일(.xlsx)로 내보냅니다"><span>📥 엑셀<span class="m-hide">(.xlsx)로</span> 내보내기</span></button>
         <button class="btn" id="cyPrint"><span>🖨️ 인쇄<span class="m-hide"> (A3 가로)</span></span></button></div></div>
     </div>
     <p class="hint" id="cyHint" style="margin:10px 0 0">시간은 <b>0730</b> · <b>7:30</b> · <b>1835</b>처럼 1분 단위로 입력하고 <b>Enter</b>를 누르면 다음 칸으로 넘어갑니다. 07:00보다 이른 시각은 다음날로 봅니다. 굴진장·STA·지보패턴은 같은 날짜의 작업내용 입력에서 자동으로 가져옵니다. 굴착관리도처럼 ⚙️ 설정 · 백업 → 방향 설정 · 기초값에서 ‘사용’을 켠 방향이 모두 한 장에 차례로 나옵니다. 작업 항목도 설정에서 바꿀 수 있습니다.</p>
@@ -788,6 +789,20 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
     <div class="xm-opt"><div class="xm-t"><b>📚 전체</b><span class="hint" id="xmAll"></span></div>
       <button type="button" class="btn" id="btnXlsAll">내보내기</button></div>
     <p class="hint" id="xmState"></p>
+  </div>
+</div>
+<div class="modal-bg" id="cyXlsModal" hidden>
+  <div class="modal xm" role="dialog" aria-modal="true" aria-labelledby="cxTitle">
+    <div class="xm-head"><h2 id="cxTitle">📥 사이클 타임 엑셀로 내보내기</h2><button type="button" class="btn g s" id="cxClose">✕ 닫기</button></div>
+    <p class="hint xm-lead">화면의 사이클 타임 표와 같은 선·색·글자 위치(발파 스티커 포함)로 만듭니다. 여러 날이면 날짜마다 시트 하나씩 들어갑니다.</p>
+    <div class="xm-opt"><div class="xm-t"><b>📄 당일분</b><span class="hint" id="cxDay"></span></div>
+      <button type="button" class="btn" id="cyXlsDay">내보내기</button></div>
+    <div class="xm-opt"><div class="xm-t"><b>🗓️ 전월분 <small style="font-weight:400">(다른 달도 선택)</small></b><span class="hint">고른 달의 날짜마다 시트 하나 · 파일 하나</span>
+        <select id="cxMonth" class="xm-sel"></select></div>
+      <button type="button" class="btn" id="cxMonthBtn">내보내기</button></div>
+    <div class="xm-opt"><div class="xm-t"><b>📚 전체분</b><span class="hint" id="cxAll"></span></div>
+      <button type="button" class="btn" id="cxAllBtn">내보내기</button></div>
+    <p class="hint" id="cxState"></p>
   </div>
 </div>
 <div class="modal-bg" id="modal" hidden>
@@ -1613,9 +1628,10 @@ async function xlsxFromHtml(o) {
       for (let r = r1; r <= r2; r++) { putB(r, c1, 'left', B.left); putB(r, c1 - 1, 'right', B.left); putB(r, c2, 'right', B.right); putB(r, c2 + 1, 'left', B.right); }
     }
     BD.forEach((o, key) => { const [r, c] = key.split(':').map(Number); const x = ws.getCell(r, c); x.style = { ...x.style, border: { ...o } }; });
-    if (o.images) {   // 그림(발파 스티커): px 위치 → 열·행 (칸 안 비율까지)
+    const imgs = pg.images || o.images;
+    if (imgs) {   // 그림(발파 스티커): px 위치 → 열·행 (칸 안 비율까지)
       const at = (arr, v) => { if (v <= arr[0]) return 0; for (let i = 0; i < arr.length - 1; i++) if (v < arr[i + 1]) return i + (v - arr[i]) / (arr[i + 1] - arr[i]); return arr.length - 1; };
-      for (const im of await o.images(root, R0)) {
+      for (const im of await imgs(root, R0)) {
         const id = wb.addImage({ base64: im.png, extension: 'png' });
         ws.addImage(id, { tl: { col: at(X, Math.max(0, im.x)), row: at(Y, Math.max(0, im.y)) }, ext: { width: im.w, height: im.h }, editAs: 'oneCell' });
       }
@@ -2323,27 +2339,83 @@ document.getElementById('cyCopy').onclick = async () => {
     toast(`${src.map(x => x[1]).filter((v, i, a) => a.indexOf(v) === i).join(', ')} 시간표를 복사했습니다.`);
   } catch (err) { alert(err.message); }
 };
-document.getElementById('cyXls').onclick = () => {
+// 사이클 타임 엑셀: 날짜 하루 = 시트 한 장. 당일분 / 월분(기본: 전월) / 전체분
+const cyXlsBase = () => ({ hostClass: '', root: '.cy-sheet',
+  collect: root => [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.hasAttribute('data-skip')).concat([...root.querySelectorAll('.cy-title,.xt')]),
+  onePage: true, snapX: 0.25, minColW: 0.02,
+  fixX: (boxes, root, R0) => root.querySelectorAll('.cy-block').forEach(blk => {   // 시간표 칸: 분 단위로 정확히 (07시 머리글 왼쪽 ~ 06시 머리글 오른쪽 = 1440분)
+    const hs = blk.querySelectorAll('th.hh'), a = hs[0].getBoundingClientRect().left - R0.left, K = (hs[hs.length - 1].getBoundingClientRect().right - R0.left - a) / 1440;
+    boxes.forEach(bx => { if (bx.el.dataset.m0 != null && blk.contains(bx.el)) { bx.x0 = a + bx.el.dataset.m0 * K; bx.x1 = a + bx.el.dataset.m1 * K; } });
+  }) });
+const cyBlastImages = sheets => async (root, R0) => {   // 발파 스티커 (화면과 같은 시각·높이)
+  const out = [];
+  for (const blk of root.querySelectorAll('.cy-block')) {
+    const L = (sheets[blk.dataset.dir] || {}).blasts || []; if (!L.length) continue;
+    const hs = blk.querySelectorAll('th.hh'), x0 = hs[0].getBoundingClientRect().left - R0.left, ppm = (hs[hs.length - 1].getBoundingClientRect().right - R0.left - x0) / 1440;
+    const top = blk.querySelector('table.cy').getBoundingClientRect().top - R0.top;
+    for (const bl of L) { const im = await blastPng(bl.t, bl.s); out.push({ ...im, x: x0 + bl.x * ppm - im.w / 2, y: top + bl.y }); }
+  }
+  return out;
+};
+const cyDayName = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
+function cyExportDay() {   // 당일분: 화면의 날짜 한 장
   if (!cyDirs().length || !CY.jobs) { toast('표가 없습니다.'); return; }
   cyDirs().forEach(k => { CY.sheets[k] = cyCollect(k); });   // 화면에 입력 중인 값까지 반영
-  return xlsxFromHtml({ btn: document.getElementById('cyXls'), html: `<div class="cy-sheet cy-xl">${buildCycle(true)}</div>`, root: '.cy-sheet',
-    collect: root => [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.hasAttribute('data-skip')).concat([...root.querySelectorAll('.cy-title,.xt')]),
-    onePage: true, snapX: 0.25, minColW: 0.02,
-    fixX: (boxes, root, R0) => root.querySelectorAll('.cy-block').forEach(blk => {   // 시간표 칸: 분 단위로 정확히 (07시 머리글 왼쪽 ~ 06시 머리글 오른쪽 = 1440분)
-      const hs = blk.querySelectorAll('th.hh'), a = hs[0].getBoundingClientRect().left - R0.left, K = (hs[hs.length - 1].getBoundingClientRect().right - R0.left - a) / 1440;
-      boxes.forEach(bx => { if (bx.el.dataset.m0 != null && blk.contains(bx.el)) { bx.x0 = a + bx.el.dataset.m0 * K; bx.x1 = a + bx.el.dataset.m1 * K; } });
-    }),
-    images: async (root, R0) => {   // 발파 스티커 (화면과 같은 시각·높이)
-      const out = [];
-      for (const blk of root.querySelectorAll('.cy-block')) {
-        const L = (CY.sheets[blk.dataset.dir] || {}).blasts || []; if (!L.length) continue;
-        const hs = blk.querySelectorAll('th.hh'), x0 = hs[0].getBoundingClientRect().left - R0.left, ppm = (hs[hs.length - 1].getBoundingClientRect().right - R0.left - x0) / 1440;
-        const top = blk.querySelector('table.cy').getBoundingClientRect().top - R0.top;
-        for (const bl of L) { const im = await blastPng(bl.t, bl.s); out.push({ ...im, x: x0 + bl.x * ppm - im.w / 2, y: top + bl.y }); }
-      }
-      return out;
-    }, sheet: `사이클타임 ${CY.date}`, file: `사이클타임_${safeName(S.siteName)}_${CY.date}.xlsx` });
-};
+  return xlsxFromHtml({ ...cyXlsBase(), btn: document.getElementById('cyXlsDay'), html: `<div class="cy-sheet cy-xl">${buildCycle(true)}</div>`,
+    images: cyBlastImages(CY.sheets), sheet: `사이클타임 ${CY.date}`, file: `사이클타임_${safeName(S.siteName)}_${CY.date}.xlsx` });
+}
+// 여러 날짜: 서버에서 그날 시간표를 받아 잠깐 그 날짜로 그린 뒤 되돌림 (저장하지 않음)
+async function cyExportDates(dates, btn, file) {
+  if (!dates.length) { toast('내보낼 사이클 타임이 없습니다.'); return; }
+  cyDirs().forEach(k => { CY.sheets[k] = cyCollect(k); });
+  const st = document.getElementById('cxState'); st.textContent = `⏳ 시간표 ${dates.length}일 불러오는 중…`;
+  const dirs = cyDirs(), got = {};
+  try {
+    for (const d of dates) {
+      const rs = await Promise.all(dirs.map(k => GTX.api('GET', `/api/cycle/sheet?dir=${k}&date=${d}`)));
+      got[d] = Object.fromEntries(dirs.map((k, i) => [k, rs[i].data || { rows: {}, day: '', night: '', note: '' }]));
+    }
+  } catch (err) { st.textContent = '⚠️ 불러오기 실패: ' + err.message; return; }
+  st.textContent = '';
+  const pages = dates.map(d => ({ sheet: cyDayName(d), images: cyBlastImages(got[d]), html: () => {
+    const keep = [CY.date, CY.sheets]; CY.date = d; CY.sheets = got[d];
+    try { return `<div class="cy-sheet cy-xl">${buildCycle(true)}</div>`; } finally { [CY.date, CY.sheets] = keep; } } }));
+  await xlsxFromHtml({ ...cyXlsBase(), btn, pages, file });
+  st.textContent = `✅ ${dates.length}일 (시트 ${dates.length}장) 파일을 만들었습니다.`;
+}
+const cyAllDates = () => [...new Set(cyDirs().flatMap(k => CY.dates[k] || []))].sort();
+// 날짜 → 관리도와 같은 달 (지금 관리 기간과 같은 시작일로 나눈 기간의 가운데 날짜의 달)
+function monthKeyOf(d) {
+  let n = 0; while (periodAt(n).start > d) n--; while (periodAt(n + 1).start <= d) n++;
+  const p = periodAt(n), days = n ? p.days : Math.round((parse(periodAt(1).start) - parse(p.start)) / 864e5);
+  return { key: periodMonth(p.start, days), start: p.start, end: addDays(p.start, days - 1) };
+}
+function openCyXlsModal() {
+  if (!cyDirs().length || !CY.jobs) { toast('표가 없습니다.'); return; }
+  const all = cyAllDates(), groups = {};
+  all.forEach(d => { const m = monthKeyOf(d); (groups[m.key] = groups[m.key] || { ...m, dates: [] }).dates.push(d); });
+  const keys = Object.keys(groups).sort();
+  const cur = monthKeyOf(CY.date).key, prevKey = keys.filter(k => k < cur).pop();
+  const fd = d => d.slice(5).replace('-', '/');
+  document.getElementById('cxDay').textContent = `${CY.date} (${WD[parse(CY.date).getDay()]}) 한 장`;
+  const sel = document.getElementById('cxMonth');
+  sel.innerHTML = keys.length ? keys.slice().reverse().map(k => `<option value="${k}"${k === (prevKey || keys[keys.length - 1]) ? ' selected' : ''}>${monthLabel(k)}${k === prevKey ? ' (전월)' : k === cur ? ' (당월)' : ''} · ${fd(groups[k].start)}~${fd(groups[k].end)} · ${groups[k].dates.length}일</option>`).join('') : '<option value="">입력된 시간표 없음</option>';
+  sel.disabled = !keys.length; document.getElementById('cxMonthBtn').disabled = !keys.length; document.getElementById('cxAllBtn').disabled = !all.length;
+  CY.xlGroups = groups;
+  document.getElementById('cxAll').textContent = all.length ? `시간표가 있는 모든 날짜 — ${all[0]} ~ ${all[all.length - 1]}, ${all.length}일 (시트 ${all.length}장) · 파일 하나` : '입력된 시간표가 없습니다.';
+  document.getElementById('cxState').textContent = '';
+  document.getElementById('cyXlsModal').hidden = false;
+}
+const closeCyXls = () => { document.getElementById('cyXlsModal').hidden = true; };
+document.getElementById('cyXls').onclick = openCyXlsModal;
+document.getElementById('cxClose').onclick = closeCyXls;
+document.getElementById('cyXlsModal').addEventListener('click', e => { if (e.target.id === 'cyXlsModal') closeCyXls(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('cyXlsModal').hidden && document.getElementById('modal').hidden) closeCyXls(); });
+document.getElementById('cyXlsDay').onclick = cyExportDay;
+document.getElementById('cxMonthBtn').onclick = () => { const k = document.getElementById('cxMonth').value, g = CY.xlGroups && CY.xlGroups[k]; if (!g) return;
+  return cyExportDates(g.dates, document.getElementById('cxMonthBtn'), `사이클타임_${safeName(S.siteName)}_${k}.xlsx`); };
+document.getElementById('cxAllBtn').onclick = () => { const a = cyAllDates();
+  return cyExportDates(a, document.getElementById('cxAllBtn'), `사이클타임_${safeName(S.siteName)}_전체_${a[0]}~${a[a.length - 1]}.xlsx`); };
 window.addEventListener('beforeprint', () => document.body.classList.toggle('pr-cycle', activeTab() === 'cycle'));
 window.addEventListener('afterprint', () => document.body.classList.remove('pr-cycle'));
 

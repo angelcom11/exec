@@ -753,9 +753,10 @@ body>main{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
     <p class="hint" style="margin:6px 0 0">CSV 열 순서: 성명, 직위, 직책, 연락처, E-mail (첫 줄 제목). 불러오면 직원 목록 전체가 CSV 내용으로 바뀝니다 · 엑셀은 ‘CSV UTF-8’로 저장</p>
   </div>
   <div class="card">
-    <h2>방향 설정 · 기초값</h2>
-    <p class="hint">굴진방향은 작업내용 입력 화면의 구역 제목, 공종은 관리도 왼쪽 세로 제목으로 쓰입니다. ‘사용’을 끄면 작업내용 입력과 관리도에서 숨겨집니다. ‘기초 누계’는 이 웹에 입력하기 전까지의 누계입니다. 굴착관리도의 전월까지 = 기초 누계 + 최초 기록일부터 관리 기간 마지막 날까지의 일일 기록 합계 (자동, 총누계와 같은 값).</p>
+    <h2 id="dirs">방향 설정 · 기초값 <span class="hint">— 이 현장의 공종</span></h2>
+    <p class="hint"><b>공종</b> 칸을 누르면 목록에서 고를 수 있습니다(직접 입력도 됨). ‘사용’을 켠 공종이 관리 화면의 현장 카드와 통합 현황, 관리도 왼쪽 세로 제목에 바로 반영됩니다. 굴진방향은 작업내용 입력 화면의 구역 제목입니다. ‘사용’을 끄면 작업내용 입력과 관리도에서 숨겨집니다. ‘기초 누계’는 이 웹에 입력하기 전까지의 누계입니다. 굴착관리도의 전월까지 = 기초 누계 + 최초 기록일부터 관리 기간 마지막 날까지의 일일 기록 합계 (자동, 총누계와 같은 값).</p>
     <div class="scroll"><table class="in" id="baseTable"></table></div>
+    <datalist id="gjList"></datalist>
   </div>
   <div class="card">
     <h2>⏱️ 사이클 타임 작업 항목 <span class="hint">— 이 현장의 사이클 타임 표 줄 순서·이름</span></h2>
@@ -1900,7 +1901,7 @@ function renderSettings() {
   let h = `<thead><tr><th>구분</th><th>사용</th>${F.map(x => `<th>${x[1]}</th>`).join('')}</tr></thead><tbody>`;
   Object.keys(DIRS).forEach(k => { const D = S.dirs[k];
     const val = key => key === 'title' ? dirTitle(k) : key === 'name' ? D.name : key === 'staU' ? D.staStart.u : key === 'staL' ? D.staStart.l : D.base[key];
-    h += `<tr><td class="d">방향 ${DIR_NO[k]}</td><td><input type="checkbox" data-en="${k}" ${D.enabled ? 'checked' : ''} style="width:auto"></td>${F.map(x => `<td><input class="${x[2]||''}" data-b="${k}|${x[0]}" value="${esc(val(x[0]))}"></td>`).join('')}</tr>`; });
+    h += `<tr><td class="d">방향 ${DIR_NO[k]}</td><td><input type="checkbox" data-en="${k}" ${D.enabled ? 'checked' : ''} style="width:auto"></td>${F.map(x => `<td><input class="${x[2]||''}" data-b="${k}|${x[0]}" value="${esc(val(x[0]))}"${x[0] === 'name' ? ' list="gjList" placeholder="공종 고르기 ▾" autocomplete="off"' : ''}></td>`).join('')}</tr>`; });
   document.getElementById('baseTable').innerHTML = h + '</tbody>';
 }
 document.getElementById('baseTable').addEventListener('change', e => {
@@ -2734,6 +2735,12 @@ async function boot() {
     setSaveState('✅ 서버와 동기화됨');
     render();
     if (!st.state && canMaster()) save();          // 새 현장: 초기 데이터를 서버에 기록
+    GTX.api('GET', '/api/state/gongjong').then(r => { document.getElementById('gjList').innerHTML = r.names.map(n => `<option value="${esc(n)}">`).join(''); }).catch(() => {});
+    if (location.hash === '#dirs') {   // 관리 화면 ‘⚙️ 공종 설정’ → 설정 · 백업의 방향 설정으로 바로
+      document.querySelector('nav button[data-tab=settings]')?.click();
+      setTimeout(() => { document.getElementById('dirs')?.scrollIntoView({ block: 'start' }); document.querySelector('#baseTable input[data-b$="|name"]')?.focus({ preventScroll: true }); }, 700);
+      history.replaceState(null, '', location.pathname);
+    }
     if (!SITE.setupDone) {
       if (canMaster()) openWizard();
       else { document.getElementById('setupMsg').textContent = '🧙 현장 관리자가 아직 초기 설정(공사명·방향·단위수량)을 하지 않았습니다. 현장 관리자에게 요청하세요.';

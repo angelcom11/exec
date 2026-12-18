@@ -456,6 +456,15 @@ app.put('/api/cycle/sheet', canEditDaily, needSite, wrap(async (req, res) => {
   res.json({ ok: true, deleted: empty });
 }));
 
+// 공종 이름 고르기 목록: 같은 공사의 현장들이 쓰는 공종 + 자주 쓰는 공종
+const GJ_DEFAULT = ['연결통로', '본선터널', '본선터널 시점방향', '본선터널 종점방향', '경사갱', '수직구', '환기구', '작업구', '정거장', '피난연결통로'];
+app.get('/api/state/gongjong', auth(), needSite, wrap(async (req, res) => {
+  const [r] = await pool.query(`SELECT DISTINCT d.block_name AS n FROM directions d JOIN sites s ON s.id = d.site_id
+    WHERE d.block_name <> '' AND s.project_id <=> (SELECT project_id FROM sites WHERE id = ?) ORDER BY d.block_name`, [req.siteId]);
+  const names = [...new Set([...r.map(x => x.n), ...GJ_DEFAULT])];
+  res.json({ names });
+}));
+
 // 초기 설정 마법사 완료 표시
 app.post('/api/state/setup-done', canEditMaster, needSite, wrap(async (req, res) => {
   await pool.query('UPDATE sites SET setup_done = 1, initialized = 1 WHERE id = ?', [req.siteId]);

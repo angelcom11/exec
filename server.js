@@ -449,7 +449,7 @@ app.put('/api/cycle/sheet', canEditDaily, needSite, wrap(async (req, res) => {
     .map(v => ({ id: String(v.id), x: fin(v.x, -900, 2400), y: fin(v.y, -200, 4000), ...(v.s != null ? { s: Math.round(fin(v.s, 16, 160)) } : {}), t: RE_TIME.test(String(v.t || '')) ? String(v.t) : '' }));
   // 📝 입력상자: x = 07:00부터 분(상자 왼쪽), y = 표 위쪽부터 px, w = 폭 px, t = 글 (최대 20개)
   const memos = (Array.isArray(src.memos) ? src.memos : []).slice(0, 20).filter(v => v && /^[a-z0-9]{1,16}$/.test(String(v.id || '')))
-    .map(v => ({ id: String(v.id), x: fin(v.x, -900, 2400), y: fin(v.y, -200, 4000), w: Math.round(fin(v.w || 150, 60, 600)), t: String(v.t ?? '').slice(0, 300) }));
+    .map(v => ({ id: String(v.id), x: fin(v.x, -900, 2400), y: fin(v.y, -200, 4000), w: Math.round(fin(v.w || 150, 60, 600)), ...(v.h != null ? { h: Math.round(fin(v.h, 26, 600)) } : {}), t: String(v.t ?? '').slice(0, 300) }));
   const data = { rows, day: str(src.day, 200), night: str(src.night, 200), note: str(src.note, 500), blasts, memos };
   const empty = !Object.keys(rows).length && !data.day && !data.night && !data.note && !blasts.length && !memos.length;
   if (empty) await pool.query('DELETE FROM cycle_sheets WHERE site_id=? AND dir_key=? AND work_date=?', [req.siteId, dir, date]);

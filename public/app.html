@@ -326,17 +326,16 @@ table.staff input{width:100%;text-align:left}
 .blast:hover .brs,.blast.drag .brs,.blast:focus-within .brs{display:block}
 @media (pointer:coarse){.blast .brs{display:block}}
 @media print{.blast .brs{display:none!important}}
-.cmemo{position:absolute;z-index:5;min-width:60px;background:#fffbe6;border:1.5px solid #e0b100;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.18);display:flex;flex-direction:column;box-sizing:border-box}
-.cmemo .mh{height:12px;cursor:grab;touch-action:none;background:repeating-linear-gradient(90deg,#f2d35b 0 6px,#f7e08a 6px 12px);border-radius:4px 4px 0 0;position:relative}
-.cmemo.drag{z-index:6;box-shadow:0 6px 16px rgba(0,0,0,.25)}.cmemo.drag .mh{cursor:grabbing}
-.cmemo .mt{padding:3px 6px 4px;font-size:12px;line-height:1.35;color:#3b2f00;min-height:18px;outline:0;white-space:pre-wrap;word-break:break-word;cursor:text}
+.cmemo{position:absolute;z-index:5;min-width:60px;min-height:26px;background:#fffbe6;border:1.5px solid #e0b100;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.18);display:flex;flex-direction:column;box-sizing:border-box;cursor:move;touch-action:none}
+.cmemo.drag{z-index:6;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.cmemo .mt{flex:1;padding:4px 7px;font-size:12px;line-height:1.35;color:#3b2f00;min-height:18px;outline:0;white-space:pre-wrap;word-break:break-word;overflow:hidden;cursor:inherit}
+.cmemo.edit{cursor:auto;touch-action:auto}.cmemo.edit .mt{cursor:text;background:#fff;border-radius:5px}
 .cmemo .mt:empty::before{content:attr(data-ph);color:#b59a3a}
-.cmemo .mt:focus{background:#fff}
 .cmemo .mx{position:absolute;top:-9px;right:-9px;z-index:3;width:16px;height:16px;border-radius:50%;border:0;background:#13294b;color:#fff;font-size:11px;line-height:16px;cursor:pointer;display:none;padding:0}
-.cmemo .mrs{position:absolute;right:-6px;bottom:-6px;width:13px;height:13px;border-radius:3px;background:#fff;border:1.5px solid #13294b;cursor:ew-resize;touch-action:none;display:none;box-sizing:border-box}
+.cmemo .mrs{position:absolute;right:-6px;bottom:-6px;width:13px;height:13px;border-radius:3px;background:#fff;border:1.5px solid #13294b;cursor:nwse-resize;touch-action:none;display:none;box-sizing:border-box}
 .cmemo:hover .mx,.cmemo:focus-within .mx,.cmemo:hover .mrs,.cmemo:focus-within .mrs,.cmemo.drag .mrs{display:block}
 @media (pointer:coarse){.cmemo .mx,.cmemo .mrs{display:block}}
-@media print{.cmemo .mx,.cmemo .mrs{display:none!important}.cmemo .mh{background:#f2d35b}.cmemo .mt:empty::before{content:''}.cmemo{box-shadow:none}}
+@media print{.cmemo .mx,.cmemo .mrs{display:none!important}.cmemo .mt:empty::before{content:''}.cmemo{box-shadow:none}.cmemo.edit .mt{background:transparent}}
 .blast.drag{z-index:6}.blast.drag .bimg{cursor:grabbing;transform:scale(1.08)}
 .blast .bt{margin-top:calc(-3px * var(--bk,1));background:#fff;border:1.5px solid #c62828;border-radius:calc(4px * var(--bk,1));padding:calc(1px * var(--bk,1)) calc(5px * var(--bk,1));font-size:calc(11px * var(--bk,1));font-weight:700;color:#c62828;white-space:nowrap;display:flex;align-items:center;gap:2px;line-height:calc(18px * var(--bk,1))}
 .blast .bt input{width:calc(42px * var(--bk,1));border:0;font:inherit;color:inherit;text-align:center;padding:0;background:transparent;outline:0}
@@ -2251,8 +2250,9 @@ function cyPlaceBlasts() {
     blk.querySelectorAll(':scope > .blast, :scope > .cmemo').forEach(x => x.remove());
     const k = blk.dataset.dir, L = (CY.sheets[k] || {}).blasts || [], M = (CY.sheets[k] || {}).memos || [], g = cyTlGeom(blk); if (!g || (!L.length && !M.length)) return;
     M.forEach(m => {   // 📝 입력상자: x = 07:00부터 분(상자 왼쪽), y = 표 위쪽부터 px, w = 폭 px, t = 글
-      const el = document.createElement('div'); el.className = 'cmemo'; el.dataset.mid = m.id; el.dataset.dir = k; el.style.width = (m.w || MEMO_W) + 'px';
-      el.innerHTML = `<div class="mh" title="끌어서 옮기기"></div><div class="mt" contenteditable="plaintext-only" data-ph="글을 입력하세요" spellcheck="false"></div><button type="button" class="mx" title="입력상자 지우기">×</button><span class="mrs" title="끌어서 폭 조절"></span>`;
+      const el = document.createElement('div'); el.className = 'cmemo'; el.dataset.mid = m.id; el.dataset.dir = k; el.style.width = (m.w || MEMO_W) + 'px'; if (m.h) el.style.height = m.h + 'px';
+      el.title = '끌어서 옮기기 · 누르면 글쓰기';
+      el.innerHTML = `<div class="mt" contenteditable="plaintext-only" data-ph="글을 입력하세요" spellcheck="false"></div><button type="button" class="mx" title="입력상자 지우기">×</button><span class="mrs" title="끌어서 크기 조절 (가로·세로)"></span>`;
       el.querySelector('.mt').textContent = m.t || '';
       el.style.left = (g.x0 + m.x * g.ppm) + 'px'; el.style.top = (g.top + cyYShow(m.y, g)) + 'px';
       blk.appendChild(el);
@@ -2293,9 +2293,14 @@ document.getElementById('cyMemo').onclick = () => {
   if (M.length >= 20) { toast('한 방향에 입력상자는 20개까지 넣을 수 있습니다.'); return; }
   const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), x: Math.round((cx - MEMO_W / 2 - g.x0) / g.ppm), y: 60 + (M.length % 4) * 14, w: MEMO_W, t: '' };
   M.push(m); cyPlaceBlasts(); cySave(k);
-  const t = blk.querySelector(`.cmemo[data-mid="${m.id}"] .mt`); if (t) t.focus();
-  toast('📝 입력상자를 넣었습니다. 노란 막대를 끌어서 옮기고 안에 글을 쓰세요.');
+  const nb = blk.querySelector(`.cmemo[data-mid="${m.id}"]`); if (nb) memoEdit(nb);
+  toast('📝 입력상자를 넣었습니다. 상자를 끌어서 옮기고, 누르면 글을 쓸 수 있습니다.');
 };
+function memoEdit(el) {   // 글쓰기 모드: 누른 상자의 글 칸에 커서
+  el.classList.add('edit'); const t = el.querySelector('.mt'); t.focus();
+  const r = document.createRange(); r.selectNodeContents(t); r.collapse(false); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+}
+document.getElementById('cySheet').addEventListener('focusout', e => { const el = e.target.closest && e.target.closest('.cmemo'); if (el && !el.contains(e.relatedTarget)) el.classList.remove('edit'); });
 const memoOf = el => ((CY.sheets[el.dataset.dir] || {}).memos || []).find(x => x.id === el.dataset.mid);
 document.getElementById('cySheet').addEventListener('input', e => {
   const t = e.target.closest && e.target.closest('.cmemo .mt'); if (!t) return;
@@ -2309,18 +2314,19 @@ document.getElementById('cySheet').addEventListener('click', e => {   // 입력�
   sh.memos = (sh.memos || []).filter(v => v.id !== el.dataset.mid); el.remove(); cySave(k); toast('입력상자를 지웠습니다.');
 });
 document.getElementById('cySheet').addEventListener('pointerdown', e => {   // 입력상자 옮기기·폭 조절
-  const rs = e.target.closest('.cmemo .mrs'), hd = e.target.closest('.cmemo .mh');
-  if ((!rs && !hd) || e.button > 0) return;
+  const el = e.target.closest('.cmemo'); if (!el || e.button > 0 || e.target.closest('.cmemo .mx')) return;
+  const rs = e.target.closest('.cmemo .mrs');
+  if (!rs && el.classList.contains('edit')) return;   // 글쓰기 중에는 글 칸 안에서 보통처럼 선택·입력
   e.preventDefault();
-  const el = e.target.closest('.cmemo'), m = memoOf(el); if (!m) return;
-  const from = el.closest('.cy-block'), sx = e.clientX, sy = e.clientY, l0 = el.offsetLeft, t0 = el.offsetTop, w0 = el.offsetWidth, h = rs || hd;
+  const m = memoOf(el); if (!m) return;
+  const from = el.closest('.cy-block'), sx = e.clientX, sy = e.clientY, l0 = el.offsetLeft, t0 = el.offsetTop, w0 = el.offsetWidth, h0 = el.offsetHeight, h = rs || el;
   let moved = false; el.classList.add('drag'); h.setPointerCapture(e.pointerId);
   const mv = ev => { const dx = ev.clientX - sx, dy = ev.clientY - sy; if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
-    if (rs) { m.w = Math.round(Math.min(600, Math.max(60, w0 + dx))); el.style.width = m.w + 'px'; }
+    if (rs) { m.w = Math.round(Math.min(600, Math.max(60, w0 + dx))); m.h = Math.round(Math.min(600, Math.max(26, h0 + dy))); el.style.width = m.w + 'px'; el.style.height = m.h + 'px'; }
     else { el.style.left = (l0 + dx) + 'px'; el.style.top = (t0 + dy) + 'px'; } };
   const up = () => {
     h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
-    el.classList.remove('drag'); if (!moved) return;
+    el.classList.remove('drag'); if (!moved) { if (!rs) memoEdit(el); return; }   // 끌지 않고 누르기만 하면 글쓰기
     if (rs) { cySave(el.dataset.dir); return; }
     const r = el.getBoundingClientRect();
     el.style.pointerEvents = 'none';
@@ -2334,17 +2340,16 @@ document.getElementById('cySheet').addEventListener('pointerdown', e => {   // �
   h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
 });
 // 엑셀: 입력상자를 그림(PNG)으로 — 화면과 같은 폭, 줄바꿈
-async function memoPng(t, w) {
+async function memoPng(t, w, hh) {
   await (document.fonts ? document.fonts.ready : null);
   const W = w || MEMO_W, sc = 3, fs = 12, lh = 16, pad = 6, font = `${fs}px "Malgun Gothic","Noto Sans KR",sans-serif`;
   const m = document.createElement('canvas').getContext('2d'); m.font = font; try { await document.fonts.load(font, t || '가'); } catch (e) { }
   const lines = [];
   String(t || '').split('\n').forEach(par => { let cur = ''; for (const ch of par) { if (m.measureText(cur + ch).width > W - pad * 2 - 3 && cur) { lines.push(cur); cur = ch; } else cur += ch; } lines.push(cur); });
-  const H = 12 + pad + Math.max(1, lines.length) * lh + 4, cv = document.createElement('canvas'); cv.width = W * sc; cv.height = H * sc;
+  const H = Math.max(hh || 0, pad + Math.max(1, lines.length) * lh + 4), cv = document.createElement('canvas'); cv.width = W * sc; cv.height = H * sc;
   const c = cv.getContext('2d'); c.scale(sc, sc);
   c.fillStyle = '#fffbe6'; c.strokeStyle = '#e0b100'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(0.75, 0.75, W - 1.5, H - 1.5, 6); c.fill(); c.stroke();
-  c.fillStyle = '#f2d35b'; c.beginPath(); c.roundRect(1.5, 1.5, W - 3, 11, [5, 5, 0, 0]); c.fill();
-  c.fillStyle = '#3b2f00'; c.font = font; c.textBaseline = 'top'; lines.forEach((ln, i) => c.fillText(ln, pad, 12 + 4 + i * lh));
+  c.fillStyle = '#3b2f00'; c.font = font; c.textBaseline = 'top'; lines.forEach((ln, i) => { if (5 + (i + 1) * lh <= H) c.fillText(ln, pad + 1, 5 + i * lh); });
   return { png: cv.toDataURL('image/png').split(',')[1], w: W, h: H };
 }
 document.getElementById('cySheet').addEventListener('click', e => {   // 스티커 지우기
@@ -2579,7 +2584,7 @@ const cyBlastImages = sheets => async (root, R0) => {   // 발파 스티커 (화
     const hs = blk.querySelectorAll('th.hh'), x0 = hs[0].getBoundingClientRect().left - R0.left, ppm = (hs[hs.length - 1].getBoundingClientRect().right - R0.left - x0) / 1440;
     const top = blk.querySelector('table.cy').getBoundingClientRect().top - R0.top;
     for (const bl of L) { const im = await blastPng(bl.t, bl.s); out.push({ ...im, x: x0 + bl.x * ppm - im.w / 2, y: top + bl.y }); }
-    for (const mm of M) { const im = await memoPng(mm.t, mm.w); out.push({ ...im, x: x0 + mm.x * ppm, y: top + mm.y }); }
+    for (const mm of M) { const im = await memoPng(mm.t, mm.w, mm.h); out.push({ ...im, x: x0 + mm.x * ppm, y: top + mm.y }); }
   }
   return out;
 };

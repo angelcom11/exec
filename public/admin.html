@@ -411,16 +411,18 @@ function renderUsers() {
 /* 사용자 수정 창 */
 function openUserDlg(u) {
   const bg = document.createElement('div'); bg.className = 'dlg-bg';
-  const roles = Object.entries(ROLE_NAME).filter(([k]) => !isPM() || k === 'manager' || k === 'worker');
   bg.innerHTML = `<div class="dlg ue" data-id="${u.id}"><h3>👤 ${esc(u.display_name || u.username)} ${u.approved ? '' : '<span class="tag wait">승인 대기</span>'}</h3>
     <div class="r2"><label>아이디<input data-f="username" value="${esc(u.username)}"></label><label>이름<input data-f="displayName" value="${esc(u.display_name)}"></label></div>
-    <div class="r2"><label>역할<select data-f="role">${roles.map(([k, v]) => `<option value="${k}"${u.role === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+    <div class="r2"><label>공사<select data-f="proj"></select></label><label>현장 · 공사 관리자<select data-f="siteId"></select></label></div>
+    <div class="r2"><label>역할<select data-f="role"></select></label>
       <label>상태<select data-f="active"><option value="1"${u.is_active ? ' selected' : ''}>사용</option><option value="0"${u.is_active ? '' : ' selected'}>중지</option></select></label></div>
-    <label>소속 (공사·현장)<select data-f="siteId">${scopeOptions(u)}</select></label>
     <div class="info">${[u.phone, u.email].filter(Boolean).map(esc).join(' · ') || ''}${u.phone || u.email ? '<br>' : ''}최근 로그인: ${esc(u.last_login_at || '-')} · 등록: ${esc((u.created_at || '').slice(0, 10))}</div>
     ${u.approved ? '' : '<button class="btn p" data-a="approve" style="width:100%;height:40px;margin-top:12px">✅ 승인 — 사용 가능하게 하기</button>'}
     <div class="acts2"><button class="btn p" data-a="save">저장</button><button class="btn" data-a="setpw">비번 지정</button><button class="btn" data-a="pw">임시 비번</button>${u.id === me.id ? '' : '<button class="btn d" data-a="del">삭제</button>'}<span class="sp"></span><button class="btn" data-a="close">닫기</button></div></div>`;
   document.body.appendChild(bg);
+  { const d = bg.querySelector('.dlg'), q = f => d.querySelector(`[data-f=${f}]`);
+    setScope(q('proj'), q('siteId'), q('role'), u);
+    q('proj').onchange = q('siteId').onchange = () => fillScope(q('proj'), q('siteId'), q('role')); }
   const close = () => { bg.remove(); document.removeEventListener('keydown', esc_); };
   const esc_ = e => { if (e.key === 'Escape' && !document.querySelectorAll('.dlg-bg')[1]) close(); };
   document.addEventListener('keydown', esc_);
@@ -538,7 +540,8 @@ async function onUserAction(e) {
     if (a === 'close') return false;
     if (a === 'approve') { if (!confirm(`'${u.display_name || u.username}' (${u.phone || u.username}) 직원을 승인할까요?\n현장: ${u.site_name || '-'} · 역할: ${ROLE_NAME[u.role] || u.role}\n승인하면 바로 로그인해서 사용할 수 있습니다.`)) return;
       const r = await api('POST', `/api/admin/users/${id}/approve`); toast(r.staffAdded ? '승인했습니다. 현장 직원 목록에도 추가했습니다.' : '승인했습니다.'); loadAll(); return true; }
-    if (a === 'save') { await api('PUT', `/api/admin/users/${id}`, { username: v('username').trim(), displayName: v('displayName'), role: v('role'), ...scopeVal(v('siteId')), isActive: v('active') === '1' }); toast('저장했습니다.'); loadAll(); return true; }
+    if (a === 'save') { if (!v('role')) throw new Error('공사와 현장(또는 공사 관리자)을 고르세요.');
+      await api('PUT', `/api/admin/users/${id}`, { username: v('username').trim(), displayName: v('displayName'), role: v('role'), ...(v('role') === 'admin' ? {} : scopeVal(v('siteId'))), isActive: v('active') === '1' }); toast('저장했습니다.'); loadAll(); return true; }
     if (a === 'pw') { if (!confirm(`'${u.username}'의 비밀번호를 초기화할까요?`)) return; const r = await api('POST', `/api/admin/users/${id}/reset-password`); showPw(u.username, r.tempPassword); loadAll(); return true; }
     if (a === 'del') { if (!confirm(`사용자 '${u.username}'를 삭제할까요?`)) return; await api('DELETE', `/api/admin/users/${id}`); toast('삭제했습니다.'); loadAll(); return true; }
   } catch (err) { fail(err); }
@@ -578,9 +581,8 @@ function setPwDialog(u) {
   };
   f.p1.focus();
 }
-/* 사용자 추가: 공사 → (현장 | 공사 관리자) → 역할 순서로 고름 */
-function fillNewUser(reset) {
-  const pSel = $('newProj'), sSel = $('newSite'), rSel = $('newRole');
+/* 공사 → (현장 | 공사 관리자) → 역할 순서로 고름 — 사용자 추가와 사용자 수정 창에서 같이 씀 */
+function fillScope(pSel, sSel, rSel, reset) {
   if (reset) {
     const cur = pSel.value;
     pSel.innerHTML = (isPM() ? '' : '<option value="">— 공사 선택 —</option>') + projects.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('') + (isPM() ? '' : '<option value="admin">— 없음 (전체 관리자)</option>');
@@ -598,10 +600,19 @@ function fillNewUser(reset) {
   }
   const sv = sSel.value, curR = rSel.value;
   const roles = pv === 'admin' ? ['admin'] : sv.startsWith('p') ? ['pmanager'] : sv.startsWith('s') ? ['manager', 'worker'] : [];
-  rSel.innerHTML = roles.length ? roles.map(k => `<option value="${k}">${ROLE_NAME[k]}</option>`).join('') : '<option value="">— 소속을 먼저 고르세요 —</option>';
+  rSel.innerHTML = roles.length ? roles.map(k => `<option value="${k}">${ROLE_NAME[k]}</option>`).join('') : '<option value="">— 현장을 먼저 고르세요 —</option>';
   rSel.disabled = !roles.length;
   if (roles.includes(curR)) rSel.value = curR;
 }
+// 사용자의 지금 소속을 세 칸에 채움
+function setScope(pSel, sSel, rSel, u) {
+  const pid = u.role === 'admin' ? 'admin' : u.role === 'pmanager' ? u.project_id : (sites.find(s => s.id === u.site_id) || {}).project_id;
+  fillScope(pSel, sSel, rSel, true);
+  pSel.value = pid == null ? '' : String(pid); fillScope(pSel, sSel, rSel);
+  sSel.value = u.role === 'pmanager' ? 'p' + u.project_id : u.site_id ? 's' + u.site_id : ''; fillScope(pSel, sSel, rSel);
+  rSel.value = u.role; fillScope(pSel, sSel, rSel);
+}
+const fillNewUser = reset => fillScope($('newProj'), $('newSite'), $('newRole'), reset);
 $('newProj').onchange = () => fillNewUser(); $('newSite').onchange = () => fillNewUser();
 const isPM = () => me && me.role === 'pmanager';
 

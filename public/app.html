@@ -148,11 +148,13 @@ td.lk select,td.lk input{cursor:not-allowed}
 .mside.lk small{font-weight:400;margin-left:6px}
 .mside.lk input,.mside.lk select{cursor:not-allowed}
 .hint{font-size:12px;color:var(--mute)}
-.site-grid{display:grid;grid-template-columns:360px 200px;gap:12px 20px;align-items:end}
+.site-grid{display:grid;grid-template-columns:360px 170px 90px 170px;gap:12px 20px;align-items:end}
 .site-grid .f{display:flex;flex-direction:column;gap:4px;margin:0}
 .site-grid .fl{font-size:13px;font-weight:700;line-height:1.2;white-space:nowrap}
 .site-grid input{width:100%;height:34px;box-sizing:border-box;padding:0 8px;font-size:14px}
-.site-grid label:nth-child(3){grid-column:1}
+.site-grid label.f-appr{grid-column:1}
+.site-grid #sMonth[readonly]{background:#f3f6fa;color:var(--ink);cursor:default}
+@media (max-width:900px){.site-grid{grid-template-columns:1fr 1fr}.site-grid label:first-child,.site-grid label.f-appr{grid-column:1/-1}}
 @media (max-width:640px){.site-grid{grid-template-columns:1fr}}
 .toolbar{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
 .dbar{display:flex;align-items:center;gap:12px;margin:0 0 4px}
@@ -602,8 +604,6 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   <div class="card noprint">
     <div class="toolbar">
       <div class="f"><span class="fl">방향</span><div class="seg" id="dirSeg" title="누르면 해당 방향 입력표로 이동"></div></div>
-      <label class="f f-start"><span class="fl">관리 기간 시작</span><input type="date" id="pStart"></label>
-      <label class="f f-days"><span class="fl">일수</span><input type="number" id="pDays" min="1" max="45"></label>
       <div class="f"><span class="fl">관리 기간</span><div class="range-box" id="pRange"></div></div>
       <div class="f"><span class="fl">입력 화면</span><div class="seg" id="viewSeg" title="자동: 화면 크기에 맞춰 카드/표 선택">
         <button type="button" data-v="auto">자동</button><button type="button" data-v="card">📱 카드</button><button type="button" data-v="table">📋 표</button></div></div>
@@ -694,8 +694,10 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
     <h2 style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">현장 정보</h2>
     <div class="site-grid">
       <label class="f"><span class="fl">공사명</span><input id="sSite" placeholder="예: GTX_B2-2공구_작업구 #3 연결통로"></label>
-      <label class="f"><span class="fl">관리도 제목 연월</span><input type="month" id="sMonth"></label>
-      <label class="f"><span class="fl">결재란 <span class="hint">(쉼표로 구분)</span></span><input id="sAppr"></label>
+      <label class="f"><span class="fl">관리 기간 시작</span><input type="date" id="pStart"></label>
+      <label class="f"><span class="fl">일수</span><input type="number" id="pDays" min="1" max="45" inputmode="numeric"></label>
+      <label class="f"><span class="fl">관리도 제목 연월 <span class="hint">(자동)</span></span><input type="text" id="sMonth" readonly tabindex="-1" title="관리 기간의 시작 달과 끝 달 사이(기간 가운데 날짜)의 달로 자동으로 정해집니다"></label>
+      <label class="f f-appr"><span class="fl">결재란 <span class="hint">(쉼표로 구분)</span></span><input id="sAppr"></label>
     </div>
     <h3 style="margin:16px 0 6px;font-size:14px">👷 현장 직원 <span class="hint">— 사이클 타임 주간·야간 담당자 목록에 나옵니다</span></h3>
     <div class="scroll"><table class="in staff" id="staffTable"></table></div>
@@ -933,6 +935,11 @@ const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`
 const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
 const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate()+n); return iso(d); };
 const WD = ['일','월','화','수','목','금','토'];
+// 관리도 제목 연월 = 관리 기간 시작 달과 끝 달 사이 — 기간 가운데 날짜의 달 (예: 11/21~12/20 → 12월, 12/1~12/31 → 12월)
+function periodMonth(start = S.periodStart, days = S.periodDays) {
+  if (!start) return S && S.month || '';
+  const m = addDays(start, Math.floor((Math.max(1, +days || 1) - 1) / 2)); return m.slice(0, 7);
+}
 function periodDates() { const a = []; for (let i = 0; i < S.periodDays; i++) a.push(addDays(S.periodStart, i)); return a; }
 
 /* ---------------- 계산 엔진 ---------------- */
@@ -1017,8 +1024,6 @@ function renderInput() {
   if (document.getElementById('fullView').hidden) return;   // 전체 작업내용은 펼쳤을 때만 그림
   const dirs = Object.keys(DIRS).filter(k => S.dirs[k].enabled);
   document.getElementById('dirSeg').innerHTML = dirs.length ? dirs.map(k => `<button data-d="${k}">🧭 ${esc(dirTitle(k))}</button>`).join('') : '<button disabled>사용 중인 방향 없음</button>';
-  document.getElementById('pStart').value = S.periodStart;
-  document.getElementById('pDays').value = S.periodDays;
   const dates = periodDates();
   const fmtD = x => { const t = parse(x), w = t.getDay();
     return `${t.getFullYear()}.${pad(t.getMonth()+1)}.${pad(t.getDate())} <span class="${w===0||w===6?'we':''}">(${WD[w]})</span>`; };
@@ -1245,12 +1250,13 @@ function copyPrevDay(k, d) {
   ['u', 'l', 'f'].forEach(x => { c[x] = Object.assign(blankSide(), c[x] || {}); c[x].act = ''; c[x].sc = ''; c[x].rb = ''; });
   S.dirs[k].days[d] = c; save(); toast(`${d}에 전날 TYPE/공법 복사`); return true;
 }
-document.getElementById('pStart').addEventListener('change', e => { if (e.target.value) { S.periodStart = e.target.value; save(); renderInput(); } });
-document.getElementById('pDays').addEventListener('change', e => { S.periodDays = Math.max(1, Math.min(45, +e.target.value || 31)); save(); renderInput(); });
+// 관리 기간(설정 · 백업) — 바꾸면 관리도 제목 연월도 기간 기준으로 다시 정함
+document.getElementById('pStart').addEventListener('change', e => { if (e.target.value) { S.periodStart = e.target.value; S.month = periodMonth(); save(); renderSettings(); } });
+document.getElementById('pDays').addEventListener('change', e => { S.periodDays = Math.max(1, Math.min(45, +e.target.value || 31)); S.month = periodMonth(); save(); renderSettings(); });
 function shiftMonth(n) {
   const d = parse(S.periodStart); d.setMonth(d.getMonth() + n); S.periodStart = iso(d);
   const end = new Date(d); end.setMonth(end.getMonth() + 1); S.periodDays = Math.round((end - d) / 864e5);
-  const mm = parse(S.month + '-01'); mm.setMonth(mm.getMonth() + n); S.month = `${mm.getFullYear()}-${pad(mm.getMonth()+1)}`;
+  S.month = periodMonth();
   save(); render(); toast(`관리 기간: ${S.periodStart}부터 ${S.periodDays}일 (${S.month.replace('-','년 ')}월)`);
 }
 document.getElementById('btnPrevMonth').onclick = () => shiftMonth(-1);
@@ -1671,7 +1677,9 @@ document.getElementById('btnAddAux').onclick = () => { S.aux.push(['', '']); sav
 /* ---------------- 설정 ---------------- */
 function renderSettings() {
   document.getElementById('sSite').value = S.siteName;
-  document.getElementById('sMonth').value = S.month;
+  S.month = periodMonth(); document.getElementById('sMonth').value = S.month ? `${S.month.slice(0, 4)}년 ${+S.month.slice(5)}월` : '';
+  document.getElementById('pStart').value = S.periodStart;
+  document.getElementById('pDays').value = S.periodDays;
   document.getElementById('sAppr').value = S.approvals.map(a => a.replace(/\s+/g, ' ')).join(', ');
   const F = [['title','굴진방향','t'],['name','공종','t'],['staU','상반 시작 STA'],['staL','하반 시작 STA'],['planU','기초 계획 상부'],['planL','기초 계획 하부'],
              ['actU','기초 시공 상부'],['actL','기초 시공 하부'],['scD','기초 S/C 설계'],['scA','기초 S/C 시공']];
@@ -1690,7 +1698,6 @@ document.getElementById('baseTable').addEventListener('click', e => {
   const k = e.target.dataset.en; if (!k) return; S.dirs[k].enabled = e.target.checked; save();
 });
 document.getElementById('sSite').oninput = e => { S.siteName = e.target.value.trim(); if (S.siteName && SITE) { SITE.name = S.siteName; updateHeaderUser(); } save(); renderHeader(); };
-document.getElementById('sMonth').onchange = e => { if (e.target.value) { S.month = e.target.value; save(); } };
 document.getElementById('sAppr').onchange = e => { S.approvals = e.target.value.split(',').map(s => s.trim()).filter(Boolean); save(); };
 document.getElementById('btnExport').onclick = async () => {   // 현장 직원 목록도 함께 (staff)
   try { await cyLoadStaff(true); } catch (err) { alert('현장 직원 목록을 불러오지 못했습니다: ' + err.message); return; }
@@ -2333,7 +2340,8 @@ async function boot() {
     ME = me.user; ROLE = st.role; SITE = st.site;
     if (st.state) { S = migrate(st.state); snap = takeSnap(S); }
     else { S = SITE.template === 'sample' ? seed() : emptyState(); snap = canMaster() ? takeSnap(null) : takeSnap(S); }
-    if (!S.periodStart) { const e = emptyState(); S.periodStart = e.periodStart; S.periodDays = S.periodDays || e.periodDays; if (!S.month) S.month = e.month; }
+    if (!S.periodStart) { const e = emptyState(); S.periodStart = e.periodStart; S.periodDays = S.periodDays || e.periodDays; }
+    S.month = periodMonth();   // 관리도 제목 연월은 관리 기간 기준
     if (!S.siteName && SITE.name) S.siteName = SITE.name;
     updateHeaderUser();
     if (ROLE === 'admin') { GTX.mountAdminTabs(document.querySelector('body > header'), SITE); document.getElementById('navHelp').hidden = true; }   // 전체 관리자 공통 탭 (사용법 포함)
@@ -2420,7 +2428,6 @@ function drawWizard() {
       <div class="wz-grid">
         <label class="wz-f"><span>시공 기간 시작일 <i>*</i></span><input type="date" data-w="periodStart" value="${wv(W.periodStart)}"></label>
         <label class="wz-f"><span>일수 <i>*</i></span><input type="number" min="1" max="62" data-w="periodDays" value="${wv(W.periodDays)}"></label>
-        <label class="wz-f"><span>관리도 제목 연월</span><input type="month" data-w="month" value="${wv(W.month)}"></label>
         <label class="wz-f" style="grid-column:1/-1"><span>결재란 <small>(쉼표로 구분)</small></span><input data-w="approvals" value="${wv(W.approvals)}"></label>
       </div>
       <div class="wz-sec">📋 입력 내용 확인</div>
@@ -2481,7 +2488,7 @@ async function wzFinish() {
     const oldTypes = S.units.map(u => u.type);
     S.units = W.units.filter(u => u.type.trim()).map(u => ({ type: u.type.trim(), adv: u.adv.map(v => String(v).trim()), sc: u.sc.map(v => String(v).trim()), rb: u.rb.map(v => String(v).trim()) }));
     S.aux = W.aux.filter(a => a[0].trim() || a[1].trim()).map(a => [a[0].trim(), a[1].trim()]);
-    S.periodStart = W.periodStart; S.periodDays = +W.periodDays; if (W.month) S.month = W.month;
+    S.periodStart = W.periodStart; S.periodDays = +W.periodDays; S.month = periodMonth();
     S.approvals = W.approvals.split(',').map(x => x.trim()).filter(Boolean);
     clearTimeout(syncTimer); syncTimer = null; clearTimeout(retryTimer); retryTimer = null;
     while (syncing) await new Promise(r => setTimeout(r, 100));

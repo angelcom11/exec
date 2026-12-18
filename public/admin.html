@@ -168,6 +168,25 @@ tr.cur td{background:#f5f9ff}
 .tp-e select{height:32px}
 .tp-e .btn{height:32px;padding:0 10px;white-space:nowrap}
 .tp-m{font-size:12px;color:var(--mute);margin:-2px 0 8px}
+/* 현장 카드: 공사명별 한 줄(옆으로 밀어서 보기) */
+.sg{margin-top:12px}
+.srow{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:10px;padding-bottom:6px;scroll-snap-type:x proximity}
+.sc2{flex:0 0 min(330px,86vw);scroll-snap-align:start;border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:9px;background:#fff;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.sc2.cur{background:#f5f9ff;box-shadow:0 0 0 2px #cfe0fb}
+.sc2.off{border-left-color:#b9c2cf;opacity:.7}
+.sc2-e{display:flex;gap:6px;align-items:center}
+.sc2-e .ic{font-size:16px}
+.sc2-e input{flex:1;min-width:0;height:32px;font-weight:700;font-size:14px}
+.sc2-e select,.sc2-p select{height:32px}
+.sc2-p{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--mute)}
+.sc2-p select{flex:1;min-width:0}
+.sc2-m{font-size:12px;color:var(--mute);line-height:1.7}
+.sc2-m .code{font-weight:700;color:var(--ink)}
+.sc2-g{border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.sc2-g .k{font-size:12px;font-weight:700;color:var(--mute)}
+.sc2-g .btn{align-self:flex-start;height:28px;padding:0 10px;font-size:12px}
+.sc2-a{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.sc2-a .btn{height:32px}
 /* 사용자 카드 (전체 관리자 제외) */
 .uh{font-size:14px;margin:14px 0 6px;color:#13294b}
 .ug{margin-top:12px}
@@ -216,17 +235,15 @@ body>main{width:100%;max-width:none;margin:0;box-sizing:border-box;padding:18px 
   </div>
 
   <div class="card">
-    <h2 class="sh2">🏗️ 현장 <span class="hint">— ‘열기’를 누르면 해당 현장이 ‘🏗️ 현장관리’ 탭에 열립니다 · 공종은 그 현장의 ⚙️ 설정 → 방향 설정에서 정합니다</span>
-      <span class="vw"><span class="seg" id="siteView" title="자동: 화면 크기에 맞춰 카드/표 선택"><button type="button" data-v="auto">자동</button><button type="button" data-v="card">📱 카드</button><button type="button" data-v="table">📋 표</button></span></span></h2>
-    <div class="scroll" id="sitesTblWrap"><table id="tSites"></table></div>
-    <div class="scards" id="cSites" hidden></div>
-    <form class="form admOnly" id="fSite">
+    <h2 class="sh2">🏗️ 현장 <span class="hint">— 카드에서 바로 고치고 저장 · ‘열기’로 그 현장 화면에 들어갑니다 · 공종은 ‘⚙️ 공종 설정’(그 현장의 설정 → 방향 설정 · 기초값)에서 고릅니다</span></h2>
+    <form class="form admOnly" id="fSite" style="margin:0 0 12px">
       <label>공사명<select name="projectId" id="newProject" required style="width:220px"></select></label>
       <label title="공사명 뒤에 붙는 현장 이름">현장명<input name="partName" placeholder="예: 작업구 #3" required style="width:200px"></label>
       <label title="영문 소문자·숫자·- 2~40자">현장 코드<input name="code" placeholder="영문 소문자·숫자·- (예: gtx-b2-2-ws3)" required pattern="[a-z0-9][a-z0-9_\-]{1,39}" style="width:200px"></label>
       <label>초기 데이터<select name="template"><option value="empty">빈 현장</option><option value="sample">예시 데이터(GTX 작업구#3 엑셀)</option></select></label>
       <button class="btn p">+ 현장 추가</button>
-    </form>
+    </form>    <div id="cSites"></div>
+
   </div>
 
   <div class="card" id="users">
@@ -329,38 +346,26 @@ function renderProjects() {
 }
 function renderSites() {
   renderProjects();
-  $('tSites').innerHTML = `<thead><tr><th>공사명</th><th>현장명</th><th>공종</th><th>코드</th><th>사용자</th><th>기록 일수</th><th>최근 기록일</th><th>초기 설정</th><th>상태</th><th style="width:220px">동작</th></tr></thead><tbody>${
-    projects.map(p => sites.filter(s => s.project_id === p.id)).flat().concat(sites.filter(s => !projects.some(p => p.id === s.project_id))).map(s => `<tr class="${s.id === curSite ? 'cur' : ''}" data-id="${s.id}">
-      <td><select data-f="project"${isPM() ? ' disabled' : ''}>${projOptions(s.project_id)}</select></td>
-      <td><input data-f="part" value="${esc(s.part_name)}" style="min-width:140px"></td>
-      <td><div class="pts">${chips(s)}</div></td>
-      <td><b>${esc(s.code)}</b>${s.id === curSite ? ' <span class="tag cur">선택됨</span>' : ''}</td>
-      <td>${s.users}</td><td>${s.record_days}</td><td>${esc(s.last_date || '-')}</td><td>${s.setup_done ? '<span class="tag on">✅ 완료</span>' : '<span class="tag off" title="현장 관리자가 처음 로그인하면 설정 마법사가 열립니다">⏳ 대기</span>'}</td>
-      <td><select data-f="active"><option value="1"${s.is_active ? ' selected' : ''}>사용</option><option value="0"${s.is_active ? '' : ' selected'}>중지</option></select></td>
-      <td><div class="acts"><button class="btn p" data-a="open">열기</button><button class="btn" data-a="save">저장</button>${isPM() ? '' : '<button class="btn d" data-a="del">삭제</button>'}</div></td></tr>`).join('')
-    || '<tr><td colspan="10" class="hint">등록된 현장이 없습니다.</td></tr>'}</tbody>`;
-  $('cSites').innerHTML = sites.map(s => `<details class="scard${s.id === curSite ? ' cur' : ''}${s.is_active ? '' : ' off'}" data-id="${s.id}" data-k="s${s.id}"${openCards.has('s' + s.id) ? ' open' : ''}>
-      <summary><div class="sc-sum"><div class="t1">${esc(s.part_name || s.name)}</div><div class="t2">🏢 ${esc(s.project_name || '-')} · 공종 ${partsOf(s).length}개 · <span class="code">${esc(s.code)}</span></div></div>
-        <div class="sc-tags">${s.id === curSite ? '<span class="tag cur">선택됨</span>' : ''}${s.is_active ? '<span class="tag on">사용</span>' : '<span class="tag off">중지</span>'}</div></summary>
-      <div class="sc-body">
-      <div class="sc-row2"><label>공사명<select data-f="project"${isPM() ? ' disabled' : ''}>${projOptions(s.project_id)}</select></label><label>현장명<input data-f="part" value="${esc(s.part_name)}"></label></div>
-      <div><div class="hint" style="font-weight:700;margin-bottom:4px">공종</div><div class="pts">${chips(s)}</div></div>
-      <div class="sc-st">
-        <div><div class="k">사용자</div><div class="v">${s.users}명</div></div>
-        <div><div class="k">기록 일수</div><div class="v">${s.record_days}일</div></div>
-        <div><div class="k">최근 기록일</div><div class="v">${esc(s.last_date ? s.last_date.slice(2).replace(/-/g, '.') : '-')}</div></div>
-        <div><div class="k">초기 설정</div><div class="v">${s.setup_done ? '<span class="tag on">✅ 완료</span>' : '<span class="tag off">⏳ 대기</span>'}</div></div>
-      </div>
-      <label>상태<select data-f="active"><option value="1"${s.is_active ? ' selected' : ''}>사용</option><option value="0"${s.is_active ? '' : ' selected'}>중지</option></select></label>
-      <div class="sc-act"><button class="btn p" data-a="open">열기</button><button class="btn" data-a="save">저장</button>${isPM() ? '' : '<button class="btn d" data-a="del">삭제</button>'}</div>
-      </div>
-    </details>`).join('') || '<div class="hint">등록된 현장이 없습니다.</div>';
-  applySiteView();
+  const adm = !isPM();
+  const card = s => `<div class="sc2${s.id === curSite ? ' cur' : ''}${s.is_active ? '' : ' off'}" data-id="${s.id}">
+      <div class="sc2-e"><span class="ic">🏗️</span><input data-f="part" value="${esc(s.part_name)}" title="현장명 — 고친 뒤 저장">
+        <select data-f="active" title="상태"><option value="1"${s.is_active ? ' selected' : ''}>사용</option><option value="0"${s.is_active ? '' : ' selected'}>중지</option></select></div>
+      <label class="sc2-p">공사명<select data-f="project"${adm ? '' : ' disabled'}>${projOptions(s.project_id)}</select></label>
+      <div class="sc2-m"><span class="code">${esc(s.code)}</span>${s.id === curSite ? ' <span class="tag cur">선택됨</span>' : ''} · 사용자 ${s.users}명 · 기록 ${s.record_days}일 · 최근 ${esc(s.last_date ? s.last_date.slice(2).replace(/-/g, '.') : '-')} · ${s.setup_done ? '<span class="tag on">✅ 설정 완료</span>' : '<span class="tag off" title="현장 관리자가 처음 로그인하면 설정 마법사가 열립니다">⏳ 설정 대기</span>'}</div>
+      <div class="sc2-g"><div class="k">공종</div><div class="pts">${chips(s)}</div><button class="btn s" data-a="gj" title="이 현장의 ⚙️ 설정 → 방향 설정 · 기초값에서 공종을 고릅니다">⚙️ 공종 설정</button></div>
+      <div class="sc2-a"><button class="btn p" data-a="open">열기</button><button class="btn" data-a="save">저장</button>${adm ? '<button class="btn d" data-a="del">삭제</button>' : ''}</div>
+    </div>`;
+  const groups = projects.map(p => ({ p, list: sites.filter(s => s.project_id === p.id) }));
+  const rest = sites.filter(s => !projects.some(p => p.id === s.project_id));
+  $('cSites').innerHTML = groups.map(g => `<div class="sg"><div class="ug-h">🏢 ${esc(g.p.name)} <span class="hint">현장 ${g.list.length}개</span></div>
+      <div class="srow">${g.list.map(card).join('') || '<div class="hint" style="padding:8px">현장이 없습니다. 위에서 이 공사명을 고르고 현장을 추가하세요.</div>'}</div></div>`).join('')
+    + (rest.length ? `<div class="sg"><div class="ug-h">공사명 없음</div><div class="srow">${rest.map(card).join('')}</div></div>` : '')
+    || '<div class="hint">등록된 현장이 없습니다.</div>';
   fillNewUser(true);
 }
 /* 현장·사용자 보기: 자동(폰·태블릿 터치 → 카드) / 카드 / 표. 카드는 접혀 있고 누르면 펼쳐짐 */
 const openCards = new Set();
-const VIEWS = { site: { seg: 'siteView', card: 'cSites', tbl: 'sitesTblWrap', key: 'gtx.siteView' } };
+const VIEWS = {};
 Object.values(VIEWS).forEach(V => { V.v = localStorage.getItem(V.key) || 'auto'; });
 const autoCard = () => innerWidth <= 760 || (matchMedia('(pointer:coarse)').matches && innerWidth < 1100);
 function applyViews() {
@@ -509,6 +514,7 @@ async function onSiteAction(e) {
   const tr = e.target.closest('[data-id]'), id = +tr.dataset.id, s = sites.find(x => x.id === id);
   try {
     if (a === 'open') { await api('POST', '/api/admin/select-site', { siteId: id }); location.href = '/'; }
+    if (a === 'gj') { await api('POST', '/api/admin/select-site', { siteId: id }); location.href = '/#dirs'; }
     if (a === 'save') { await api('PUT', `/api/admin/sites/${id}`, { projectId: tr.querySelector('[data-f=project]').value, partName: tr.querySelector('[data-f=part]').value.trim(), isActive: tr.querySelector('[data-f=active]').value === '1' }); toast('저장했습니다.'); loadAll(); }
     if (a === 'del') {
       const c = prompt(`현장 '${s.name}'과(와) 소속 사용자·모든 데이터가 삭제됩니다. 되돌릴 수 없습니다.\n삭제하려면 현장 코드(${s.code})를 입력하세요.`);
@@ -517,7 +523,7 @@ async function onSiteAction(e) {
     }
   } catch (err) { fail(err); }
 }
-$('tSites').addEventListener('click', onSiteAction);
+
 $('tree').addEventListener('click', async e => {
   const a = e.target.dataset.pa; if (!a) return;
   const tr = e.target.closest('[data-pid]'), id = +tr.dataset.pid, p = projects.find(x => x.id === id);

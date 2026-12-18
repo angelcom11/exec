@@ -652,7 +652,8 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   <div class="card noprint">
     <div class="row rbar">
       <button class="btn" onclick="window.print()">🖨️ 인쇄 / PDF 저장 (A3 가로)</button>
-      <button class="btn g" id="btnXls" title="화면의 굴착관리도와 같은 선·색·글자 위치로 엑셀 파일(.xlsx)을 만듭니다">📥 엑셀(.xlsx)로 내보내기</button>
+      <button class="btn g" id="btnXls" title="지금 보고 있는 관리 기간(당월)의 굴착관리도만 엑셀 파일(.xlsx)로 만듭니다">📥 엑셀 (당월분)</button>
+      <button class="btn g" id="btnXlsAll" title="작업내용이 있는 모든 달의 굴착관리도를 달마다 시트 하나씩 엑셀 파일(.xlsx) 하나로 만듭니다">📚 엑셀 (전체 · 월별 시트)</button>
       <label class="btn g chk"><input type="checkbox" id="showJong"> <span><span id="showJongLbl">종점방향</span> 표시</span></label>
       <button class="btn g" id="btnEditSite">✏️ 공사명 변경</button>
       <button class="btn g" id="btnZoom" title="화면 폭에 맞춰 보기 ↔ 원래 크기로 보기">🔍 원래 크기로 보기</button>
@@ -1464,10 +1465,14 @@ async function xlsxFromHtml(o) {
   const host = document.createElement('div');
   host.className = o.hostClass || '';
   host.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:-1;overflow:visible;padding:0;border:0;width:auto';
-  host.innerHTML = o.html;
   document.body.appendChild(host);
   try {
     const ExcelJS = await loadExcelLib();
+    const wb = new ExcelJS.Workbook(); wb.creator = '굴착관리도';
+    const pages = o.pages || [{ html: o.html, sheet: o.sheet }];   // 여러 장이면 시트를 하나씩 추가 (전체 · 월별)
+    for (const [pi, pg] of pages.entries()) {
+    if (pages.length > 1) btn.textContent = `⏳ 엑셀 만드는 중… (${pi + 1}/${pages.length})`;
+    host.innerHTML = typeof pg.html === 'function' ? pg.html() : pg.html;
     const root = host.querySelector(o.root); root.style.zoom = 1; root.style.transform = 'none';
     const R0 = root.getBoundingClientRect();
     // 1) 옮길 칸 모으기: 표 칸(안에 표가 없는 것) + 머리글 글자 + 구역 제목
@@ -1480,8 +1485,7 @@ async function xlsxFromHtml(o) {
     const grid = (vals, snap = 2) => { const v = [...vals].sort((a, b) => a - b), out = []; v.forEach(x => { if (!out.length || x - out[out.length - 1] > snap) out.push(x); }); return out; };
     const X = grid(boxes.flatMap(b => [b.x0, b.x1]), o.snapX ?? 2), Y = grid(boxes.flatMap(b => [b.y0, b.y1]));
     const idx = (arr, v) => { let best = 0; arr.forEach((a, i) => { if (Math.abs(a - v) < Math.abs(arr[best] - v)) best = i; }); return best; };
-    const wb = new ExcelJS.Workbook(); wb.creator = '굴착관리도';
-    const ws = wb.addWorksheet(o.sheet, { views: [{ showGridLines: false }],
+    const ws = wb.addWorksheet(pg.sheet, { views: [{ showGridLines: false }],
       pageSetup: { paperSize: 8, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: o.onePage ? 1 : 0, horizontalCentered: true,
         margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 } } });   // 8 = A3
     for (let i = 0; i < X.length - 1; i++) ws.getColumn(i + 1).width = Math.max(o.minColW ?? 0.6, (X[i + 1] - X[i]) / 7);   // 사이클 타임은 1분 칸이 아주 좁아서 최소 폭을 더 작게
@@ -1560,6 +1564,7 @@ async function xlsxFromHtml(o) {
     }
     window.__xlsxCheck = { boxes: boxes.length, borderCells: BD.size, expect };   // 점검용 (테두리 검사)
     ws.pageSetup.printArea = `A1:${ws.getColumn(X.length - 1).letter}${Y.length - 1}`;
+    }
     const buf = await wb.xlsx.writeBuffer();
     download(o.file, buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     toast('엑셀 파일을 만들었습니다.');
@@ -1568,13 +1573,44 @@ async function xlsxFromHtml(o) {
 }
 const argbDark = a => parseInt(a.slice(2, 4), 16) + parseInt(a.slice(4, 6), 16) + parseInt(a.slice(6, 8), 16);
 const safeName = v => String(v || '현장').replace(/[\\/:*?"<>|]/g, '_');
-function exportXlsx() {
-  return xlsxFromHtml({ btn: document.getElementById('btnXls'), hostClass: 'rep-wrap native', html: buildReport(), root: '.rep-sheet',
-    collect: root => [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.closest('.rep-head > tbody > tr > td.l, .rep-head > tbody > tr > td.c'))
-      .concat([...root.querySelectorAll('.rep-site,.rep-meta,.rep-title,.sec-title')]),
+const repCollect = root => [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.closest('.rep-head > tbody > tr > td.l, .rep-head > tbody > tr > td.c'))
+  .concat([...root.querySelectorAll('.rep-site,.rep-meta,.rep-title,.sec-title')]);
+const monthLabel = m => `${m.slice(0, 4)}년 ${+m.slice(5)}월`;
+function exportXlsx() {   // 당월분: 지금 관리 기간 한 장
+  return xlsxFromHtml({ btn: document.getElementById('btnXls'), hostClass: 'rep-wrap native', html: buildReport(), root: '.rep-sheet', collect: repCollect,
     sheet: `굴착관리도 ${S.month}`, file: `굴착관리도_${safeName(S.siteName)}_${S.month}.xlsx` });
 }
+// 전체: 지금 관리 기간과 같은 시작일(예: 매달 21일)로 달마다 기간을 나눠, 작업내용이 있는 달마다 시트 하나
+function monthPeriods() {
+  const base = parse(S.periodStart), day = base.getDate();
+  const startAt = n => { const y = base.getFullYear(), m = base.getMonth() + n, last = new Date(y, m + 1, 0).getDate(); return iso(new Date(y, m, Math.min(day, last))); };
+  const dirs = Object.keys(DIRS).filter(k => S.dirs[k].enabled);
+  const recDates = dirs.flatMap(k => Object.keys(S.dirs[k].days).filter(d => dayEntered(S.dirs[k].days[d]))).sort();
+  const lo = recDates[0] && recDates[0] < S.periodStart ? recDates[0] : S.periodStart;
+  const hi = recDates.length && recDates[recDates.length - 1] > addDays(S.periodStart, S.periodDays - 1) ? recDates[recDates.length - 1] : addDays(S.periodStart, S.periodDays - 1);
+  let n = 0; while (startAt(n) > lo) n--;
+  const out = [];
+  for (; startAt(n) <= hi && out.length < 240; n++) {
+    const start = startAt(n), days = n === 0 ? S.periodDays : Math.round((parse(startAt(n + 1)) - parse(start)) / 864e5), end = addDays(start, days - 1);
+    if (n === 0 || recDates.some(d => d >= start && d <= end)) out.push({ start, days, month: periodMonth(start, days) });
+  }
+  return out;
+}
+function exportXlsxAll() {
+  const ps = monthPeriods(), seen = {};
+  const pages = ps.map(p => {
+    let name = monthLabel(p.month); seen[name] = (seen[name] || 0) + 1; if (seen[name] > 1) name += ` (${seen[name]})`;
+    return { sheet: name, html: () => {   // 그 달 기간으로 잠깐 바꿔 그린 뒤 바로 되돌림 (저장하지 않음)
+      const keep = [S.periodStart, S.periodDays, S.month];
+      S.periodStart = p.start; S.periodDays = p.days; S.month = p.month;
+      try { return buildReport(); } finally { [S.periodStart, S.periodDays, S.month] = keep; } } };
+  });
+  const a = ps[0].month, b = ps[ps.length - 1].month;
+  return xlsxFromHtml({ btn: document.getElementById('btnXlsAll'), hostClass: 'rep-wrap native', pages, root: '.rep-sheet', collect: repCollect,
+    file: `굴착관리도_${safeName(S.siteName)}_전체_${a}${a === b ? '' : '~' + b}.xlsx` });
+}
 document.getElementById('btnXls').onclick = exportXlsx;
+document.getElementById('btnXlsAll').onclick = exportXlsxAll;
 
 /* ---------------- 단위수량 ---------------- */
 function renderUnits() {

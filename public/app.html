@@ -418,9 +418,8 @@ body.pr-cycle section#tab-report{display:none!important}
 .fv-body.fit .dcsv-h{margin-bottom:6px}
 @media (max-width:560px){.modal.fv{width:100vw;height:100vh;max-height:100vh;border-radius:0;padding:10px}}
 body.fv-open{overflow:hidden}
-@media (min-width:1400px){.day-panel .mgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (min-width:900px) and (max-width:1399px){.day-panel .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (min-width:900px){.day-panel .dm-dir{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}.day-panel .dm-dir>.dm-dt,.day-panel .dm-dir>.fld{grid-column:1/-1}}
+/* 작업내용 입력(PC): 상반·하반·전단면 세 줄 — 줄마다 입력칸을 한 줄로 (시공TYPE·설계TYPE·계획·시공·S/C·R/B·보조공법) */
+@media (min-width:900px){.day-panel .mgrid{grid-template-columns:repeat(10,minmax(0,1fr))}}
 @media (max-width:560px){.day-panel #btnFull{margin-left:0;flex:1 1 100%}.day-panel .dm-head input[type=date]{flex:1 1 auto}}
 .dm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .dm-head h2{margin:0;font-size:17px}
@@ -1360,8 +1359,10 @@ function fitDayPanel() {
   const p = document.querySelector('#tab-input .day-panel'), main = document.querySelector('body>main'); if (!p || !main) return;
   p.style.zoom = 1;
   if (innerWidth <= 760 || document.getElementById('tab-input').hidden) return;
-  const over = main.scrollHeight - main.clientHeight, h = p.getBoundingClientRect().height;
-  if (over > 0) p.style.zoom = Math.max(0.75, (h - over - 2) / h).toFixed(3);
+  for (let n = 0, z = 1; n < 3; n++) {   // 배율을 바꾸면 줄바꿈이 달라질 수 있어 몇 번 다시 잼
+    const over = main.scrollHeight - main.clientHeight, h = p.getBoundingClientRect().height; if (over <= 0 || h <= over) break;
+    z = Math.max(0.7, z * (h - over - 3) / h); p.style.zoom = z.toFixed(3); if (z === 0.7) break;
+  }
 }
 addEventListener('resize', () => { if (S && activeTab() === 'input') fitDayPanel(); });
 function renderDayModal() {

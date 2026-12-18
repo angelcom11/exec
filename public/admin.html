@@ -179,8 +179,8 @@ body>main{width:100%;max-width:none;margin:0;box-sizing:border-box;padding:18px 
   <div class="card" id="projCard">
     <h2 class="sh2">🏢 공사명 <span class="hint">— 공사명 하나에 현장 여러 개, 현장 하나에 공종 여러 개</span></h2>
     <div class="tree" id="tree"></div>
-    <div class="scroll"><table id="tProjects"></table></div>
-    <form class="form" id="fProject">
+    <div class="scroll admOnly"><table id="tProjects"></table></div>
+    <form class="form admOnly" id="fProject">
       <label>공사명<input name="name" placeholder="예: GTX B2-2공구" required style="width:320px"></label>
       <button class="btn p">+ 공사명 추가</button>
     </form>
@@ -191,7 +191,7 @@ body>main{width:100%;max-width:none;margin:0;box-sizing:border-box;padding:18px 
       <span class="vw"><span class="seg" id="siteView" title="자동: 화면 크기에 맞춰 카드/표 선택"><button type="button" data-v="auto">자동</button><button type="button" data-v="card">📱 카드</button><button type="button" data-v="table">📋 표</button></span></span></h2>
     <div class="scroll" id="sitesTblWrap"><table id="tSites"></table></div>
     <div class="scards" id="cSites" hidden></div>
-    <form class="form" id="fSite">
+    <form class="form admOnly" id="fSite">
       <label>공사명<select name="projectId" id="newProject" required style="width:220px"></select></label>
       <label title="공사명 뒤에 붙는 현장 이름">현장명<input name="partName" placeholder="예: 작업구 #3" required style="width:200px"></label>
       <label title="영문 소문자·숫자·- 2~40자">현장 코드<input name="code" placeholder="영문 소문자·숫자·- (예: gtx-b2-2-ws3)" required pattern="[a-z0-9][a-z0-9_\-]{1,39}" style="width:200px"></label>
@@ -208,15 +208,15 @@ body>main{width:100%;max-width:none;margin:0;box-sizing:border-box;padding:18px 
     <form class="form" id="fUser">
       <label>아이디<input name="username" required pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,39}" style="width:150px"></label>
       <label>이름<input name="displayName" style="width:140px"></label>
-      <label>역할<select name="role" id="newRole"><option value="manager">현장 관리자</option><option value="worker">작업자(작업내용 입력)</option><option value="admin">전체 관리자</option></select></label>
-      <label>현장<select name="siteId" id="newSite" style="width:260px"></select></label>
+      <label>역할<select name="role" id="newRole"><option value="manager">현장 관리자</option><option value="worker">작업자(작업내용 입력)</option><option value="pmanager" class="admOnly">공사 관리자</option><option value="admin" class="admOnly">전체 관리자</option></select></label>
+      <label>소속 (공사·현장)<select name="siteId" id="newSite" style="width:260px"></select></label>
       <button class="btn p">+ 사용자 추가</button>
     </form>
     <div id="pwShow"></div>
-    <p class="hint">역할 — <b>전체 관리자</b>: 모든 권한 (모든 현장 데이터 보기·편집, 현장·사용자 관리, 아이디·비밀번호 변경, 작업 이력) / <b>현장 관리자</b>: 소속 현장의 작업내용 입력·단위수량·설정 편집 / <b>작업자</b>: 소속 현장의 작업내용 입력만 편집 (단위수량·설정은 보기만)</p>
+    <p class="hint">역할 — <b>전체 관리자</b>: 모든 권한 (모든 공사·현장 데이터 보기·편집, 공사명·현장·사용자 관리, 텔레그램, 작업 이력) / <b>공사 관리자</b>: 소속 공사의 모든 현장 — 통합 현황, 현장 열기·편집, 그 현장들의 현장 관리자·작업자 추가·승인·비밀번호 (공사명·현장 추가/삭제는 못 함) / <b>현장 관리자</b>: 소속 현장의 작업내용 입력·단위수량·설정 편집 / <b>작업자</b>: 소속 현장의 작업내용 입력만 편집 (단위수량·설정은 보기만)</p>
   </div>
 
-  <div class="card" id="tgCard">
+  <div class="card admOnly" id="tgCard">
     <h2>🔔 텔레그램 알림 <span class="hint">— 직원 등록 등 일이 생기면 텔레그램으로 알려 줍니다</span></h2>
     <div class="tg-grid">
       <label class="tg-on"><input type="checkbox" id="tgOn"> 알림 사용 (전체)</label>
@@ -274,35 +274,45 @@ function siteOptions(sel, withNone) {   // 공사명별 묶음
     return `<optgroup label="${esc(p.name)}">${ss.map(s => `<option value="${s.id}"${+sel === s.id ? ' selected' : ''}>${esc(s.part_name || s.name)} (${esc(s.code)})</option>`).join('')}</optgroup>`;
   }).join('');
 }
+/* 사용자 소속: 전체 관리자 = 없음, 공사 관리자 = 🏢 공사 전체, 현장 관리자·작업자 = 현장 */
+function scopeOptions(u) {
+  const sel = u.role === 'pmanager' ? 'p' + u.project_id : u.site_id ? 's' + u.site_id : '';
+  const o = (v, t) => `<option value="${v}"${v === sel ? ' selected' : ''}>${t}</option>`;
+  return (isPM() ? '' : o('', '— (전체 관리자)')) + projects.map(p => {
+    const ss = sites.filter(s => s.project_id === p.id);
+    return `<optgroup label="${esc(p.name)}">${isPM() ? '' : o('p' + p.id, '🏢 공사 전체 (공사 관리자)')}${ss.map(s => o('s' + s.id, '🏗️ ' + esc(s.part_name || s.name) + ' (' + esc(s.code) + ')')).join('')}</optgroup>`;
+  }).join('');
+}
+const scopeVal = v => v.startsWith('p') ? { projectId: +v.slice(1), siteId: '' } : { siteId: v.startsWith('s') ? +v.slice(1) : '', projectId: '' };
 function renderProjects() {
   $('tree').innerHTML = projects.map(p => {
     const ss = sites.filter(s => s.project_id === p.id);
     return `<div class="tp${p.is_active ? '' : ' off'}"><div class="tp-h">🏢 <b>${esc(p.name)}</b> <span class="hint">현장 ${ss.length}개</span></div>
       <div class="tp-s">${ss.map(s => `<div class="ts${s.is_active ? '' : ' off'}"><div class="ts-h">🏗️ ${esc(s.part_name || '(현장명 없음)')} <span class="code">${esc(s.code)}</span></div><div class="ts-p">${chips(s)}</div></div>`).join('') || '<div class="hint">현장이 없습니다. 아래 🏗️ 현장에서 추가하세요.</div>'}</div></div>`;
   }).join('') || '<div class="hint">공사명이 없습니다.</div>';
-  $('tProjects').innerHTML = `<thead><tr><th>공사명</th><th>현장</th><th>상태</th><th style="width:170px">동작</th></tr></thead><tbody>${
+  if ($('tProjects')) $('tProjects').innerHTML = `<thead><tr><th>공사명</th><th>현장</th><th>상태</th><th style="width:170px">동작</th></tr></thead><tbody>${
     projects.map(p => `<tr data-pid="${p.id}"><td><input data-f="name" value="${esc(p.name)}" style="width:100%;min-width:240px"></td><td>${p.parts}개</td>
       <td><select data-f="active"><option value="1"${p.is_active ? ' selected' : ''}>사용</option><option value="0"${p.is_active ? '' : ' selected'}>중지</option></select></td>
       <td><div class="acts"><button class="btn" data-pa="save">저장</button><button class="btn d" data-pa="del"${p.parts ? ' disabled title="현장이 있는 공사명은 삭제할 수 없습니다"' : ''}>삭제</button></div></td></tr>`).join('')}</tbody>`;
-  $('newProject').innerHTML = projOptions('');
+  if ($('newProject')) $('newProject').innerHTML = projOptions('');
 }
 function renderSites() {
   renderProjects();
   $('tSites').innerHTML = `<thead><tr><th>공사명</th><th>현장명</th><th>공종</th><th>코드</th><th>사용자</th><th>기록 일수</th><th>최근 기록일</th><th>초기 설정</th><th>상태</th><th style="width:220px">동작</th></tr></thead><tbody>${
     projects.map(p => sites.filter(s => s.project_id === p.id)).flat().concat(sites.filter(s => !projects.some(p => p.id === s.project_id))).map(s => `<tr class="${s.id === curSite ? 'cur' : ''}" data-id="${s.id}">
-      <td><select data-f="project">${projOptions(s.project_id)}</select></td>
+      <td><select data-f="project"${isPM() ? ' disabled' : ''}>${projOptions(s.project_id)}</select></td>
       <td><input data-f="part" value="${esc(s.part_name)}" style="min-width:140px"></td>
       <td><div class="pts">${chips(s)}</div></td>
       <td><b>${esc(s.code)}</b>${s.id === curSite ? ' <span class="tag cur">선택됨</span>' : ''}</td>
       <td>${s.users}</td><td>${s.record_days}</td><td>${esc(s.last_date || '-')}</td><td>${s.setup_done ? '<span class="tag on">✅ 완료</span>' : '<span class="tag off" title="현장 관리자가 처음 로그인하면 설정 마법사가 열립니다">⏳ 대기</span>'}</td>
       <td><select data-f="active"><option value="1"${s.is_active ? ' selected' : ''}>사용</option><option value="0"${s.is_active ? '' : ' selected'}>중지</option></select></td>
-      <td><div class="acts"><button class="btn p" data-a="open">열기</button><button class="btn" data-a="save">저장</button><button class="btn d" data-a="del">삭제</button></div></td></tr>`).join('')
+      <td><div class="acts"><button class="btn p" data-a="open">열기</button><button class="btn" data-a="save">저장</button>${isPM() ? '' : '<button class="btn d" data-a="del">삭제</button>'}</div></td></tr>`).join('')
     || '<tr><td colspan="10" class="hint">등록된 현장이 없습니다.</td></tr>'}</tbody>`;
   $('cSites').innerHTML = sites.map(s => `<details class="scard${s.id === curSite ? ' cur' : ''}${s.is_active ? '' : ' off'}" data-id="${s.id}" data-k="s${s.id}"${openCards.has('s' + s.id) ? ' open' : ''}>
       <summary><div class="sc-sum"><div class="t1">${esc(s.part_name || s.name)}</div><div class="t2">🏢 ${esc(s.project_name || '-')} · 공종 ${partsOf(s).length}개 · <span class="code">${esc(s.code)}</span></div></div>
         <div class="sc-tags">${s.id === curSite ? '<span class="tag cur">선택됨</span>' : ''}${s.is_active ? '<span class="tag on">사용</span>' : '<span class="tag off">중지</span>'}</div></summary>
       <div class="sc-body">
-      <div class="sc-row2"><label>공사명<select data-f="project">${projOptions(s.project_id)}</select></label><label>현장명<input data-f="part" value="${esc(s.part_name)}"></label></div>
+      <div class="sc-row2"><label>공사명<select data-f="project"${isPM() ? ' disabled' : ''}>${projOptions(s.project_id)}</select></label><label>현장명<input data-f="part" value="${esc(s.part_name)}"></label></div>
       <div><div class="hint" style="font-weight:700;margin-bottom:4px">공종</div><div class="pts">${chips(s)}</div></div>
       <div class="sc-st">
         <div><div class="k">사용자</div><div class="v">${s.users}명</div></div>
@@ -311,11 +321,11 @@ function renderSites() {
         <div><div class="k">초기 설정</div><div class="v">${s.setup_done ? '<span class="tag on">✅ 완료</span>' : '<span class="tag off">⏳ 대기</span>'}</div></div>
       </div>
       <label>상태<select data-f="active"><option value="1"${s.is_active ? ' selected' : ''}>사용</option><option value="0"${s.is_active ? '' : ' selected'}>중지</option></select></label>
-      <div class="sc-act"><button class="btn p" data-a="open">열기</button><button class="btn" data-a="save">저장</button><button class="btn d" data-a="del">삭제</button></div>
+      <div class="sc-act"><button class="btn p" data-a="open">열기</button><button class="btn" data-a="save">저장</button>${isPM() ? '' : '<button class="btn d" data-a="del">삭제</button>'}</div>
       </div>
     </details>`).join('') || '<div class="hint">등록된 현장이 없습니다.</div>';
   applySiteView();
-  $('newSite').innerHTML = siteOptions('');
+  $('newSite').innerHTML = scopeOptions({ role: 'manager' }); { const o = $('newSite').querySelector('option[value^=s]'); if (o) $('newSite').value = o.value; }
 }
 /* 현장·사용자 보기: 자동(폰·태블릿 터치 → 카드) / 카드 / 표. 카드는 접혀 있고 누르면 펼쳐짐 */
 const openCards = new Set();
@@ -339,24 +349,24 @@ const contact = u => (u.phone || u.email) ? `<div class="hint" style="margin-top
 function renderUsers() {
   const nWait = users.filter(u => !u.approved).length;
   $('waitBadge').hidden = !nWait; $('waitBadge').textContent = `승인 대기 ${nWait}명`;
-  $('tUsers').innerHTML = `<thead><tr><th>아이디</th><th>이름</th><th>역할</th><th>현장</th><th>상태</th><th>최근 로그인</th><th style="width:330px">동작</th></tr></thead><tbody>${
+  $('tUsers').innerHTML = `<thead><tr><th>아이디</th><th>이름</th><th>역할</th><th>소속 (공사·현장)</th><th>상태</th><th>최근 로그인</th><th style="width:330px">동작</th></tr></thead><tbody>${
     users.map(u => `<tr data-id="${u.id}">
       <td><input data-f="username" value="${esc(u.username)}" title="아이디 변경 후 ‘저장’"><div>${u.approved ? '' : '<span class="tag wait">승인 대기</span> '}${u.must_change_pw ? '<span class="tag off" title="다음 로그인 시 비밀번호 변경">임시 비번</span>' : ''}</div></td>
       <td><input data-f="displayName" value="${esc(u.display_name)}">${contact(u)}</td>
-      <td><select data-f="role">${Object.entries(ROLE_NAME).map(([k, v]) => `<option value="${k}"${u.role === k ? ' selected' : ''}>${v}</option>`).join('')}</select></td>
-      <td><select data-f="siteId">${siteOptions(u.site_id, true)}</select></td>
+      <td><select data-f="role">${Object.entries(ROLE_NAME).filter(([k]) => !isPM() || k === 'manager' || k === 'worker').map(([k, v]) => `<option value="${k}"${u.role === k ? ' selected' : ''}>${v}</option>`).join('')}</select></td>
+      <td><select data-f="siteId">${scopeOptions(u)}</select></td>
       <td><select data-f="active"><option value="1"${u.is_active ? ' selected' : ''}>사용</option><option value="0"${u.is_active ? '' : ' selected'}>중지</option></select></td>
       <td>${esc(u.last_login_at || '-')}</td>
       <td><div class="acts">${u.approved ? '' : '<button class="btn p" data-a="approve">✅ 승인</button>'}<button class="btn" data-a="save">저장</button><button class="btn" data-a="setpw">비번 지정</button><button class="btn" data-a="pw" title="임시 비밀번호 발급">임시 비번</button>${u.id === me.id ? '' : '<button class="btn d" data-a="del">삭제</button>'}</div></td></tr>`).join('')}</tbody>`;
   const siteName = id => { const x = sites.find(s => s.id === +id); return x ? x.name : '— (전체 관리자)'; };
   $('cUsers').innerHTML = users.map(u => `<details class="scard${u.is_active ? '' : ' off'}${u.approved ? '' : ' wait'}" data-id="${u.id}" data-k="u${u.id}"${openCards.has('u' + u.id) ? ' open' : ''}>
-      <summary><div class="sc-sum"><div class="t1">${esc(u.username)}${u.display_name ? ' <span style="font-weight:400;color:var(--mute)">· ' + esc(u.display_name) + '</span>' : ''}</div><div class="t2">${esc(ROLE_NAME[u.role] || u.role)} · ${esc(u.site_id ? siteName(u.site_id) : '전체 현장')}</div></div>
+      <summary><div class="sc-sum"><div class="t1">${esc(u.username)}${u.display_name ? ' <span style="font-weight:400;color:var(--mute)">· ' + esc(u.display_name) + '</span>' : ''}</div><div class="t2">${esc(ROLE_NAME[u.role] || u.role)} · ${esc(u.role === 'pmanager' ? '🏢 ' + (u.project_name || '-') + ' 전체' : u.site_id ? siteName(u.site_id) : '전체 현장')}</div></div>
         <div class="sc-tags">${u.approved ? '' : '<span class="tag wait">승인 대기</span>'}${u.must_change_pw ? '<span class="tag off">임시 비번</span>' : ''}${u.is_active ? '<span class="tag on">사용</span>' : '<span class="tag off">중지</span>'}</div></summary>
       <div class="sc-body">
       <div class="sc-row2"><label>아이디<input data-f="username" value="${esc(u.username)}"></label><label>이름<input data-f="displayName" value="${esc(u.display_name)}"></label></div>
-      <div class="sc-row2"><label>역할<select data-f="role">${Object.entries(ROLE_NAME).map(([k, v]) => `<option value="${k}"${u.role === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+      <div class="sc-row2"><label>역할<select data-f="role">${Object.entries(ROLE_NAME).filter(([k]) => !isPM() || k === 'manager' || k === 'worker').map(([k, v]) => `<option value="${k}"${u.role === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
         <label>상태<select data-f="active"><option value="1"${u.is_active ? ' selected' : ''}>사용</option><option value="0"${u.is_active ? '' : ' selected'}>중지</option></select></label></div>
-      <label>현장<select data-f="siteId">${siteOptions(u.site_id, true)}</select></label>
+      <label>현장<select data-f="siteId">${scopeOptions(u)}</select></label>
       ${u.approved ? '' : '<button class="btn p" data-a="approve" style="width:100%;height:38px;margin-bottom:8px">✅ 승인 — 사용 가능하게 하기</button>'}
       ${contact(u)}<div class="hint">최근 로그인: ${esc(u.last_login_at || '-')}</div>
       <div class="sc-act n4"><button class="btn p" data-a="save">저장</button><button class="btn" data-a="setpw">비번 지정</button><button class="btn" data-a="pw">임시 비번</button>${u.id === me.id ? '<button class="btn" disabled title="본인 계정은 삭제할 수 없습니다">삭제</button>' : '<button class="btn d" data-a="del">삭제</button>'}</div>
@@ -430,7 +440,7 @@ $('tgChats').addEventListener('click', e => { const b = e.target.closest('[data-
 async function loadAll() {
   const [s, u, l] = await Promise.all([api('GET', '/api/admin/sites'), api('GET', '/api/admin/users'), api('GET', '/api/admin/audit')]);
   sites = s.sites; projects = s.projects || []; curSite = s.currentSiteId; users = u.users;
-  renderSites(); renderUsers(); if (!TG) loadTg();
+  renderSites(); renderUsers(); if (!TG && !isPM()) loadTg();
   $('tLog').innerHTML = `<thead><tr><th>시각</th><th>현장</th><th>사용자</th><th>작업</th><th>내용</th><th>IP</th></tr></thead><tbody>${
     l.logs.map(x => `<tr><td>${esc(x.created_at)}</td><td>${esc(x.site || '')}</td><td>${esc(x.username)}</td><td>${esc(ACTIONS[x.action] || x.action)}</td><td>${esc(x.detail)}</td><td>${esc(x.ip)}</td></tr>`).join('')}</tbody>`;
 }
@@ -452,7 +462,7 @@ async function onSiteAction(e) {
   } catch (err) { fail(err); }
 }
 $('tSites').addEventListener('click', onSiteAction);
-$('tProjects').addEventListener('click', async e => {
+$('tProjects')?.addEventListener('click', async e => {
   const a = e.target.dataset.pa; if (!a) return;
   const tr = e.target.closest('[data-pid]'), id = +tr.dataset.pid, p = projects.find(x => x.id === id);
   try {
@@ -460,7 +470,7 @@ $('tProjects').addEventListener('click', async e => {
     if (a === 'del') { if (!confirm(`공사명 '${p.name}'을(를) 삭제할까요?`)) return; await api('DELETE', `/api/admin/projects/${id}`); toast('삭제했습니다.'); loadAll(); }
   } catch (err) { fail(err); }
 });
-$('fProject').onsubmit = async e => {
+if ($('fProject')) $('fProject').onsubmit = async e => {
   e.preventDefault(); const f = e.target;
   try { await api('POST', '/api/admin/projects', { name: f.name.value.trim() }); f.reset(); toast('공사명을 추가했습니다.'); loadAll(); } catch (err) { fail(err); }
 };
@@ -473,14 +483,14 @@ async function onUserAction(e) {
     if (a === 'setpw') return setPwDialog(u);
     if (a === 'approve') { if (!confirm(`'${u.display_name || u.username}' (${u.phone || u.username}) 직원을 승인할까요?\n현장: ${u.site_name || '-'} · 역할: ${ROLE_NAME[u.role] || u.role}\n승인하면 바로 로그인해서 사용할 수 있습니다.`)) return;
       const r = await api('POST', `/api/admin/users/${id}/approve`); toast(r.staffAdded ? '승인했습니다. 현장 직원 목록에도 추가했습니다.' : '승인했습니다.'); loadAll(); }
-    if (a === 'save') { await api('PUT', `/api/admin/users/${id}`, { username: v('username').trim(), displayName: v('displayName'), role: v('role'), siteId: v('siteId'), isActive: v('active') === '1' }); toast('저장했습니다.'); loadAll(); }
+    if (a === 'save') { await api('PUT', `/api/admin/users/${id}`, { username: v('username').trim(), displayName: v('displayName'), role: v('role'), ...scopeVal(v('siteId')), isActive: v('active') === '1' }); toast('저장했습니다.'); loadAll(); }
     if (a === 'pw') { if (!confirm(`'${u.username}'의 비밀번호를 초기화할까요?`)) return; const r = await api('POST', `/api/admin/users/${id}/reset-password`); showPw(u.username, r.tempPassword); loadAll(); }
     if (a === 'del') { if (!confirm(`사용자 '${u.username}'를 삭제할까요?`)) return; await api('DELETE', `/api/admin/users/${id}`); toast('삭제했습니다.'); loadAll(); }
   } catch (err) { fail(err); }
 }
 $('tUsers').addEventListener('click', onUserAction);
 $('cUsers').addEventListener('click', onUserAction);
-$('fSite').onsubmit = async e => {
+if ($('fSite')) $('fSite').onsubmit = async e => {
   e.preventDefault(); const f = e.target;
   try { await api('POST', '/api/admin/sites', { projectId: f.projectId.value, partName: f.partName.value.trim(), code: f.code.value.trim(), template: f.template.value }); f.reset(); toast('현장을 추가했습니다.'); loadAll(); }
   catch (err) { fail(err); }
@@ -488,7 +498,7 @@ $('fSite').onsubmit = async e => {
 $('fUser').onsubmit = async e => {
   e.preventDefault(); const f = e.target;
   try {
-    const r = await api('POST', '/api/admin/users', { username: f.username.value.trim(), displayName: f.displayName.value.trim(), role: f.role.value, siteId: f.siteId.value });
+    const r = await api('POST', '/api/admin/users', { username: f.username.value.trim(), displayName: f.displayName.value.trim(), role: f.role.value, ...scopeVal(f.siteId.value) });
     showPw(f.username.value.trim(), r.tempPassword); f.reset(); loadAll();
   } catch (err) { fail(err); }
 };
@@ -513,8 +523,12 @@ function setPwDialog(u) {
   f.p1.focus();
 }
 $('newRole').onchange = e => { $('newSite').disabled = e.target.value === 'admin'; };
+const isPM = () => me && me.role === 'pmanager';
 
-api('GET', '/api/me').then(r => { me = r.user; GTX.mountShell('admin', r.user, r.site); return loadAll(); }).catch(fail);
+api('GET', '/api/me').then(r => {
+  me = r.user; document.body.classList.toggle('pm', isPM());
+  if (isPM()) document.querySelectorAll('.admOnly').forEach(e => e.remove());   // 공사 관리자: 공사명·현장 추가/삭제, 텔레그램은 전체 관리자만
+  GTX.mountShell('admin', r.user, r.site); return loadAll(); }).catch(fail);
 </script>
 </body>
 </html>

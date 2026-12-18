@@ -224,6 +224,13 @@ async function migrate() {
   }
   if (!await hasColumn('users', 'phone')) await pool.query("ALTER TABLE users ADD COLUMN phone VARCHAR(40) NOT NULL DEFAULT '' COMMENT '전화번호' AFTER display_name");
   if (!await hasColumn('users', 'email')) await pool.query("ALTER TABLE users ADD COLUMN email VARCHAR(120) NOT NULL DEFAULT '' COMMENT 'E-mail' AFTER phone");
+  // v6: 공사 관리자 — 같은 공사의 모든 현장 관리
+  if (!await hasColumn('users', 'project_id')) {
+    await pool.query("ALTER TABLE users MODIFY role ENUM('admin','pmanager','manager','worker') NOT NULL DEFAULT 'worker' COMMENT 'admin=전체관리자, pmanager=공사관리자, manager=현장관리자, worker=일일입력'");
+    await pool.query("ALTER TABLE users ADD COLUMN project_id INT UNSIGNED NULL COMMENT '공사 관리자의 공사명' AFTER site_id");
+    await pool.query('ALTER TABLE users ADD CONSTRAINT fk_users_project FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL');
+    console.log('마이그레이션: 공사 관리자(users.project_id) 추가');
+  }
   // v5: 공사명 → 공종 구조. 기존 현장 이름을 '…공구' 앞뒤로 나눠 공사명/현장명으로 분리
   if (!await hasColumn('sites', 'project_id')) {
     await pool.query("ALTER TABLE sites ADD COLUMN project_id INT UNSIGNED NULL COMMENT '공사명' AFTER id, ADD COLUMN part_name VARCHAR(200) NOT NULL DEFAULT '' COMMENT '현장명 (예: 환기구#10)' AFTER name");

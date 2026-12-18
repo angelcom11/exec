@@ -43,7 +43,7 @@
     };
     f.c.focus();
   }
-  const ROLE_NAME = { admin: '전체 관리자', manager: '현장 관리자', worker: '작업자(작업내용 입력)' };
+  const ROLE_NAME = { admin: '전체 관리자', pmanager: '공사 관리자', manager: '현장 관리자', worker: '작업자(작업내용 입력)' };
 
   /* ---- 전체 관리자 공통 상단 (머리글 + 탭 메뉴) — 모든 관리자 화면에서 같은 모양 ---- */
   const TABS = [
@@ -88,17 +88,19 @@
   @media print{.g-head,.g-tabs{display:none!important}}`;
   function injectCss() { if (!document.getElementById('gshell')) { const s = document.createElement('style'); s.id = 'gshell'; s.textContent = shellCss; document.head.appendChild(s); } }
   const escH = v => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  let ROLE = 'admin';
   function tabsHtml(active, site) {
     return TABS.map(t => {
+      if (t.id === 'admin' && ROLE === 'pmanager') t = { ...t, label: '⚙️ 현장·사용자 관리' };
       const extra = t.id === 'site' ? (site ? ` <span class="g-site">· ${escH(site.projectName ? site.projectName + ' › ' + (site.partName || '') : site.name)}</span>` : ' <span class="g-site">· 현장 선택 필요</span>') : '';
       return `<a href="${t.href}" class="${t.id === active ? 'on' : ''}${t.id === 'site' && !site ? ' off' : ''}" data-tab="${t.id}">${t.label}${extra}</a>`;
-    }).join('') + '<span class="g-role">전체 관리자</span>';
+    }).join('') + `<span class="g-role">${ROLE_NAME[ROLE] || ''}</span>`;
   }
   // 관리자 전용 화면: <div id="shell"></div> 에 머리글 + 탭 생성
   function mountShell(active, me, site) {
-    injectCss();
+    injectCss(); ROLE = me.role || 'admin';
     const el = document.getElementById('shell');
-    el.innerHTML = `<header class="g-head"><div><h1>⛏️ 굴착관리도</h1><div class="g-sub">전체 현장 관리</div></div><div class="g-sp"></div>
+    el.innerHTML = `<header class="g-head"><div><h1>⛏️ 굴착관리도</h1><div class="g-sub">${ROLE === 'pmanager' && me.project ? '🏢 ' + escH(me.project.name) + ' · 공사 관리' : '전체 현장 관리'}</div></div><div class="g-sp"></div>
       <div class="g-user"><span class="g-who"></span><button type="button" data-g="pw">비밀번호 변경</button><button type="button" data-g="out">로그아웃</button></div></header>
       <nav class="g-tabs">${tabsHtml(active, site)}</nav>`;
     el.querySelector('.g-who').textContent = `👤 ${me.displayName || me.username} (${ROLE_NAME[me.role]})`;
@@ -108,8 +110,8 @@
     el.querySelector('.g-tabs .on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }
   // 현장 관리도 화면(app)에서 관리자일 때: 머리글 바로 아래에 같은 탭 줄 삽입
-  function mountAdminTabs(afterEl, site) {
-    injectCss();
+  function mountAdminTabs(afterEl, site, role) {
+    injectCss(); ROLE = role || 'admin';
     const nav = document.createElement('nav'); nav.className = 'g-tabs'; nav.innerHTML = tabsHtml('site', site);
     afterEl.insertAdjacentElement('afterend', nav);
     nav.querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });

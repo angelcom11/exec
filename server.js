@@ -71,13 +71,16 @@ app.get('/healthz', wrap(async (req, res) => { await pool.query('SELECT 1'); res
 app.get('/api/version', (req, res) => res.json({ version: APP_VERSION }));
 
 /* ------------------------------------------------------------------ 인증 */
+// 전체 관리자·공사 관리자는 현장을 골라서 들어감 (공사 관리자는 자기 공사의 현장만)
+const pickSite = u => u.role === 'admin' || u.role === 'pmanager';
 async function currentUser(req) {
   if (!req.session.uid) return null;
   const [r] = await pool.query(
-    `SELECT u.id, u.site_id, u.username, u.display_name, u.role, u.is_active, u.approved, u.must_change_pw, s.is_active AS site_active
-       FROM users u LEFT JOIN sites s ON s.id = u.site_id WHERE u.id = ?`, [req.session.uid]);
+    `SELECT u.id, u.site_id, u.project_id, u.username, u.display_name, u.role, u.is_active, u.approved, u.must_change_pw, s.is_active AS site_active, pj.is_active AS project_active
+       FROM users u LEFT JOIN sites s ON s.id = u.site_id LEFT JOIN projects pj ON pj.id = u.project_id WHERE u.id = ?`, [req.session.uid]);
   const u = r[0];
-  if (!u || !u.is_active || !u.approved || (u.site_id && !u.site_active)) return null;   // 승인 대기 계정은 어떤 API도 못 씀
+  if (!u || !u.is_active || !u.approved || (u.site_id && !u.site_active)) return null;
+  if (u.role === 'pmanager' && (!u.project_id || !u.project_active)) return null;   // 공사 관리자: 소속 공사가 없거나 중지되면 로그인 불가   // 승인 대기 계정은 어떤 API도 못 씀
   return u;
 }
 // roles: 허용 역할 목록 / opts.allowPwChange: 비밀번호 변경 전이라도 허용
@@ -91,10 +94,10 @@ const auth = (roles, opts = {}) => wrap(async (req, res, next) => {
 });
 // 작업 대상 현장: 일반 사용자는 소속 현장, 전체 관리자는 선택한 현장
 const needSite = wrap(async (req, res, next) => {
-  const sid = req.user.role === 'admin' ? req.session.siteId : req.user.site_id;
+  const sid = pickSite(req.user) ? req.session.siteId : req.user.site_id;
   if (!sid) throw new HttpError(409, '현장을 먼저 선택하세요.', { needSite: true });
-  const [[site]] = await pool.query('SELECT id, code, name, template, initialized, setup_done, is_active FROM sites WHERE id = ?', [sid]);
-  if (!site) { delete req.session.siteId; throw new HttpError(409, '현장을 찾을 수 없습니다.', { needSite: true }); }
+  const [[site]] = await pool.query('SELECT id, project_id, code, name, template, initialized, setup_done, is_active FROM sites WHERE id = ?', [sid]);
+  if (!site || (req.user.role === 'pmanager' && site.project_id !== req.user.project_id)) { delete req.session.siteId; throw new HttpError(409, '현장을 찾을 수 없습니다.', { needSite: true }); }
   req.siteId = site.id; req.site = site;
   next();
 });
@@ -211,10 +214,12 @@ app.post('/api/logout', (req, res) => { req.session.destroy(() => { res.clearCoo
 
 app.get('/api/me', auth(null, { allowPwChange: true }), wrap(async (req, res) => {
   const u = req.user;
-  const sid = u.role === 'admin' ? req.session.siteId : u.site_id;
+  const sid = pickSite(u) ? req.session.siteId : u.site_id;
   let site = null;
   if (sid) [[site]] = await pool.query('SELECT s.id, s.code, s.name, p.name AS projectName, s.part_name AS partName FROM sites s LEFT JOIN projects p ON p.id = s.project_id WHERE s.id = ?', [sid]);
-  res.json({ user: { id: u.id, username: u.username, displayName: u.display_name, role: u.role, mustChangePassword: !!u.must_change_pw }, site: site || null });
+  let project = null;
+  if (u.project_id) [[project]] = await pool.query('SELECT id, name FROM projects WHERE id = ?', [u.project_id]);
+  res.json({ user: { id: u.id, username: u.username, displayName: u.display_name, role: u.role, mustChangePassword: !!u.must_change_pw, project: project || null }, site: site || null });
 }));
 
 app.post('/api/password', auth(null, { allowPwChange: true }), wrap(async (req, res) => {
@@ -281,8 +286,8 @@ app.get('/api/state', auth(), needSite, wrap(async (req, res) => {
 }));
 
 /* ------------------------------------------------------------------ 데이터 저장 */
-const canEditMaster = auth(['admin', 'manager']);
-const canEditDaily = auth(['admin', 'manager', 'worker']);
+const canEditMaster = auth(['admin', 'pmanager', 'manager']);
+const canEditDaily = auth(['admin', 'pmanager', 'manager', 'worker']);
 
 // 설정 (현장 정보 · 결재란 · 방향 설정/기초값)
 app.put('/api/state/settings', canEditMaster, needSite, wrap(async (req, res) => {
@@ -460,18 +465,32 @@ app.post('/api/state/setup-done', canEditMaster, needSite, wrap(async (req, res)
 
 /* ------------------------------------------------------------------ 관리자 */
 const admin = auth(['admin']);
+// 공사 관리자도 쓰는 관리 API — 자기 공사(project_id)에 속한 현장·사용자만 보이고 바꿀 수 있음
+const staff = auth(['admin', 'pmanager']);
+const PM = req => req.user.role === 'pmanager' ? req.user.project_id : null;
+async function siteInScope(req, siteId) {
+  if (!PM(req)) return;
+  const [[s]] = await pool.query('SELECT 1 AS ok FROM sites WHERE id = ? AND project_id = ?', [siteId, PM(req)]);
+  if (!s) throw new HttpError(403, '이 공사에 속한 현장만 관리할 수 있습니다.');
+}
+async function userInScope(req, uid) {
+  if (!PM(req)) return;
+  const [[u]] = await pool.query('SELECT u.role FROM users u JOIN sites s ON s.id = u.site_id WHERE u.id = ? AND s.project_id = ?', [uid, PM(req)]);
+  if (!u || !['manager', 'worker'].includes(u.role)) throw new HttpError(403, '이 공사 현장의 현장 관리자·작업자만 관리할 수 있습니다.');
+}
 const RE_CODE = /^[a-z0-9][a-z0-9_-]{1,39}$/;
 const RE_USER = /^[A-Za-z0-9][A-Za-z0-9._-]{2,39}$/;
-const ROLES = ['admin', 'manager', 'worker'];
+const ROLES = ['admin', 'pmanager', 'manager', 'worker'];
 
-app.get('/api/admin/sites', admin, wrap(async (req, res) => {
+app.get('/api/admin/sites', staff, wrap(async (req, res) => {
+  const pm = PM(req);
   const [r] = await pool.query(`SELECT s.id, s.code, s.name, s.project_id, p.name AS project_name, s.part_name, s.template, s.initialized, s.setup_done, s.is_active, s.created_at,
       (SELECT COUNT(*) FROM users u WHERE u.site_id = s.id) AS users,
       (SELECT COUNT(DISTINCT work_date) FROM daily_records d WHERE d.site_id = s.id) AS record_days,
       (SELECT MAX(work_date) FROM daily_records d WHERE d.site_id = s.id) AS last_date,
       (SELECT GROUP_CONCAT(NULLIF(x.block_name, '') ORDER BY FIELD(x.dir_key, 's', 'e', 'c', 'd') SEPARATOR '\n') FROM directions x WHERE x.site_id = s.id AND x.enabled = 1) AS parts
-    FROM sites s LEFT JOIN projects p ON p.id = s.project_id ORDER BY p.name, s.part_name, s.id`);
-  const [pr] = await pool.query(`SELECT p.id, p.name, p.is_active, (SELECT COUNT(*) FROM sites s WHERE s.project_id = p.id) AS parts FROM projects p ORDER BY p.name`);
+    FROM sites s LEFT JOIN projects p ON p.id = s.project_id ${pm ? 'WHERE s.project_id = ?' : ''} ORDER BY p.name, s.part_name, s.id`, pm ? [pm] : []);
+  const [pr] = await pool.query(`SELECT p.id, p.name, p.is_active, (SELECT COUNT(*) FROM sites s WHERE s.project_id = p.id) AS parts FROM projects p ${pm ? 'WHERE p.id = ?' : ''} ORDER BY p.name`, pm ? [pm] : []);
   res.json({ sites: r, projects: pr, currentSiteId: req.session.siteId || null });
 }));
 /* 공사명 */
@@ -532,9 +551,10 @@ app.post('/api/admin/sites', admin, wrap(async (req, res) => {
     res.json({ ok: true, id });
   } catch (e) { if (e.code === 'ER_DUP_ENTRY') throw new HttpError(409, '이미 있는 현장 코드입니다.'); throw e; }
 }));
-app.put('/api/admin/sites/:id', admin, wrap(async (req, res) => {
+app.put('/api/admin/sites/:id', staff, wrap(async (req, res) => {
   const id = +req.params.id, part = str(req.body.partName, 200);
-  const pid = await projectId(req.body);
+  await siteInScope(req, id);
+  const pid = PM(req) || await projectId(req.body);   // 공사 관리자는 공사명을 바꿀 수 없음
   if (!part) throw new HttpError(400, '현장명을 입력하세요.');
   await tx(async c => {
     await c.query('UPDATE sites SET project_id = ?, part_name = ?, is_active = ? WHERE id = ?', [pid, part, req.body.isActive ? 1 : 0, id]);
@@ -553,55 +573,65 @@ app.delete('/api/admin/sites/:id', admin, wrap(async (req, res) => {
   await audit(req, 'site_delete', s.code, null);
   res.json({ ok: true });
 }));
-app.post('/api/admin/select-site', admin, wrap(async (req, res) => {
+app.post('/api/admin/select-site', staff, wrap(async (req, res) => {
   const id = +req.body.siteId;
+  await siteInScope(req, id);
   const [[s]] = await pool.query('SELECT id FROM sites WHERE id = ?', [id]);
   if (!s) throw new HttpError(404, '현장이 없습니다.');
   req.session.siteId = id;
   res.json({ ok: true });
 }));
 
-app.get('/api/admin/users', admin, wrap(async (req, res) => {
-  const [r] = await pool.query(`SELECT u.id, u.username, u.display_name, u.phone, u.email, u.role, u.site_id, s.name AS site_name, u.is_active, u.approved,
-    u.must_change_pw, u.last_login_at, u.created_at FROM users u LEFT JOIN sites s ON s.id = u.site_id ORDER BY u.approved, u.site_id IS NOT NULL, u.site_id, u.id`);
+app.get('/api/admin/users', staff, wrap(async (req, res) => {
+  const pm = PM(req);
+  const [r] = await pool.query(`SELECT u.id, u.username, u.display_name, u.phone, u.email, u.role, u.site_id, s.name AS site_name, u.project_id, pj.name AS project_name, u.is_active, u.approved,
+    u.must_change_pw, u.last_login_at, u.created_at FROM users u LEFT JOIN sites s ON s.id = u.site_id LEFT JOIN projects pj ON pj.id = u.project_id
+    ${pm ? "WHERE s.project_id = ? AND u.role IN ('manager','worker')" : ''}
+    ORDER BY u.approved, u.site_id IS NOT NULL, u.site_id, u.id`, pm ? [pm] : []);
   res.json({ users: r });
 }));
-function checkUserBody(b) {
+async function checkUserBody(req, b) {
   const role = ROLES.includes(b.role) ? b.role : 'worker';
-  const siteId = role === 'admin' ? null : (+b.siteId || null);
-  if (role !== 'admin' && !siteId) throw new HttpError(400, '현장 관리자/작업자는 현장을 지정해야 합니다.');
-  return { role, siteId, displayName: str(b.displayName, 60) };
+  if (PM(req) && !['manager', 'worker'].includes(role)) throw new HttpError(403, '공사 관리자는 현장 관리자·작업자만 지정할 수 있습니다.');
+  const siteId = role === 'admin' || role === 'pmanager' ? null : (+b.siteId || null);
+  const projectId = role === 'pmanager' ? (+b.projectId || null) : null;
+  if ((role === 'manager' || role === 'worker') && !siteId) throw new HttpError(400, '현장 관리자/작업자는 현장을 지정해야 합니다.');
+  if (role === 'pmanager' && !projectId) throw new HttpError(400, '공사 관리자는 공사명을 지정해야 합니다.');
+  if (siteId) await siteInScope(req, siteId);
+  return { role, siteId, projectId, displayName: str(b.displayName, 60) };
 }
-app.post('/api/admin/users', admin, wrap(async (req, res) => {
+app.post('/api/admin/users', staff, wrap(async (req, res) => {
   const username = str(req.body.username, 40);
   if (!RE_USER.test(username)) throw new HttpError(400, '아이디는 영문/숫자/._- 3~40자입니다.');
-  const { role, siteId, displayName } = checkUserBody(req.body);
+  const { role, siteId, projectId, displayName } = await checkUserBody(req, req.body);
   const temp = genPassword();
   try {
-    const [r] = await pool.query('INSERT INTO users (site_id, username, password_hash, display_name, role, must_change_pw) VALUES (?,?,?,?,?,1)',
-      [siteId, username, await bcrypt.hash(temp, 11), displayName, role]);
+    const [r] = await pool.query('INSERT INTO users (site_id, project_id, username, password_hash, display_name, role, must_change_pw) VALUES (?,?,?,?,?,?,1)',
+      [siteId, projectId, username, await bcrypt.hash(temp, 11), displayName, role]);
     await audit(req, 'user_create', `${username} (${role})`, siteId);
     res.json({ ok: true, id: r.insertId, tempPassword: temp });
   } catch (e) { if (e.code === 'ER_DUP_ENTRY') throw new HttpError(409, '이미 있는 아이디입니다.'); throw e; }
 }));
-app.put('/api/admin/users/:id', admin, wrap(async (req, res) => {
+app.put('/api/admin/users/:id', staff, wrap(async (req, res) => {
   const id = +req.params.id;
-  const { role, siteId, displayName } = checkUserBody(req.body);
+  await userInScope(req, id);
+  const { role, siteId, projectId, displayName } = await checkUserBody(req, req.body);
   const active = req.body.isActive ? 1 : 0;
   const [[old]] = await pool.query('SELECT username FROM users WHERE id = ?', [id]);
   if (!old) throw new HttpError(404, '사용자가 없습니다.');
   const username = req.body.username == null ? old.username : str(req.body.username, 40);
   if (!RE_USER.test(username)) throw new HttpError(400, '아이디는 영문/숫자/._- 3~40자입니다.');
-  if (id === req.user.id && (role !== 'admin' || !active)) throw new HttpError(400, '자기 자신의 관리자 권한/사용은 해제할 수 없습니다.');
+  if (id === req.user.id && (role !== req.user.role || !active)) throw new HttpError(400, '자기 자신의 관리자 권한/사용은 해제할 수 없습니다.');
   try {
-    await pool.query('UPDATE users SET username = ?, display_name = ?, role = ?, site_id = ?, is_active = ? WHERE id = ?', [username, displayName, role, siteId, active, id]);
+    await pool.query('UPDATE users SET username = ?, display_name = ?, role = ?, site_id = ?, project_id = ?, is_active = ? WHERE id = ?', [username, displayName, role, siteId, projectId, active, id]);
   } catch (e) { if (e.code === 'ER_DUP_ENTRY') throw new HttpError(409, '이미 있는 아이디입니다.'); throw e; }
   await audit(req, 'user_update', `id=${id} ${old.username !== username ? `아이디 ${old.username}→${username} ` : ''}${role} active=${active}`, siteId);
   res.json({ ok: true });
 }));
 // 관리자가 비밀번호를 직접 지정 (mustChange=true 면 다음 로그인 때 변경 요구)
-app.post('/api/admin/users/:id/password', admin, wrap(async (req, res) => {
+app.post('/api/admin/users/:id/password', staff, wrap(async (req, res) => {
   const id = +req.params.id, pw = String(req.body.password ?? '');
+  await userInScope(req, id);
   if (pw.length < 8) throw new HttpError(400, '비밀번호는 8자 이상이어야 합니다.');
   const must = req.body.mustChange ? 1 : 0;
   const [r] = await pool.query('UPDATE users SET password_hash = ?, must_change_pw = ? WHERE id = ?', [await bcrypt.hash(pw, 11), must, id]);
@@ -610,16 +640,18 @@ app.post('/api/admin/users/:id/password', admin, wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 // 전체 현장 데이터 (통합 현황 페이지용)
-app.get('/api/admin/all-states', admin, wrap(async (req, res) => {
+app.get('/api/admin/all-states', staff, wrap(async (req, res) => {
+  const pm = PM(req);
   const [sites] = await pool.query(`SELECT s.id, s.code, s.name, s.part_name, s.is_active, s.initialized, p.id AS pid, p.name AS pname, p.is_active AS p_active
-    FROM sites s LEFT JOIN projects p ON p.id = s.project_id ORDER BY p.name, s.part_name, s.id`);
+    FROM sites s LEFT JOIN projects p ON p.id = s.project_id ${pm ? 'WHERE s.project_id = ?' : ''} ORDER BY p.name, s.part_name, s.id`, pm ? [pm] : []);
   const list = [];
   for (const s of sites) list.push({ site: { id: s.id, code: s.code, name: s.name, projectId: s.pid, projectName: s.pname || '', partName: s.part_name || '',
     isActive: !!s.is_active && s.p_active !== 0 }, state: s.initialized ? await loadState(s.id) : null });
   res.json({ sites: list });
 }));
-app.post('/api/admin/users/:id/approve', admin, wrap(async (req, res) => {   // 직원 등록 승인
+app.post('/api/admin/users/:id/approve', staff, wrap(async (req, res) => {   // 직원 등록 승인
   const id = +req.params.id;
+  await userInScope(req, id);
   const [[u]] = await pool.query('SELECT u.id, u.site_id, u.username, u.display_name, u.phone, u.email, s.name AS site_name FROM users u LEFT JOIN sites s ON s.id = u.site_id WHERE u.id = ? AND u.approved = 0', [id]);
   if (!u) throw new HttpError(404, '승인 대기 중인 사용자가 아닙니다.');
   let staffAdded = false;
@@ -639,8 +671,9 @@ app.post('/api/admin/users/:id/approve', admin, wrap(async (req, res) => {   // 
   notify('approve', `이름: ${u.display_name}\n아이디: ${u.username}\n현장: ${u.site_name || '-'}\n승인한 사람: ${req.user.username}`);
   res.json({ ok: true, staffAdded });
 }));
-app.get('/api/admin/pending-count', admin, wrap(async (req, res) => {
-  const [[r]] = await pool.query('SELECT COUNT(*) n FROM users WHERE approved = 0');
+app.get('/api/admin/pending-count', staff, wrap(async (req, res) => {
+  const pm = PM(req);
+  const [[r]] = await pool.query(`SELECT COUNT(*) n FROM users u ${pm ? 'JOIN sites s ON s.id = u.site_id AND s.project_id = ?' : ''} WHERE u.approved = 0`, pm ? [pm] : []);
   res.json({ pending: r.n });
 }));
 app.get('/api/admin/telegram', admin, wrap(async (req, res) => { res.json(tgPublic(await tgConfig(true))); }));
@@ -687,23 +720,26 @@ app.post('/api/admin/telegram/chats', admin, wrap(async (req, res) => {   // Cha
   (j.result || []).forEach(u => { const ch = (u.message || u.channel_post || u.my_chat_member || {}).chat; if (ch) seen.set(ch.id, { id: String(ch.id), type: ch.type, name: ch.title || [ch.first_name, ch.last_name].filter(Boolean).join(' ') || ch.username || '' }); });
   res.json({ chats: [...seen.values()] });
 }));
-app.post('/api/admin/users/:id/reset-password', admin, wrap(async (req, res) => {
+app.post('/api/admin/users/:id/reset-password', staff, wrap(async (req, res) => {
   const id = +req.params.id, temp = genPassword();
+  await userInScope(req, id);
   const [r] = await pool.query('UPDATE users SET password_hash = ?, must_change_pw = 1 WHERE id = ?', [await bcrypt.hash(temp, 11), id]);
   if (!r.affectedRows) throw new HttpError(404, '사용자가 없습니다.');
   await audit(req, 'user_reset_pw', `id=${id}`, null);
   res.json({ ok: true, tempPassword: temp });
 }));
-app.delete('/api/admin/users/:id', admin, wrap(async (req, res) => {
+app.delete('/api/admin/users/:id', staff, wrap(async (req, res) => {
   const id = +req.params.id;
+  await userInScope(req, id);
   if (id === req.user.id) throw new HttpError(400, '자기 자신은 삭제할 수 없습니다.');
   await pool.query('DELETE FROM users WHERE id = ?', [id]);
   await audit(req, 'user_delete', `id=${id}`, null);
   res.json({ ok: true });
 }));
-app.get('/api/admin/audit', admin, wrap(async (req, res) => {
+app.get('/api/admin/audit', staff, wrap(async (req, res) => {
+  const pm = PM(req);
   const [r] = await pool.query(`SELECT a.created_at, a.username, a.action, a.detail, a.ip, s.code AS site
-    FROM audit_log a LEFT JOIN sites s ON s.id = a.site_id ORDER BY a.id DESC LIMIT 200`);
+    FROM audit_log a ${pm ? 'JOIN' : 'LEFT JOIN'} sites s ON s.id = a.site_id ${pm ? 'AND s.project_id = ?' : ''} ORDER BY a.id DESC LIMIT 200`, pm ? [pm] : []);
   res.json({ logs: r });
 }));
 
@@ -712,19 +748,19 @@ app.get('/', wrap(async (req, res) => {
   const u = await currentUser(req);
   if (!u) return res.redirect('/login');
   if (u.must_change_pw) return res.redirect('/login?change=1');
-  if (u.role === 'admin' && !req.session.siteId) return res.redirect('/overview');   // 현장을 고르기 전에는 통합 현황
+  if (pickSite(u) && !req.session.siteId) return res.redirect('/overview');   // 현장을 고르기 전에는 통합 현황
   res.sendFile(path.join(__dirname, 'public', 'app.html'));
 }));
 app.get('/overview', wrap(async (req, res) => {
   const u = await currentUser(req);
   if (!u) return res.redirect('/login');
-  if (u.role !== 'admin') return res.redirect('/');
+  if (!pickSite(u)) return res.redirect('/');
   res.sendFile(path.join(__dirname, 'public', 'overview.html'));
 }));
 app.get('/data', wrap(async (req, res) => {
   const u = await currentUser(req);
   if (!u) return res.redirect('/login');
-  if (u.role !== 'admin') return res.redirect('/');
+  if (!pickSite(u)) return res.redirect('/');
   res.sendFile(path.join(__dirname, 'public', 'data.html'));
 }));
 app.get('/help', (req, res) => res.sendFile(path.join(__dirname, 'public', 'help.html')));   // 로그인 없이 누구나
@@ -733,7 +769,7 @@ app.get('/login', (req, res) => res.sendFile(path.join(__dirname, 'public', 'log
 app.get('/admin', wrap(async (req, res) => {
   const u = await currentUser(req);
   if (!u) return res.redirect('/login');
-  if (u.role !== 'admin') return res.redirect('/');
+  if (!pickSite(u)) return res.redirect('/');
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 }));
 app.get('/favicon.ico', (req, res) => res.sendFile(path.join(__dirname, 'public', 'static', 'icons', 'favicon.ico'), { maxAge: '7d' }));

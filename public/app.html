@@ -955,7 +955,7 @@ let curDir = 's';
    설정 / 단위수량 = 통째로, 일일 입력 = 바뀐 날짜만 */
 let ROLE = 'worker', SITE = null, ME = null, snap = null;
 let syncTimer = null, syncing = false, again = false, retryTimer = null;
-const canMaster = () => ROLE === 'admin' || ROLE === 'manager';
+const canMaster = () => ROLE === 'admin' || ROLE === 'pmanager' || ROLE === 'manager';
 const fullSiteName = X => [X.projectName, X.partName].map(v => String(v || '').trim()).filter(Boolean).join(' ');
 const partSettings = X => JSON.stringify({ siteName: X.siteName, partName: X.partName, month: X.month, periodStart: X.periodStart, periodDays: X.periodDays,
   approvals: X.approvals, dirs: Object.fromEntries(Object.keys(DIRS).map(k => { const D = X.dirs[k] || {};
@@ -2727,7 +2727,7 @@ async function boot() {
     if (SITE.projectName != null) S.projectName = SITE.projectName;
     if (!S.partName && SITE.partName) S.partName = SITE.partName;
     updateHeaderUser();
-    if (ROLE === 'admin') { GTX.mountAdminTabs(document.querySelector('body > header'), SITE); document.getElementById('navHelp').hidden = true; }   // 전체 관리자 공통 탭 (사용법 포함)
+    if (ROLE === 'admin' || ROLE === 'pmanager') { GTX.mountAdminTabs(document.querySelector('body > header'), SITE, ROLE); document.getElementById('navHelp').hidden = true; }   // 전체 관리자 공통 탭 (사용법 포함)
     document.body.classList.toggle('ro', !canMaster());
     document.getElementById('roBanner').hidden = canMaster();
     if (!canMaster()) document.getElementById('btnEditSite').classList.add('ro-hide');

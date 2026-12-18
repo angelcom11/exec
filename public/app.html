@@ -150,7 +150,6 @@ td.lk select,td.lk input{cursor:not-allowed}
 .tbtns{gap:6px;flex-wrap:nowrap}
 .tbtns .btn{height:34px;box-sizing:border-box;margin:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap}
 .dcsv-h{margin:0 0 8px;font-size:12px}
-@media (max-width:760px){.tbtns #btnToday{flex:1 1 100%!important}}
 .toolbar .f{display:flex;flex-direction:column;gap:4px}
 .toolbar .fl{font-size:12px;color:var(--mute);font-weight:700;line-height:1}
 .toolbar .sp{flex:1}
@@ -361,12 +360,17 @@ body.pr-cycle section#tab-report{display:none!important}
 .modal-btns .btn{min-width:96px;height:38px;font-size:14px;font-weight:700}
 .btn.danger{background:var(--bad)}
 @media print{.modal-bg{display:none!important}}
-.modal.dm{width:min(1000px,96vw);max-height:92vh;display:flex;flex-direction:column;text-align:left;padding:14px 16px 12px}
+/* 작업내용 입력: 하루치 입력 패널 + 전체 작업내용(기간 표) 펼치기 */
+.day-panel{margin-bottom:12px}
+.day-panel #btnFull{margin-left:auto;font-weight:700}
+.day-panel #btnFull[aria-expanded=true]{background:var(--pri);color:#fff;border-color:var(--pri)}
+#fullView{margin-top:4px}
+@media (min-width:1280px){.day-panel .dm-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(600px,1fr));align-items:start}}
+@media (max-width:560px){.day-panel #btnFull{margin-left:0;flex:1 1 100%}.day-panel .dm-head input[type=date]{flex:1 1 auto}}
 .dm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .dm-head h2{margin:0;font-size:17px}
 .dm-head input[type=date]{height:34px;border:1px solid var(--line);border-radius:5px;padding:0 8px;font-family:inherit}
-.dm-head .dm-x{margin-left:auto}
-.dm-body{overflow:auto;flex:1;display:flex;flex-direction:column;gap:12px;padding-right:2px}
+.dm-body{display:flex;flex-direction:column;gap:12px}
 .dm-dir{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:10px;background:#fbfcfe}
 .dm-dt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .dm-dt .btn{margin-left:auto;white-space:nowrap;flex:0 0 auto}
@@ -374,7 +378,6 @@ body.pr-cycle section#tab-report{display:none!important}
 .dm-foot{display:flex;align-items:center;gap:10px;justify-content:flex-end;margin-top:10px}
 .dm-foot .hint{margin-right:auto}
 .dm-foot .btn{min-width:96px;height:38px;font-weight:700}
-@media (max-width:560px){.modal.dm{width:100vw;max-height:100vh;height:100vh;border-radius:0;padding:12px}}
 
 /* ===================== 반응형 (폰 · 태블릿 · PC 자동 맞춤) ===================== */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -567,6 +570,14 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
 
 <!-- ================= 일일 입력 ================= -->
 <section id="tab-input" hidden>
+  <div class="card noprint day-panel">
+    <div class="dm-head"><h2 id="dmTitle">📝 작업내용 입력</h2>
+      <input type="date" id="dmDate" title="날짜 (기본: 오늘)"><span class="hint" id="dmWd"></span>
+      <button type="button" class="btn g" id="btnFull" aria-expanded="false" aria-controls="fullView">📋 전체 작업내용 보기</button></div>
+    <div class="dm-body" id="dmBody"></div>
+    <div class="dm-foot"><span class="hint" id="dmState">입력하면 바로 저장됩니다. 다른 날짜는 위 날짜를 바꿔 입력하세요.</span></div>
+  </div>
+  <div id="fullView" hidden>
   <div class="card noprint">
     <div class="toolbar">
       <div class="f"><span class="fl">방향</span><div class="seg" id="dirSeg" title="누르면 해당 방향 입력표로 이동"></div></div>
@@ -576,7 +587,6 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
       <div class="f"><span class="fl">입력 화면</span><div class="seg" id="viewSeg" title="자동: 화면 크기에 맞춰 카드/표 선택">
         <button type="button" data-v="auto">자동</button><button type="button" data-v="card">📱 카드</button><button type="button" data-v="table">📋 표</button></div></div>
       <div class="f"><span class="fl">&nbsp;</span><div class="row tbtns">
-        <button type="button" class="btn" id="btnToday" title="오늘 날짜의 상반·하반 값만 창에서 입력">📝 당일 데이터 입력</button>
         <button type="button" class="btn g" id="btnDayCsv" title="입력한 일일 기록 전체를 CSV로 저장">⬇️ CSV 내보내기</button>
         <label class="btn g" title="CSV의 날짜·구분 행을 작업내용 입력에 반영">📂 CSV 불러오기<input type="file" id="fileDayCsv" accept=".csv,text/csv" hidden></label></div></div>
       <div class="sp"></div>
@@ -590,6 +600,7 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
   </div>
   <p class="hint dcsv-h noprint">같은 날짜·구분이 여러 행이면 시공TYPE은 첫 행, 굴진·숏크리트·락볼트는 합계로 합쳐집니다 · CSV 열 순서: 방향, 날짜(YYYY-MM-DD), 구분(상반/하반/전단면), 시공TYPE, 설계TYPE, 계획굴진(m), 시공굴진(m), 숏크리트 시공(m³), 락볼트 시공(개), 보조공법, 미달사유 · 불러오면 CSV에 있는 날짜·구분만 바뀌고 나머지 날짜는 그대로입니다 · 엑셀은 ‘CSV UTF-8’로 저장</p>
   <div id="dirCards"></div>
+  </div>
   <datalist id="typeList"></datalist>
   <datalist id="auxList"></datalist>
 </section>
@@ -717,15 +728,6 @@ nav#nav button{white-space:nowrap;flex:0 0 auto}
       <button type="button" class="btn g" id="wzPrev">◀ 이전</button>
       <button type="button" class="btn" id="wzNext">다음 ▶</button>
     </div>
-  </div>
-</div>
-<div class="modal-bg" id="dayModal" hidden>
-  <div class="modal dm" role="dialog" aria-modal="true" aria-labelledby="dmTitle">
-    <div class="dm-head"><h2 id="dmTitle">📝 당일 데이터 입력</h2>
-      <input type="date" id="dmDate" title="날짜 (기본: 오늘)"><span class="hint" id="dmWd"></span>
-      <button type="button" class="btn g s dm-x" id="dmClose">✕ 닫기</button></div>
-    <div class="dm-body" id="dmBody"></div>
-    <div class="dm-foot"><span class="hint" id="dmState">입력하면 바로 저장됩니다. 다 입력했으면 닫기를 누르세요.</span><button type="button" class="btn" id="dmDone">닫기</button></div>
   </div>
 </div>
 <div class="modal-bg" id="modal" hidden>
@@ -990,6 +992,8 @@ const activeTab = () => document.querySelector('nav button.on').dataset.tab;
 
 /* ---------------- 일일 입력 ---------------- */
 function renderInput() {
+  renderDayModal();
+  if (document.getElementById('fullView').hidden) return;   // 전체 작업내용은 펼쳤을 때만 그림
   const dirs = Object.keys(DIRS).filter(k => S.dirs[k].enabled);
   document.getElementById('dirSeg').innerHTML = dirs.length ? dirs.map(k => `<button data-d="${k}">🧭 ${esc(dirTitle(k))}</button>`).join('') : '<button disabled>사용 중인 방향 없음</button>';
   document.getElementById('pStart').value = S.periodStart;
@@ -1211,18 +1215,21 @@ function shiftMonth(n) {
 document.getElementById('btnPrevMonth').onclick = () => shiftMonth(-1);
 document.getElementById('btnNextMonth').onclick = () => shiftMonth(1);
 
-/* ---------------- 당일 데이터 입력 창 ---------------- */
-const DM = { date: null, changed: false };
-function openDayModal() {
-  DM.date = iso(new Date()); DM.changed = false;
-  renderDayModal(); document.getElementById('dayModal').hidden = false;
-  setTimeout(() => document.querySelector('#dmBody select, #dmBody input')?.focus(), 30);
+/* ---------------- 작업내용 입력 (하루치 패널) ---------------- */
+const DM = { date: iso(new Date()) };
+function setFullView(on) {
+  document.getElementById('fullView').hidden = !on;
+  const b = document.getElementById('btnFull');
+  b.setAttribute('aria-expanded', on); b.textContent = on ? '▲ 전체 작업내용 닫기' : '📋 전체 작업내용 보기';
+  try { localStorage.setItem('gtx.inFull', on ? '1' : ''); } catch {}
 }
-function closeDayModal() {
-  document.getElementById('dayModal').hidden = true;
-  if (DM.changed && activeTab() === 'input') renderInput();
-}
+setFullView((() => { try { return localStorage.getItem('gtx.inFull') === '1'; } catch { return false; } })());
+document.getElementById('btnFull').onclick = () => {
+  const on = document.getElementById('fullView').hidden; setFullView(on); renderInput();
+  if (on) document.getElementById('fullView').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
 function renderDayModal() {
+  if (!S) return;
   const d = DM.date, dt = parse(d), wd = dt.getDay(), dirs = Object.keys(DIRS).filter(k => S.dirs[k].enabled);
   document.getElementById('dmDate').value = d;
   const wdEl = document.getElementById('dmWd');
@@ -1236,25 +1243,20 @@ function renderDayModal() {
       <label class="fld"><span>미달 사유${short ? ' <b style="color:var(--bad)">⚠ 계획 미달</b>' : ''}</span><textarea data-k="${d}|u|reason" rows="2">${esc(rec.u.reason)}</textarea></label></section>`;
   }).join('') : '<p class="hint">사용 중인 방향이 없습니다. ⚙️ 설정 → 방향 설정에서 ‘사용’을 체크하세요.</p>';
 }
-document.getElementById('btnToday').onclick = openDayModal;
-document.getElementById('dmClose').onclick = closeDayModal;
-document.getElementById('dmDone').onclick = closeDayModal;
-document.getElementById('dayModal').addEventListener('click', e => { if (e.target.id === 'dayModal') closeDayModal(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('dayModal').hidden && document.getElementById('modal').hidden) closeDayModal(); });
 document.getElementById('dmDate').addEventListener('change', e => { if (e.target.value) { DM.date = e.target.value; renderDayModal(); } });
 document.getElementById('dmBody').addEventListener('change', e => {
   const key = e.target.dataset.k; if (!key) return;
   const k = cardDir(e.target), [d, sd, field] = key.split('|'), D = S.dirs[k];
   if (!D.days[d]) D.days[d] = blankDay();
   D.days[d][sd][field] = e.target.value.trim();
-  DM.changed = true; save(); renderDayModal();   // 자동값(계획·S/C 설계·STA)을 바로 다시 계산해서 보여 줌
+  save(); renderInput();   // 자동값(계획·S/C 설계·STA)과 펼친 전체 작업내용을 바로 다시 계산해서 보여 줌
   document.getElementById('dmState').textContent = '✅ 저장했습니다 ' + new Date().toLocaleTimeString('ko-KR');
   const nx = document.querySelector(`#dmBody [data-dir="${k}"] [data-k="${CSS.escape(key)}"]`), box = nx && nx.closest('.fld');
   if (box && !matchMedia('(pointer:coarse)').matches) (box.nextElementSibling?.querySelector('input,select,textarea') || nx).focus();
 });
 document.getElementById('dmBody').addEventListener('click', e => {
   const d = e.target.dataset.copy; if (!d) return;
-  if (copyPrevDay(cardDir(e.target), d)) { DM.changed = true; renderDayModal(); }
+  if (copyPrevDay(cardDir(e.target), d)) renderInput();
 });
 
 /* ---------------- 굴착관리도 (보고서) ---------------- */

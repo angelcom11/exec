@@ -1652,6 +1652,8 @@ async function xlsxFromHtml(o) {
       const ts = getComputedStyle(tEl);
       let bg = null; for (let p = el; p && p !== root && !bg; p = p.parentElement) bg = cssArgb(getComputedStyle(p).backgroundColor);
       let text = el.innerText.replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').trim();
+      const two = o.lines2 && o.lines2.test(el);   // 두 줄 칸: 글자를 키우고, 길면 칸 폭에 맞춰 두 줄로 (줄바꿈은 엑셀이 칸 폭 기준으로)
+      if (two) text = text.replace(/\s*\n\s*/g, ' ');
       let value = text, numFmt = null;
       const isNum = el.matches('.num, .n');
       if (el.dataset.v != null && el.dataset.v !== '') { value = +el.dataset.v; numFmt = el.dataset.nf || null; }
@@ -1677,7 +1679,13 @@ async function xlsxFromHtml(o) {
       const vertical = /vertical/.test(cs.writingMode);
       const align = { horizontal: al, vertical: va, wrapText: vertical || /\n/.test(text) || /^(normal|pre-line|pre-wrap)$/.test(cs.whiteSpace) };
       // 띄어쓰기 없는 한 단어(영문 작업명 등)는 줄바꿈 대신 칸에 맞춰 줄임 / 긴 글은 칸 높이(줄 수)에 맞게 글자 크기를 줄임
-      if (!vertical && text && !/\s/.test(text) && !numFmt) { align.wrapText = false; align.shrinkToFit = true; }
+      if (two && text) {
+        const wPx = b.x1 - b.x0 - 6, w = [...text].reduce((n, ch) => n + (ch.charCodeAt(0) > 255 ? 1 : 0.55), 0);
+        let pt = o.lines2.pt;   // 두 줄 안에 들어가지 않을 때만 줄임 (단어 단위 줄바꿈 여유 1.15배)
+        while (pt > 6 && w * (pt / 0.75) * 1.15 > 2 * wPx) pt -= 0.5;
+        font.size = pt; align.wrapText = true; delete align.shrinkToFit;
+      }
+      else if (!vertical && text && !/\s/.test(text) && !numFmt) { align.wrapText = false; align.shrinkToFit = true; }
       else if (!vertical && align.wrapText && text) {
         const wPx = b.x1 - b.x0 - 4, hPx = b.y1 - b.y0 - 2, lineH = px * 1.25;
         const maxLines = Math.max(1, Math.floor(hPx / lineH)), perLine = Math.max(1, wPx / (px * 0.95));
@@ -2236,13 +2244,13 @@ function cyBlock(k, xl, meta = '') {
     // 시각은 07:00 기준 하루로 맞춤(엑셀에서 01:00처럼 새로 쳐도 다음날 새벽으로 봄) → 종료가 시작보다 이르면 +1일
     const fsum = '=' + [0, 1, 2, 3].map(n => { const a = cyXN(`{${xid}t${n}0}`), b = cyXN(`{${xid}t${n}1}`);
       return `IF(COUNT({${xid}t${n}0},{${xid}t${n}1})=2,IF(${b}<=${a},${b}+1-${a},${b}-${a}),0)`; }).join('+');
-    if (xl) body += `<tr data-id="${esc(j.id)}" style="height:7px">${lead}${gap(true)}<td class="sum" rowspan="3" data-x="${xid}s" data-f="${esc(fsum)}" data-v="${sum / 1440}" data-nf='[h]:mm" / 24"'>${cyHM(sum)} / 24</td><td class="memo" rowspan="3">${esc(memo)}</td></tr>
-      <tr style="height:14px">${CY.hideT ? slots(segs) : bar(xid)}</tr><tr style="height:7px">${gap(false)}</tr>`;
+    if (xl) body += `<tr data-id="${esc(j.id)}" style="height:9px">${lead}${gap(true)}<td class="sum" rowspan="3" data-x="${xid}s" data-f="${esc(fsum)}" data-v="${sum / 1440}" data-nf='[h]:mm" / 24"'>${cyHM(sum)} / 24</td><td class="memo" rowspan="3">${esc(memo)}</td></tr>
+      <tr style="height:16px">${CY.hideT ? slots(segs) : bar(xid)}</tr><tr style="height:9px">${gap(false)}</tr>`;   // 엑셀 작업 한 줄 = 34px (구분 글자 두 줄이 들어가게)
     else body += `<tr data-id="${esc(j.id)}">${lead}<td style="padding:0"><div class="cy-tl"></div></td><td class="sum"><b>0:00</b> / 24</td>
       <td class="memo"><input data-memo value="${esc(memo)}"></td></tr>`;
   });
   return `<div class="cy-block" data-dir="${k}"><div class="cy-above">${info}${meta}</div>
-    <table class="cy"><colgroup><col style="width:34px"><col style="width:112px">${CY.hideT ? '' : '<col style="width:50px">'.repeat(8)}${tlCols}<col style="width:74px"><col style="width:110px"></colgroup>
+    <table class="cy"><colgroup><col style="width:34px"><col style="width:${xl ? 150 : 112}px">${CY.hideT ? '' : '<col style="width:50px">'.repeat(8)}${tlCols}<col style="width:74px"><col style="width:110px"></colgroup>
       <thead><tr><th colspan="2" rowspan="2">구 분</th>${[1, 2, 3, 4].map(n => `<th colspan="2" class="rh"${HT}>${n}회</th>`).join('')}
         ${xl ? wide('th', 1440, 0, 1440, 'class="wt"', '작 업 시 간') : '<th class="wt">작 업 시 간</th>'}<th rowspan="2">확인시간</th><th rowspan="2">특 이 사 항</th></tr>
         <tr class="h2">${[1, 2, 3, 4].map(n => `<th class="r${n}"${HT}>시작시간</th><th class="r${n}"${HT}>종료시간</th>`).join('')}${xl ? hours : `<th style="padding:0"><div class="cy-hours">${hours}</div></th>`}</tr></thead>
@@ -2655,6 +2663,7 @@ const cyXlsBase = () => ({ hostClass: '', root: '.cy-sheet',
     return Array.from({ length: 1441 }, (_, m) => a + m * K); },
   cond: cyBarRules,
   groupCols: el => el.matches('.r1,.r2,.r3,.r4,.rh'),
+  lines2: { test: el => el.matches('td.job'), pt: 10 },   // 구분(작업 이름): 10pt, 길면 두 줄
   noMerge: el => el.matches('.cy-top .xt, .cy-info .xt'),   // 공사명·작업 정보 줄   // 1회~4회 시작·종료시간 열 묶기
   fixX: (boxes, root, R0) => root.querySelectorAll('.cy-block').forEach(blk => {   // 시간표 칸: 분 단위로 정확히 (07시 머리글 왼쪽 ~ 06시 머리글 오른쪽 = 1440분)
     const hs = blk.querySelectorAll('th.hh'), a = hs[0].getBoundingClientRect().left - R0.left, K = (hs[hs.length - 1].getBoundingClientRect().right - R0.left - a) / 1440;
@@ -2683,9 +2692,12 @@ const cyBlastImages = sheets => async (root, R0) => {   // 발파 스티커 (화
   for (const blk of root.querySelectorAll('.cy-block')) {
     const L = (sheets[blk.dataset.dir] || {}).blasts || [], M = (sheets[blk.dataset.dir] || {}).memos || []; if (!L.length && !M.length) continue;
     const hs = blk.querySelectorAll('th.hh'), x0 = hs[0].getBoundingClientRect().left - R0.left, ppm = (hs[hs.length - 1].getBoundingClientRect().right - R0.left - x0) / 1440;
-    const top = blk.querySelector('table.cy').getBoundingClientRect().top - R0.top;
-    for (const bl of L) { const im = await blastPng(bl.t, bl.s); out.push({ ...im, x: x0 + bl.x * ppm - im.w / 2, y: top + bl.y }); }
-    for (const mm of M) { const im = await memoPng(mm.t, mm.w, mm.h); out.push({ ...im, x: x0 + mm.x * ppm, y: top + mm.y }); }
+    const tb = blk.querySelector('table.cy'), top = tb.getBoundingClientRect().top - R0.top, hy = tb.tHead.getBoundingClientRect().bottom - tb.getBoundingClientRect().top;
+    // 저장된 y는 작업 한 줄 = 28px 기준 → 엑셀 표의 한 줄 높이(34px)에 맞춰 늘림 (머리글 위쪽은 그대로)
+    const tr = tb.querySelector('tbody tr[data-id]'), rowH = tr ? tr.getBoundingClientRect().height + tr.nextElementSibling.getBoundingClientRect().height + tr.nextElementSibling.nextElementSibling.getBoundingClientRect().height : 28;
+    const Y = y => y <= hy ? y : hy + (y - hy) * rowH / 28;
+    for (const bl of L) { const im = await blastPng(bl.t, bl.s); out.push({ ...im, x: x0 + bl.x * ppm - im.w / 2, y: top + Y(bl.y) }); }
+    for (const mm of M) { const im = await memoPng(mm.t, mm.w, mm.h); out.push({ ...im, x: x0 + mm.x * ppm, y: top + Y(mm.y) }); }
   }
   return out;
 };

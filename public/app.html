@@ -1693,7 +1693,9 @@ async function xlsxFromHtml(o) {
       const B = { top: side('Top'), bottom: side('Bottom'), left: side('Left'), right: side('Right') };
       // 병합을 먼저 하고(병합하면 첫 칸 서식이 범위 전체에 복사됨) 그 뒤에 칸마다 서식을 넣는다
       expect.push({ r1, c1, r2, c2, t: !!B.top, b: !!B.bottom, l: !!B.left, r: !!B.right });
-      if ((r2 > r1 || c2 > c1) && !barId) ws.mergeCells(r1, c1, r2, c2);
+      const free = o.noMerge && o.noMerge(el);   // 병합하지 않고 첫 칸에만 (글자가 옆 빈칸으로 넘쳐 보임)
+      if (free) { align.wrapText = false; align.horizontal = 'left'; delete align.shrinkToFit; }
+      if ((r2 > r1 || c2 > c1) && !barId && !free) ws.mergeCells(r1, c1, r2, c2);
       for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) {
         used.add(`${r}:${c}`);
         // 병합 칸들은 서식 객체를 서로 공유하므로, 칸마다 새 서식 객체를 넣어 공유를 끊는다 (안 그러면 마지막 칸 테두리만 남음)
@@ -1719,7 +1721,8 @@ async function xlsxFromHtml(o) {
     window.__xlsxFormulas = (window.__xlsxFormulas || 0) + nf;
     if (o.cond && bars.size) o.cond(ws, bars, names);
     if (gcols.size) {   // 엑셀 왼쪽 위 [1]/[2] 또는 열 위 [−] 버튼으로 접기·펼치기
-      gcols.forEach(c => { ws.getColumn(c).outlineLevel = 1; });
+      // 처음엔 펼친 상태: ExcelJS는 묶은 열에 '접힘' 표시를 붙이므로 그 표시만 끔 (열은 그대로 보임)
+      gcols.forEach(c => { const col = ws.getColumn(c); col.outlineLevel = 1; Object.defineProperty(col, 'collapsed', { get: () => false }); });
       ws.properties.outlineLevelCol = 1; ws.properties.outlineProperties = { summaryRight: true };
     }
     const imgs = pg.images || o.images;
@@ -2186,10 +2189,13 @@ function cyBlock(k, xl, meta = '') {
   const adv = x => has ? (+x.act || 0).toFixed(1) + 'M' : '-';
   const sta = sd => !st ? '-' : `<span class="bl">${f(st[sd][0], 2)}m</span> ~ <span class="r">${f(st[sd][1], 2)}m</span>`;
   // 엑셀도 화면과 같은 색 (한 칸 안에서 글자마다 색 — 서식 있는 텍스트)
-  const side = (lab, sd) => xl ? `<span class="xt"><b class="g">${lab} :</b> ${pat(c[sd])}   굴진장 : <span class="r">${adv(c[sd])}</span>   STA. ${sta(sd)}</span>`
+  const side = (lab, sd) => xl ? `<span><b class="g">${lab} :</b> ${pat(c[sd])}   굴진장 : <span class="r">${adv(c[sd])}</span>   STA. ${sta(sd)}</span>      `
     : `<span><b class="g">${lab} :</b> ${pat(c[sd])} &nbsp; 굴진장 : <span class="r">${adv(c[sd])}</span> &nbsp; STA. ${sta(sd)}</span>`;
   const full = has && sideUsed(D.days[d].f) && !sideUsed(D.days[d].u) && !sideUsed(D.days[d].l);   // 전단면 굴진한 날은 한 줄
-  const info = `<div class="cy-info">${xl ? `<b class="xt">🧭 ${esc(dirTitle(k))}</b>` : `<b>🧭 ${esc(dirTitle(k))}</b>`}${full ? side('전단면', 'f') : side('상부', 'u') + side('하부', 'l')}${has ? '' : `<span class="hint${xl ? ' xt' : ''}">(이 날짜의 작업내용 입력이 없습니다)</span>`}</div>`;
+  const sides = full ? side('전단면', 'f') : side('상부', 'u') + side('하부', 'l'), noRec = has ? '' : `<span class="hint">(이 날짜의 작업내용 입력이 없습니다)</span>`;
+  // 엑셀: 한 줄을 칸 하나(A열부터, 병합 없음)에 넣어 오른쪽으로 이어 보이게 — 1회~4회 열을 접어도 글자가 잘리지 않음
+  const info = xl ? `<div class="cy-info"><span class="xt"><b>${esc(dirTitle(k))}</b>      ${sides}${noRec}</span></div>`   /* 엑셀은 그림문자(🧭) 없이 */
+    : `<div class="cy-info"><b>🧭 ${esc(dirTitle(k))}</b>${sides}${noRec}</div>`;
   // 시각 머리글: 7시 … 24시, 그다음은 01시 02시 … 06시
   const hours = Array.from({ length: 24 }, (_, i) => { const h = 7 + i, lab = h <= 24 ? `${h}시` : `0${h - 24}시`, hl = [12, 17, 22].includes(h) ? 'hl' : '';
     return xl ? `<th class="hh ${hl}" colspan="60" data-m0="${i * 60}" data-m1="${i * 60 + 60}">${lab}</th>` : `<span class="${hl}">${lab}</span>`; }).join('');
@@ -2648,7 +2654,8 @@ const cyXlsBase = () => ({ hostClass: '', root: '.cy-sheet',
     const a = hs[0].getBoundingClientRect().left - R0.left, K = (hs[23].getBoundingClientRect().right - R0.left - a) / 1440;
     return Array.from({ length: 1441 }, (_, m) => a + m * K); },
   cond: cyBarRules,
-  groupCols: el => el.matches('.r1,.r2,.r3,.r4,.rh'),   // 1회~4회 시작·종료시간 열 묶기
+  groupCols: el => el.matches('.r1,.r2,.r3,.r4,.rh'),
+  noMerge: el => el.matches('.cy-top .xt, .cy-info .xt'),   // 공사명·작업 정보 줄   // 1회~4회 시작·종료시간 열 묶기
   fixX: (boxes, root, R0) => root.querySelectorAll('.cy-block').forEach(blk => {   // 시간표 칸: 분 단위로 정확히 (07시 머리글 왼쪽 ~ 06시 머리글 오른쪽 = 1440분)
     const hs = blk.querySelectorAll('th.hh'), a = hs[0].getBoundingClientRect().left - R0.left, K = (hs[hs.length - 1].getBoundingClientRect().right - R0.left - a) / 1440;
     boxes.forEach(bx => { if (bx.el.dataset.m0 != null && blk.contains(bx.el)) { bx.x0 = a + bx.el.dataset.m0 * K; bx.x1 = a + bx.el.dataset.m1 * K; } });

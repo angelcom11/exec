@@ -683,7 +683,7 @@ body>main{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
     <div class="toolbar cy-bar">
       <label class="f"><span class="fl">날짜</span><input type="date" id="cyDate"></label>
       <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
-        <button class="btn g" id="cyPrev">◀ 전날</button><button class="btn g" id="cyNext">다음날 ▶</button>
+        <button class="btn g" id="cyPrev">◀ 전날</button><button class="btn g" id="cyToday" title="오늘 날짜로 이동">📅 당일</button><button class="btn g" id="cyNext">다음날 ▶</button>
         <button class="btn g" id="cyHideT" title="1회~4회 시작시간·종료시간 칸을 숨기거나 다시 보이게 함 (인쇄·엑셀도 같게)">🙈 시작·종료 숨기기</button></div></div>
       <div class="sp"></div>
       <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
@@ -2589,6 +2589,7 @@ document.addEventListener('click', e => { document.querySelectorAll('#cySheet .c
 document.getElementById('cyDate').onchange = e => { if (e.target.value) { CY.date = e.target.value; renderCycle(); } };
 document.getElementById('cyPrev').onclick = () => { CY.date = addDays(CY.date, -1); renderCycle(); };
 document.getElementById('cyNext').onclick = () => { CY.date = addDays(CY.date, 1); renderCycle(); };
+document.getElementById('cyToday').onclick = () => { const t = iso(new Date()); if (CY.date === t) { toast('이미 오늘 날짜입니다.'); return; } CY.date = t; renderCycle(); };   // 오늘 날짜로
 document.getElementById('cyPrint').onclick = () => window.print();
 function cyHideBtn() { const b = document.getElementById('cyHideT'); b.textContent = CY.hideT ? '👁 시작·종료 보이기' : '🙈 시작·종료 숨기기'; b.classList.toggle('on', CY.hideT); }
 cyHideBtn();

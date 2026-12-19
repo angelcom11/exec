@@ -103,7 +103,7 @@ table.in td.calc{color:var(--mute);font-size:12px}
 .rbar .btn.chk{cursor:pointer;font-weight:400}
 .mnav{display:inline-flex;align-items:center;gap:0}
 .mnav .btn{border-radius:0;margin-left:-1px}.mnav .btn:first-child{border-radius:5px 0 0 5px;margin-left:0}.mnav #rNext{border-radius:0 5px 5px 0}
-.mnav #rCur.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.mnav #rCur.on,.mnav #cyToday.on{background:var(--pri);color:#fff;border-color:var(--pri)}.mnav #cyNext{border-radius:0 5px 5px 0}
 .mnav-l{margin-left:10px;font-size:13px;font-weight:700;white-space:nowrap}.mnav-l.off{color:#b45309}
 .rbar .btn.chk input{margin:0;width:15px;height:15px;flex:0 0 auto}
 .rbar .btn.chk:has(input:checked){background:var(--pri2);border-color:#8fb3e8}
@@ -683,7 +683,7 @@ body>main{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
     <div class="toolbar cy-bar">
       <label class="f"><span class="fl">날짜</span><input type="date" id="cyDate"></label>
       <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
-        <button class="btn g" id="cyPrev">◀ 전날</button><button class="btn g" id="cyToday" title="오늘 날짜로 이동">📅 당일</button><button class="btn g" id="cyNext">다음날 ▶</button>
+        <div class="mnav" role="group" aria-label="사이클 타임 날짜 이동"><button type="button" class="btn g" id="cyPrev" title="전날 시간표 보기">◀ 전날</button><button type="button" class="btn g" id="cyToday" title="오늘 날짜로 이동">당일</button><button type="button" class="btn g" id="cyNext" title="다음날 시간표 보기">다음날 ▶</button></div>
         <button class="btn g" id="cyHideT" title="1회~4회 시작시간·종료시간 칸을 숨기거나 다시 보이게 함 (인쇄·엑셀도 같게)">🙈 시작·종료 숨기기</button></div></div>
       <div class="sp"></div>
       <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
@@ -2107,6 +2107,7 @@ async function renderCycle() {
   if (!dirs.length) { sh.innerHTML = '<p class="hint" style="padding:20px">사용 중인 방향이 없습니다. ⚙️ 설정 · 백업 → 방향 설정 · 기초값에서 ‘사용’을 켜세요.</p>'; return; }
   if (!CY.date) CY.date = cyDefaultDate(dirs);
   document.getElementById('cyDate').value = CY.date;
+  document.getElementById('cyToday').classList.toggle('on', CY.date === iso(new Date()));   // 오늘이면 당일 버튼 색
   try {
     await Promise.all([cyLoadJobs(), cyLoadStaff()]);
     const key = dirs.join(',') + '|' + CY.date;

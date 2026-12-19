@@ -1633,7 +1633,7 @@ async function xlsxFromHtml(o) {
     for (let i = 0; i < X.length - 1; i++) ws.getColumn(i + 1).width = Math.max(o.minColW ?? 0.6, (X[i + 1] - X[i]) / 7);   // 사이클 타임은 1분 칸이 아주 좁아서 최소 폭을 더 작게
     for (let j = 0; j < Y.length - 1; j++) ws.getRow(j + 1).height = Math.max(3, (Y[j + 1] - Y[j]) * 0.75);
     const used = new Set();
-    const names = new Map(), formulas = [], bars = new Map();   // bars: 막대 줄 이름 → {r, c1, c2}   // 엑셀 수식: 칸 이름 {이름} → A1 주소로 바꿔 넣음
+    const names = new Map(), formulas = [], bars = new Map(), gcols = new Set();   // gcols: 접을 수 있게 묶을 열   // bars: 막대 줄 이름 → {r, c1, c2}   // 엑셀 수식: 칸 이름 {이름} → A1 주소로 바꿔 넣음
     const expect = [];
     const BD = new Map();   // 'r:c' → {top,bottom,left,right} — 모든 칸을 다 채운 뒤 한꺼번에 기록
     const W = { thin: 1, dashed: 1, dotted: 1, medium: 2 };
@@ -1652,6 +1652,8 @@ async function xlsxFromHtml(o) {
       const ts = getComputedStyle(tEl);
       let bg = null; for (let p = el; p && p !== root && !bg; p = p.parentElement) bg = cssArgb(getComputedStyle(p).backgroundColor);
       let text = el.innerText.replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').trim();
+      const two = o.lines2 && o.lines2.test(el);   // 두 줄 칸: 글자를 키우고, 길면 칸 폭에 맞춰 두 줄로 (줄바꿈은 엑셀이 칸 폭 기준으로)
+      if (two) text = text.replace(/\s*\n\s*/g, ' ');
       let value = text, numFmt = null;
       const isNum = el.matches('.num, .n');
       if (el.dataset.v != null && el.dataset.v !== '') { value = +el.dataset.v; numFmt = el.dataset.nf || null; }
@@ -1660,6 +1662,7 @@ async function xlsxFromHtml(o) {
       const cell = ws.getCell(r1, c1);
       let rich = typeof value === 'string' && value && !el.querySelector('br') ? richRuns(el, font0(ts)) : null;   // 글자마다 색이 다르면 서식 있는 텍스트로
       if (rich && (rich.map(r => r.text).join('').replace(/\s/g, '') !== value.replace(/\s/g, '') || (value.includes('\n') && !rich.some(r => r.text.includes('\n'))))) rich = null;   // 글자·줄바꿈이 달라지면 쓰지 않음
+      if (o.groupCols && o.groupCols(el)) for (let c = c1; c <= c2; c++) gcols.add(c);
       const barId = el.dataset.bar && o.cond ? el.dataset.bar : null;   // 막대 칸: 병합·배경색 없이 칸마다 (색은 조건부 서식)
       if (barId) { const v = bars.get(barId) || { r: r1, c1, c2 }; v.c1 = Math.min(v.c1, c1); v.c2 = Math.max(v.c2, c2); bars.set(barId, v); }
       cell.value = value === '' ? null : value;
@@ -1676,7 +1679,13 @@ async function xlsxFromHtml(o) {
       const vertical = /vertical/.test(cs.writingMode);
       const align = { horizontal: al, vertical: va, wrapText: vertical || /\n/.test(text) || /^(normal|pre-line|pre-wrap)$/.test(cs.whiteSpace) };
       // 띄어쓰기 없는 한 단어(영문 작업명 등)는 줄바꿈 대신 칸에 맞춰 줄임 / 긴 글은 칸 높이(줄 수)에 맞게 글자 크기를 줄임
-      if (!vertical && text && !/\s/.test(text) && !numFmt) { align.wrapText = false; align.shrinkToFit = true; }
+      if (two && text) {
+        const wPx = b.x1 - b.x0 - 6, w = [...text].reduce((n, ch) => n + (ch.charCodeAt(0) > 255 ? 1 : 0.55), 0);
+        let pt = o.lines2.pt;   // 두 줄 안에 들어가지 않을 때만 줄임 (단어 단위 줄바꿈 여유 1.15배)
+        while (pt > 6 && w * (pt / 0.75) * 1.15 > 2 * wPx) pt -= 0.5;
+        font.size = pt; align.wrapText = true; delete align.shrinkToFit;
+      }
+      else if (!vertical && text && !/\s/.test(text) && !numFmt) { align.wrapText = false; align.shrinkToFit = true; }
       else if (!vertical && align.wrapText && text) {
         const wPx = b.x1 - b.x0 - 4, hPx = b.y1 - b.y0 - 2, lineH = px * 1.25;
         const maxLines = Math.max(1, Math.floor(hPx / lineH)), perLine = Math.max(1, wPx / (px * 0.95));
@@ -1692,7 +1701,9 @@ async function xlsxFromHtml(o) {
       const B = { top: side('Top'), bottom: side('Bottom'), left: side('Left'), right: side('Right') };
       // 병합을 먼저 하고(병합하면 첫 칸 서식이 범위 전체에 복사됨) 그 뒤에 칸마다 서식을 넣는다
       expect.push({ r1, c1, r2, c2, t: !!B.top, b: !!B.bottom, l: !!B.left, r: !!B.right });
-      if ((r2 > r1 || c2 > c1) && !barId) ws.mergeCells(r1, c1, r2, c2);
+      const free = o.noMerge && o.noMerge(el);   // 병합하지 않고 첫 칸에만 (글자가 옆 빈칸으로 넘쳐 보임)
+      if (free) { align.wrapText = false; align.horizontal = 'left'; delete align.shrinkToFit; }
+      if ((r2 > r1 || c2 > c1) && !barId && !free) ws.mergeCells(r1, c1, r2, c2);
       for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) {
         used.add(`${r}:${c}`);
         // 병합 칸들은 서식 객체를 서로 공유하므로, 칸마다 새 서식 객체를 넣어 공유를 끊는다 (안 그러면 마지막 칸 테두리만 남음)
@@ -1717,6 +1728,11 @@ async function xlsxFromHtml(o) {
     }
     window.__xlsxFormulas = (window.__xlsxFormulas || 0) + nf;
     if (o.cond && bars.size) o.cond(ws, bars, names);
+    if (gcols.size) {   // 엑셀 왼쪽 위 [1]/[2] 또는 열 위 [−] 버튼으로 접기·펼치기
+      // 처음엔 펼친 상태: ExcelJS는 묶은 열에 '접힘' 표시를 붙이므로 그 표시만 끔 (열은 그대로 보임)
+      gcols.forEach(c => { const col = ws.getColumn(c); col.outlineLevel = 1; Object.defineProperty(col, 'collapsed', { get: () => false }); });
+      ws.properties.outlineLevelCol = 1;   // outlineProperties는 넣지 않음 — ExcelJS가 sheetPr 안에 pageSetUpPr 뒤에 써서 엑셀이 파일을 못 엶 (기본값이 같음)
+    }
     const imgs = pg.images || o.images;
     if (imgs) {   // 그림(발파 스티커): px 위치 → 열·행 (칸 안 비율까지)
       const at = (arr, v) => { if (v <= arr[0]) return 0; for (let i = 0; i < arr.length - 1; i++) if (v < arr[i + 1]) return i + (v - arr[i]) / (arr[i + 1] - arr[i]); return arr.length - 1; };
@@ -2171,8 +2187,8 @@ function buildCycle(xl) {
   return `<div class="cy-head"><h1 class="cy-title">Tunnel Cycle Time</h1>${appr}</div>
     <div class="cy-top"><b class="xt">공사명 : ${esc(S.siteName || SITE.name)}</b></div>
     ${dirs.map(k => cyBlock(k, xl, meta)).join('')}
-    <div class="cy-legend">${xl ? `<span class="xt">${CY_SEG.map((c, i) => `<span style="color:${c}">■■</span> ${i + 1}회   `).join('')}· 07:00 ~ 다음날 07:00 (1분 단위)</span>`
-      : `${CY_SEG.map((c, i) => `<span><i style="background:${c}"></i>${i + 1}회</span>`).join('')}<span>· 07:00 ~ 다음날 07:00 (1분 단위)</span><span class="noprint" id="cySaved"></span>`}</div>`;
+    ${xl ? '' : `<div class="cy-legend">`}${xl ? ''   /* 엑셀: 아래 범례(1회~4회 · 1분 단위) 줄은 넣지 않음 */
+      : `${CY_SEG.map((c, i) => `<span><i style="background:${c}"></i>${i + 1}회</span>`).join('')}<span>· 07:00 ~ 다음날 07:00 (1분 단위)</span><span class="noprint" id="cySaved"></span></div>`}`;
 }
 function cyBlock(k, xl, meta = '') {
   const d = CY.date, D = S.dirs[k], c = dayCalc(k, d), st = staMap(k)[d], has = !!D.days[d];
@@ -2181,10 +2197,13 @@ function cyBlock(k, xl, meta = '') {
   const adv = x => has ? (+x.act || 0).toFixed(1) + 'M' : '-';
   const sta = sd => !st ? '-' : `<span class="bl">${f(st[sd][0], 2)}m</span> ~ <span class="r">${f(st[sd][1], 2)}m</span>`;
   // 엑셀도 화면과 같은 색 (한 칸 안에서 글자마다 색 — 서식 있는 텍스트)
-  const side = (lab, sd) => xl ? `<span class="xt"><b class="g">${lab} :</b> ${pat(c[sd])}   굴진장 : <span class="r">${adv(c[sd])}</span>   STA. ${sta(sd)}</span>`
+  const side = (lab, sd) => xl ? `<span><b class="g">${lab} :</b> ${pat(c[sd])}   굴진장 : <span class="r">${adv(c[sd])}</span>   STA. ${sta(sd)}</span>      `
     : `<span><b class="g">${lab} :</b> ${pat(c[sd])} &nbsp; 굴진장 : <span class="r">${adv(c[sd])}</span> &nbsp; STA. ${sta(sd)}</span>`;
   const full = has && sideUsed(D.days[d].f) && !sideUsed(D.days[d].u) && !sideUsed(D.days[d].l);   // 전단면 굴진한 날은 한 줄
-  const info = `<div class="cy-info">${xl ? `<b class="xt">🧭 ${esc(dirTitle(k))}</b>` : `<b>🧭 ${esc(dirTitle(k))}</b>`}${full ? side('전단면', 'f') : side('상부', 'u') + side('하부', 'l')}${has ? '' : `<span class="hint${xl ? ' xt' : ''}">(이 날짜의 작업내용 입력이 없습니다)</span>`}</div>`;
+  const sides = full ? side('전단면', 'f') : side('상부', 'u') + side('하부', 'l'), noRec = has ? '' : `<span class="hint">(이 날짜의 작업내용 입력이 없습니다)</span>`;
+  // 엑셀: 한 줄을 칸 하나(A열부터, 병합 없음)에 넣어 오른쪽으로 이어 보이게 — 1회~4회 열을 접어도 글자가 잘리지 않음
+  const info = xl ? `<div class="cy-info"><span class="xt"><b>${esc(dirTitle(k))}</b>      ${sides}${noRec}</span></div>`   /* 엑셀은 그림문자(🧭) 없이 */
+    : `<div class="cy-info"><b>🧭 ${esc(dirTitle(k))}</b>${sides}${noRec}</div>`;
   // 시각 머리글: 7시 … 24시, 그다음은 01시 02시 … 06시
   const hours = Array.from({ length: 24 }, (_, i) => { const h = 7 + i, lab = h <= 24 ? `${h}시` : `0${h - 24}시`, hl = [12, 17, 22].includes(h) ? 'hl' : '';
     return xl ? `<th class="hh ${hl}" colspan="60" data-m0="${i * 60}" data-m1="${i * 60 + 60}">${lab}</th>` : `<span class="${hl}">${lab}</span>`; }).join('');
@@ -2225,13 +2244,13 @@ function cyBlock(k, xl, meta = '') {
     // 시각은 07:00 기준 하루로 맞춤(엑셀에서 01:00처럼 새로 쳐도 다음날 새벽으로 봄) → 종료가 시작보다 이르면 +1일
     const fsum = '=' + [0, 1, 2, 3].map(n => { const a = cyXN(`{${xid}t${n}0}`), b = cyXN(`{${xid}t${n}1}`);
       return `IF(COUNT({${xid}t${n}0},{${xid}t${n}1})=2,IF(${b}<=${a},${b}+1-${a},${b}-${a}),0)`; }).join('+');
-    if (xl) body += `<tr data-id="${esc(j.id)}" style="height:7px">${lead}${gap(true)}<td class="sum" rowspan="3" data-x="${xid}s" data-f="${esc(fsum)}" data-v="${sum / 1440}" data-nf='[h]:mm" / 24"'>${cyHM(sum)} / 24</td><td class="memo" rowspan="3">${esc(memo)}</td></tr>
-      <tr style="height:14px">${CY.hideT ? slots(segs) : bar(xid)}</tr><tr style="height:7px">${gap(false)}</tr>`;
+    if (xl) body += `<tr data-id="${esc(j.id)}" style="height:9px">${lead}${gap(true)}<td class="sum" rowspan="3" data-x="${xid}s" data-f="${esc(fsum)}" data-v="${sum / 1440}" data-nf='[h]:mm" / 24"'>${cyHM(sum)} / 24</td><td class="memo" rowspan="3">${esc(memo)}</td></tr>
+      <tr style="height:16px">${CY.hideT ? slots(segs) : bar(xid)}</tr><tr style="height:9px">${gap(false)}</tr>`;   // 엑셀 작업 한 줄 = 34px (구분 글자 두 줄이 들어가게)
     else body += `<tr data-id="${esc(j.id)}">${lead}<td style="padding:0"><div class="cy-tl"></div></td><td class="sum"><b>0:00</b> / 24</td>
       <td class="memo"><input data-memo value="${esc(memo)}"></td></tr>`;
   });
   return `<div class="cy-block" data-dir="${k}"><div class="cy-above">${info}${meta}</div>
-    <table class="cy"><colgroup><col style="width:34px"><col style="width:112px">${CY.hideT ? '' : '<col style="width:50px">'.repeat(8)}${tlCols}<col style="width:74px"><col style="width:110px"></colgroup>
+    <table class="cy"><colgroup><col style="width:34px"><col style="width:${xl ? 150 : 112}px">${CY.hideT ? '' : '<col style="width:50px">'.repeat(8)}${tlCols}<col style="width:74px"><col style="width:110px"></colgroup>
       <thead><tr><th colspan="2" rowspan="2">구 분</th>${[1, 2, 3, 4].map(n => `<th colspan="2" class="rh"${HT}>${n}회</th>`).join('')}
         ${xl ? wide('th', 1440, 0, 1440, 'class="wt"', '작 업 시 간') : '<th class="wt">작 업 시 간</th>'}<th rowspan="2">확인시간</th><th rowspan="2">특 이 사 항</th></tr>
         <tr class="h2">${[1, 2, 3, 4].map(n => `<th class="r${n}"${HT}>시작시간</th><th class="r${n}"${HT}>종료시간</th>`).join('')}${xl ? hours : `<th style="padding:0"><div class="cy-hours">${hours}</div></th>`}</tr></thead>
@@ -2643,6 +2662,9 @@ const cyXlsBase = () => ({ hostClass: '', root: '.cy-sheet',
     const a = hs[0].getBoundingClientRect().left - R0.left, K = (hs[23].getBoundingClientRect().right - R0.left - a) / 1440;
     return Array.from({ length: 1441 }, (_, m) => a + m * K); },
   cond: cyBarRules,
+  groupCols: el => el.matches('.r1,.r2,.r3,.r4,.rh'),
+  lines2: { test: el => el.matches('td.job'), pt: 10 },   // 구분(작업 이름): 10pt, 길면 두 줄
+  noMerge: el => el.matches('.cy-top .xt, .cy-info .xt'),   // 공사명·작업 정보 줄   // 1회~4회 시작·종료시간 열 묶기
   fixX: (boxes, root, R0) => root.querySelectorAll('.cy-block').forEach(blk => {   // 시간표 칸: 분 단위로 정확히 (07시 머리글 왼쪽 ~ 06시 머리글 오른쪽 = 1440분)
     const hs = blk.querySelectorAll('th.hh'), a = hs[0].getBoundingClientRect().left - R0.left, K = (hs[hs.length - 1].getBoundingClientRect().right - R0.left - a) / 1440;
     boxes.forEach(bx => { if (bx.el.dataset.m0 != null && blk.contains(bx.el)) { bx.x0 = a + bx.el.dataset.m0 * K; bx.x1 = a + bx.el.dataset.m1 * K; } });
@@ -2670,9 +2692,12 @@ const cyBlastImages = sheets => async (root, R0) => {   // 발파 스티커 (화
   for (const blk of root.querySelectorAll('.cy-block')) {
     const L = (sheets[blk.dataset.dir] || {}).blasts || [], M = (sheets[blk.dataset.dir] || {}).memos || []; if (!L.length && !M.length) continue;
     const hs = blk.querySelectorAll('th.hh'), x0 = hs[0].getBoundingClientRect().left - R0.left, ppm = (hs[hs.length - 1].getBoundingClientRect().right - R0.left - x0) / 1440;
-    const top = blk.querySelector('table.cy').getBoundingClientRect().top - R0.top;
-    for (const bl of L) { const im = await blastPng(bl.t, bl.s); out.push({ ...im, x: x0 + bl.x * ppm - im.w / 2, y: top + bl.y }); }
-    for (const mm of M) { const im = await memoPng(mm.t, mm.w, mm.h); out.push({ ...im, x: x0 + mm.x * ppm, y: top + mm.y }); }
+    const tb = blk.querySelector('table.cy'), top = tb.getBoundingClientRect().top - R0.top, hy = tb.tHead.getBoundingClientRect().bottom - tb.getBoundingClientRect().top;
+    // 저장된 y는 작업 한 줄 = 28px 기준 → 엑셀 표의 한 줄 높이(34px)에 맞춰 늘림 (머리글 위쪽은 그대로)
+    const tr = tb.querySelector('tbody tr[data-id]'), rowH = tr ? tr.getBoundingClientRect().height + tr.nextElementSibling.getBoundingClientRect().height + tr.nextElementSibling.nextElementSibling.getBoundingClientRect().height : 28;
+    const Y = y => y <= hy ? y : hy + (y - hy) * rowH / 28;
+    for (const bl of L) { const im = await blastPng(bl.t, bl.s); out.push({ ...im, x: x0 + bl.x * ppm - im.w / 2, y: top + Y(bl.y) }); }
+    for (const mm of M) { const im = await memoPng(mm.t, mm.w, mm.h); out.push({ ...im, x: x0 + mm.x * ppm, y: top + Y(mm.y) }); }
   }
   return out;
 };

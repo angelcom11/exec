@@ -1620,7 +1620,12 @@ async function xlsxFromHtml(o) {
     // 2) 경계선 → 엑셀 열·행 (2px 안쪽 차이는 같은 선으로)
     // 이 거리(px) 안의 경계는 같은 선으로 봄 (사이클 타임 가로는 1분 = 0.625px라서 더 촘촘하게)
     const grid = (vals, snap = 2) => { const v = [...vals].sort((a, b) => a - b), out = []; v.forEach(x => { if (!out.length || x - out[out.length - 1] > snap) out.push(x); }); return out; };
-    const X = grid(boxes.flatMap(b => [b.x0, b.x1]).concat(extraX), o.snapX ?? 2), Y = grid(boxes.flatMap(b => [b.y0, b.y1]));
+    let X = grid(boxes.flatMap(b => [b.x0, b.x1]).concat(extraX), o.snapX ?? 2);
+    if (extraX.length) {   // 시간표 구간 안에서는 1분 선만 열 경계로 (제목·글자 칸 가장자리가 끼어들면 열이 밀려 막대·선이 어긋남)
+      const lo = extraX[0], hi = extraX[extraX.length - 1], K = (hi - lo) / (extraX.length - 1);
+      X = X.filter(x => x < lo - K / 2 || x > hi + K / 2).concat(extraX).sort((a, b) => a - b);
+    }
+    const Y = grid(boxes.flatMap(b => [b.y0, b.y1]));
     const idx = (arr, v) => { let best = 0; arr.forEach((a, i) => { if (Math.abs(a - v) < Math.abs(arr[best] - v)) best = i; }); return best; };
     const ws = wb.addWorksheet(pg.sheet, { views: [{ showGridLines: false }],
       pageSetup: { paperSize: 8, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: o.onePage ? 1 : 0, horizontalCentered: true,

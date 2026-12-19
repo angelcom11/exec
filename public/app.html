@@ -266,7 +266,7 @@ td.lk select,td.lk input{cursor:not-allowed}
 .cy-head{display:grid;grid-template-columns:1fr auto;align-items:end;gap:16px}
 .cy-title{font-size:28px;font-weight:900;margin:0 0 8px;text-align:center}
 .cy-info{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:6px 0 4px;font-size:12px}
-.cy-info b.g{color:#1b7a3a}.cy-info .r{color:#c62828;font-weight:700}.cy-info .bl{color:#1f3ea8;font-weight:700}
+.cy-info b.g{color:#1b7a3a}.cy-info .gt{color:#1b7a3a;font-weight:700}.cy-info .r{color:#c62828;font-weight:700}.cy-info .bl{color:#1f3ea8;font-weight:700}
 .cy-meta{display:flex;justify-content:flex-end;gap:16px;font-size:12px;margin:2px 0 6px;align-items:center}
 .cy-meta input{font:inherit;border:0;border-bottom:1px dashed #c9d0da;width:170px;padding:2px}
 .cy-meta input:focus{outline:2px solid #1f5fbf33}
@@ -1658,9 +1658,12 @@ async function xlsxFromHtml(o) {
       else if (isNum && /^-?[\d,]+(\.\d+)?$/.test(text)) { const dp = (text.split('.')[1] || '').length; value = +text.replace(/,/g, ''); numFmt = dp ? '0.' + '0'.repeat(dp) : '0'; }
       else if (isNum && /^-?\d+(\.\d+)?%$/.test(text)) { value = +text.slice(0, -1) / 100; numFmt = '0%'; }
       const cell = ws.getCell(r1, c1);
+      let rich = typeof value === 'string' && value && !el.querySelector('br') ? richRuns(el, font0(ts)) : null;   // 글자마다 색이 다르면 서식 있는 텍스트로
+      if (rich && (rich.map(r => r.text).join('').replace(/\s/g, '') !== value.replace(/\s/g, '') || (value.includes('\n') && !rich.some(r => r.text.includes('\n'))))) rich = null;   // 글자·줄바꿈이 달라지면 쓰지 않음
       const barId = el.dataset.bar && o.cond ? el.dataset.bar : null;   // 막대 칸: 병합·배경색 없이 칸마다 (색은 조건부 서식)
       if (barId) { const v = bars.get(barId) || { r: r1, c1, c2 }; v.c1 = Math.min(v.c1, c1); v.c2 = Math.max(v.c2, c2); bars.set(barId, v); }
       cell.value = value === '' ? null : value;
+      if (rich) cell.value = { richText: rich };
       if (el.dataset.x) names.set(el.dataset.x, cell.address);   // 칸 이름 → 실제 주소 (수식에서 씀)
       if (el.dataset.f) { if (el.dataset.nf) numFmt = el.dataset.nf; formulas.push({ cell, f: el.dataset.f, value, numFmt }); }
       if (numFmt) cell.numFmt = numFmt;
@@ -1730,6 +1733,22 @@ async function xlsxFromHtml(o) {
     toast('엑셀 파일을 만들었습니다.');
   } catch (err) { alert('엑셀 내보내기 실패: ' + err.message); }
   finally { host.remove(); btn.disabled = false; btn.textContent = label; }
+}
+// 엑셀 글꼴(화면 글자 모양 기준)
+function font0(ts) { const px = parseFloat(ts.fontSize) || 11, f = { name: 'Malgun Gothic', size: Math.max(6, Math.round(px * 0.75 * 2) / 2), bold: +ts.fontWeight >= 600 };
+  const c = cssArgb(ts.color); if (c && c !== 'FF000000') f.color = { argb: c }; return f; }
+// 칸 안 글자 조각(색·굵기가 다른 span/b)을 엑셀 서식 있는 텍스트 조각으로 — 모두 같은 모양이면 null
+function richRuns(el, base) {
+  const pre = /^pre/.test(getComputedStyle(el).whiteSpace), runs = [];
+  const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let tn;
+  while ((tn = tw.nextNode())) {
+    let t = tn.nodeValue.replace(/\u00a0/g, ' '); if (!pre) t = t.replace(/\s+/g, ' ');
+    if (!t) continue;
+    const f = font0(getComputedStyle(tn.parentElement)), last = runs[runs.length - 1];
+    if (last && JSON.stringify(last.font) === JSON.stringify(f)) last.text += t; else runs.push({ text: t, font: f });
+  }
+  if (runs.length) { runs[0].text = runs[0].text.replace(/^\s+/, ''); runs[runs.length - 1].text = runs[runs.length - 1].text.replace(/\s+$/, ''); }
+  return runs.length > 1 ? runs.filter(r => r.text) : null;
 }
 const argbDark = a => parseInt(a.slice(2, 4), 16) + parseInt(a.slice(4, 6), 16) + parseInt(a.slice(6, 8), 16);
 const safeName = v => String(v || '현장').replace(/[\\/:*?"<>|]/g, '_');
@@ -2152,16 +2171,17 @@ function buildCycle(xl) {
   return `<div class="cy-head"><h1 class="cy-title">Tunnel Cycle Time</h1>${appr}</div>
     <div class="cy-top"><b class="xt">공사명 : ${esc(S.siteName || SITE.name)}</b></div>
     ${dirs.map(k => cyBlock(k, xl, meta)).join('')}
-    <div class="cy-legend">${xl ? '<span class="xt">07:00 ~ 다음날 07:00 (1분 단위) · 칸 색 = 1회~4회 시작·종료 칸 색</span>'
+    <div class="cy-legend">${xl ? `<span class="xt">${CY_SEG.map((c, i) => `<span style="color:${c}">■■</span> ${i + 1}회   `).join('')}· 07:00 ~ 다음날 07:00 (1분 단위)</span>`
       : `${CY_SEG.map((c, i) => `<span><i style="background:${c}"></i>${i + 1}회</span>`).join('')}<span>· 07:00 ~ 다음날 07:00 (1분 단위)</span><span class="noprint" id="cySaved"></span>`}</div>`;
 }
 function cyBlock(k, xl, meta = '') {
   const d = CY.date, D = S.dirs[k], c = dayCalc(k, d), st = staMap(k)[d], has = !!D.days[d];
   const J = CY.jobs, rows = (CY.sheets[k] || {}).rows || {};
-  const pat = x => has && (x.type || x.design) ? `설계[${esc(x.design || x.type || '-')}] / 시공[${esc(x.type || '-')}]` : '-';
+  const pat = x => has && (x.type || x.design) ? `<span class="gt">설계[${esc(x.design || x.type || '-')}] / 시공[${esc(x.type || '-')}]</span>` : '-';   // 설계·시공 = 초록
   const adv = x => has ? (+x.act || 0).toFixed(1) + 'M' : '-';
-  const sta = sd => !st ? '-' : xl ? `${f(st[sd][0], 2)}m ~ ${f(st[sd][1], 2)}m` : `<span class="bl">${f(st[sd][0], 2)}m</span> ~ <span class="r">${f(st[sd][1], 2)}m</span>`;
-  const side = (lab, sd) => xl ? `<span class="xt">${lab} : ${pat(c[sd])}   굴진장 : ${adv(c[sd])}   STA. ${sta(sd)}</span>`
+  const sta = sd => !st ? '-' : `<span class="bl">${f(st[sd][0], 2)}m</span> ~ <span class="r">${f(st[sd][1], 2)}m</span>`;
+  // 엑셀도 화면과 같은 색 (한 칸 안에서 글자마다 색 — 서식 있는 텍스트)
+  const side = (lab, sd) => xl ? `<span class="xt"><b class="g">${lab} :</b> ${pat(c[sd])}   굴진장 : <span class="r">${adv(c[sd])}</span>   STA. ${sta(sd)}</span>`
     : `<span><b class="g">${lab} :</b> ${pat(c[sd])} &nbsp; 굴진장 : <span class="r">${adv(c[sd])}</span> &nbsp; STA. ${sta(sd)}</span>`;
   const full = has && sideUsed(D.days[d].f) && !sideUsed(D.days[d].u) && !sideUsed(D.days[d].l);   // 전단면 굴진한 날은 한 줄
   const info = `<div class="cy-info">${xl ? `<b class="xt">🧭 ${esc(dirTitle(k))}</b>` : `<b>🧭 ${esc(dirTitle(k))}</b>`}${full ? side('전단면', 'f') : side('상부', 'u') + side('하부', 'l')}${has ? '' : `<span class="hint${xl ? ' xt' : ''}">(이 날짜의 작업내용 입력이 없습니다)</span>`}</div>`;

@@ -1633,7 +1633,7 @@ async function xlsxFromHtml(o) {
     for (let i = 0; i < X.length - 1; i++) ws.getColumn(i + 1).width = Math.max(o.minColW ?? 0.6, (X[i + 1] - X[i]) / 7);   // 사이클 타임은 1분 칸이 아주 좁아서 최소 폭을 더 작게
     for (let j = 0; j < Y.length - 1; j++) ws.getRow(j + 1).height = Math.max(3, (Y[j + 1] - Y[j]) * 0.75);
     const used = new Set();
-    const names = new Map(), formulas = [], bars = new Map();   // bars: 막대 줄 이름 → {r, c1, c2}   // 엑셀 수식: 칸 이름 {이름} → A1 주소로 바꿔 넣음
+    const names = new Map(), formulas = [], bars = new Map(), gcols = new Set();   // gcols: 접을 수 있게 묶을 열   // bars: 막대 줄 이름 → {r, c1, c2}   // 엑셀 수식: 칸 이름 {이름} → A1 주소로 바꿔 넣음
     const expect = [];
     const BD = new Map();   // 'r:c' → {top,bottom,left,right} — 모든 칸을 다 채운 뒤 한꺼번에 기록
     const W = { thin: 1, dashed: 1, dotted: 1, medium: 2 };
@@ -1660,6 +1660,7 @@ async function xlsxFromHtml(o) {
       const cell = ws.getCell(r1, c1);
       let rich = typeof value === 'string' && value && !el.querySelector('br') ? richRuns(el, font0(ts)) : null;   // 글자마다 색이 다르면 서식 있는 텍스트로
       if (rich && (rich.map(r => r.text).join('').replace(/\s/g, '') !== value.replace(/\s/g, '') || (value.includes('\n') && !rich.some(r => r.text.includes('\n'))))) rich = null;   // 글자·줄바꿈이 달라지면 쓰지 않음
+      if (o.groupCols && o.groupCols(el)) for (let c = c1; c <= c2; c++) gcols.add(c);
       const barId = el.dataset.bar && o.cond ? el.dataset.bar : null;   // 막대 칸: 병합·배경색 없이 칸마다 (색은 조건부 서식)
       if (barId) { const v = bars.get(barId) || { r: r1, c1, c2 }; v.c1 = Math.min(v.c1, c1); v.c2 = Math.max(v.c2, c2); bars.set(barId, v); }
       cell.value = value === '' ? null : value;
@@ -1717,6 +1718,10 @@ async function xlsxFromHtml(o) {
     }
     window.__xlsxFormulas = (window.__xlsxFormulas || 0) + nf;
     if (o.cond && bars.size) o.cond(ws, bars, names);
+    if (gcols.size) {   // 엑셀 왼쪽 위 [1]/[2] 또는 열 위 [−] 버튼으로 접기·펼치기
+      gcols.forEach(c => { ws.getColumn(c).outlineLevel = 1; });
+      ws.properties.outlineLevelCol = 1; ws.properties.outlineProperties = { summaryRight: true };
+    }
     const imgs = pg.images || o.images;
     if (imgs) {   // 그림(발파 스티커): px 위치 → 열·행 (칸 안 비율까지)
       const at = (arr, v) => { if (v <= arr[0]) return 0; for (let i = 0; i < arr.length - 1; i++) if (v < arr[i + 1]) return i + (v - arr[i]) / (arr[i + 1] - arr[i]); return arr.length - 1; };
@@ -2171,8 +2176,8 @@ function buildCycle(xl) {
   return `<div class="cy-head"><h1 class="cy-title">Tunnel Cycle Time</h1>${appr}</div>
     <div class="cy-top"><b class="xt">공사명 : ${esc(S.siteName || SITE.name)}</b></div>
     ${dirs.map(k => cyBlock(k, xl, meta)).join('')}
-    <div class="cy-legend">${xl ? `<span class="xt">${CY_SEG.map((c, i) => `<span style="color:${c}">■■</span> ${i + 1}회   `).join('')}· 07:00 ~ 다음날 07:00 (1분 단위)</span>`
-      : `${CY_SEG.map((c, i) => `<span><i style="background:${c}"></i>${i + 1}회</span>`).join('')}<span>· 07:00 ~ 다음날 07:00 (1분 단위)</span><span class="noprint" id="cySaved"></span>`}</div>`;
+    ${xl ? '' : `<div class="cy-legend">`}${xl ? ''   /* 엑셀: 아래 범례(1회~4회 · 1분 단위) 줄은 넣지 않음 */
+      : `${CY_SEG.map((c, i) => `<span><i style="background:${c}"></i>${i + 1}회</span>`).join('')}<span>· 07:00 ~ 다음날 07:00 (1분 단위)</span><span class="noprint" id="cySaved"></span></div>`}`;
 }
 function cyBlock(k, xl, meta = '') {
   const d = CY.date, D = S.dirs[k], c = dayCalc(k, d), st = staMap(k)[d], has = !!D.days[d];
@@ -2643,6 +2648,7 @@ const cyXlsBase = () => ({ hostClass: '', root: '.cy-sheet',
     const a = hs[0].getBoundingClientRect().left - R0.left, K = (hs[23].getBoundingClientRect().right - R0.left - a) / 1440;
     return Array.from({ length: 1441 }, (_, m) => a + m * K); },
   cond: cyBarRules,
+  groupCols: el => el.matches('.r1,.r2,.r3,.r4,.rh'),   // 1회~4회 시작·종료시간 열 묶기
   fixX: (boxes, root, R0) => root.querySelectorAll('.cy-block').forEach(blk => {   // 시간표 칸: 분 단위로 정확히 (07시 머리글 왼쪽 ~ 06시 머리글 오른쪽 = 1440분)
     const hs = blk.querySelectorAll('th.hh'), a = hs[0].getBoundingClientRect().left - R0.left, K = (hs[hs.length - 1].getBoundingClientRect().right - R0.left - a) / 1440;
     boxes.forEach(bx => { if (bx.el.dataset.m0 != null && blk.contains(bx.el)) { bx.x0 = a + bx.el.dataset.m0 * K; bx.x1 = a + bx.el.dataset.m1 * K; } });

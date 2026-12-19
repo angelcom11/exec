@@ -1723,7 +1723,7 @@ async function xlsxFromHtml(o) {
     if (gcols.size) {   // 엑셀 왼쪽 위 [1]/[2] 또는 열 위 [−] 버튼으로 접기·펼치기
       // 처음엔 펼친 상태: ExcelJS는 묶은 열에 '접힘' 표시를 붙이므로 그 표시만 끔 (열은 그대로 보임)
       gcols.forEach(c => { const col = ws.getColumn(c); col.outlineLevel = 1; Object.defineProperty(col, 'collapsed', { get: () => false }); });
-      ws.properties.outlineLevelCol = 1; ws.properties.outlineProperties = { summaryRight: true };
+      ws.properties.outlineLevelCol = 1;   // outlineProperties는 넣지 않음 — ExcelJS가 sheetPr 안에 pageSetUpPr 뒤에 써서 엑셀이 파일을 못 엶 (기본값이 같음)
     }
     const imgs = pg.images || o.images;
     if (imgs) {   // 그림(발파 스티커): px 위치 → 열·행 (칸 안 비율까지)

@@ -695,6 +695,7 @@ table.dr input.drNew{width:100%;height:19px;border:1px dashed #9aa5b4;border-rad
 table.dr td.ip input.c{text-align:center}
 table.dr tr td.au.wk{color:#14502a;font-weight:400}
 table.dr td.hd.wh{background:#fff6c9}
+input.lockf,select.lockf,input[data-lk]{background:repeating-linear-gradient(135deg,#eef1f5 0 6px,#e3e7ed 6px 12px)!important;color:#9aa3af!important;cursor:not-allowed}
 .pr-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:14px}
 .pr-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 16px;cursor:pointer;font:inherit;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:border-color .12s,box-shadow .12s}
 .pr-tile:hover{border-color:var(--pri);box-shadow:0 3px 10px rgba(31,95,191,.12)}.pr-tile b{font-size:15px}
@@ -2030,7 +2031,17 @@ function renderUnits() {
     S.aux.map((a, i) => `<tr><td><input class="t" data-a="${i}|0" value="${esc(a[0])}"></td><td><input class="a" data-a="${i}|1" value="${esc(a[1])}"></td>
       <td><button class="btn g s" data-adel="${i}">삭제</button></td></tr>`).join('')}</tbody>`;
   renderEtc();
+  lockFull();
 }
+
+/* 단위수량: 전단면에 값이 있으면 같은 항목의 상반·하반 칸 잠금 (작업내용 입력은 원래 있는 상반·하반↔전단면 잠금을 씀) */
+function lockFull() {
+  const setL = (e, on) => { if (on) { e.disabled = true; e.dataset.lk = '1'; e.classList.add('lockf'); } else if (e.dataset.lk) { e.disabled = false; delete e.dataset.lk; e.classList.remove('lockf'); } };
+  (S.units || []).forEach((u, i) => ['adv', 'sc', 'rb'].forEach(k => { const f = document.querySelector(`#unitTable [data-u="${i}|${k}|2"]`), on = String(f ? f.value : (u[k][2] ?? '')).trim() !== '';
+    [0, 1].forEach(j => { const e = document.querySelector(`#unitTable [data-u="${i}|${k}|${j}"]`); if (e) setL(e, on); }); }));
+}
+document.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.u && t.dataset.u.endsWith('|2')) lockFull(); });
+document.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.u) setTimeout(lockFull, 0); });
 function renderEtc() {
   document.getElementById('etcTable').innerHTML = `<thead><tr><th>작업명</th><th></th></tr></thead><tbody>${
     S.etcTypes.map((t, i) => `<tr><td><input class="t" data-e="${i}" value="${esc(t)}"></td>
@@ -3267,6 +3278,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=31"></script>
+<script src="/static/daily.js?v=33"></script>
 </body>
 </html>

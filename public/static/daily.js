@@ -436,7 +436,7 @@
   /* ---------- 도급금액 그리기 ---------- */
   function renderPrice() {
     const host = document.getElementById('prSheet');
-    if (!canMaster()) { host.innerHTML = '<div class="card">🔒 도급금액은 관리자만 볼 수 있습니다.</div>'; return; }
+    if (!canMaster()) { host.innerHTML = ''; return; }   // 작업자: 단위수량만 보임
     if (!DR.loaded) { host.innerHTML = '<div class="hint" style="padding:20px">불러오는 중…</div>'; load().then(renderPrice).catch(e => { host.innerHTML = `<div class="card">⚠️ ${esc(e.message)}</div>`; }); return; }
     const C = DR.C, I = (key, v, w = 90, ph = '') => `<input class="pri" data-pk="${key}" value="${esc(v == null ? '' : (typeof v === 'number' ? v.toLocaleString('ko-KR', { maximumFractionDigits: 4 }) : v))}" style="width:${w}px" placeholder="${esc(ph)}" autocomplete="off">`;
     const types = S.units.map(u => u.type), used = new Set(C.groups.flatMap(g => g.types)), free = types.filter(t => !used.has(t));
@@ -446,8 +446,12 @@
       <label>간접공사비 ${I('rates|ind', C.rates.ind, 60)} %</label><label>본사관리비 ${I('rates|hq', C.rates.hq, 60)} % <span class="hint">(금일 기성 합계 ×)</span></label>
       <label>현장관리비 1일 ${I('siteDaily', C.siteDaily, 110)} 원</label>
       <label>앱 사용 전 누계 — 기성 ${I('base|gi', C.base.gi, 130)} 원 · 투입 ${I('base|tu', C.base.tu, 130)} 원</label></div></div>`;
-    h += `<div class="card"><h2>📏 굴진 설계량 (연장, m) <span class="hint">작업일보 굴진 현황의 설계량 · 설계 대비율 · 잔여</span></h2><table class="in pr-t"><tr><th>방향</th><th>상부</th><th>하부</th><th>전단면</th></tr>
-      ${dirsOn().map(k => `<tr><td><b>${esc(dirTitle(k))}</b> <span class="hint">${esc(S.dirs[k].name || '')}</span></td>${SD.map(sd => `<td>${I(`design|${k}|${sd}`, ((C.design || {})[k] || {})[sd], 80)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+    // 굴진 설계량: 방향 추가·이름 변경·사용 끄기 (⚙️ 설정의 방향과 같은 값)
+    const offDirs = Object.keys(DIRS).filter(k => S.dirs[k] && !S.dirs[k].enabled), onDirs = dirsOn();
+    h += `<div class="card"><h2>📏 굴진 설계량 (연장, m) <span class="hint">작업일보 굴진 현황의 설계량 · 설계 대비율 · 잔여 · 방향은 ⚙️ 설정의 굴진방향과 같음</span></h2><table class="in pr-t"><tr><th>방향 이름</th><th>설명</th><th>상부</th><th>하부</th><th>전단면</th><th></th></tr>
+      ${onDirs.map(k => `<tr><td><input class="pri" data-dsk="${k}|title" value="${esc(S.dirs[k].title || '')}" style="width:110px;text-align:left" placeholder="${esc(DIRS[k])}" autocomplete="off"></td><td><input class="pri" data-dsk="${k}|name" value="${esc(S.dirs[k].name || '')}" style="width:190px;text-align:left" placeholder="예) 작업구#3 시점방향" autocomplete="off"></td>${SD.map(sd => `<td>${I(`design|${k}|${sd}`, ((C.design || {})[k] || {})[sd], 80)}</td>`).join('')}
+        <td>${onDirs.length > 1 ? `<button class="btn g s" data-pdoff="${k}" title="이 방향 사용 끄기 (기록은 남음)">✕</button>` : ''}</td></tr>`).join('')}</table>
+      ${offDirs.length ? `<div class="row" style="margin-top:8px"><button class="btn g" data-pdadd="${offDirs[0]}">+ 방향 추가</button><span class="hint">최대 ${Object.keys(DIRS).length}개 방향 — 추가하면 굴착관리도 · 작업내용 입력 · 사이클 타임 · 작업일보에 같이 나옵니다</span></div>` : `<p class="hint">방향은 최대 ${Object.keys(DIRS).length}개까지입니다.</p>`}</div>`;
     // 단가 묶음
     h += `<div class="card"><h2>💰 단가 묶음 — 시공 TYPE별 m당 기성 단가 <span class="hint">작업내용 입력의 시공 TYPE을 묶음에 넣으면, 그 TYPE으로 굴진한 m × 아래 단가가 기성금액이 됩니다</span></h2>
       ${free.length ? `<div class="pr-free">⚠️ 아직 묶음이 없는 단위수량 TYPE ${free.length}개: ${free.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : (types.length ? '<div class="pr-free ok">✅ 단위수량의 모든 TYPE이 묶음에 들어 있습니다</div>' : '')}
@@ -502,6 +506,7 @@
     const t = e.target;
     if (t.dataset.dk) return setField(t.dataset.dk, t.value);
     if (t.dataset.ck) return setItem(t.dataset.ck, t.value);
+    if (t.dataset.dsk) { const [k, f2] = t.dataset.dsk.split('|'); S.dirs[k][f2] = t.value.trim().slice(0, f2 === 'title' ? 20 : 60) || (f2 === 'title' ? DIRS[k] : ''); save(); return renderPrice(); }
     if (t.dataset.rk) {   // 미달 사유 · 특기사항 → 작업내용 입력 기록 (상반 줄에 저장)
       const [k, f2] = t.dataset.rk.split('|'), D = S.dirs[k];
       if (!D.days[DR.date]) D.days[DR.date] = blankDay();
@@ -525,6 +530,9 @@
     if (ds.dadd) return addItem(ds.dadd);
     if (ds.ddel) return delItem(ds.ddel);
     if (ds.dmv) { const [id, dv] = ds.dmv.split('|'); if (moveItem(id, +dv)) { saveContract(); renderDaily(); } return; }
+    if (ds.pdadd) { const k = ds.pdadd, D = S.dirs[k]; const nm = prompt('새 방향 이름 (예: 종점방향)', D.title && !/^방향 \d$/.test(D.title) ? D.title : ''); if (nm == null) return;
+      D.enabled = true; if (nm.trim()) D.title = nm.trim().slice(0, 20); save(); toast(`‘${dirTitle(k)}’ 방향을 추가했습니다.`); return renderPrice(); }
+    if (ds.pdoff) { const k = ds.pdoff; if (!confirm(`‘${dirTitle(k)}’ 방향 사용을 끌까요?\n입력한 기록은 지워지지 않고, 다시 추가하면 그대로 나옵니다.`)) return; S.dirs[k].enabled = false; save(); return renderPrice(); }
     if (ds.pmv) { const [id, dv] = ds.pmv.split('|'); if (moveItem(id, +dv)) { saveContract(); renderPrice(); } return; }
     if (ds.iadd) { DR.C.items.push({ id: uid(), cat: ds.iadd, name: '새 항목', spec: '', mode: ds.iadd === 'mat' ? 'day' : 'month', price: null, days: ds.iadd === 'lab' ? 25 : 26, qty: null, memo: '' }); saveContract(); return renderPrice(); }
     if (ds.idel != null) { const it = DR.C.items[+ds.idel]; if (confirm(`‘${it.name}’ 항목을 삭제할까요?\n지난 날짜 작업일보의 투입금액·누계에서도 빠집니다.`)) { DR.C.items.splice(+ds.idel, 1); saveContract(); renderPrice(); } return; }

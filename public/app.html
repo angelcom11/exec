@@ -695,6 +695,7 @@ table.dr input.drNew{width:100%;height:19px;border:1px dashed #9aa5b4;border-rad
 table.dr td.ip input.c{text-align:center}
 table.dr tr td.au.wk{color:#14502a;font-weight:400}
 table.dr td.hd.wh{background:#fff6c9}
+.pr-split{display:flex;align-items:center;gap:10px;margin:22px 0 10px;font-weight:800;font-size:17px;color:#1f3b63}.pr-split::before,.pr-split::after{content:'';flex:1;border-top:2px solid #c9d6e8}
 table.dr-adv td{font-size:10.5px;letter-spacing:-.2px}table.dr-adv td.hd{font-size:10.5px}
 table.dr td.hd{white-space:nowrap;padding-left:1px;padding-right:1px}table.dr td.x{line-height:1}
 table.dr .drm{border:0;background:none;color:#1f5fbf;cursor:pointer;font-size:8px;padding:0 1px;line-height:1}table.dr .drx{border:0;background:none;color:#c62828;cursor:pointer;font-size:11px;padding:0;line-height:1}
@@ -756,8 +757,7 @@ body.pr-daily section#tab-report{display:none!important}
   <button data-tab="input">📝 작업내용 입력</button>
   <button data-tab="cycle">⏱️ 사이클 타임</button>
   <button data-tab="daily" class="mgr-only">📋 작업일보</button>
-  <button data-tab="units">📐 단위수량</button>
-  <button data-tab="price" class="mgr-only">💰 도급금액</button>
+  <button data-tab="price" id="navPrice">💰 도급금액 및 단위수량</button>
   <button data-tab="settings">⚙️ 설정 · 백업</button>
   <a class="nav-help" id="navHelp" href="/help">❓ 사용법</a>
 </nav>
@@ -845,26 +845,9 @@ body.pr-daily section#tab-report{display:none!important}
 </section>
 
 <!-- ================= 도급금액 (관리자) ================= -->
-<section id="tab-price" hidden><div id="prSheet"></div></section>
-
-<!-- ================= 굴착관리도 ================= -->
-<section id="tab-report">
-  <div class="card noprint">
-    <div class="row rbar">
-      <button class="btn" onclick="window.print()">🖨️ 인쇄 / PDF 저장 (A3 가로)</button>
-      <div class="mnav" role="group" aria-label="관리도 달 이동"><button type="button" class="btn g" id="rPrev" title="전월 관리도 보기">◀ 전월</button><button type="button" class="btn g" id="rCur" title="지금 관리 기간으로 돌아가기">당월</button><button type="button" class="btn g" id="rNext" title="다음월 관리도 보기">다음월 ▶</button><span class="mnav-l" id="rMon"></span></div>
-      <button class="btn g" id="btnXlsOpen" title="당월분 · 연도별 · 전체 중에서 골라 엑셀 파일(.xlsx)로 내보냅니다">📥 엑셀로 내보내기</button>
-      <label class="btn g chk"><input type="checkbox" id="showJong"> <span><span id="showJongLbl">종점방향</span> 표시</span></label>
-      <button class="btn g" id="btnEditSite" title="설정의 현장명으로 이동 (공사명은 전체 관리자가 정합니다)">✏️ 현장명 변경</button>
-      <button class="btn g" id="btnZoom" title="화면 폭에 맞춰 보기 ↔ 원래 크기로 보기">🔍 원래 크기로 보기</button>
-      <span class="hint">미달 사유는 작업내용 입력의 ‘미달 사유’ 칸에서 자동으로 모입니다.</span>
-    </div>
-  </div>
-  <div class="rep-wrap" id="report"></div>
-</section>
-
-<!-- ================= 단위수량 ================= -->
-<section id="tab-units" hidden>
+<section id="tab-price" hidden><div id="prSheet"></div>
+  <!-- 단위수량 (도급금액과 한 탭) -->
+  <div class="pr-split mgr-only"><span>📐 단위수량</span></div>
   <div class="card">
     <h2>단위수량 (TYPE별 1회 굴진 기준)</h2>
     <p class="hint">계획 굴진량 = 굴진장, 숏크리트 설계량 = 숏크리트 단위수량 × 계획 굴진량, 락볼트 = 1일 시공 개수. TYPE에 없는 작업명(굴착준비·Shutdown 등)은 0으로 계산됩니다.</p>
@@ -887,6 +870,22 @@ body.pr-daily section#tab-report{display:none!important}
     <div class="scroll"><table class="in" id="auxTable"></table></div>
     <div class="row ubar" style="margin-top:10px"><button class="btn g" id="btnAddAux">+ 보조공법 추가</button></div>
   </div>
+</section>
+
+<!-- ================= 굴착관리도 ================= -->
+<section id="tab-report">
+  <div class="card noprint">
+    <div class="row rbar">
+      <button class="btn" onclick="window.print()">🖨️ 인쇄 / PDF 저장 (A3 가로)</button>
+      <div class="mnav" role="group" aria-label="관리도 달 이동"><button type="button" class="btn g" id="rPrev" title="전월 관리도 보기">◀ 전월</button><button type="button" class="btn g" id="rCur" title="지금 관리 기간으로 돌아가기">당월</button><button type="button" class="btn g" id="rNext" title="다음월 관리도 보기">다음월 ▶</button><span class="mnav-l" id="rMon"></span></div>
+      <button class="btn g" id="btnXlsOpen" title="당월분 · 연도별 · 전체 중에서 골라 엑셀 파일(.xlsx)로 내보냅니다">📥 엑셀로 내보내기</button>
+      <label class="btn g chk"><input type="checkbox" id="showJong"> <span><span id="showJongLbl">종점방향</span> 표시</span></label>
+      <button class="btn g" id="btnEditSite" title="설정의 현장명으로 이동 (공사명은 전체 관리자가 정합니다)">✏️ 현장명 변경</button>
+      <button class="btn g" id="btnZoom" title="화면 폭에 맞춰 보기 ↔ 원래 크기로 보기">🔍 원래 크기로 보기</button>
+      <span class="hint">미달 사유는 작업내용 입력의 ‘미달 사유’ 칸에서 자동으로 모입니다.</span>
+    </div>
+  </div>
+  <div class="rep-wrap" id="report"></div>
 </section>
 
 <!-- ================= 설정 ================= -->
@@ -3035,7 +3034,7 @@ function render() {
   if (!S) return;
   renderHeader();
   const t = activeTab();
-  if (t === 'input') renderInput(); else if (t === 'report') renderReport(); else if (t === 'units') renderUnits(); else if (t === 'cycle') renderCycle(); else if (t === 'daily') DR.renderDaily(); else if (t === 'price') DR.renderPrice(); else { renderSettings(); renderCycleJobs(); renderStaff(); }
+  if (t === 'input') renderInput(); else if (t === 'report') renderReport(); else if (t === 'cycle') renderCycle(); else if (t === 'daily') DR.renderDaily(); else if (t === 'price') { DR.renderPrice(); renderUnits(); } else { renderSettings(); renderCycleJobs(); renderStaff(); }
   applyReadOnly();
 }
 // 작업자: 단위수량·설정 화면은 보기 전용 (서버에서도 저장 거부)
@@ -3060,6 +3059,8 @@ async function boot() {
     document.body.classList.toggle('ro', !canMaster());
     document.getElementById('roBanner').hidden = canMaster();
     document.querySelectorAll('nav#nav .mgr-only').forEach(b => { b.hidden = !canMaster(); });   // 작업일보·도급금액(금액 정보)은 관리자만
+    document.getElementById('navPrice').textContent = canMaster() ? '💰 도급금액 및 단위수량' : '📐 단위수량';   // 작업자는 단위수량만
+    document.querySelectorAll('#tab-price .mgr-only').forEach(b => { b.hidden = !canMaster(); });
     if (!canMaster()) document.getElementById('btnEditSite').classList.add('ro-hide');
     setSaveState('✅ 서버와 동기화됨');
     render();
@@ -3257,6 +3258,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=26"></script>
+<script src="/static/daily.js?v=28"></script>
 </body>
 </html>

@@ -339,7 +339,7 @@
     const wName = Math.min(120, Math.max(56, ...C.items.map(it => tw(it.name, 1) + 12)));
     const wSpec = Math.min(72, Math.max(34, ...C.items.map(it => tw(it.spec, 0) + 12))); sp.remove();
     const wX = master ? 26 : 0, wFix = 34 + wX + wName + wSpec + 26 + 60 + 38 * 3, wAmt = Math.max(64, Math.floor((634 - wFix) / 3));
-    let Rt = `<table class="dr dr-tu"><colgroup><col style="width:34px">${master ? `<col style="width:${wX}px">` : ''}<col style="width:${wName}px"><col style="width:${wSpec}px"><col style="width:26px"><col style="width:60px">${'<col style="width:38px">'.repeat(3)}${`<col style="width:${wAmt}px">`.repeat(3)}</colgroup>
+    let Rt = `<table class="dr dr-tu"><colgroup><col style="width:34px">${master ? `<col class="xcol" style="width:${wX}px">` : ''}<col class="ncol" style="width:${wName}px;--w:${wName}px"><col class="scol" style="width:${wSpec}px;--w:${wSpec}px"><col style="width:26px"><col style="width:60px">${'<col style="width:38px">'.repeat(3)}${`<col style="width:${wAmt}px">`.repeat(3)}</colgroup>
       <tr><td class="sec" colspan="${master ? 12 : 11}">투 &nbsp; 입 <span class="xh">(1. 직접공사비) — 규격·수량·단가는 💰 도급금액의 투입 단가와 연결</span></td></tr>
       <tr><td class="hd" rowspan="2">구분</td><td class="hd" rowspan="2"${master ? ' colspan="2"' : ''}>항 목</td><td class="hd" rowspan="2">규 격</td><td class="hd" rowspan="2">수량</td><td class="hd" rowspan="2">단 가</td><td class="hd" colspan="3">투 입 수 량</td><td class="hd" colspan="3">투 입 금 액</td></tr>
       <tr><td class="hd">전일</td><td class="hd td">금일</td><td class="hd">누계</td><td class="hd">전 일</td><td class="hd td">금 일</td><td class="hd">누 계</td></tr>`;
@@ -482,6 +482,7 @@
       const rk = r.e ? `e:${r.e.id}` : `a:${r.ai}`, a = r.ai >= 0 ? S.aux[r.ai] : null, name = r.e ? r.e.name : a[0];
       return `<tr><td class="c ck"><input type="checkbox" data-xk="${rk}|list" ${a ? 'checked' : ''}></td><td>${X(rk, 'name', name, 't')}</td><td>${a ? X(rk, 'abbr', a[1], 'a') : '<span class="hint">—</span>'}</td>
         ${m ? `<td>${X(rk, 'unit', r.e ? r.e.unit : '', 'u', '단위')}</td><td>${X(rk, 'price', r.e ? r.e.price : null, 'p n', '단가')}</td>` : ''}<td><button class="btn g s" data-xdel="${rk}">삭제</button></td></tr>`; }).join('')}</tbody>`;
+    auxCsv();
   }
   function auxFind(rk) {
     const [t, id] = rk.split(':'), nm = x => String(x || '').trim();
@@ -507,6 +508,69 @@
     if (ai >= 0) { S.aux.splice(ai, 1); save(); } if (it) { DR.C.etc.splice(DR.C.etc.indexOf(it), 1); saveContract(); }
     renderAux(); if (DR.loaded) renderPrice(); });
   DR.addAux = () => { if (canMaster() && DR.C) { DR.C.etc.push({ id: uid(), name: '새 항목', unit: '', price: null }); saveContract(); } else { S.aux.push(['새 공법', '']); save(); } renderAux(); };
+  // ---------- CSV 내보내기 · 불러오기 (도급금액 및 단위수량) ----------
+  const MODE_CSV = { day: '일대', month: '월대', lump: '금액 직접', meal: '식대' };
+  const modeOfCsv = (v, cat) => { const t = String(v || '').replace(/\s/g, '');
+    if (/^(일대|일급|day)/i.test(t)) return 'day'; if (/^(월대|월급|month)/i.test(t)) return 'month'; if (/^(금액|직접|lump)/i.test(t)) return 'lump'; if (/^(식대|meal)/i.test(t)) return 'meal';
+    if (!t) return cat === 'exp' ? 'month' : 'day'; throw new Error(`계산 방식 '${v}'을 알 수 없습니다 (일대·월대·일급·월급·금액 직접·식대).`); };
+  const catOfCsv = v => { const t = String(v || '').replace(/\s/g, ''); const c = CATS.find(([k, n]) => t === n || t === k || n.startsWith(t) && t); if (!c) throw new Error(`구분 '${v}'을 알 수 없습니다 (장비·노무비·자재비·경비).`); return c[0]; };
+  const sideOfCsv = v => { const t = String(v || '').replace(/\s/g, ''); if (/^(상반|상부|상|u)$/i.test(t)) return 0; if (/^(하반|하부|하|l)$/i.test(t)) return 1; if (/^(전단면|전|f)$/i.test(t)) return 2; throw new Error(`구분 '${v}'은 상반·하반·전단면 중 하나여야 합니다.`); };
+  function priceCsv(host) {
+    const C = DR.C, card = t => [...host.querySelectorAll('.card')].find(c => (c.querySelector('h2') || {}).textContent?.includes(t));
+    const done = msg => { saveContract(); renderPrice(); return msg; };
+    csvTools(card('굴진 설계량'), { key: 'design', file: '굴진설계량', head: ['방향', '설명', '상부(m)', '하부(m)', '전단면(m)'], hint: '방향 이름이 없으면 새 방향으로 추가',
+      rows: () => dirsOn().map(k => [dirTitle(k), S.dirs[k].name || '', ...SD.map(sd => ((C.design || {})[k] || {})[sd] ?? '')]),
+      apply: rows => {
+        const plan = rows.map((r, i) => { if (!r[0]) throw new Error(`${i + 2}행: 방향 이름이 비어 있습니다.`); return { r, v: [2, 3, 4].map(j => csvNum(r[j], `${i + 2}행 ${['상부', '하부', '전단면'][j - 2]}`)) }; });
+        const keys = Object.keys(DIRS), free = keys.filter(k => !S.dirs[k].enabled && !plan.some(p => dirTitle(k) === p.r[0]));
+        const need = plan.filter(p => !keys.some(k => dirTitle(k) === p.r[0])).length; if (need > free.length) throw new Error(`방향은 최대 ${keys.length}개까지입니다.`);
+        if (!confirm(`굴진 설계량을 CSV의 ${plan.length}개 방향으로 바꿀까요?\nCSV에 없는 방향은 사용을 끕니다 (기록은 남음).`)) return '취소되었습니다.';
+        const on = new Set();
+        plan.forEach(p => { let k = keys.find(x => dirTitle(x) === p.r[0]); if (!k) { k = free.shift(); S.dirs[k].title = p.r[0].slice(0, 20); }
+          S.dirs[k].enabled = true; S.dirs[k].name = p.r[1] || S.dirs[k].name; on.add(k); C.design[k] = { u: p.v[0], l: p.v[1], f: p.v[2] }; });
+        keys.forEach(k => { if (!on.has(k)) S.dirs[k].enabled = false; }); save();
+        return done(`굴진 설계량 ${plan.length}개 방향을 불러왔습니다.`); } });
+    csvTools(card('단가 묶음'), { key: 'groups', file: '단가묶음', head: ['굴진 구분', '지보패턴 (; 로 구분)', '구분', ...WK.map(([, n]) => n + ' (원/m)')], hint: '굴진 구분마다 상반·하반·전단면 세 줄',
+      rows: () => C.groups.flatMap(g => SD.map((sd, si) => [g.name || '', si === 0 ? g.types.join('; ') : '', SDN[sd], ...WK.map(([w]) => g.p[w][si] ?? '')])),
+      apply: rows => {
+        const out = []; let cur = null;
+        rows.forEach((r, i) => { const si = sideOfCsv(r[2]), name = r[0] || (cur && cur.name) || '';
+          if (!cur || name !== cur.name || cur.seen.has(si)) { cur = { name, types: [], p: Object.fromEntries(WK.map(([w]) => [w, [null, null, null]])), seen: new Set() }; out.push(cur); }
+          cur.seen.add(si); if (r[1]) cur.types.push(...r[1].split(/[;\n]/).map(x => x.trim()).filter(Boolean));
+          WK.forEach(([w, wn], j) => { cur.p[w][si] = csvNum(r[3 + j], `${i + 2}행 ${wn}`); }); });
+        const all = out.flatMap(g => g.types), dup = all.find((t, i) => all.indexOf(t) !== i); if (dup) throw new Error(`지보패턴 '${dup}'이 두 굴진 구분에 들어 있습니다.`);
+        if (!confirm(`단가 묶음을 CSV의 굴진 구분 ${out.length}개로 바꿀까요?\n이름이 같은 굴진 구분은 그대로 이어집니다.`)) return '취소되었습니다.';
+        const usedG = new Set(); C.groups = out.map(g => { const o = C.groups.find(x => x.name === g.name && !usedG.has(x.id)); const id = o ? o.id : uid(); usedG.add(id); return { id, name: g.name, types: [...new Set(g.types)], p: g.p }; });
+        return done(`굴진 구분 ${out.length}개를 불러왔습니다.`); } });
+    csvTools(card('TYPE별 작업내용'), { key: 'desc', file: 'TYPE별작업내용', head: ['지보패턴 (TYPE)', '작업내용'],
+      rows: () => { const t = S.units.map(u => u.type); return [...t, ...Object.keys(C.typeDesc).filter(x => !t.includes(x))].map(x => [x, C.typeDesc[x] || '']); },
+      apply: rows => { const m = {}; rows.forEach((r, i) => { if (!r[0]) throw new Error(`${i + 2}행: 지보패턴이 비어 있습니다.`); if (r[1]) m[r[0].slice(0, 100)] = r[1].slice(0, 200); });
+        if (!confirm(`TYPE별 작업내용을 CSV의 ${Object.keys(m).length}개로 바꿀까요?`)) return '취소되었습니다.';
+        C.typeDesc = m; return done(`작업내용 ${Object.keys(m).length}개를 불러왔습니다.`); } });
+    csvTools(card('투입 단가'), { key: 'items', file: '투입단가', head: ['구분', '항목 이름', '규격', '수량', '계산 방식', '단가 / 월 금액 (원)', '일수'], hint: '계산 방식: 일대·월대(노무비는 일급·월급)·금액 직접·식대',
+      rows: () => C.items.map(it => [CATS.find(c => c[0] === it.cat)[1], it.name, it.spec || '', it.qty ?? '', it.cat === 'lab' && (it.mode === 'day' || it.mode === 'month') ? MODE_CSV[it.mode].replace('대', '급') : MODE_CSV[it.mode], it.price ?? '', it.mode === 'month' ? it.days ?? '' : '']),
+      apply: rows => {
+        const used = new Set(), L = rows.map((r, i) => { const ln = `${i + 2}행`, cat = catOfCsv(r[0]); if (!r[1]) throw new Error(`${ln}: 항목 이름이 비어 있습니다.`);
+          const mode = modeOfCsv(r[4], cat), spec = (r[2] || '').slice(0, 30), name = r[1].slice(0, 60);
+          const old = C.items.find(x => !used.has(x.id) && x.cat === cat && x.name.trim() === name && (x.spec || '') === spec) || C.items.find(x => !used.has(x.id) && x.cat === cat && x.name.trim() === name);
+          const id = old ? old.id : uid(); used.add(id);
+          return { id, cat, name, spec, qty: csvNum(r[3], `${ln} 수량`), mode, price: csvNum(r[5], `${ln} 단가`), days: csvNum(r[6], `${ln} 일수`) ?? (old ? old.days : (cat === 'lab' ? 25 : 26)), memo: old ? old.memo || '' : '' }; });
+        const lost = C.items.filter(x => !used.has(x.id));
+        if (!confirm(`투입 단가를 CSV의 ${L.length}개 항목으로 바꿀까요?${lost.length ? `\n\n⚠️ CSV에 없는 ${lost.length}개 항목(${lost.slice(0, 5).map(x => x.name).join(', ')}${lost.length > 5 ? ' …' : ''})은 지워지고, 지난 작업일보 투입금액에서도 빠집니다.` : ''}`)) return '취소되었습니다.';
+        C.items = L; normItems(C); return done(`투입 단가 ${L.length}개 항목을 불러왔습니다.`); } });
+  }
+  function auxCsv() {
+    const card = document.getElementById('auxTable')?.closest('.card'); if (!card) return;
+    const m = canMaster() && DR.C;
+    csvTools(card, { key: 'aux', file: '보조공법및기타', head: ['작업내용 목록 (O/X)', '공법 · 항목 이름', '약어', ...(m ? ['단위', '단가 (원)'] : [])], hint: '단위·단가를 넣으면 작업일보 기성 보조공법 및 기타에 들어감',
+      rows: () => auxRows().map(r => { const a = r.ai >= 0 ? S.aux[r.ai] : null; return [a ? 'O' : 'X', r.e ? r.e.name : a[0], a ? a[1] : '', ...(m ? [r.e ? r.e.unit || '' : '', r.e ? r.e.price ?? '' : ''] : [])]; }),
+      apply: rows => {
+        const L = rows.map((r, i) => { if (!r[1]) throw new Error(`${i + 2}행: 이름이 비어 있습니다.`); return { list: csvOX(r[0]), name: r[1].slice(0, 60), abbr: (r[2] || '').slice(0, 20), unit: m ? (r[3] || '').slice(0, 10) : null, price: m ? csvNum(r[4], `${i + 2}행 단가`) : null }; });
+        if (!confirm(`보조공법 및 기타를 CSV의 ${L.length}줄로 바꿀까요?`)) return '취소되었습니다.';
+        S.aux = L.filter(x => x.list).map(x => [x.name, x.abbr]); save();
+        if (m) { const usedE = new Set(); DR.C.etc = L.filter(x => x.unit || x.price != null).map(x => { const o = DR.C.etc.find(e => e.name === x.name && !usedE.has(e.id)); const id = o ? o.id : uid(); usedE.add(id); return { id, name: x.name, unit: x.unit, price: x.price }; }); saveContract(); }
+        renderAux(); if (DR.loaded) renderPrice(); return `보조공법 및 기타 ${L.length}줄을 불러왔습니다.`; } });
+  }
   function renderPrice() {
     const host = document.getElementById('prSheet');
     if (!canMaster()) { host.innerHTML = ''; prCards(); return; }   // 작업자: 단위수량만 보임
@@ -566,7 +630,7 @@
     const noP = C.items.filter(it => it.mode !== 'lump' && nv(it.price) == null);
     setN('투입 단가', noP.length ? `단가 없는 항목 ${noP.length}개` : '');
     const noE = C.etc.filter(e => nv(e.price) == null);
-    renderRates(); prCards();
+    priceCsv(host); renderRates(); prCards();
   }
   function setPrice(key, raw) {
     const C = DR.C, k = key.split('|'), num = P(raw), txt = String(raw ?? '').trim();

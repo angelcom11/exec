@@ -699,6 +699,7 @@ table.dr td.ip input.c{text-align:center}
 table.dr tr td.au.wk{color:#14502a;font-weight:400}
 table.dr td.hd.wh{background:#fff6c9}
 input.lockf,select.lockf,input[data-lk]{background:repeating-linear-gradient(135deg,#eef1f5 0 6px,#e3e7ed 6px 12px)!important;color:#9aa3af!important;cursor:not-allowed}
+.csvbar{margin-top:10px;gap:8px;align-items:center;flex-wrap:wrap}.csvbar .hint{font-size:11.5px}
 .pr-index{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 0 12px;margin-bottom:12px;border-bottom:1px solid var(--line)}
 .pr-index a{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:inherit;text-decoration:none;font-size:13px;font-weight:600}
 .pr-index a:hover{border-color:var(--pri);color:var(--pri)}.pr-index a i{font-style:normal;font-weight:500;font-size:11.5px;color:#b45309;background:#fff4e0;border-radius:6px;padding:1px 6px}
@@ -745,7 +746,9 @@ table.pr-g tr.gend td{border-bottom:2px solid #8fa3bf}
 body.pr-daily section#tab-report{display:none!important}
 @page dr{size:A3 portrait;margin:8mm}
 @media print{body.pr-daily section#tab-daily{display:block!important;page:dr}body.pr-daily .dr-wrap{border:0;padding:0;overflow:visible}
-  body.pr-daily .dr-sheet{zoom:.92}body.pr-daily *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.pr-daily .dr-sheet{zoom:1;transform:scale(.912);transform-origin:0 0;margin:0}body.pr-daily .dr-wrap{width:1077px;height:auto}
+  body.pr-daily table.dr td{border-color:#222}body.pr-daily table.dr td.td{border-left-color:#d32f2f;border-right-color:#d32f2f}body.pr-daily table.dr td.tdt{border-top-color:#d32f2f}body.pr-daily table.dr td.tdb{border-bottom-color:#d32f2f}
+  body.pr-daily table.dr td.x.noprint{display:table-cell!important;padding:0!important;border-left:0!important;border-right:0!important}body.pr-daily table.dr col.xcol{width:0!important}body.pr-daily table.dr col.ncol{width:calc(var(--w) + 16px)!important}body.pr-daily table.dr col.scol{width:calc(var(--w) + 10px)!important}body.pr-daily table.dr tr.add{display:table-row!important}body.pr-daily table.dr tr.add td{height:0!important;padding:0!important;border-top:0!important;border-bottom:0!important;line-height:0;font-size:0}body.pr-daily table.dr tr.add input{display:none}body.pr-daily table.dr td.x>*{visibility:hidden}body.pr-daily *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body.pr-daily table.dr td.ip input::placeholder{color:transparent}body.pr-daily .noprint{display:none!important}}
 </style>
 </head>
@@ -2097,6 +2100,25 @@ function parseCsv(text) {
   if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
   return rows.filter(r => r.some(v => v.trim() !== ''));
 }
+/* 공통 CSV 내보내기 · 불러오기 막대 — o: { key, file, head, rows(), apply(rows) → 알림 글 } (불러오기는 표 전체를 CSV 내용으로 바꿈) */
+function csvTools(host, o) {
+  if (!host) return;
+  host.querySelectorAll(`.csvbar[data-csv="${o.key}"]`).forEach(x => x.remove());
+  const bar = document.createElement('div'); bar.className = 'row ubar csvbar noprint'; bar.dataset.csv = o.key;
+  bar.innerHTML = `<button type="button" class="btn g ucsv csv-out">⬇️ CSV 내보내기</button><label class="btn g ucsv ro-hide" style="cursor:pointer">📂 CSV 불러오기<input type="file" accept=".csv,text/csv" hidden></label><span class="hint">열: ${esc(o.head.join(' · '))}${o.hint ? ' — ' + esc(o.hint) : ''}</span>`;
+  bar.querySelector('.csv-out').onclick = () => { download(`${o.file}_${safeName(S.siteName)}_${iso(new Date())}.csv`, '\ufeff' + [o.head, ...o.rows()].map(csvLine).join('\r\n'), 'text/csv'); toast(`${o.file} CSV를 내보냈습니다.`); };
+  bar.querySelector('input').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    let rows = parseCsv(await f.text()).map(r => r.map(v => String(v ?? '').trim()));
+    if (rows.length && rows[0][0].replace(/\s/g, '') === o.head[0].replace(/\s/g, '')) rows = rows.slice(1);
+    if (!rows.length) { alert('CSV에 데이터가 없습니다.'); return; }
+    try { const msg = await o.apply(rows); if (msg) toast(msg); }
+    catch (err) { alert('CSV를 불러오지 못했습니다. 아무것도 바뀌지 않았습니다.\n\n' + err.message); }
+  };
+  host.appendChild(bar);
+}
+const csvNum = (v, what) => { const t = String(v ?? '').replace(/,/g, '').trim(); if (t === '') return null; if (!isFinite(+t)) throw new Error(`${what}: '${v}'은 숫자가 아닙니다.`); return +t; };
+const csvOX = v => /^(o|y|yes|true|1|사용|예|✓|☑)$/i.test(String(v || '').trim());
 document.getElementById('btnUnitCsv').onclick = () => {
   const rows = [UNIT_CSV_HEAD, ...S.units.map(u => [u.type, ...['adv', 'sc', 'rb'].flatMap(g => [0, 1, 2].map(j => u[g][j] ?? ''))])];
   const name = (S.siteName || '현장').replace(/[\\/:*?"<>|]/g, '_');
@@ -3057,6 +3079,39 @@ document.getElementById('cyJobReset').onclick = async () => {
   catch (err) { alert(err.message); }
 };
 
+/* CSV: 기타 작업 · 굴진방향 설정 · 사이클 타임 작업 항목 */
+csvTools(document.getElementById('etcTable').closest('.card'), { key: 'etc', file: '기타작업', head: ['작업명'],
+  rows: () => S.etcTypes.filter(Boolean).map(t => [t]),
+  apply: rows => { const L = [...new Set(rows.map(r => r[0]).filter(Boolean))];
+    if (!confirm(`기타 작업을 CSV의 ${L.length}개(${L.slice(0, 6).join(', ')}${L.length > 6 ? ' …' : ''})로 바꿀까요?`)) return '취소되었습니다.';
+    S.etcTypes = L; save(); renderEtc(); return `기타 작업 ${L.length}개를 불러왔습니다.`; } });
+const DIR_CSV_HEAD = ['구분', '사용(O/X)', '굴진방향', '공종', '상반 시작 STA', '하반 시작 STA', '기초 계획 상부', '기초 계획 하부', '기초 시공 상부', '기초 시공 하부', '기초 S/C 설계', '기초 S/C 시공'];
+const DIR_BASE = ['planU', 'planL', 'actU', 'actL', 'scD', 'scA'];
+csvTools(document.getElementById('baseTable').closest('.card'), { key: 'dirs', file: '굴진방향', head: DIR_CSV_HEAD, hint: '방향 1~4 네 줄, 사용은 O 또는 X',
+  rows: () => Object.keys(DIRS).map(k => { const D = S.dirs[k]; return [`방향 ${DIR_NO[k]}`, D.enabled ? 'O' : 'X', dirTitle(k), D.name || '', D.staStart.u ?? '', D.staStart.l ?? '', ...DIR_BASE.map(b => D.base[b] ?? '')]; }),
+  apply: rows => {
+    const keys = Object.keys(DIRS), up = {};
+    rows.forEach((r, i) => { const m = String(r[0]).match(/(\d)/), k = m ? keys.find(x => String(DIR_NO[x]) === m[1]) : keys[i];
+      if (!k) throw new Error(`${i + 2}행: 구분 '${r[0]}'을 알 수 없습니다 (방향 1~${keys.length}).`);
+      DIR_BASE.forEach((b, j) => csvNum(r[6 + j], `${i + 2}행 ${DIR_CSV_HEAD[6 + j]}`));
+      up[k] = r; });
+    if (!keys.some(k => up[k] ? csvOX(up[k][1]) : S.dirs[k].enabled)) throw new Error('사용(O)인 방향이 하나는 있어야 합니다.');
+    if (!confirm(`굴진방향 ${Object.keys(up).length}줄을 CSV 내용으로 바꿀까요?`)) return '취소되었습니다.';
+    Object.entries(up).forEach(([k, r]) => { const D = S.dirs[k]; D.enabled = csvOX(r[1]); D.title = (r[2] || DIRS[k]).slice(0, 20); D.name = r[3] || '';
+      D.staStart.u = r[4] || ''; D.staStart.l = r[5] || ''; DIR_BASE.forEach((b, j) => { D.base[b] = r[6 + j] || ''; }); });
+    save(); render(); return `굴진방향 ${Object.keys(up).length}줄을 불러왔습니다.`; } });
+csvTools(document.getElementById('cyJobs').closest('.card'), { key: 'cyjobs', file: '사이클타임_작업항목', head: ['순서', '작업명', '특이사항 기본값'], hint: '칸 안 줄바꿈은 \\n',
+  rows: () => (CY.jobs || []).map((j, i) => [i + 1, j.name.replace(/\n/g, '\\n'), j.memo || '']),
+  apply: async rows => {
+    await cyLoadJobs();
+    const L = rows.map((r, i) => ({ o: csvNum(r[0], `${i + 2}행 순서`) ?? i + 1, name: (r[1] || '').replace(/\\n/g, '\n').slice(0, 60), memo: (r[2] || '').slice(0, 100), line: i + 2 }));
+    const bad = L.find(x => !x.name); if (bad) throw new Error(`${bad.line}행: 작업명이 비어 있습니다.`);
+    L.sort((a, b) => a.o - b.o);
+    const used = new Set(), jobs = L.map(x => { const old = (CY.jobs || []).find(j => j.name === x.name && !used.has(j.id)); let id = old && old.id;
+      if (!id) { let n = 1; while ((CY.jobs || []).some(j => j.id === 'u' + n) || used.has('u' + n)) n++; id = 'u' + n; } used.add(id); return { id, name: x.name, memo: x.memo }; });
+    if (!await askYesNo(`사이클 타임 작업 항목을 CSV의 ${jobs.length}줄로 바꿀까요?\n이름이 같은 항목은 입력한 시간이 그대로 이어집니다.`)) return '취소되었습니다.';
+    CY.jobs = jobs; renderCycleJobs(); cySaveJobs(); return `작업 항목 ${jobs.length}줄을 불러왔습니다.`; } });
+
 /* ---------------- 공통 ---------------- */
 function download(name, data, type) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click();
@@ -3075,7 +3130,7 @@ function render() {
 function applyReadOnly() {
   if (canMaster()) return;
   document.querySelectorAll('#tab-price > .card input, #tab-price > .card select, #tab-price > .card button, #tab-settings input, #tab-settings select, #tab-settings button')
-    .forEach(el => { if (!['btnExport', 'btnCsv', 'btnUnitCsv', 'btnStaffCsv'].includes(el.id)) el.disabled = true; });
+    .forEach(el => { if (!['btnExport', 'btnCsv', 'btnUnitCsv', 'btnStaffCsv'].includes(el.id) && !el.classList.contains('csv-out')) el.disabled = true; });
 }
 async function boot() {
   try {
@@ -3294,6 +3349,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=48"></script>
+<script src="/static/daily.js?v=55"></script>
 </body>
 </html>

@@ -208,7 +208,7 @@
     if (!C.groups.length) L += `<tr class="warn"><td colspan="10">💰 도급금액에서 단가 묶음을 먼저 만들어 주세요.</td></tr>`;
     C.etc.forEach((e, i) => { const today = nv(rep.etc[e.id]) || 0, cum = A.gi.etc[e.id] || 0, prev = A.gi.etcP[e.id] || 0, u = nv(e.price) || 0;
       L += `<tr><td class="lb" colspan="2">${esc(e.name)}</td><td class="c">${esc(e.unit)}</td><td class="n">${Wz(e.price)}</td><td class="n"></td><td class="n">${Qn(prev)}</td>
-        <td class="ip td">${inp(xl, `etc|${e.id}`, today || '', Qn(today), 'n')}</td><td class="n">${Qn(cum)}</td><td class="n b">${W(u * today)}</td><td class="n">${W(u * cum)}</td></tr>`; });
+        <td class="ip td n">${inp(xl, `etc|${e.id}`, today || '', Qn(today), 'n')}</td><td class="n">${Qn(cum)}</td><td class="n b">${W(u * today)}</td><td class="n">${W(u * cum)}</td></tr>`; });
     L += `<tr class="sub"><td colspan="8">합 &nbsp; &nbsp; 계</td><td class="n">${Wz(T.g.direct)}</td><td class="n">${Wz(A.gi.direct)}</td></tr>
       <tr class="sec2"><td colspan="10">2. 간접공사비 ( ${nv(C.rates.ind) || 0}% )</td></tr>
       <tr class="sub"><td colspan="8">소 &nbsp; &nbsp; 계</td><td class="n">${Wz(T.g.ind)}</td><td class="n">${Wz(A.gi.ind)}</td></tr>
@@ -224,8 +224,8 @@
       const its = C.items.filter(it => it.cat === cat), n = Math.max(its.length, 1) + (master ? 2 : 1);
       Rt += `<tr><td class="lb vt" rowspan="${n}">${cv.replace(/\n/g, '<br>')}</td>${its.length ? '' : `<td colspan="${master ? 10 : 9}" class="hint c">항목 없음</td></tr>`}`;
       its.forEach((it, i) => { const qT = T.t.qty[it.id], aT = T.t.amt[it.id] || 0, qC = A.tu.qty[it.id], aC = A.tu.amt[it.id] || 0;
-        const qtyCell = it.mode === 'lump' ? '<td class="n z"></td>' : it.mode === 'meal' ? `<td class="n au td">${Qn(qT)}</td>` : `<td class="ip td">${inp(xl, `q|${it.id}`, nv(rep.q[it.id]) ?? '', Qn(qT), 'n')}</td>`;
-        const amtCell = it.mode === 'lump' ? `<td class="ip td">${inp(xl, `amt|${it.id}`, nv(rep.amt[it.id]) ?? '', W(aT), 'n')}</td>` : `<td class="n b td">${W(aT)}</td>`;
+        const qtyCell = it.mode === 'lump' ? '<td class="n z"></td>' : it.mode === 'meal' ? `<td class="n au td">${Qn(qT)}</td>` : `<td class="ip td n">${inp(xl, `q|${it.id}`, nv(rep.q[it.id]) ?? '', Qn(qT), 'n')}</td>`;
+        const amtCell = it.mode === 'lump' ? `<td class="ip td n">${inp(xl, `amt|${it.id}`, nv(rep.amt[it.id]) ?? '', W(aT), 'n')}</td>` : `<td class="n b td">${W(aT)}</td>`;
         Rt += `${i === 0 ? '' : '<tr>'}<td class="nm">${esc(it.name)}</td>${master ? `<td class="x noprint"><button class="drx" data-ddel="${it.id}" title="이 항목 삭제">✕</button></td>` : ''}<td class="c">${esc(it.spec)}</td>
           <td class="n">${it.mode === 'lump' ? '' : Wz(it.mode === 'meal' ? it.price : dayPrice(it))}</td>
           <td class="n">${it.mode === 'lump' ? '' : Qn(qC == null ? null : qC - (qT || 0))}</td>${qtyCell}<td class="n">${it.mode === 'lump' ? '' : Qn(qC)}</td>
@@ -235,7 +235,7 @@
     });
     const cs = master ? 8 : 7;
     Rt += `<tr class="sub"><td colspan="${cs}">직접공사비 계</td><td class="n">${Wz(A.tu.direct - T.t.direct)}</td><td class="n">${Wz(T.t.direct)}</td><td class="n">${Wz(A.tu.direct)}</td></tr>
-      <tr class="sec2"><td colspan="${cs}">2. 현 장 관 리 비 (간접공사비)</td><td class="n">${Wz(A.tu.site - T.t.site)}</td><td class="ip td">${inp(xl, 'site', nv(rep.site) ?? '', Wz(T.t.site), 'n" placeholder="' + Wz(C.siteDaily))}</td><td class="n">${Wz(A.tu.site)}</td></tr>
+      <tr class="sec2"><td colspan="${cs}">2. 현 장 관 리 비 (간접공사비)</td><td class="n">${Wz(A.tu.site - T.t.site)}</td><td class="ip td n">${inp(xl, 'site', nv(rep.site) ?? '', Wz(T.t.site), 'n" placeholder="' + Wz(C.siteDaily))}</td><td class="n">${Wz(A.tu.site)}</td></tr>
       <tr class="sec2"><td colspan="${cs}">3. 본 사 관 리 비 ( 금일 기성 × ${nv(C.rates.hq) || 0}% )</td><td class="n">${Wz(A.tu.hq - T.t.hq)}</td><td class="n">${Wz(T.t.hq)}</td><td class="n">${Wz(A.tu.hq)}</td></tr>
       <tr class="tot"><td colspan="${cs}">ⓑ 투 입 금 액 &nbsp; 합 계</td><td class="n">${Wz(A.tu.total - T.t.total)}</td><td class="n">${Wz(T.t.total)}</td><td class="n">${Wz(A.tu.total)}</td></tr></table>`;
 

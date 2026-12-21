@@ -218,7 +218,10 @@
     const scSum = f => SCR.reduce((t, r) => t + r.sc[f], 0);
     const scRows = SCR.map(r => ({ lb: dirTitle(r.k), v: r.sc })).concat([{ lb: '소계', v: { dP: scSum('dP'), dMp: scSum('dMp'), dT: scSum('dT'), aP: scSum('aP'), aMp: scSum('aMp'), aT: scSum('aT') } }, { lb: '대비율', ratio: true }]);
     const tot = scRows[scRows.length - 2].v;
-    const R = rows.length, Sn = scRows.length, N = Math.max(R, Sn, 1);
+    // 왼쪽(방향×상·하부) 줄과 오른쪽(방향 + 소계 + 대비율) 줄의 높이를 같게: 최소공배수만큼 칸을 나눠 각각 같은 수로 합침
+    const gcd = (a, b) => b ? gcd(b, a % b) : a, R = rows.length, Sn = scRows.length, LCM = R ? R * Sn / gcd(R, Sn) : Sn;
+    const N = LCM <= 36 ? LCM : Math.max(R, Sn), eq = LCM <= 36, spL = eq && R ? N / R : 1, spS = eq ? N / Sn : 1;
+    const rowPx = Math.max(R, Sn) * 21 / N;
     const Q1 = v => Q(v, 1), P1 = (a, b) => b ? PC(a / b) : '';
     h += `<table class="dr dr-adv"><colgroup><col style="width:30px"><col style="width:52px"><col style="width:38px">${'<col style="width:52px">'.repeat(8)}<col style="width:28px"><col style="width:50px">${'<col style="width:41px">'.repeat(8)}${'<col style="width:49px">'.repeat(5)}</colgroup>
       <tr><td class="hd vt" rowspan="${N + 3}">굴<br>진<br>현<br>황</td><td class="hd" colspan="2" rowspan="3">구 분</td><td class="hd" rowspan="3">설계량</td><td class="hd" rowspan="3">전월누계</td><td class="hd" colspan="3" rowspan="2">금 월</td><td class="hd" rowspan="3">누 계</td><td class="hd" rowspan="3">설계<br>대비율</td><td class="hd" rowspan="3">잔 여</td>
@@ -228,21 +231,21 @@
     // 왼쪽(방향×상하반)과 오른쪽(방향 + 소계 + 대비율) 줄 수가 다르면 마지막 줄을 늘려 맞춤
     for (let g = 0; g < N; g++) {
       let tr = '';
-      const r = rows[g];
-      if (r) { const ext = g === R - 1 ? N - R : 0, mon = r.mPrev + r.today, cum = r.prev + mon, rs = ext ? ` rowspan="${ext + 1}"` : '';
-        if (r.i === 0) tr += `<td class="lb" rowspan="${r.n + (r.k === rows[R - 1].k ? N - R : 0)}">${esc(dirTitle(r.k))}</td>`;
+      const li = g % spL === 0 ? g / spL : -1, r = li >= 0 ? rows[li] : null;
+      if (r) { const span = eq ? spL : 1 + (li === R - 1 ? N - R : 0), mon = r.mPrev + r.today, cum = r.prev + mon, rs = span > 1 ? ` rowspan="${span}"` : '';
+        if (r.i === 0) tr += `<td class="lb" rowspan="${eq ? r.n * spL : r.n + (r.k === rows[R - 1].k ? N - R : 0)}">${esc(dirTitle(r.k))}</td>`;
         tr += `<td class="lb"${rs}>${SDN2[r.sd]}</td><td class="n"${rs}>${Q(r.design)}</td><td class="n"${rs}>${Q(r.prev)}</td><td class="n"${rs}>${Q(r.mPrev)}</td><td class="n au td"${rs}>${Q(r.today)}</td><td class="n"${rs}>${Q(mon)}</td><td class="n b"${rs}>${Q(cum)}</td><td class="n"${rs}>${r.design ? PC(cum / r.design) : ''}</td><td class="n"${rs}>${r.design ? Q(r.design - cum) : ''}</td>`; }
       else if (!R && g === 0) tr += `<td colspan="10" rowspan="${N}" class="c hint">사용 중인 굴진방향이 없습니다 (⚙️ 설정에서 켜 주세요)</td>`;
-      const x = scRows[g];
+      const x = g % spS === 0 ? scRows[g / spS] : null, si = g / spS;
       if (g === 0) tr += `<td class="lb sc vt" rowspan="${N}">설<br>계</td>`;
-      if (x) { const ext = g === Sn - 1 ? N - Sn : 0, rs = ext ? ` rowspan="${ext + 1}"` : '', cls = x.lb === '소계' ? ' b' : '';
+      if (x) { const span = eq ? spS : 1 + (si === Sn - 1 ? N - Sn : 0), rs = span > 1 ? ` rowspan="${span}"` : '', cls = x.lb === '소계' ? ' b' : '';
         if (x.ratio) { const t = tot;
           tr += `<td class="lb sc"${rs}>대비율</td>${`<td class="n"${rs}></td>`.repeat(8)}<td class="n b"${rs}>${P1(t.aP, t.dP)}</td><td class="n"${rs}>${P1(t.aMp, t.dMp)}</td><td class="n td"${rs}>${P1(t.aT, t.dT)}</td><td class="n"${rs}>${P1(t.aMp + t.aT, t.dMp + t.dT)}</td><td class="n b"${rs}>${P1(t.aP + t.aMp + t.aT, t.dP + t.dMp + t.dT)}</td>`; }
         else { const v = x.v, dM = v.dMp + v.dT, aM = v.aMp + v.aT, df = (a, b) => { const z = a - b; return `<span class="${z < 0 ? 'neg' : ''}">${Q1(z)}</span>`; };
           tr += `<td class="lb sc${cls}"${rs}>${esc(x.lb)}</td><td class="n${cls}"${rs}>${Q1(v.dP)}</td><td class="n"${rs}>${Q1(v.dMp)}</td><td class="n td"${rs}>${Q1(v.dT)}</td><td class="n${cls}"${rs}>${Q1(dM)}</td>
             <td class="n${cls}"${rs}>${Q1(v.aP)}</td><td class="n"${rs}>${Q1(v.aMp)}</td><td class="n td"${rs}>${Q1(v.aT)}</td><td class="n${cls}"${rs}>${Q1(aM)}</td>
             <td class="n${cls}"${rs}>${df(v.dP, v.aP)}</td><td class="n"${rs}>${df(v.dMp, v.aMp)}</td><td class="n td"${rs}>${df(v.dT, v.aT)}</td><td class="n${cls}"${rs}>${df(dM, aM)}</td><td class="n b"${rs}>${df(v.dP + dM, v.aP + aM)}</td>`; } }
-      h += `<tr>${tr}</tr>`;
+      h += `<tr style="height:${rowPx.toFixed(2)}px">${tr}</tr>`;
     }
     h += `</table>`;
 
@@ -355,7 +358,7 @@
           <td class="${master ? 'ipm ' : ''}c">${ck(it, 'spec', it.spec, 'c', '규격')}</td><td class="${master ? 'ipm ' : ''}c">${it.mode === 'lump' || it.mode === 'meal' ? '' : ck(it, 'qty', nv(it.qty) == null ? '' : Qn(it.qty), 'c', '')}</td>${priceCell}
           <td class="n">${it.mode === 'lump' ? '' : Qn(qC == null ? null : qC - (qT || 0))}</td>${qtyCell}<td class="n">${it.mode === 'lump' ? '' : Qn(qC)}</td>
           <td class="n">${W(aC - aT)}</td>${amtCell}<td class="n">${W(aC)}</td></tr>`; });
-      if (master) Rt += `<tr class="noprint add"><td colspan="11"><input class="drNew" data-dnew="${cat}" placeholder="+ 새 ${cn} 항목 — 이름을 쓰고 Enter (💰 투입 단가에도 추가됨)" autocomplete="off"></td></tr>`;
+      if (master) Rt += `<tr class="noprint add"><td colspan="5"><input class="drNew" data-dnew="${cat}" placeholder="+ 새 ${cn} 항목 — 이름 쓰고 Enter" title="💰 투입 단가에도 추가됩니다" autocomplete="off"></td>${'<td></td>'.repeat(6)}</tr>`;
       Rt += `<tr class="sub"><td colspan="${master ? 8 : 7}">소 &nbsp; &nbsp; 계</td><td class="n">${Wz(A.tu.cat[cat] - T.t.cat[cat])}</td><td class="n">${Wz(T.t.cat[cat])}</td><td class="n">${Wz(A.tu.cat[cat])}</td></tr>`;
     });
     const cs = master ? 9 : 8;
@@ -383,6 +386,7 @@
     document.getElementById('drState').innerHTML = saved ? '✅ 저장된 작업일보' : `📝 아직 저장 안 된 날짜 — 장비·노무·경비 수량은 <b>${prevRepDate(DR.date) ? '전날 작업일보' : '도급금액의 기본 수량'}</b>에서 미리 채워 보여줍니다. 아무 칸이나 고치면 저장됩니다.`;
     document.getElementById('drDel').hidden = !saved;
     host.innerHTML = html;
+    outlineToday(host);
     if (keep) { const el = host.querySelector(`[data-dk="${CSS.escape(keep)}"]`); if (el) el.focus(); }
   }
   // 입력 → 작업일보 (저장 안 된 날은 미리보기 값을 그대로 저장하면서 시작)
@@ -540,7 +544,22 @@
   window.addEventListener('afterprint', () => document.body.classList.remove('pr-daily'));
 
   /* ---------- 엑셀 ---------- */
-  const drCollect = root => [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.closest('.noprint'));
+  // 금일 칸 전체를 빨간 테두리로: 머리글 ‘금일’ 칸과 같은 열에 있는 칸을 모두 금일 칸으로 보고, 위·아래 끝에 빨간 선
+  function outlineToday(root) {
+    root.querySelectorAll('table.dr').forEach(t => {
+      const cells = [...t.querySelectorAll('td')], R = c => c.getBoundingClientRect();
+      const cols = []; t.querySelectorAll('td.hd.td').forEach(h => { const r = R(h); if (!cols.some(c => Math.abs(c.l - r.left) < 1.5 && Math.abs(c.r - r.right) < 1.5)) cols.push({ l: r.left, r: r.right }); });
+      cols.forEach(col => {
+        const inCol = cells.filter(c => { const r = R(c); return r.width > 0 && Math.abs(r.left - col.l) < 1.5 && Math.abs(r.right - col.r) < 1.5; }).sort((a, b) => R(a).top - R(b).top);
+        let prev = null;
+        inCol.forEach(c => { c.classList.add('td'); const r = R(c);
+          if (!prev || r.top - R(prev).bottom > 1.5) { c.classList.add('tdt'); if (prev) prev.classList.add('tdb'); }
+          prev = c; });
+        if (prev) prev.classList.add('tdb');
+      });
+    });
+  }
+  const drCollect = root => { outlineToday(root); return [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.closest('.noprint')); };
   const sheetName = d => d.slice(5, 7) + d.slice(8, 10);
   function exportDay() {
     return xlsxFromHtml({ btn: document.getElementById('drXls'), hostClass: 'dr-host', html: buildDaily(true).html, root: '.dr-sheet', collect: drCollect, orientation: 'portrait', onePage: true,

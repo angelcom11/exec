@@ -78,7 +78,7 @@ assets/favicon/      아이콘 원본 SVG (A안 터널 갱구 채택)
 ### 방법 1. 설치 스크립트 (권장)
 
 ```bash
-# 릴리스 묶음 받기 (또는 git clone -b 1.0 https://github.com/angelcom11/exec.git)
+# 릴리스 묶음 받기 (또는 git clone -b 1.2 https://github.com/angelcom11/exec.git)
 curl -LO https://github.com/angelcom11/exec/releases/download/v1.2.0/exec-1.2.0-docker.tar.gz
 tar -xzf exec-1.2.0-docker.tar.gz && cd exec-1.2.0
 ./install.sh
@@ -89,7 +89,7 @@ tar -xzf exec-1.2.0-docker.tar.gz && cd exec-1.2.0
 | 단계 | 내용 |
 |---|---|
 | 1 | `.env` 가 없으면 `.env.example` 로 만들고 MySQL·세션·관리자 비밀번호를 무작위로 채움 (권한 600) |
-| 2 | 이미지 `ghcr.io/angelcom11/exec:1.0` 받기 (실패하면 소스에서 빌드) |
+| 2 | 이미지 `ghcr.io/angelcom11/exec:1.2` 받기 (실패하면 소스에서 빌드) |
 | 3 | `exec-db`(MySQL 8.4) → 준비되면 `exec-app` 실행 |
 | 4 | `/healthz` 응답을 확인하고 접속 주소·관리자 아이디 안내 |
 

@@ -3,7 +3,7 @@
 # DB_HOST 와 networks 를 그 MySQL 에 맞게 고치세요. (DB·계정은 README 의 SQL 로 미리 만듭니다)
 services:
   app:
-    image: ghcr.io/angelcom11/exec:${EXEC_VERSION:-1.0}
+    image: ghcr.io/angelcom11/exec:${EXEC_VERSION:-1.2}
     build: .
     container_name: exec-app
     restart: unless-stopped

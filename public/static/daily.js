@@ -226,7 +226,7 @@
 
     // ---------- 왼쪽: 작업내용 (금일·명일 작업 — 엑셀 작업일보와 같은 칸) ----------
     // 엑셀 A~L열: A 방향 · B 상/하반 · C~J TYPE + STA (한 줄) · K~L 일/굴진장(시공 굴진) / 2째 줄 C~G 작업내용 · H~L ‘N회 발파’ (시공 굴진 ÷ 계획 굴진)
-    const CW = [45, 39, 42, 42, 42, 42, 42, 40, 40, 40, 61, 61];
+    const CW = [62, 36, 39, 39, 39, 39, 39, 38, 38, 38, 60, 61];
     let L = `<table class="dr dr-work"><colgroup>${CW.map(w => `<col style="width:${w}px">`).join('')}</colgroup>
       <tr><td class="sec" colspan="12">작 업 내 용</td></tr>
       <tr><td class="hd wh" colspan="12">금 &nbsp; 일 &nbsp; 작 &nbsp; 업</td></tr>`;
@@ -264,7 +264,7 @@
     if (!xl) L += `<datalist id="drTypes">${tl.map(t => `<option value="${esc(t)}">`).join('')}</datalist>`;
 
     // 기성금액 표
-    L += `<table class="dr dr-gi"><colgroup><col style="width:60px"><col style="width:44px"><col style="width:26px"><col style="width:70px">${'<col style="width:44px">'.repeat(4)}<col style="width:76px"><col style="width:84px"></colgroup>
+    L += `<table class="dr dr-gi"><colgroup><col style="width:56px"><col style="width:40px"><col style="width:30px"><col style="width:66px"><col style="width:52px"><col style="width:42px"><col style="width:42px"><col style="width:42px"><col style="width:76px"><col style="width:90px"></colgroup>
       <tr><td class="sec" colspan="10">1. 직 접 공 사 비 <span class="xh">(기성 — 도급금액 단가 × 시공 굴진량)</span></td></tr>
       <tr><td class="hd">공 종</td><td class="hd">규격</td><td class="hd">단위</td><td class="hd">단 가</td><td class="hd">전월누계</td><td class="hd">전 일</td><td class="hd td">금 일</td><td class="hd">누 계</td><td class="hd">금일금액</td><td class="hd">누계금액</td></tr>`;
     // 지금 시공 중인 TYPE 묶음만 줄로 보여 줌 (이번 관리 기간에 작업내용 입력으로 굴진한 묶음) — 나머지는 누계만 한 줄
@@ -304,7 +304,13 @@
     // ---------- 오른쪽: 투입금액 (규격 · 수량 · 단가는 💰 도급금액의 투입 단가와 같은 값 — 여기서 고치면 거기도 바뀜) ----------
     const master = canMaster() && !xl;
     const ck = (it, f2, txt, cls = '', ph = '') => master ? `<input class="dri dck ${cls}" data-ck="${f2}|${it.id}" value="${esc(txt ?? '')}" placeholder="${esc(ph)}" autocomplete="off">` : esc(txt ?? '');
-    let Rt = `<table class="dr dr-tu"><colgroup><col style="width:26px"><col style="width:${master ? 54 : 94}px">${master ? '<col style="width:42px">' : ''}<col style="width:36px"><col style="width:28px"><col style="width:74px"><col style="width:42px"><col style="width:40px"><col style="width:44px">${'<col style="width:80px">'.repeat(3)}</colgroup>
+    // 칸 폭: 항목 이름 · 규격은 가장 긴 글자에 맞추고, 남는 폭은 금액 칸에 (표 전체 폭 626px 그대로)
+    const sp = document.createElement('span'); sp.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font-size:11.5px;font-family:${getComputedStyle(document.body).fontFamily}`; document.body.appendChild(sp);
+    const tw = (t, b) => { sp.style.fontWeight = b ? 700 : 400; sp.textContent = String(t || ''); return sp.offsetWidth; };
+    const wName = Math.min(120, Math.max(56, ...C.items.map(it => tw(it.name, 1) + 12)));
+    const wSpec = Math.min(72, Math.max(34, ...C.items.map(it => tw(it.spec, 0) + 12))); sp.remove();
+    const wX = master ? 26 : 0, wFix = 24 + wX + wName + wSpec + 26 + 70 + 38 * 3, wAmt = Math.max(64, Math.floor((626 - wFix) / 3));
+    let Rt = `<table class="dr dr-tu"><colgroup><col style="width:24px">${master ? `<col style="width:${wX}px">` : ''}<col style="width:${wName}px"><col style="width:${wSpec}px"><col style="width:26px"><col style="width:70px">${'<col style="width:38px">'.repeat(3)}${`<col style="width:${wAmt}px">`.repeat(3)}</colgroup>
       <tr><td class="sec" colspan="${master ? 12 : 11}">투 &nbsp; 입 <span class="xh">(1. 직접공사비) — 규격·수량·단가는 💰 도급금액의 투입 단가와 연결</span></td></tr>
       <tr><td class="hd" rowspan="2">구분</td><td class="hd" rowspan="2"${master ? ' colspan="2"' : ''}>항 목</td><td class="hd" rowspan="2">규 격</td><td class="hd" rowspan="2">수량</td><td class="hd" rowspan="2">단 가</td><td class="hd" colspan="3">투 입 수 량</td><td class="hd" colspan="3">투 입 금 액</td></tr>
       <tr><td class="hd">전일</td><td class="hd td">금일</td><td class="hd">누계</td><td class="hd">전 일</td><td class="hd td">금 일</td><td class="hd">누 계</td></tr>`;
@@ -323,7 +329,7 @@
         const nameCell = !head ? '' : `<td class="nm"${span > 1 ? ` rowspan="${span}"` : ''}>${master ? `<input class="dri dck nm" data-ck="name|${it.id}" data-grp="${span}" value="${esc(it.name)}" autocomplete="off">` : esc(it.name)}</td>`;
         const trA = master ? ` data-dl="it|${it.id}|${it.cat}"` : '';
         if (i === 0) Rt = Rt.replace(/<tr><td class="lb vt" rowspan="(\d+)">([^]*?)<\/td>$/, `<tr${trA}><td class="lb vt" rowspan="$1">$2</td>`);
-        Rt += `${i === 0 ? '' : `<tr${trA}>`}${nameCell}${master ? `<td class="x noprint">${DH('it', it.id, it.cat)}<button class="drm" data-dmv="${it.id}|-1" title="위로">▲</button><button class="drm" data-dmv="${it.id}|1" title="아래로">▼</button><button class="drx" data-ddel="${it.id}" title="이 항목 삭제 (투입 단가에서도 삭제)">✕</button></td>` : ''}
+        Rt += `${i === 0 ? '' : `<tr${trA}>`}${master ? `<td class="x noprint">${DH('it', it.id, it.cat)}<button class="drx" data-ddel="${it.id}" title="이 항목 삭제 (투입 단가에서도 삭제)">✕</button></td>` : ''}${nameCell}
           <td class="${master ? 'ipm ' : ''}c">${ck(it, 'spec', it.spec, 'c', '규격')}</td><td class="${master ? 'ipm ' : ''}c">${it.mode === 'lump' || it.mode === 'meal' ? '' : ck(it, 'qty', nv(it.qty) == null ? '' : Qn(it.qty), 'c', '')}</td>${priceCell}
           <td class="n">${it.mode === 'lump' ? '' : Qn(qC == null ? null : qC - (qT || 0))}</td>${qtyCell}<td class="n">${it.mode === 'lump' ? '' : Qn(qC)}</td>
           <td class="n">${W(aC - aT)}</td>${amtCell}<td class="n">${W(aC)}</td></tr>`; });

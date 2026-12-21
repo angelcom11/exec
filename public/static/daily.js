@@ -411,7 +411,7 @@
     document.getElementById('drState').innerHTML = saved ? '✅ 저장된 작업일보' : `📝 아직 저장 안 된 날짜 — 장비·노무·경비 수량은 <b>${prevRepDate(DR.date) ? '전날 작업일보' : '도급금액의 기본 수량'}</b>에서 미리 채워 보여줍니다. 아무 칸이나 고치면 저장됩니다.`;
     document.getElementById('drDel').hidden = !saved;
     host.innerHTML = html;
-    fitNums(host); outlineToday(host);
+    fitSheet(host); fitNums(host); outlineToday(host);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitNums(host));
     if (keep) { const el = host.querySelector(`[data-dk="${CSS.escape(keep)}"]`); if (el) el.focus(); }
   }
@@ -732,11 +732,19 @@
     while (r.offsetHeight - l.offsetHeight >= 21 && guard++ < 60) { const tr = document.createElement('tr'); tr.className = 'pad'; tr.innerHTML = '<td></td>'.repeat(n); gi.querySelector('tbody').insertBefore(tr, at); }
     const left = r.offsetHeight - l.offsetHeight; if (left > 1) { const tr = document.createElement('tr'); tr.className = 'pad'; tr.innerHTML = `<td style="height:${left - 1}px"></td>`.repeat(n); gi.querySelector('tbody').insertBefore(tr, at); }
   }
+  // 화면 폭에 맞춰 작업일보를 키움 (1180px 양식 기준, 인쇄·엑셀은 그대로)
+  function fitSheet(host) {
+    const sh = host && host.querySelector('.dr-sheet'); if (!sh || !host.clientWidth) return;
+    const cs = getComputedStyle(host), avail = host.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
+    sh.style.zoom = Math.max(0.5, Math.min(1.6, avail / 1180)).toFixed(3);
+  }
+  let fitT = 0; window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => fitSheet(document.getElementById('drSheet')), 120); });
   // 굴진현황 · 숏크리트 숫자: 칸에 들어가는 가장 큰 글자 (12px → 최소 8.5px)
   function fitNums(root) {
     root.querySelectorAll('table.dr-adv td.n').forEach(td => { if (!td.textContent.trim()) return;
       const cs = getComputedStyle(td), room = td.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 1, u = (td.dataset.unit || '').length;
-      const need = () => { const r = document.createRange(); r.selectNodeContents(td); return r.getBoundingClientRect().width + u * fs * 0.45 + 0.5; };
+      const z = (td.getBoundingClientRect().width / td.offsetWidth) || 1;   // 화면 확대(zoom) 보정
+      const need = () => { const r = document.createRange(); r.selectNodeContents(td); return r.getBoundingClientRect().width / z + u * fs * 0.45 + 0.5; };
       let fs = 12; td.style.fontSize = fs + 'px';
       while (need() > room && fs > 8.5) { fs -= 0.5; td.style.fontSize = fs + 'px'; } });
   }

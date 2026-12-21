@@ -185,13 +185,20 @@
   /* ---------- 작업일보 그리기 ---------- */
   const inp = (xl, key, val, txt, cls = '', ph = '') => xl ? esc(txt ?? val ?? '') : `<input class="dri ${cls}" data-dk="${key}" value="${esc(val == null || val === '' ? '' : cls === 'n' ? Qn(val) : val)}" placeholder="${esc(ph)}" autocomplete="off">`;   // 숫자 칸은 쉼표
   function buildDaily(xl) {
+    // 엑셀 수식: 칸 이름(data-x) · 수식(data-f, {이름}) · 숫자 서식(data-nf) — 엑셀로 내보낼 때만
+    const XA = (name, f, nf, v) => xl ? ` data-x="${name}"${f ? ` data-f="${esc(f)}"` : ''}${nf ? ` data-nf="${esc(nf)}"` : ''}${v != null ? ` data-v="${v}"` : ''}` : '';
+    const NM = '#,##0.0"m";-#,##0.0"m";', NM3 = '#,##0.0"m³";-#,##0.0"m³";', NW = '#,##0;-#,##0;', NQ = '#,##0.##;-#,##0.##;', NP = '0.0%';
+    const sumF = list => list.length ? '=' + list.map(n => `{${n}}`).join('+') : '';
     const d = DR.date, C = DR.C, saved = !!DR.R[d], rep = repOf(d), { A, T, ps } = calcAll(d);
     const dt = parse(d), dLab = `${dt.getFullYear()}년 ${dt.getMonth() + 1}월 ${dt.getDate()}일 (${WD[dt.getDay()]})`;
     const giT = T.g.total, tuT = T.t.total, giC = A.gi.total + (nv(C.base.gi) || 0), tuC = A.tu.total + (nv(C.base.tu) || 0);
     const giP = giC - giT, tuP = tuC - tuT;
     const appr = (S.approvals && S.approvals.length ? S.approvals : ['담당', '공사', '관리', '공무', '소장']);
-    const sumRow = (lab, a, b, cls = '') => `<tr class="${cls}"><td class="lb">${lab}</td><td class="n b" colspan="3">${Wz(a)}</td><td class="n b" colspan="3">${Wz(b)}</td>
-      <td class="n b ${a - b < 0 ? 'neg' : ''}" colspan="3">${Wz(a - b)}</td><td class="n" colspan="2">${a ? PC(b / a) : ''}</td></tr>`;
+    const baseGi = nv(C.base.gi) || 0, baseTu = nv(C.base.tu) || 0;
+    const SF = { p: ['={ycg}-{ytg}', '={yct}-{ytt}'], t: ['={gta}', '={tta}'], c: [`={gtb}${baseGi ? '+' + baseGi : ''}`, `={tty}${baseTu ? '+' + baseTu : ''}`] };
+    const sumRow = (lab, a, b, cls = '', k = 'p') => { const y = { p: 'yp', t: 'yt', c: 'yc' }[k];
+      return `<tr class="${cls}"><td class="lb">${lab}</td><td class="n b" colspan="3"${XA(y + 'g', SF[k][0], NW)}>${Wz(a)}</td><td class="n b" colspan="3"${XA(y + 't', SF[k][1], NW)}>${Wz(b)}</td>
+      <td class="n b ${a - b < 0 ? 'neg' : ''}" colspan="3"${XA(y + 'd', `={${y}g}-{${y}t}`, NW)}>${Wz(a - b)}</td><td class="n" colspan="2"${XA(y + 'r', `=IFERROR({${y}t}/{${y}g},"")`, NP)}>${a ? PC(b / a) : ''}</td></tr>`; };
     // 결재란이 늘면 요약 칸을 줄여 전체 폭(1180px)에 맞춤
     const apW = appr.length <= 5 ? 70 : Math.max(48, Math.floor(420 / appr.length)), sumW = 1180 - 34 - apW * appr.length, labW = Math.max(56, Math.round(sumW * 0.07)), cW = (sumW - labW) / 11;
     let h = `<div class="dr-sheet">
@@ -200,7 +207,7 @@
       <tr class="meta"><td class="l" colspan="8">현장명 : ${esc(S.siteName || '')}</td><td class="r" colspan="2">날씨 :</td><td colspan="2" class="c">${inp(xl, 'weather', rep.weather)}</td><td class="r" colspan="${1 + appr.length}">${dLab}</td></tr>
       <tr><td class="hd">구 분</td><td class="hd" colspan="3">ⓐ 기 성 금 액</td><td class="hd" colspan="3">ⓑ 투 입 금 액</td><td class="hd" colspan="3">기성 대 투입 ( ⓐ − ⓑ )</td><td class="hd" colspan="2">투입률 ( ⓑ ÷ ⓐ )</td>
         <td class="hd ap" rowspan="4">결<br><br>재</td>${appr.map(a => `<td class="hd">${esc(a)}</td>`).join('')}</tr>
-      ${sumRow('전 일', giP, tuP).replace('</tr>', appr.map(() => '<td class="sign" rowspan="3"></td>').join('') + '</tr>')}${sumRow('금 일', giT, tuT, 'today')}${sumRow('누 계', giC, tuC, 'cum')}
+      ${sumRow('전 일', giP, tuP, '', 'p').replace('</tr>', appr.map(() => '<td class="sign" rowspan="3"></td>').join('') + '</tr>')}${sumRow('금 일', giT, tuT, 'today', 't')}${sumRow('누 계', giC, tuC, 'cum', 'c')}
     </table>`;
 
     // 굴진 현황 · 숏크리트
@@ -238,17 +245,21 @@
       const li = g % spL === 0 ? g / spL : -1, r = li >= 0 ? rows[li] : null;
       if (r) { const span = eq ? spL : 1 + (li === R - 1 ? N - R : 0), mon = r.mPrev + r.today, cum = r.prev + mon, rs = span > 1 ? ` rowspan="${span}"` : '';
         if (r.i === 0) tr += `<td class="lb" rowspan="${eq ? r.n * spL : r.n + (r.k === rows[R - 1].k ? N - R : 0)}">${esc(dirTitle(r.k))}</td>`;
-        tr += addU(`<td class="lb"${rs}>${SDN2[r.sd]}</td><td class="n"${rs}>${Q(r.design)}</td><td class="n"${rs}>${Q(r.prev)}</td><td class="n"${rs}>${Q(r.mPrev)}</td><td class="n au td"${rs}>${Q(r.today)}</td><td class="n"${rs}>${Q(mon)}</td><td class="n b"${rs}>${Q(cum)}</td><td class="n"${rs}>${r.design ? PC(cum / r.design) : ''}</td><td class="n"${rs}>${r.design ? Q(r.design - cum) : ''}</td>`, 'm'); }
+        const an = `a${r.k}${r.sd}`;
+        tr += addU(`<td class="lb"${rs}>${SDN2[r.sd]}</td><td class="n"${rs}${XA(an + 'd', '', NM, r.design || 0)}>${Q(r.design)}</td><td class="n"${rs}${XA(an + 'p', '', NM, r.prev)}>${Q(r.prev)}</td><td class="n"${rs}${XA(an + 'm', '', NM, r.mPrev)}>${Q(r.mPrev)}</td><td class="n au td"${rs}${XA(an + 't', '', NM, r.today)}>${Q(r.today)}</td><td class="n"${rs}${XA(an + 'o', `={${an}m}+{${an}t}`, NM)}>${Q(mon)}</td><td class="n b"${rs}${XA(an + 'c', `={${an}p}+{${an}o}`, NM)}>${Q(cum)}</td><td class="n"${rs}${XA(an + 'r', r.design ? `={${an}c}/{${an}d}` : '', NP)}>${r.design ? PC(cum / r.design) : ''}</td><td class="n"${rs}${XA(an + 'z', r.design ? `={${an}d}-{${an}c}` : '', NM)}>${r.design ? Q(r.design - cum) : ''}</td>`, 'm'); }
       else if (!R && g === 0) tr += `<td colspan="10" rowspan="${N}" class="c hint">사용 중인 굴진방향이 없습니다 (⚙️ 설정에서 켜 주세요)</td>`;
       const x = g % spS === 0 ? scRows[g / spS] : null, si = g / spS;
       if (g === 0) tr += `<td class="lb sc vt" rowspan="${N}">설<br>계</td>`;
       if (x) { const span = eq ? spS : 1 + (si === Sn - 1 ? N - Sn : 0), rs = span > 1 ? ` rowspan="${span}"` : '', cls = x.lb === '소계' ? ' b' : '';
-        if (x.ratio) { const t = tot;
-          tr += `<td class="lb sc"${rs}>대비율</td>${`<td class="n"${rs}></td>`.repeat(8)}<td class="n b"${rs}>${P1r(t.aP, t.dP)}</td><td class="n"${rs}>${P1r(t.aMp, t.dMp)}</td><td class="n td"${rs}>${P1r(t.aT, t.dT)}</td><td class="n"${rs}>${P1r(t.aMp + t.aT, t.dMp + t.dT)}</td><td class="n b"${rs}>${P1r(t.aP + t.aMp + t.aT, t.dP + t.dMp + t.dT)}</td>`; }
+        const nD = scRows.length - 2, sn = x.ratio ? 'sr' : x.lb === '소계' ? 'ss' : `s${si}`;
+        const base = f => x.lb === '소계' ? sumF([...Array(nD)].map((_, q) => `s${q}${f}`)) : '';   // 소계 = 방향 합
+        if (x.ratio) { const t = tot, R2 = (a, b) => `=IFERROR(${a}/${b},"")`;
+          tr += `<td class="lb sc"${rs}>대비율</td>${`<td class="n"${rs}></td>`.repeat(8)}<td class="n b"${rs}${XA('sr1', R2('{ssaP}', '{ssdP}'), NP)}>${P1r(t.aP, t.dP)}</td><td class="n"${rs}${XA('sr2', R2('{ssaMp}', '{ssdMp}'), NP)}>${P1r(t.aMp, t.dMp)}</td><td class="n td"${rs}${XA('sr3', R2('{ssaT}', '{ssdT}'), NP)}>${P1r(t.aT, t.dT)}</td><td class="n"${rs}${XA('sr4', R2('{ssaM}', '{ssdM}'), NP)}>${P1r(t.aMp + t.aT, t.dMp + t.dT)}</td><td class="n b"${rs}${XA('sr5', R2('({ssaP}+{ssaM})', '({ssdP}+{ssdM})'), NP)}>${P1r(t.aP + t.aMp + t.aT, t.dP + t.dMp + t.dT)}</td>`; }
         else { const v = x.v, dM = v.dMp + v.dT, aM = v.aMp + v.aT, df = (a, b) => { const z = a - b; return `<span class="${z < 0 ? 'neg' : ''}">${Q1(z)}</span>`; };
-          tr += addU(`<td class="lb sc${cls}"${rs}>${esc(x.lb)}</td><td class="n${cls}"${rs}>${Q1(v.dP)}</td><td class="n"${rs}>${Q1(v.dMp)}</td><td class="n td"${rs}>${Q1(v.dT)}</td><td class="n${cls}"${rs}>${Q1(dM)}</td>
-            <td class="n${cls}"${rs}>${Q1(v.aP)}</td><td class="n"${rs}>${Q1(v.aMp)}</td><td class="n td"${rs}>${Q1(v.aT)}</td><td class="n${cls}"${rs}>${Q1(aM)}</td>
-            <td class="n${cls}"${rs}>${df(v.dP, v.aP)}</td><td class="n"${rs}>${df(v.dMp, v.aMp)}</td><td class="n td"${rs}>${df(v.dT, v.aT)}</td><td class="n${cls}"${rs}>${df(dM, aM)}</td><td class="n b"${rs}>${df(v.dP + dM, v.aP + aM)}</td>`, 'm³'); } }
+          const c = (f, val, fx = '') => XA(sn + f, fx || base(f), NM3, fx || base(f) ? null : val);
+          tr += addU(`<td class="lb sc${cls}"${rs}>${esc(x.lb)}</td><td class="n${cls}"${rs}${c('dP', v.dP)}>${Q1(v.dP)}</td><td class="n"${rs}${c('dMp', v.dMp)}>${Q1(v.dMp)}</td><td class="n td"${rs}${c('dT', v.dT)}>${Q1(v.dT)}</td><td class="n${cls}"${rs}${c('dM', 0, `={${sn}dMp}+{${sn}dT}`)}>${Q1(dM)}</td>
+            <td class="n${cls}"${rs}${c('aP', v.aP)}>${Q1(v.aP)}</td><td class="n"${rs}${c('aMp', v.aMp)}>${Q1(v.aMp)}</td><td class="n td"${rs}${c('aT', v.aT)}>${Q1(v.aT)}</td><td class="n${cls}"${rs}${c('aM', 0, `={${sn}aMp}+{${sn}aT}`)}>${Q1(aM)}</td>
+            <td class="n${cls}"${rs}${c('fP', 0, `={${sn}dP}-{${sn}aP}`)}>${df(v.dP, v.aP)}</td><td class="n"${rs}${c('fMp', 0, `={${sn}dMp}-{${sn}aMp}`)}>${df(v.dMp, v.aMp)}</td><td class="n td"${rs}${c('fT', 0, `={${sn}dT}-{${sn}aT}`)}>${df(v.dT, v.aT)}</td><td class="n${cls}"${rs}${c('fM', 0, `={${sn}dM}-{${sn}aM}`)}>${df(dM, aM)}</td><td class="n b"${rs}${c('fC', 0, `={${sn}fP}+{${sn}fM}`)}>${df(v.dP + dM, v.aP + aM)}</td>`, 'm³'); } }
       h += `<tr style="height:${rowPx.toFixed(2)}px">${tr}</tr>`;
     }
     h += `</table>`;
@@ -298,6 +309,7 @@
       <tr><td class="hd">공 종</td><td class="hd">규격</td><td class="hd">단위</td><td class="hd">단 가</td><td class="hd">전월누계</td><td class="hd" title="이번 관리 기간(월 마감일 다음날)부터 어제까지의 누계">전일<br>누계</td><td class="hd td">금 일</td><td class="hd">누 계</td><td class="hd">금일금액</td><td class="hd">누계금액</td></tr>`;
     // 오늘까지 하루라도 작업내용 입력으로 굴진한 굴진 구분은 모두 줄로 보여 줌 (누계 확인) — 한 번도 굴진하지 않은 구분은 숨김
     const gLen = (g, o) => SD.reduce((t, sd) => t + (o[`${g.id}|${sd}`] || 0), 0);
+    const GN = [], EN = [];   // 엑셀 수식용 기성 줄 이름
     const active = C.groups.filter(g => gLen(g, A.gi.len) > 0), idle = C.groups.filter(g => !active.includes(g));   // 하루라도 굴진한 굴진 구분은 모두 (누계 확인)
     const gAmt = (g, o) => Object.entries(o).filter(([k]) => k.startsWith(g.id + '|')).reduce((t, [k, v]) => { const [, w, sd] = k.split('|'); return t + (nv(g.p[w][SD.indexOf(sd)]) || 0) * v; }, 0);
     active.forEach(g => {
@@ -308,27 +320,29 @@
       const blt = dirsOn().map(k => `${dirTitle(k)}-${+((T.g.bl[`${g.id}|${k}`] || 0).toFixed(2))}회발파`).join(', ');
       L += `<tr class="grp"><td colspan="10">${esc(g.name || '(이름 없는 묶음)')}${advM ? `, 굴진장 ${Q(advM, 1)}M` : ''}(연장 ${Q(lenU, 1) || 0}M) ${esc(blt)}${useT.length ? ` <span class="gt">← 시공 TYPE ${useT.map(esc).join(' · ')}</span>` : ''}</td></tr>`;
       WK.forEach(([w, wn]) => { const ls = lines.filter(x => x.w === w && ((A.gi.m[`${g.id}|${w}|${x.sd}`] || 0) > 0 || (T.g.m[`${g.id}|${w}|${x.sd}`] || 0) > 0));   // 굴진량이 없는 줄(빈 칸)은 숨김
-        ls.forEach((x, i) => { const key = `${g.id}|${w}|${x.sd}`, today = T.g.m[key] || 0, cum = A.gi.m[key] || 0, mp = A.gi.mp[key] || 0, mm = A.gi.mm[key] || 0;
-          L += `<tr>${i === 0 ? `<td class="lb" rowspan="${ls.length}">${wn}</td>` : ''}<td class="c">${SDN[x.sd]}</td><td class="c">m</td><td class="n">${Wz(x.u)}</td>
-            <td class="n">${Q(mp)}</td><td class="n">${Q(mm)}</td><td class="n au td">${Q(today)}</td><td class="n">${Q(cum)}</td><td class="n b">${W(x.u * today)}</td><td class="n">${W(x.u * cum)}</td></tr>`; }); });
+        ls.forEach((x, i) => { const key = `${g.id}|${w}|${x.sd}`, today = T.g.m[key] || 0, cum = A.gi.m[key] || 0, mp = A.gi.mp[key] || 0, mm = A.gi.mm[key] || 0, gn = `g${GN.length}`; GN.push(gn);
+          L += `<tr>${i === 0 ? `<td class="lb" rowspan="${ls.length}">${wn}</td>` : ''}<td class="c">${SDN[x.sd]}</td><td class="c">m</td><td class="n"${XA(gn + 'u', '', NW, x.u)}>${Wz(x.u)}</td>
+            <td class="n"${XA(gn + 'p', '', '#,##0.0;-#,##0.0;', mp)}>${Q(mp)}</td><td class="n"${XA(gn + 'm', '', '#,##0.0;-#,##0.0;', mm)}>${Q(mm)}</td><td class="n au td"${XA(gn + 't', '', '#,##0.0;-#,##0.0;', today)}>${Q(today)}</td><td class="n"${XA(gn + 'c', `={${gn}p}+{${gn}m}+{${gn}t}`, '#,##0.0;-#,##0.0;')}>${Q(cum)}</td><td class="n b"${XA(gn + 'a', `={${gn}u}*{${gn}t}`, NW)}>${W(x.u * today)}</td><td class="n"${XA(gn + 'b', `={${gn}u}*{${gn}c}`, NW)}>${W(x.u * cum)}</td></tr>`; }); });
     });
     if (!active.length && C.groups.length) L += `<tr><td colspan="10" class="c hint">아직 굴진한 지보패턴이 없습니다 (작업내용 입력 기준)</td></tr>`;
     const idleAmt = idle.reduce((t, g) => t + gAmt(g, A.gi.m), 0);
-    if (idle.length && idleAmt) L += `<tr class="grp idle"><td colspan="8">지난 TYPE ${idle.length}묶음 (이번 기간 시공 없음) — 누계만</td><td class="n"></td><td class="n">${W(idleAmt)}</td></tr>`;
+    if (idle.length && idleAmt) L += `<tr class="grp idle"><td colspan="8">지난 TYPE ${idle.length}묶음 (이번 기간 시공 없음) — 누계만</td><td class="n"></td><td class="n"${XA('gidle', '', NW, idleAmt)}>${W(idleAmt)}</td></tr>`;
     const miss = Object.entries(T.g.miss);
     if (miss.length) L += `<tr class="warn"><td colspan="10">⚠️ 단가 묶음에 없는 시공 TYPE — 기성에서 빠졌습니다: ${miss.map(([t, m]) => `${esc(t)} (${Q(m)} m)`).join(', ')} → 💰 도급금액에서 묶음에 넣어 주세요</td></tr>`;
     if (!C.groups.length) L += `<tr class="warn"><td colspan="10">💰 도급금액에서 단가 묶음을 먼저 만들어 주세요.</td></tr>`;
-    L += `<tr class="sub"><td colspan="8">TYPE별 기성 소계</td><td class="n">${Wz(T.g.direct - T.g.etcAmt)}</td><td class="n">${Wz(A.gi.direct - A.gi.etcAmt)}</td></tr>`;
+    L += `<tr class="sub"><td colspan="8">TYPE별 기성 소계</td><td class="n"${XA('gsa', sumF(GN.map(x => x + 'a')) || '', NW, sumF(GN.map(x => x + 'a')) ? null : 0)}>${Wz(T.g.direct - T.g.etcAmt)}</td><td class="n"${XA('gsb', sumF([...GN.map(x => x + 'b'), ...(idle.length && idleAmt ? ['gidle'] : [])]) || '', NW, GN.length || idleAmt ? null : 0)}>${Wz(A.gi.direct - A.gi.etcAmt)}</td></tr>`;
     // 보조공법 및 기타 (선진수평보링 ~ 부대공) — 따로 관리
     L += `<tr class="grp sep"><td colspan="10">보조공법 및 기타 <span class="gt">— 선진수평보링 · 훠폴링 · 강관다단 · TSP · 사토처리 · 부대공 (그날 수량 입력)</span></td></tr>`;
     C.etc.forEach((e, i) => { const today = nv(rep.etc[e.id]) || 0, cum = A.gi.etc[e.id] || 0, prev = A.gi.etcM[e.id] || 0, pm = A.gi.etcP[e.id] || 0, u = nv(e.price) || 0;
-      L += `<tr><td class="lb" colspan="2">${esc(e.name)}</td><td class="c">${esc(e.unit)}</td><td class="n">${Wz(e.price)}</td><td class="n">${Qn(pm)}</td><td class="n">${Qn(prev)}</td>
-        <td class="ip td n">${inp(xl, `etc|${e.id}`, today || '', Qn(today), 'n')}</td><td class="n">${Qn(cum)}</td><td class="n b">${W(u * today)}</td><td class="n">${W(u * cum)}</td></tr>`; });
-    L += `<tr class="sub"><td colspan="8">보조공법 및 기타 소계</td><td class="n">${Wz(T.g.etcAmt)}</td><td class="n">${Wz(A.gi.etcAmt)}</td></tr>
-      <tr class="sub"><td colspan="8">합 &nbsp; &nbsp; 계 (TYPE별 + 보조공법 및 기타)</td><td class="n">${Wz(T.g.direct)}</td><td class="n">${Wz(A.gi.direct)}</td></tr>
-      <tr class="sec2"><td colspan="10">2. 간접공사비 ( ${nv(C.rates.ind) || 0}% )</td></tr>
-      <tr class="sub"><td colspan="8">소 &nbsp; &nbsp; 계</td><td class="n">${Wz(T.g.ind)}</td><td class="n">${Wz(A.gi.ind)}</td></tr>
-      <tr class="tot"><td colspan="8">ⓐ 기 성 금 액 &nbsp; 합 계</td><td class="n">${Wz(T.g.total)}</td><td class="n">${Wz(A.gi.total)}</td></tr></table>`;
+      const en = `e${i}`; EN.push(en);
+      L += `<tr><td class="lb" colspan="2">${esc(e.name)}</td><td class="c">${esc(e.unit)}</td><td class="n"${XA(en + 'u', '', NW, u)}>${Wz(e.price)}</td><td class="n"${XA(en + 'p', '', NQ, pm)}>${Qn(pm)}</td><td class="n"${XA(en + 'm', '', NQ, prev)}>${Qn(prev)}</td>
+        <td class="ip td n"${XA(en + 't', '', NQ, today)}>${inp(xl, `etc|${e.id}`, today || '', Qn(today), 'n')}</td><td class="n"${XA(en + 'c', `={${en}p}+{${en}m}+{${en}t}`, NQ)}>${Qn(cum)}</td><td class="n b"${XA(en + 'a', `={${en}u}*{${en}t}`, NW)}>${W(u * today)}</td><td class="n"${XA(en + 'b', `={${en}u}*{${en}c}`, NW)}>${W(u * cum)}</td></tr>`; });
+    const rInd = nv(C.rates.ind) || 0;
+    L += `<tr class="sub"><td colspan="8">보조공법 및 기타 소계</td><td class="n"${XA('esa', sumF(EN.map(x => x + 'a')), NW, EN.length ? null : 0)}>${Wz(T.g.etcAmt)}</td><td class="n"${XA('esb', sumF(EN.map(x => x + 'b')), NW, EN.length ? null : 0)}>${Wz(A.gi.etcAmt)}</td></tr>
+      <tr class="sub"><td colspan="8">합 &nbsp; &nbsp; 계 (TYPE별 + 보조공법 및 기타)</td><td class="n"${XA('gda', '={gsa}+{esa}', NW)}>${Wz(T.g.direct)}</td><td class="n"${XA('gdb', '={gsb}+{esb}', NW)}>${Wz(A.gi.direct)}</td></tr>
+      <tr class="sec2"><td colspan="10">2. 간접공사비 ( ${rInd}% )</td></tr>
+      <tr class="sub"><td colspan="8">소 &nbsp; &nbsp; 계</td><td class="n"${XA('gia', `=ROUND({gda}*${rInd}/100,0)`, NW)}>${Wz(T.g.ind)}</td><td class="n"${XA('gib', '', NW, A.gi.ind)}>${Wz(A.gi.ind)}</td></tr>
+      <tr class="tot"><td colspan="8">ⓐ 기 성 금 액 &nbsp; 합 계</td><td class="n"${XA('gta', '={gda}+{gia}', NW)}>${Wz(T.g.total)}</td><td class="n"${XA('gtb', '={gdb}+{gib}', NW)}>${Wz(A.gi.total)}</td></tr></table>`;
 
     // ---------- 오른쪽: 투입금액 (규격 · 수량 · 단가는 💰 도급금액의 투입 단가와 같은 값 — 여기서 고치면 거기도 바뀜) ----------
     const master = canMaster() && !xl;
@@ -343,6 +357,7 @@
       <tr><td class="sec" colspan="${master ? 12 : 11}">투 &nbsp; 입 <span class="xh">(1. 직접공사비) — 규격·수량·단가는 💰 도급금액의 투입 단가와 연결</span></td></tr>
       <tr><td class="hd" rowspan="2">구분</td><td class="hd" rowspan="2"${master ? ' colspan="2"' : ''}>항 목</td><td class="hd" rowspan="2">규 격</td><td class="hd" rowspan="2">수량</td><td class="hd" rowspan="2">단 가</td><td class="hd" colspan="3">투 입 수 량</td><td class="hd" colspan="3">투 입 금 액</td></tr>
       <tr><td class="hd">전일</td><td class="hd td">금일</td><td class="hd">누계</td><td class="hd">전 일</td><td class="hd td">금 일</td><td class="hd">누 계</td></tr>`;
+    const TN = [];   // 엑셀 수식용 투입 줄 이름
     CATS.forEach(([cat, cn, cv]) => {
       const its = C.items.filter(it => it.cat === cat), n = Math.max(its.length, 1) + (master ? 2 : 1);
       Rt += `<tr><td class="lb vt" rowspan="${n}">${cv.replace(/\n/g, '<br>')}</td>${its.length ? '' : `<td colspan="${master ? 11 : 10}" class="hint c">항목 없음</td></tr>`}`;
@@ -350,27 +365,33 @@
         // 이름이 같은 항목(예: 유류 — 경유·휘발유·등유)은 사이클 타임 구분처럼 한 칸으로 묶음
         const same = (a, b) => a && b && a.name.trim() === b.name.trim(), head = !same(its[i - 1], it);
         let span = 1; if (head) while (same(its[i + span], it)) span++;
-        const qtyCell = it.mode === 'lump' ? '<td class="n z"></td>' : it.mode === 'meal' ? `<td class="n au td">${Qn(qT)}</td>` : `<td class="ip td n">${inp(xl, `q|${it.id}`, nv(rep.q[it.id]) ?? '', Qn(qT), 'n')}</td>`;
-        const amtCell = it.mode === 'lump' ? `<td class="ip td n">${inp(xl, `amt|${it.id}`, nv(rep.amt[it.id]) ?? '', W(aT), 'n')}</td>` : `<td class="n b td">${W(aT)}</td>`;
+        const tn = `t${TN.length}`; TN.push({ tn, it });
+        const qtyCell = it.mode === 'lump' ? '<td class="n z"></td>' : it.mode === 'meal' ? `<td class="n au td"${XA(tn + 'q', '', NQ, qT || 0)} data-meal="1">${Qn(qT)}</td>` : `<td class="ip td n"${XA(tn + 'q', '', NQ, qT || 0)}>${inp(xl, `q|${it.id}`, nv(rep.q[it.id]) ?? '', Qn(qT), 'n')}</td>`;
+        const amtCell = it.mode === 'lump' ? `<td class="ip td n"${XA(tn + 'a', '', NW, aT)}>${inp(xl, `amt|${it.id}`, nv(rep.amt[it.id]) ?? '', W(aT), 'n')}</td>` : `<td class="n b td"${XA(tn + 'a', `=TRUNC({${tn}u}*{${tn}q})`, NW)}>${W(aT)}</td>`;
         const priceTx = it.mode === 'lump' ? '' : Wz(it.mode === 'meal' ? it.price : dayPrice(it));
-        const priceCell = it.mode === 'day' || it.mode === 'meal' ? `<td class="${master ? 'ipm ' : ''}n">${ck(it, 'price', master ? (nv(it.price) == null ? '' : Wz(it.price)) : priceTx, 'n', '단가')}</td>`
-          : `<td class="n" title="${it.mode === 'month' ? `월 ${Wz(it.price)}원 ÷ ${it.days}일 — 💰 도급금액에서 변경` : '그날 금액을 직접 입력'}">${priceTx}</td>`;
+        const pv = it.mode === 'lump' ? null : (it.mode === 'meal' ? nv(it.price) || 0 : dayPrice(it));
+        const priceCell = it.mode === 'day' || it.mode === 'meal' ? `<td class="${master ? 'ipm ' : ''}n"${XA(tn + 'u', '', '#,##0.####;-#,##0.####;', pv)}>${ck(it, 'price', master ? (nv(it.price) == null ? '' : Wz(it.price)) : priceTx, 'n', '단가')}</td>`
+          : `<td class="n" title="${it.mode === 'month' ? `월 ${Wz(it.price)}원 ÷ ${it.days}일 — 💰 도급금액에서 변경` : '그날 금액을 직접 입력'}"${it.mode === 'month' ? XA(tn + 'u', `=${nv(it.price) || 0}/${nv(it.days) || 1}`, NW) : ''}>${priceTx}</td>`;
         const nameCell = !head ? '' : `<td class="nm"${span > 1 ? ` rowspan="${span}"` : ''}>${master ? `<input class="dri dck nm" data-ck="name|${it.id}" data-grp="${span}" value="${esc(it.name)}" autocomplete="off">` : esc(it.name)}</td>`;
         const trA = master ? ` data-dl="it|${it.id}|${it.cat}"` : '';
         if (i === 0) Rt = Rt.replace(/<tr><td class="lb vt" rowspan="(\d+)">([^]*?)<\/td>$/, `<tr${trA}><td class="lb vt" rowspan="$1">$2</td>`);
         Rt += `${i === 0 ? '' : `<tr${trA}>`}${master ? `<td class="x noprint">${DH('it', it.id, it.cat)}<button class="drx" data-ddel="${it.id}" title="이 항목 삭제 (투입 단가에서도 삭제)">✕</button></td>` : ''}${nameCell}
           <td class="${master ? 'ipm ' : ''}c">${ck(it, 'spec', it.spec, 'c', '')}</td><td class="${master ? 'ipm ' : ''}c">${it.mode === 'lump' || it.mode === 'meal' ? '' : ck(it, 'qty', nv(it.qty) == null ? '' : Qn(it.qty), 'c', '')}</td>${priceCell}
-          <td class="n">${it.mode === 'lump' ? '' : Qn(qC == null ? null : qC - (qT || 0))}</td>${qtyCell}<td class="n">${it.mode === 'lump' ? '' : Qn(qC)}</td>
-          <td class="n">${W(aC - aT)}</td>${amtCell}<td class="n">${W(aC)}</td></tr>`; });
+          <td class="n"${it.mode === 'lump' ? '' : XA(tn + 'p', '', NQ, qC == null ? 0 : qC - (qT || 0))}>${it.mode === 'lump' ? '' : Qn(qC == null ? null : qC - (qT || 0))}</td>${qtyCell}<td class="n"${it.mode === 'lump' ? '' : XA(tn + 'c', `={${tn}p}+{${tn}q}`, NQ)}>${it.mode === 'lump' ? '' : Qn(qC)}</td>
+          <td class="n"${XA(tn + 'x', '', NW, aC - aT)}>${W(aC - aT)}</td>${amtCell}<td class="n"${XA(tn + 'y', `={${tn}x}+{${tn}a}`, NW)}>${W(aC)}</td></tr>`; });
       if (master) Rt += `<tr class="noprint add"><td colspan="5"><input class="drNew" data-dnew="${cat}" placeholder="+ 새 ${cn} 항목 — 이름 쓰고 Enter" title="💰 투입 단가에도 추가됩니다" autocomplete="off"></td>${'<td></td>'.repeat(6)}</tr>`;
-      Rt += `<tr class="sub"><td colspan="${master ? 8 : 7}">소 &nbsp; &nbsp; 계</td><td class="n">${Wz(A.tu.cat[cat] - T.t.cat[cat])}</td><td class="n">${Wz(T.t.cat[cat])}</td><td class="n">${Wz(A.tu.cat[cat])}</td></tr>`;
+      const cn2 = TN.filter(x => x.it.cat === cat).map(x => x.tn);
+      Rt += `<tr class="sub"><td colspan="${master ? 8 : 7}">소 &nbsp; &nbsp; 계</td><td class="n"${XA(`c${cat}x`, sumF(cn2.map(x => x + 'x')), NW, cn2.length ? null : 0)}>${Wz(A.tu.cat[cat] - T.t.cat[cat])}</td><td class="n"${XA(`c${cat}a`, sumF(cn2.map(x => x + 'a')), NW, cn2.length ? null : 0)}>${Wz(T.t.cat[cat])}</td><td class="n"${XA(`c${cat}y`, sumF(cn2.map(x => x + 'y')), NW, cn2.length ? null : 0)}>${Wz(A.tu.cat[cat])}</td></tr>`;
     });
     const cs = master ? 9 : 8;
-    Rt += `<tr class="sub"><td colspan="${cs}">직접공사비 계</td><td class="n">${Wz(A.tu.direct - T.t.direct)}</td><td class="n">${Wz(T.t.direct)}</td><td class="n">${Wz(A.tu.direct)}</td></tr>
-      <tr class="sec2"><td colspan="${cs}">2. 현 장 관 리 비 (간접공사비)</td><td class="n">${Wz(A.tu.site - T.t.site)}</td><td class="ip td n">${inp(xl, 'site', nv(rep.site) ?? '', Wz(T.t.site), 'n', Wz(C.siteDaily))}</td><td class="n">${Wz(A.tu.site)}</td></tr>
-      <tr class="sec2"><td colspan="${cs}">3. 본 사 관 리 비 ( 금일 기성 × ${nv(C.rates.hq) || 0}% )</td><td class="n">${Wz(A.tu.hq - T.t.hq)}</td><td class="n">${Wz(T.t.hq)}</td><td class="n">${Wz(A.tu.hq)}</td></tr>
-      <tr class="tot"><td colspan="${cs}">ⓑ 투 입 금 액 &nbsp; 합 계</td><td class="n">${Wz(A.tu.total - T.t.total)}</td><td class="n">${Wz(T.t.total)}</td><td class="n">${Wz(A.tu.total)}</td></tr></table>`;
+    const CK = CATS.map(c => c[0]), rHq = nv(C.rates.hq) || 0;
+    Rt += `<tr class="sub"><td colspan="${cs}">직접공사비 계</td><td class="n"${XA('tdx', sumF(CK.map(c => `c${c}x`)), NW)}>${Wz(A.tu.direct - T.t.direct)}</td><td class="n"${XA('tda', sumF(CK.map(c => `c${c}a`)), NW)}>${Wz(T.t.direct)}</td><td class="n"${XA('tdy', sumF(CK.map(c => `c${c}y`)), NW)}>${Wz(A.tu.direct)}</td></tr>
+      <tr class="sec2"><td colspan="${cs}">2. 현 장 관 리 비 (간접공사비)</td><td class="n"${XA('tsx', '', NW, A.tu.site - T.t.site)}>${Wz(A.tu.site - T.t.site)}</td><td class="ip td n"${XA('tsa', '', NW, T.t.site)}>${inp(xl, 'site', nv(rep.site) ?? '', Wz(T.t.site), 'n', Wz(C.siteDaily))}</td><td class="n"${XA('tsy', '={tsx}+{tsa}', NW)}>${Wz(A.tu.site)}</td></tr>
+      <tr class="sec2"><td colspan="${cs}">3. 본 사 관 리 비 ( 금일 기성 × ${rHq}% )</td><td class="n"${XA('thx', '', NW, A.tu.hq - T.t.hq)}>${Wz(A.tu.hq - T.t.hq)}</td><td class="n"${XA('tha', `=TRUNC({gta}*${rHq}/100)`, NW)}>${Wz(T.t.hq)}</td><td class="n"${XA('thy', '={thx}+{tha}', NW)}>${Wz(A.tu.hq)}</td></tr>
+      <tr class="tot"><td colspan="${cs}">ⓑ 투 입 금 액 &nbsp; 합 계</td><td class="n"${XA('ttx', '={tdx}+{tsx}+{thx}', NW)}>${Wz(A.tu.total - T.t.total)}</td><td class="n"${XA('tta', '={tda}+{tsa}+{tha}', NW)}>${Wz(T.t.total)}</td><td class="n"${XA('tty', '={tdy}+{tsy}+{thy}', NW)}>${Wz(A.tu.total)}</td></tr></table>`;
 
+    if (xl) { const hf = sumF(TN.filter(x => (x.it.cat === 'eq' || x.it.cat === 'lab') && canQty(x.it)).map(x => x.tn + 'q'));   // 식대 인원 = 장비 + 노무 금일 수량
+      Rt = Rt.replace(/(data-x="(t\d+)q") data-nf="([^"]*)" data-v="[^"]*" data-meal="1"/g, (m0, a1, nm, nf) => hf ? `${a1} data-f="${esc(hf)}" data-nf="${nf}"` : m0); }
     h += `<div class="dr-cols"><div class="dr-l">${L}</div><div class="dr-r">${Rt}</div></div>`;
     if (nv(C.base.gi) || nv(C.base.tu)) h += `<div class="dr-foot">※ 누계에 앱 사용 전 금액 포함 — 기성 ${Wz(C.base.gi)}원 · 투입 ${Wz(C.base.tu)}원 (💰 도급금액에서 변경)</div>`;
     h += `</div>`;
@@ -390,7 +411,8 @@
     document.getElementById('drState').innerHTML = saved ? '✅ 저장된 작업일보' : `📝 아직 저장 안 된 날짜 — 장비·노무·경비 수량은 <b>${prevRepDate(DR.date) ? '전날 작업일보' : '도급금액의 기본 수량'}</b>에서 미리 채워 보여줍니다. 아무 칸이나 고치면 저장됩니다.`;
     document.getElementById('drDel').hidden = !saved;
     host.innerHTML = html;
-    outlineToday(host);
+    fitNums(host); outlineToday(host);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitNums(host));
     if (keep) { const el = host.querySelector(`[data-dk="${CSS.escape(keep)}"]`); if (el) el.focus(); }
   }
   // 입력 → 작업일보 (저장 안 된 날은 미리보기 값을 그대로 저장하면서 시작)
@@ -710,6 +732,14 @@
     while (r.offsetHeight - l.offsetHeight >= 21 && guard++ < 60) { const tr = document.createElement('tr'); tr.className = 'pad'; tr.innerHTML = '<td></td>'.repeat(n); gi.querySelector('tbody').insertBefore(tr, at); }
     const left = r.offsetHeight - l.offsetHeight; if (left > 1) { const tr = document.createElement('tr'); tr.className = 'pad'; tr.innerHTML = `<td style="height:${left - 1}px"></td>`.repeat(n); gi.querySelector('tbody').insertBefore(tr, at); }
   }
+  // 굴진현황 · 숏크리트 숫자: 칸에 들어가는 가장 큰 글자 (12px → 최소 8.5px)
+  function fitNums(root) {
+    root.querySelectorAll('table.dr-adv td.n').forEach(td => { if (!td.textContent.trim()) return;
+      const cs = getComputedStyle(td), room = td.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 1, u = (td.dataset.unit || '').length;
+      const need = () => { const r = document.createRange(); r.selectNodeContents(td); return r.getBoundingClientRect().width + u * fs * 0.45 + 0.5; };
+      let fs = 12; td.style.fontSize = fs + 'px';
+      while (need() > room && fs > 8.5) { fs -= 0.5; td.style.fontSize = fs + 'px'; } });
+  }
   function outlineToday(root) {
     root.querySelectorAll('table.dr').forEach(t => {
       const cells = [...t.querySelectorAll('td')], R = c => c.getBoundingClientRect();
@@ -724,7 +754,7 @@
       });
     });
   }
-  const drCollect = root => { outlineToday(root); return [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.closest('.noprint')); };
+  const drCollect = root => { fitNums(root); outlineToday(root); return [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.closest('.noprint')); };
   const sheetName = d => d.slice(5, 7) + d.slice(8, 10);
   function exportDay() {
     return xlsxFromHtml({ btn: document.getElementById('drXls'), hostClass: 'dr-host', html: buildDaily(true).html, root: '.dr-sheet', collect: drCollect, orientation: 'portrait', onePage: true,

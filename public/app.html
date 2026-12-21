@@ -452,6 +452,31 @@ body.fv-open{overflow:hidden}
 @media (max-width:560px){.day-panel #btnFull{margin-left:0;flex:1 1 100%}.day-panel .dm-head input[type=date]{flex:1 1 auto}}
 .dm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .dm-head h2{margin:0;font-size:17px}
+.dm-head .mnav .btn,.dm-btns .btn{height:34px;box-sizing:border-box;margin:0;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-size:13px}
+.mnav #dmToday.on{background:var(--pri);color:#fff;border-color:var(--pri)}.mnav #dmNext{border-radius:0 5px 5px 0}
+.dm-btns{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.day-panel .dm-btns #btnFull{margin-left:0}
+@media (max-width:760px){
+  .dm-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
+  .dm-head h2{grid-column:1/-1}
+  .dm-head input[type=date]{grid-column:1/3;width:100%;height:40px;box-sizing:border-box}
+  .dm-head .mnav{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .dm-head .mnav .btn{height:40px;font-size:14px;padding:0 6px}
+  .dm-btns{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+  .dm-btns .btn{width:100%;min-width:0;height:40px;font-size:14px;padding:0 6px;overflow:hidden;text-overflow:ellipsis}
+}
+/* 작업내용 엑셀 (화면 밖에서 그려 엑셀로 옮김) */
+.wk-sheet{background:#fff;padding:0;width:max-content;font-family:"Malgun Gothic","Noto Sans KR",sans-serif;color:#111}
+.wk-sheet .wk-title{font-size:22px;font-weight:700;text-align:center;letter-spacing:4px;text-decoration:underline;text-underline-offset:6px;padding:4px 0 6px}
+.wk-sheet .wk-meta{font-size:12.5px;font-weight:700;padding:2px 0 6px}
+table.wkx{border-collapse:collapse;table-layout:fixed;font-size:11.5px;font-variant-numeric:tabular-nums}
+table.wkx th{border:1px solid #555;background:#dde6f2;font-weight:700;text-align:center;padding:3px 4px;line-height:1.2;white-space:normal}
+table.wkx td{border:1px solid #555;padding:2px 4px;height:21px;vertical-align:middle;white-space:normal;line-height:1.3;word-break:keep-all}
+table.wkx td.c{text-align:center}table.wkx td.n{text-align:right}
+table.wkx td.d{background:#f5f7fa;font-weight:700;text-align:center}
+table.wkx td.neg{color:#c62828}
+table.wkx td.tx{font-size:11px}
+table.wkx tr.tot td{background:#fde4d4;font-weight:700}
 .dm-head input[type=date]{height:34px;border:1px solid var(--line);border-radius:5px;padding:0 8px;font-family:inherit}
 .dm-body{display:flex;flex-direction:column;gap:12px}
 .dm-dir{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:10px;background:#fbfcfe}
@@ -823,7 +848,12 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
   <div class="card noprint day-panel">
     <div class="dm-head"><h2 id="dmTitle">📝 작업내용 입력</h2>
       <input type="date" id="dmDate" title="날짜 (기본: 오늘)"><span class="hint" id="dmWd"></span>
-      <button type="button" class="btn g" id="btnFull" aria-expanded="false" aria-controls="fullView">📋 전체 작업내용 보기</button></div>
+      <div class="mnav" role="group" aria-label="작업내용 입력 날짜 이동"><button type="button" class="btn g" id="dmPrev">◀ 전날</button><button type="button" class="btn g" id="dmToday">당일</button><button type="button" class="btn g" id="dmNext">다음날 ▶</button></div>
+      <div class="dm-btns">
+        <button type="button" class="btn g" id="dmCsvOut" title="입력한 일일 기록 전체를 CSV로 저장">⬇️ CSV 내보내기</button>
+        <button type="button" class="btn g" id="dmCsvIn" title="CSV의 날짜·구분 행을 작업내용 입력에 반영">📂 CSV 가져오기</button>
+        <button type="button" class="btn g" id="dmXlsOpen" title="당일 · 월분 · 선택월분 엑셀 내보내기">📥 엑셀 내보내기</button>
+        <button type="button" class="btn g" id="btnFull" aria-expanded="false" aria-controls="fullView">📋 전체 작업내용 보기</button></div></div>
     <div class="dm-body" id="dmBody"></div>
     <div class="dm-foot"><span class="hint" id="dmState">입력하면 바로 저장됩니다. 다른 날짜는 위 날짜를 바꿔 입력하세요.</span></div>
   </div>
@@ -1054,6 +1084,21 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
         <select id="dxMonth" class="xm-sel"></select></div>
       <button type="button" class="btn" id="drXlsSel">내보내기</button></div>
     <p class="hint" id="dxState"></p>
+  </div>
+</div>
+<div class="modal-bg" id="wkXlsModal" hidden>
+  <div class="modal xm" role="dialog" aria-modal="true" aria-labelledby="wxTitle">
+    <div class="xm-head"><h2 id="wxTitle">📥 작업내용 엑셀로 내보내기</h2><button type="button" class="btn g s" id="wxClose">✕ 닫기</button></div>
+    <p class="hint xm-lead">작업내용 입력의 기록(방향·구분별 TYPE, 계획·시공 굴진, 숏크리트, 락볼트, 보조공법, 미달 사유, 특기사항)을 표 한 장으로 만듭니다. <b>대비·합계</b>는 계산 수식으로 들어가 엑셀에서 굴진량을 고치면 함께 바뀝니다.</p>
+    <label class="xm-name"><b>📝 파일 이름</b><input type="text" class="xm-fname" maxlength="80" autocomplete="off" placeholder="비워 두면 기본 이름"><span class="hint">.xlsx는 자동으로 붙습니다 · 비워 두면 <span class="xm-def"></span></span></label>
+    <div class="xm-opt"><div class="xm-t"><b>📄 당일</b><span class="hint" id="wxDay"></span></div>
+      <button type="button" class="btn" id="wxDayBtn">내보내기</button></div>
+    <div class="xm-opt"><div class="xm-t"><b>🗓️ 월분</b><span class="hint" id="wxMon"></span></div>
+      <button type="button" class="btn" id="wxMonBtn">내보내기</button></div>
+    <div class="xm-opt"><div class="xm-t"><b>📚 선택월분</b><span class="hint">고른 달의 입력된 날짜를 모두 — 표 한 장 · 파일 하나</span>
+        <select id="wxMonth" class="xm-sel"></select></div>
+      <button type="button" class="btn" id="wxSelBtn">내보내기</button></div>
+    <p class="hint" id="wxState"></p>
   </div>
 </div>
 <div class="modal-bg" id="modal" hidden>
@@ -1614,7 +1659,7 @@ function renderDayModal() {
   const d = DM.date, dt = parse(d), wd = dt.getDay(), dirs = Object.keys(DIRS).filter(k => S.dirs[k].enabled);
   document.getElementById('dmDate').value = d;
   const wdEl = document.getElementById('dmWd');
-  wdEl.textContent = `(${WD[wd]})${d === iso(new Date()) ? ' · 오늘' : ''}`; wdEl.style.color = wd === 0 ? 'var(--bad)' : wd === 6 ? '#1f5fbf' : '';
+  wdEl.textContent = `(${WD[wd]})${d === iso(new Date()) ? ' · 오늘' : ''}`; document.getElementById('dmToday').classList.toggle('on', d === iso(new Date())); wdEl.style.color = wd === 0 ? 'var(--bad)' : wd === 6 ? '#1f5fbf' : '';
   document.getElementById('dmBody').innerHTML = dirs.length ? dirs.map(k => {
     const D = S.dirs[k], rec = D.days[d] || blankDay(), c = dayCalc(k, d), st = staMap(k)[d];
     const short = ['u', 'l', 'f'].some(x => c[x].act < c[x].plan - 1e-9), lk = lockOf(rec);
@@ -1626,6 +1671,79 @@ function renderDayModal() {
   }).join('') : '<p class="hint">사용 중인 방향이 없습니다. ⚙️ 설정 → 방향 설정에서 ‘사용’을 체크하세요.</p>';
 }
 document.getElementById('dmDate').addEventListener('change', e => { if (e.target.value) { DM.date = e.target.value; renderDayModal(); } });
+// 작업내용 입력: 날짜 이동 · CSV · 엑셀 (작업일보·사이클 타임과 같은 모양)
+const dmGo = n => { DM.date = n === 0 ? iso(new Date()) : addDays(DM.date, n); renderDayModal(); };
+document.getElementById('dmPrev').onclick = () => dmGo(-1);
+document.getElementById('dmNext').onclick = () => dmGo(1);
+document.getElementById('dmToday').onclick = () => dmGo(0);
+document.getElementById('dmCsvOut').onclick = () => document.getElementById('btnDayCsv').click();
+document.getElementById('dmCsvIn').onclick = () => document.getElementById('fileDayCsv').click();
+const wkDirs = () => Object.keys(DIRS).filter(k => S.dirs[k].enabled);
+const wkDates = (a, b) => [...new Set(wkDirs().flatMap(k => Object.keys(S.dirs[k].days).filter(d => d >= a && d <= b && dayEntered(S.dirs[k].days[d]))))].sort();
+function wkPeriods() {   // 입력이 있는 관리 기간 (월 마감일 다음날 ~ 다음 마감일)
+  const G = {}; wkDates('0000-01-01', '9999-12-31').forEach(d => { const p = periodContaining(d); (G[p.start] = G[p.start] || { ...p, end: addDays(p.start, p.days - 1), dates: [] }).dates.push(d); });
+  return G;
+}
+// 엑셀용 표: 날짜·방향·구분마다 한 줄, 대비 = 시공 − 계획, 맨 아래 합계 (수식)
+function buildWorkSheet(dates, label) {
+  const dirs = wkDirs(), multi = dirs.length > 1, rows = [];
+  dates.forEach(d => dirs.forEach(k => { const rec = S.dirs[k].days[d]; if (!dayEntered(rec)) return; const c = dayCalc(k, d);
+    const sides = ['u', 'l', 'f'].filter(x => sideUsed(rec[x])); const ss = sides.length ? sides : ['u'];
+    ss.forEach((x, i) => rows.push({ d, k, x, c: c[x], used: sides.length > 0, first: i === 0, n: ss.length, reason: rec.u.reason || '', note: rec.u.note || '' })); }));
+  const W = [78, ...(multi ? [74] : []), 46, 150, 130, 58, 58, 58, 62, 62, 90, 180, 180];
+  const fx = (v, dp = 2) => v == null || v === '' || Math.abs(v) < 1e-9 ? '' : (+v).toFixed(dp);
+  let h = `<div class="wk-sheet"><div class="wk-title">작 업 내 용</div><div class="wk-meta">${esc(siteLine())} · ${esc(label)}</div>
+    <table class="wkx"><colgroup>${W.map(w => `<col style="width:${w}px">`).join('')}</colgroup>
+    <tr><th>일자</th>${multi ? '<th>방향</th>' : ''}<th>구분</th><th>시공 TYPE</th><th>설계 TYPE</th><th>계획 굴진<br>(m)</th><th>시공 굴진<br>(m)</th><th>대비<br>(m)</th><th>숏크리트<br>시공 (m³)</th><th>락볼트<br>시공 (개)</th><th>보조공법</th><th>미달 사유</th><th>특기사항</th></tr>`;
+  rows.forEach((r, i) => { const dt = parse(r.d), x = r.c, rs = r.n > 1 ? ` rowspan="${r.n}"` : '';
+    const dif = r.used ? x.act - x.plan : null;
+    h += `<tr>${r.first ? `<td class="d"${rs}>${dt.getMonth() + 1}/${dt.getDate()} (${WD[dt.getDay()]})</td>${multi ? `<td class="c"${rs}>${esc(dirTitle(r.k))}</td>` : ''}` : ''}
+      <td class="c">${r.used ? SIDES[r.x] : '-'}</td><td class="tx">${r.used ? esc(x.type || '') : ''}</td><td class="tx">${r.used ? esc(x.design || '') : ''}</td>
+      <td class="n" data-x="w${i}p" data-nf="0.00">${r.used ? fx(x.plan) : ''}</td><td class="n" data-x="w${i}a" data-nf="0.00">${r.used ? fx(x.act) : ''}</td>
+      <td class="n${dif < 0 ? ' neg' : ''}"${r.used ? ` data-f="=N({w${i}a})-N({w${i}p})" data-nf="0.00;[Red]-0.00;"` : ''}>${dif == null ? '' : fx(dif)}</td>
+      <td class="n" data-x="w${i}s" data-nf="0.0;-0.0;">${r.used ? fx(x.scA, 1) : ''}</td><td class="n" data-x="w${i}r" data-nf="0;-0;">${r.used ? fx(x.rbA, 0) : ''}</td>
+      <td class="c tx">${r.used ? esc(x.aux || '') : ''}</td>${r.first ? `<td class="tx"${rs}>${esc(r.reason).replace(/\n/g, '<br>')}</td><td class="tx"${rs}>${esc(r.note).replace(/\n/g, '<br>')}</td>` : ''}</tr>`; });
+  const used = rows.filter(r => r.used), S2 = f => used.reduce((t, r) => t + (+r.c[f] || 0), 0);
+  const sum = key => rows.length ? ` data-f="=SUM({w0${key}}:{w${rows.length - 1}${key}})"` : '';
+  const tp = S2('plan'), ta = S2('act');
+  h += `<tr class="tot"><td class="c" colspan="${multi ? 5 : 4}">합 계 (${dates.length}일)</td><td class="n" data-x="wtp"${sum('p')} data-nf="0.00">${fx(tp)}</td><td class="n" data-x="wta"${sum('a')} data-nf="0.00">${fx(ta)}</td>
+    <td class="n${ta - tp < 0 ? ' neg' : ''}" data-f="={wta}-{wtp}" data-nf="0.00;[Red]-0.00;">${fx(ta - tp)}</td><td class="n"${sum('s')} data-nf="0.0;-0.0;">${fx(S2('scA'), 1)}</td><td class="n"${sum('r')} data-nf="0;-0;">${fx(S2('rbA'), 0)}</td><td></td><td></td><td></td></tr></table></div>`;
+  return { html: h, n: rows.length };
+}
+async function wkExport(a, b, btn, label, tag) {
+  const dates = wkDates(a, b);
+  if (!dates.length) { toast('내보낼 작업내용이 없습니다.'); return; }
+  const { html } = buildWorkSheet(dates, label);
+  await xlsxFromHtml({ btn, hostClass: '', html, root: '.wk-sheet', orientation: 'landscape', onePage: true,
+    collect: root => [...root.querySelectorAll('td,th')].concat([...root.querySelectorAll('.wk-title,.wk-meta')]),
+    sheet: `작업내용 ${tag}`.slice(0, 31), file: `작업내용_${safeName(S.siteName)}_${tag}.xlsx` });
+  document.getElementById('wxState').textContent = `✅ ${dates.length}일 작업내용을 내보냈습니다.`;
+}
+const wkFd = d => d.slice(5).replace('-', '/');
+function openWkXls() {
+  const G = wkPeriods(), pc = periodContaining(DM.date), pe = addDays(pc.start, pc.days - 1), keys = Object.keys(G).sort().reverse();
+  const nDay = wkDates(DM.date, DM.date).length, nMon = wkDates(pc.start, pe).length;
+  document.getElementById('wxDay').textContent = `${DM.date} (${WD[parse(DM.date).getDay()]})${nDay ? ' 한 장' : ' — 입력 없음'}`;
+  document.getElementById('wxMon').textContent = `${monthLabel(pc.month)} (${wkFd(pc.start)}~${wkFd(pe)}) — ${nMon ? `입력된 ${nMon}일` : '입력 없음'}`;
+  document.getElementById('wxDayBtn').disabled = !nDay; document.getElementById('wxMonBtn').disabled = !nMon;
+  const prev = keys.find(k => k < pc.start), def = prev || (G[pc.start] ? pc.start : keys[0]);
+  const sel = document.getElementById('wxMonth');
+  sel.innerHTML = keys.length ? keys.map(k => `<option value="${k}"${k === def ? ' selected' : ''}>${monthLabel(G[k].month)}${k === pc.start ? ' (당월)' : k === prev ? ' (전월)' : ''} · ${wkFd(G[k].start)}~${wkFd(G[k].end)} · ${G[k].dates.length}일</option>`).join('') : '<option value="">입력된 작업내용 없음</option>';
+  sel.disabled = !keys.length; document.getElementById('wxSelBtn').disabled = !keys.length;
+  document.getElementById('wxState').textContent = '';
+  xlsNameReset('wkXlsModal', `작업내용_${safeName(S.siteName)}_${DM.date}.xlsx 처럼 자동`);
+  document.getElementById('wkXlsModal').hidden = false;
+}
+const closeWkXls = () => { document.getElementById('wkXlsModal').hidden = true; };
+document.getElementById('dmXlsOpen').onclick = openWkXls;
+document.getElementById('wxClose').onclick = closeWkXls;
+document.getElementById('wkXlsModal').addEventListener('click', e => { if (e.target.id === 'wkXlsModal') closeWkXls(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('wkXlsModal').hidden && document.getElementById('modal').hidden) closeWkXls(); });
+document.getElementById('wxDayBtn').onclick = () => wkExport(DM.date, DM.date, document.getElementById('wxDayBtn'), `${DM.date} (${WD[parse(DM.date).getDay()]})`, DM.date);
+document.getElementById('wxMonBtn').onclick = () => { const p = periodContaining(DM.date), e = addDays(p.start, p.days - 1);
+  wkExport(p.start, e, document.getElementById('wxMonBtn'), `${monthLabel(p.month)} (${p.start} ~ ${e})`, p.month); };
+document.getElementById('wxSelBtn').onclick = () => { const k = document.getElementById('wxMonth').value, g = wkPeriods()[k]; if (!g) return;
+  wkExport(g.start, g.end, document.getElementById('wxSelBtn'), `${monthLabel(g.month)} (${g.start} ~ ${g.end})`, g.month); };
 document.getElementById('dmBody').addEventListener('change', e => {
   const key = e.target.dataset.k; if (!key) return;
   const k = cardDir(e.target), [d, sd, field] = key.split('|'), D = S.dirs[k];

@@ -345,7 +345,7 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
     <p class="gt">오늘 작업내용 입력 (예: 12/18 상반 PHT-3,B 1.2m)</p>
     <figure class="shot"><a href="/static/help/input_day.webp?v=1111" target="_blank" rel="noopener"><img src="/static/help/input_day.webp?v=1111" alt="작업내용 입력(하루치) 예제" width="1280" height="580" decoding="async"></a><figcaption>예제 화면 · 입력하면 바로 저장됩니다 · 그림을 누르면 크게 보입니다</figcaption></figure>
     <ol class="nsteps">
-      <li><i>1</i><span><b>날짜</b>를 확인합니다. 탭을 열면 <b>오늘</b>이 나옵니다. 지난 날을 입력하려면 여기서 날짜를 바꿉니다.</span></li>
+      <li><i>1</i><span><b>날짜</b>를 확인합니다. 탭을 열면 <b>오늘</b>이 나옵니다. <span class="btnx">◀ 전날</span> · <span class="btnx">당일</span> · <span class="btnx">다음날 ▶</span>으로 하루씩 옮기거나 날짜를 직접 바꿉니다.</span></li>
       <li><i>2</i><span>굴진한 쪽(예: <b>상반</b>)의 <b>시공 TYPE</b>을 고릅니다. 예) PHT-3,B — 계획 굴진(1.2m)·설계 수량이 자동으로 채워집니다(회색 글씨).</span></li>
       <li><i>3</i><span><b>시공 굴진</b> — 계획대로 나갔으면 <b>비워 둡니다</b>. 덜 나갔으면 실제 값(예: 0.9), 못 나갔으면 0을 입력합니다(주황색 칸).</span></li>
       <li><i>4</i><span><b>S/C 시공</b>(숏크리트 m³)과 <b>R/B 시공</b>(락볼트 개)을 입력합니다. 예) 7 / 10</span></li>
@@ -354,6 +354,7 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
       <li><i>7</i><span>시공이 계획보다 적은 날은 <b>미달 사유</b>를 적습니다. 관리도 아래 ‘발파계획 미달 사유’ 표에 모입니다.</span></li>
       <li><i>8</i><span>어제와 같은 TYPE이면 <span class="btnx">⧉ 전날 TYPE/공법 복사</span>로 한 번에 채웁니다.</span></li>
       <li><i>9</i><span>지난 날짜를 모아 보거나 고치려면 <span class="btnx">📋 전체 작업내용 보기</span> (<a href="#daily-today">아래</a>).</span></li>
+      <li><i>10</i><span>오른쪽 위 <span class="btnx">⬇️ CSV 내보내기</span> · <span class="btnx">📂 CSV 가져오기</span>로 일일 기록을 주고받고(<a href="#daily-csv">CSV 양식</a>), <span class="btnx">📥 엑셀 내보내기</span>로 <b>당일 · 월분 · 선택월분</b> 작업내용 표를 엑셀로 받습니다. 대비·합계는 수식으로 들어가고, 창 맨 위 <b>파일 이름</b> 칸에 이름을 쓰면 그 이름으로 저장됩니다.</span></li>
     </ol>
   </div>
   <h3>위쪽 도구 줄</h3>

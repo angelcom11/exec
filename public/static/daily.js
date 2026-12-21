@@ -434,18 +434,50 @@
   }
 
   /* ---------- 도급금액 그리기 ---------- */
+  // 요율 · 기본값 — ⚙️ 설정 · 백업 탭에 표시
+  function renderRates() {
+    const host = document.getElementById('prRates'); if (!host) return;
+    if (!canMaster()) { host.innerHTML = ''; return; }
+    if (!DR.loaded) { load().then(renderRates).catch(() => {}); return; }
+    const C = DR.C, I = (key, v, w = 90) => `<input class="pri" data-pk="${key}" value="${esc(v == null ? '' : (typeof v === 'number' ? v.toLocaleString('ko-KR', { maximumFractionDigits: 4 }) : v))}" style="width:${w}px" autocomplete="off">`;
+    host.innerHTML = `<div class="card"><h2>⚙️ 요율 · 기본값 <span class="hint">작업일보 · 도급금액 계산에 씀</span></h2><div class="pr-rates">
+      <label>간접공사비 ${I('rates|ind', C.rates.ind, 60)} %</label><label>본사관리비 ${I('rates|hq', C.rates.hq, 60)} % <span class="hint">(금일 기성 합계 ×)</span></label>
+      <label>현장관리비 1일 ${I('siteDaily', C.siteDaily, 110)} 원</label>
+      <label>앱 사용 전 누계 — 기성 ${I('base|gi', C.base.gi, 130)} 원 · 투입 ${I('base|tu', C.base.tu, 130)} 원</label></div></div>`;
+  }
+  // 도급금액 및 단위수량: 카드(제목 + 특이사항)만 보이고, 누르면 입력 창
+  function prCards() {
+    const tab = document.getElementById('tab-price'); if (!tab) return;
+    const groups = [[document.getElementById('prSheet'), [...document.querySelectorAll('#prSheet > .card:not(.warnc), #prSheet .two-c > .card')]],
+      [tab.querySelector('.pr-split'), [...tab.querySelectorAll(':scope > .card')]]];
+    tab.querySelectorAll('.pr-tiles').forEach(x => x.remove());
+    groups.forEach(([anchor, cards], gi) => {
+      if (!anchor || !cards.length) return;
+      const grid = document.createElement('div'); grid.className = 'pr-tiles';
+      cards.forEach((c, i) => { const key = c.dataset.prk || (c.dataset.prk = `${gi}-${i}`), h2 = c.querySelector('h2');
+        const title = h2 ? [...h2.childNodes].filter(n => !(n.classList && (n.classList.contains('hint') || n.classList.contains('prx')))).map(n => n.textContent).join('').split(' — ')[0].trim() : key;
+        c.classList.add('pr-pop'); c.classList.toggle('open', DR.prOpen === key);
+        if (h2 && !h2.querySelector('.prx')) { const x = document.createElement('button'); x.className = 'btn g s prx'; x.textContent = '✕ 닫기'; x.dataset.prclose = '1'; h2.appendChild(x); }
+        const note = c.dataset.note || '';
+        grid.insertAdjacentHTML('beforeend', `<button class="pr-tile${note ? ' has' : ''}" data-propen="${key}"><b>${esc(title)}</b>${note ? `<span>${esc(note)}</span>` : ''}</button>`); });
+      if (gi === 0) { const w = anchor.querySelector('.warnc'); w ? w.after(grid) : anchor.prepend(grid); } else anchor.after(grid);
+    });
+    let bd = document.getElementById('prBack'); if (!bd) { bd = document.createElement('div'); bd.id = 'prBack'; bd.dataset.prclose = '1'; tab.appendChild(bd); }
+    bd.hidden = !DR.prOpen || !tab.querySelector('.pr-pop.open');
+  }
+  document.addEventListener('click', e => {
+    const o = e.target.closest('[data-propen]'); if (o) { DR.prOpen = o.dataset.propen; return prCards(); }
+    if (e.target.closest('[data-prclose]')) { DR.prOpen = null; return prCards(); }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && DR.prOpen) { DR.prOpen = null; prCards(); } });
   function renderPrice() {
     const host = document.getElementById('prSheet');
-    if (!canMaster()) { host.innerHTML = ''; return; }   // 작업자: 단위수량만 보임
+    if (!canMaster()) { host.innerHTML = ''; prCards(); return; }   // 작업자: 단위수량만 보임
     if (!DR.loaded) { host.innerHTML = '<div class="hint" style="padding:20px">불러오는 중…</div>'; load().then(renderPrice).catch(e => { host.innerHTML = `<div class="card">⚠️ ${esc(e.message)}</div>`; }); return; }
     const C = DR.C, I = (key, v, w = 90, ph = '') => `<input class="pri" data-pk="${key}" value="${esc(v == null ? '' : (typeof v === 'number' ? v.toLocaleString('ko-KR', { maximumFractionDigits: 4 }) : v))}" style="width:${w}px" placeholder="${esc(ph)}" autocomplete="off">`;
     const types = S.units.map(u => u.type), used = new Set(C.groups.flatMap(g => g.types)), free = types.filter(t => !used.has(t));
     let h = '';
     if (DR.fresh) h += `<div class="card warnc">🆕 아직 저장된 도급금액이 없습니다 — 기본 항목 이름만 넣어 두었습니다. 단가를 넣으면 바로 저장됩니다.</div>`;
-    h += `<div class="card"><h2>⚙️ 요율 · 기본값</h2><div class="pr-rates">
-      <label>간접공사비 ${I('rates|ind', C.rates.ind, 60)} %</label><label>본사관리비 ${I('rates|hq', C.rates.hq, 60)} % <span class="hint">(금일 기성 합계 ×)</span></label>
-      <label>현장관리비 1일 ${I('siteDaily', C.siteDaily, 110)} 원</label>
-      <label>앱 사용 전 누계 — 기성 ${I('base|gi', C.base.gi, 130)} 원 · 투입 ${I('base|tu', C.base.tu, 130)} 원</label></div></div>`;
     // 굴진 설계량: 방향 추가·이름 변경·사용 끄기 (⚙️ 설정의 방향과 같은 값)
     const offDirs = Object.keys(DIRS).filter(k => S.dirs[k] && !S.dirs[k].enabled), onDirs = dirsOn();
     h += `<div class="card"><h2>📏 굴진 설계량 (연장, m) <span class="hint">작업일보 굴진 현황의 설계량 · 설계 대비율 · 잔여 · 방향은 ⚙️ 설정의 굴진방향과 같음</span></h2><table class="in pr-t"><tr><th>방향 이름</th><th>설명</th><th>상부</th><th>하부</th><th>전단면</th><th></th></tr>
@@ -485,6 +517,18 @@
         <button class="btn g s" data-iadd="${cat}" style="margin:6px 0 4px">+ ${cn} 항목 추가</button>`; });
     h += `<p class="hint">· <b>일대 · 일급</b>: 1일 단가 × 그날 수량 · <b>월대 · 월급</b>: 월 금액 ÷ 일수(장비 26일·노무 25일 등) × 그날 수량 (노무비는 월급 · 일급) · <b>금액 직접</b>: 화약·외주처럼 그날 들어간 금액을 바로 입력 · <b>식대</b>: 1인 식대 × (그날 장비 + 노무 수량) · 이름이 같은 항목(예: 유류 — 경유 · 휘발유 · 등유, 신호수 — 장비 · 교통/주)은 한 칸으로 묶입니다 · <b>⠿</b>를 끌거나 ▲▼로 같은 분류 안에서 위치를 옮깁니다 (작업일보와 같은 순서)<br>· <b>규격 · 수량 · 단가 · 이름은 작업일보 투입 칸과 같은 값</b>입니다 (어느 쪽에서 고쳐도 같이 바뀜). 작업일보에서 새 항목을 넣으면 여기에도 추가됩니다.<br>· 수량은 새 항목이 작업일보에 처음 들어갈 때의 금일 수량이 되고, 그 뒤로는 전날 작업일보의 금일 수량을 이어받습니다 (자재는 매일 0에서 시작).</p></div></div>`;
     host.innerHTML = h;
+    // 카드 특이사항 (있을 때만 제목 옆에)
+    const cardOf = t => [...host.querySelectorAll('.card')].find(c => (c.querySelector('h2') || {}).textContent?.includes(t));
+    const setN = (t, n) => { const c = cardOf(t); if (c && n) c.dataset.note = n; };
+    const noDesign = onDirs.filter(k => !SD.some(sd => nv(((C.design || {})[k] || {})[sd])));
+    setN('굴진 설계량', noDesign.length ? `설계량 없는 방향: ${noDesign.map(dirTitle).join(', ')}` : '');
+    const oldT = [...used].filter(t => !types.includes(t));
+    setN('단가 묶음', [free.length ? `⚠️ 묶음이 없는 TYPE ${free.length}개` : '', oldT.length ? `단위수량에 없는 TYPE ${oldT.length}개` : ''].filter(Boolean).join(' · '));
+    const noP = C.items.filter(it => it.mode !== 'lump' && nv(it.price) == null);
+    setN('투입 단가', noP.length ? `단가 없는 항목 ${noP.length}개` : '');
+    const noE = C.etc.filter(e => nv(e.price) == null);
+    setN('보조공법 및 기타', noE.length ? `단가 없는 항목 ${noE.length}개` : '');
+    renderRates(); prCards();
   }
   function setPrice(key, raw) {
     const C = DR.C, k = key.split('|'), num = P(raw), txt = String(raw ?? '').trim();
@@ -583,5 +627,5 @@
       file: `작업일보_${safeName(S.siteName)}_${dates[0]}~${dates[dates.length - 1]}.xlsx` });
   }
 
-  DR.renderDaily = renderDaily; DR.renderPrice = renderPrice; DR.calcAll = calcAll; DR.load = load;
+  DR.renderDaily = renderDaily; DR.renderPrice = renderPrice; DR.renderRates = renderRates; DR.prCards = prCards; DR.calcAll = calcAll; DR.load = load;
 })();

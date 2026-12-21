@@ -695,6 +695,14 @@ table.dr input.drNew{width:100%;height:19px;border:1px dashed #9aa5b4;border-rad
 table.dr td.ip input.c{text-align:center}
 table.dr tr td.au.wk{color:#14502a;font-weight:400}
 table.dr td.hd.wh{background:#fff6c9}
+.pr-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:14px}
+.pr-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 16px;cursor:pointer;font:inherit;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:border-color .12s,box-shadow .12s}
+.pr-tile:hover{border-color:var(--pri);box-shadow:0 3px 10px rgba(31,95,191,.12)}.pr-tile b{font-size:15px}
+.pr-tile.has{flex-direction:row;align-items:center;flex-wrap:wrap;column-gap:10px}.pr-tile span{font-size:12px;color:#b45309;background:#fff4e0;border-radius:6px;padding:2px 8px}
+.pr-pop{display:none}.pr-pop.open{display:block;position:fixed;z-index:1001;left:50%;top:4vh;transform:translateX(-50%);width:min(1180px,94vw);max-height:92vh;overflow:auto;margin:0;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.pr-pop h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pr-pop .prx{margin-left:auto}.pr-pop:not(.open) .prx{display:none}
+#prBack{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:1000}#prBack[hidden]{display:none}
+#tab-price .two-c{display:contents}
 .pr-split{display:flex;align-items:center;gap:10px;margin:22px 0 10px;font-weight:800;font-size:17px;color:#1f3b63}.pr-split::before,.pr-split::after{content:'';flex:1;border-top:2px solid #c9d6e8}
 table.dr-adv td{font-size:10.5px;letter-spacing:-.2px}table.dr-adv td.hd{font-size:10.5px}
 table.dr td.hd{white-space:nowrap;padding-left:1px;padding-right:1px}table.dr td.x{line-height:1}
@@ -890,6 +898,7 @@ body.pr-daily section#tab-report{display:none!important}
 
 <!-- ================= 설정 ================= -->
 <section id="tab-settings" hidden>
+  <div id="prRates" class="mgr-only"></div>
   <div class="card">
     <h2 style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">현장 정보</h2>
     <div class="site-grid">
@@ -3034,13 +3043,13 @@ function render() {
   if (!S) return;
   renderHeader();
   const t = activeTab();
-  if (t === 'input') renderInput(); else if (t === 'report') renderReport(); else if (t === 'cycle') renderCycle(); else if (t === 'daily') DR.renderDaily(); else if (t === 'price') { DR.renderPrice(); renderUnits(); } else { renderSettings(); renderCycleJobs(); renderStaff(); }
+  if (t === 'input') renderInput(); else if (t === 'report') renderReport(); else if (t === 'cycle') renderCycle(); else if (t === 'daily') DR.renderDaily(); else if (t === 'price') { renderUnits(); DR.renderPrice(); } else { DR.renderRates(); renderSettings(); renderCycleJobs(); renderStaff(); }
   applyReadOnly();
 }
 // 작업자: 단위수량·설정 화면은 보기 전용 (서버에서도 저장 거부)
 function applyReadOnly() {
   if (canMaster()) return;
-  document.querySelectorAll('#tab-units input, #tab-units select, #tab-units button, #tab-settings input, #tab-settings select, #tab-settings button')
+  document.querySelectorAll('#tab-price > .card input, #tab-price > .card select, #tab-price > .card button, #tab-settings input, #tab-settings select, #tab-settings button')
     .forEach(el => { if (!['btnExport', 'btnCsv', 'btnUnitCsv', 'btnStaffCsv'].includes(el.id)) el.disabled = true; });
 }
 async function boot() {
@@ -3060,7 +3069,7 @@ async function boot() {
     document.getElementById('roBanner').hidden = canMaster();
     document.querySelectorAll('nav#nav .mgr-only').forEach(b => { b.hidden = !canMaster(); });   // 작업일보·도급금액(금액 정보)은 관리자만
     document.getElementById('navPrice').textContent = canMaster() ? '💰 도급금액 및 단위수량' : '📐 단위수량';   // 작업자는 단위수량만
-    document.querySelectorAll('#tab-price .mgr-only').forEach(b => { b.hidden = !canMaster(); });
+    document.querySelectorAll('#tab-price .mgr-only, #prRates').forEach(b => { b.hidden = !canMaster(); });
     if (!canMaster()) document.getElementById('btnEditSite').classList.add('ro-hide');
     setSaveState('✅ 서버와 동기화됨');
     render();
@@ -3258,6 +3267,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=28"></script>
+<script src="/static/daily.js?v=31"></script>
 </body>
 </html>

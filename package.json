@@ -1,6 +1,6 @@
 {
   "name": "gtx-excavation",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "private": true,
   "description": "GTX 굴착관리도 웹 서비스 (현장별 로그인 + MySQL)",
   "main": "server.js",

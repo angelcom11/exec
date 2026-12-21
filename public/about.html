@@ -187,6 +187,7 @@ ol.timeline>li.now::before{background:var(--yellow,#f5c400);border-color:var(--n
       <a href="#input">입력</a>
       <a href="#report">관리도</a>
       <a href="#cycle">사이클 타임</a>
+      <a href="#dailyrep">작업일보</a>
       <a href="#sites">여러 현장</a>
       <a href="#staff">직원·알림</a>
       <a href="#install">설치</a>
@@ -206,7 +207,7 @@ ol.timeline>li.now::before{background:var(--yellow,#f5c400);border-color:var(--n
         <a class="btn p" href="/login">로그인</a>
         <a class="btn o" href="#install">직접 설치하기</a>
       </div>
-      <p class="meta"><b id="ver">v1.1.1</b> · 오픈소스 · Docker Compose 한 번에 설치</p>
+      <p class="meta"><b id="ver">v1.2.0</b> · 오픈소스 · Docker Compose 한 번에 설치</p>
     </div>
     <div class="hero-shot"><img src="/static/about/report.webp" width="1400" height="568" alt="자동으로 만들어진 월간 굴착관리도 화면 — 날짜별 시공 TYPE, 계획·시공 굴진량, 숏크리트 설계·시공·대비, 미달 사유 표"></div>
   </div>
@@ -273,10 +274,29 @@ ol.timeline>li.now::before{background:var(--yellow,#f5c400);border-color:var(--n
   </div>
 </section>
 
-<section id="sites" class="alt">
+<section id="dailyrep" class="alt">
+  <div class="wrap">
+    <div class="rise">
+      <p class="sec-no">04 · 작업일보 · 도급금액</p>
+      <h2>작업일보도 자동으로,<br>기성과 투입을 한 장에</h2>
+      <p class="sec-lead">현장 엑셀 작업일보 양식 그대로입니다. 작업내용 입력의 굴진 기록과 도급금액의 단가가 들어와 직접공사비(기성)를 계산하고, 투입비는 전날 수량을 이어받아 바뀐 것만 고칩니다. 관리자(현장·공사·전체)만 봅니다.</p>
+    </div>
+    <figure class="frame wide rise" style="margin:0"><img src="/static/about/daily.webp?v=1" width="1400" height="1288" alt="작업일보 화면 — 기성·투입 요약과 결재란, 굴진현황·숏크리트 대비, 1. 작업내용(금일·명일), 2. 직접공사비, 3. 투입비" loading="lazy"></figure>
+    <div class="facts rise">
+      <div><b>📋 하루 한 장</b><span>요약(ⓐ 기성 · ⓑ 투입 · 투입률), 굴진현황(m)·숏크리트 대비(m³, 100% 넘으면 빨강), 1. 작업내용(금일 TYPE·STA·회 발파, 명일 작업), 2. 직접공사비, 3. 투입비. 금일 칸은 빨간 틀로 묶입니다.</span></div>
+      <div><b>💰 단가 묶음 = 패턴별 연장</b><span>지보 패턴 · 단면 · 발파 패턴 · 굴진방향 · 구분 · 선형 TYPE과 총연장, 굴착단면별 m당 단가. 여섯 칸을 ‘_’로 이은 이름이 TYPE이 되어 작업내용 입력에서 바로 고릅니다.</span></div>
+      <div><b>투입 단가와 서로 연결</b><span>작업일보 투입비의 규격·수량·단가·새 항목·순서를 고치면 도급금액 투입 단가에도 바로 반영됩니다. 일급·월급·금액 직접·식대 계산, 같은 이름은 한 칸으로 묶음.</span></div>
+      <div><b>📥 수식이 든 엑셀 · A3 인쇄</b><span>계산 칸 160여 곳이 엑셀 수식으로 들어가 엑셀에서 수량·단가를 고치면 합계까지 다시 계산됩니다. 인쇄는 A3 세로 한 장, 모든 테두리 그대로.</span></div>
+      <div><b>⌨️ 방향키 입력</b><span>↑↓←→로 칸을 옮기며 입력하고 자동 저장. 화면 폭에 맞춰 양식이 커집니다.</span></div>
+      <div><b>CSV로 한 번에</b><span>굴진 설계량 · 단가 묶음 · TYPE별 작업내용 · 투입 단가 · 보조공법 및 기타 · 굴진방향 · 사이클 작업 항목을 CSV로 주고받습니다.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="sites">
   <div class="wrap split rev">
     <div class="copy rise">
-      <p class="sec-no">04 · 여러 공사 · 여러 현장</p>
+      <p class="sec-no">05 · 여러 공사 · 여러 현장</p>
       <h2>공사 → 현장 → 공종,<br>한 화면에서</h2>
       <p class="sec-lead">공사명 하나에 현장 여러 개, 현장 하나에 공종 여러 개. 전체 관리자는 모든 공사를, 공사 관리자는 자기 공사의 모든 현장을 한 페이지에서 비교하고 바로 열어 고칩니다.</p>
       <ul class="points">
@@ -292,11 +312,11 @@ ol.timeline>li.now::before{background:var(--yellow,#f5c400);border-color:var(--n
   </div>
 </section>
 
-<section id="staff">
+<section id="staff" class="alt">
   <div class="wrap">
     <div class="split staff-top rise">
       <div class="copy">
-        <p class="sec-no">05 · 직원 등록 · 알림</p>
+        <p class="sec-no">06 · 직원 등록 · 알림</p>
         <h2>계정은 직원이 신청하고,<br>관리자는 승인만</h2>
         <p class="sec-lead">새로 온 직원이 로그인 화면에서 직접 등록합니다. 관리자는 텔레그램으로 알림을 받고 버튼 하나로 승인합니다.</p>
         <ul class="points">
@@ -313,10 +333,10 @@ ol.timeline>li.now::before{background:var(--yellow,#f5c400);border-color:var(--n
     </div>
   </div>
 </section>
-<section class="alt">
+<section>
   <div class="wrap">
     <div class="rise">
-      <p class="sec-no">06 · 시작하는 순서</p>
+      <p class="sec-no">07 · 시작하는 순서</p>
       <h2>현장 하나를 여는 데 필요한 것</h2>
       <p class="sec-lead">관리자가 현장과 계정을 만들면, 현장 관리자는 설정 마법사 4단계만 채우고 바로 입력을 시작합니다.</p>
     </div>
@@ -335,10 +355,10 @@ ol.timeline>li.now::before{background:var(--yellow,#f5c400);border-color:var(--n
   </div>
 </section>
 
-<section>
+<section class="alt">
   <div class="wrap">
     <div class="rise">
-      <p class="sec-no">07 · 엑셀과 함께</p>
+      <p class="sec-no">08 · 엑셀과 함께</p>
       <h2>엑셀에서 정리한 자료도 그대로</h2>
       <p class="sec-lead">지금 쓰는 엑셀 자료를 버리지 않아도 됩니다. CSV로 내보내고, 고쳐서 다시 불러오고, 결과는 엑셀 파일로 받습니다.</p>
     </div>
@@ -356,7 +376,7 @@ ol.timeline>li.now::before{background:var(--yellow,#f5c400);border-color:var(--n
 <section id="install" class="install">
   <div class="wrap split">
     <div class="rise">
-      <p class="sec-no">08 · 설치</p>
+      <p class="sec-no">09 · 설치</p>
       <h2>우리 서버에 직접 설치</h2>
       <p class="sec-lead">앱과 MySQL이 Docker Compose 하나로 함께 설치됩니다. 비밀번호는 설치 스크립트가 무작위로 만들어 <code>.env</code>에 저장합니다.</p>
       <ul class="req">
@@ -370,13 +390,13 @@ ol.timeline>li.now::before{background:var(--yellow,#f5c400);border-color:var(--n
     </div>
     <div class="rise">
 <pre><span class="c"># 묶음 받기 · 풀기 · 설치</span>
-curl -LO https://github.com/angelcom11/exec/releases/download/v1.1.1/exec-1.1.1-docker.tar.gz
-tar -xzf exec-1.1.1-docker.tar.gz && cd exec-1.1.1
+curl -LO https://github.com/angelcom11/exec/releases/download/v1.2.0/exec-1.2.0-docker.tar.gz
+tar -xzf exec-1.2.0-docker.tar.gz && cd exec-1.2.0
 ./install.sh
 
 <span class="c"># 확인</span>
 curl http://localhost:8095/healthz
-<span class="c"># {"ok":true,"version":"1.1.1"}</span></pre>
+<span class="c"># {"ok":true,"version":"1.2.0"}</span></pre>
     </div>
   </div>
 </section>
@@ -384,12 +404,13 @@ curl http://localhost:8095/healthz
 <section id="history" class="alt">
   <div class="wrap">
     <div class="rise">
-      <p class="sec-no">09 · 개발 과정</p>
+      <p class="sec-no">10 · 개발 과정</p>
       <h2>현장 의견을 받아 매일 고쳐 왔습니다</h2>
       <p class="sec-lead">원본 엑셀 한 장에서 시작해 현장에서 써 보며 바꿔 온 기록입니다. 버전마다 무엇이 달라졌는지 간단히 정리했습니다.</p>
     </div>
     <ol class="timeline rise">
-      <li class="now"><div class="tl-v"><b>v1.1.1</b><span>2026-12-19</span></div><div class="tl-b"><h3>관리 화면을 카드로 · 엑셀 계산 수식</h3><ul><li>공사명·현장·사용자를 깔끔한 카드로 — 공사명은 눌러서 펼치기·✏️로 수정, 현장은 눌러서 펼치기, 사용자는 눌러서 수정 창</li><li>⚙️ 공종 설정 → 그 현장의 방향 설정으로 바로, 공종은 목록에서 고르기</li><li>굴착관리도·작업내용 입력·사이클 타임을 화면 폭에 맞춰 크게</li><li>📝 사이클 타임 입력상자 — 그래프 위에 메모를 붙이고 크기 조절</li><li>📥 엑셀에 계산 수식 — 월계·대비·확인시간, 사이클 타임 막대는 시간을 고치면 색이 따라 바뀜</li><li>⏱️ 사이클 타임 ◀ 전날 · 당일 · 다음날 ▶ — 당일 한 번에 오늘 날짜로</li><li>🎨 사이클 타임 설계·시공 초록색, 엑셀도 화면과 같은 글자 색</li><li>📂 사이클 타임 엑셀: 1회~4회 시간 열 접기·펴기, 구분 글자 크게(길면 두 줄)</li><li>🌈 굴착관리도 줄 색 구분 — 계획(회색)·시공(초록, 빨간 테두리)·대비(주황)·보조공법(보라)·숏크리트(하늘)</li></ul></div></li>
+      <li class="now"><div class="tl-v"><b>v1.2.0</b><span>2026-12-21</span></div><div class="tl-b"><h3>📋 작업일보 · 💰 도급금액 및 단위수량</h3><ul><li>📋 작업일보 — 엑셀 양식 그대로 하루 한 장: 기성·투입 요약과 결재란, 굴진현황(m)·숏크리트 대비(m³, 100% 넘으면 빨강), 1. 작업내용(금일·명일), 2. 직접공사비, 3. 투입비</li><li>💰 도급금액 및 단위수량 — 단가 묶음을 ‘패턴별 연장’ 양식으로(지보 패턴_단면_발파 패턴_굴진방향_구분_선형 TYPE), 작업내용 입력에서 긴 TYPE 이름을 바로 고름</li><li>투입비 ↔ 투입 단가 서로 연결, 일급·월급·식대 계산, 같은 이름 묶기, ⠿ 끌어 옮기기</li><li>작업일보 엑셀에 계산 수식(160여 칸), A3 인쇄 테두리, 방향키 입력, 화면 폭 맞춤</li><li>CSV 내보내기·불러오기 — 단가 묶음·투입 단가·TYPE별 작업내용·보조공법·굴진방향·사이클 작업 항목</li><li>설정에 월 마감일(다음날부터 관리 기간)·요율, 메뉴 순서 작업일보 → 작업내용 입력 → 굴착관리도 → 사이클 타임 → 도급금액 → 설정, 통합 현황 ‘열기’·가로 스크롤 없는 요약 표</li></ul></div></li>
+      <li><div class="tl-v"><b>v1.1.1</b><span>2026-12-19</span></div><div class="tl-b"><h3>관리 화면을 카드로 · 엑셀 계산 수식</h3><ul><li>공사명·현장·사용자를 깔끔한 카드로 — 공사명은 눌러서 펼치기·✏️로 수정, 현장은 눌러서 펼치기, 사용자는 눌러서 수정 창</li><li>⚙️ 공종 설정 → 그 현장의 방향 설정으로 바로, 공종은 목록에서 고르기</li><li>굴착관리도·작업내용 입력·사이클 타임을 화면 폭에 맞춰 크게</li><li>📝 사이클 타임 입력상자 — 그래프 위에 메모를 붙이고 크기 조절</li><li>📥 엑셀에 계산 수식 — 월계·대비·확인시간, 사이클 타임 막대는 시간을 고치면 색이 따라 바뀜</li><li>⏱️ 사이클 타임 ◀ 전날 · 당일 · 다음날 ▶ — 당일 한 번에 오늘 날짜로</li><li>🎨 사이클 타임 설계·시공 초록색, 엑셀도 화면과 같은 글자 색</li><li>📂 사이클 타임 엑셀: 1회~4회 시간 열 접기·펴기, 구분 글자 크게(길면 두 줄)</li><li>🌈 굴착관리도 줄 색 구분 — 계획(회색)·시공(초록, 빨간 테두리)·대비(주황)·보조공법(보라)·숏크리트(하늘)</li></ul></div></li>
       <li><div class="tl-v"><b>v1.1.0</b><span>2026-12-19</span></div><div class="tl-b"><h3>공사 → 현장 → 공종, 공사 관리자</h3><ul><li>🏢 공사명 아래 여러 현장, 현장 아래 여러 공종 — 기존 현장 이름은 공사명/현장명으로 자동 분리</li><li>공사 관리자 역할 — 같은 공사의 모든 현장 관리(통합 현황·편집·직원 승인)</li><li>사용자 추가: 공사 → 현장·공사 관리자 → 역할, 직원 등록: 공사명 → 현장명</li><li>통합 현황을 공사명별로 묶어 표시, 사용법 캡처 새로 촬영</li></ul></div></li>
       <li><div class="tl-v"><b>v1.0.5</b><span>2026-12-18</span></div><div class="tl-b"><h3>사용법 화면 캡처 · 입력은 간단하게, 내보내기는 넓게</h3><ul><li>📸 사용법 ‘따라 하기’ — 실제 화면 캡처 18장과 예제 데이터로 1번부터 순서대로 안내, 처음 쓰는 순서 로드맵</li><li>작업내용 입력 첫 화면 = 오늘 하루치, 기간 전체는 ‘📋 전체 작업내용’ 창(✏️ 수정)</li><li>관리 기간을 설정 · 백업으로, 관리도 제목 연월 자동</li><li>굴착관리도 ◀ 전월 · 당월 · 다음월 ▶, 엑셀 당월분 · 연도별 · 전체</li><li>사이클 타임 엑셀 당일분 · 전월분 · 전체분, CSV, 방향키 이동, 여러 칸 붙여넣기</li><li>상단 메뉴 고정, PC 한 화면 맞춤, 텔레그램 받는 사람 폰 카드</li></ul></div></li>
       <li><div class="tl-v"><b>v1.0.4</b><span>2026-12-17</span></div><div class="tl-b"><h3>직원 등록과 전단면</h3><ul><li>로그인 화면 👷 직원 등록 → 관리자 승인, 🔔 텔레그램 알림(여러 사람·단체방)</li><li>전체 관리자 첫 화면 = 통합 현황(승인 대기 알림)</li><li>⛏️ 전단면 — 단위수량·작업내용 입력·관리도·통합 현황·CSV·엑셀</li><li>💥 발파 스티커, 🙈 시작·종료 숨기기, 메뉴·용어 정리(현장관리·공사명·굴진방향·공종)</li></ul></div></li>

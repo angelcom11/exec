@@ -234,19 +234,28 @@ app.post('/api/password', auth(null, { allowPwChange: true }), wrap(async (req, 
 }));
 
 /* ------------------------------------------------------------------ 데이터 조회 */
-const blankSide = () => ({ type: '', design: '', plan: '', act: '', sc: '', rb: '', aux: '', reason: '' });
+const blankSide = () => ({ type: '', design: '', plan: '', act: '', sc: '', rb: '', aux: '', reason: '', note: '' });
 const blankDir = k => ({ title: '', name: '', enabled: k === 's', staStart: { u: '', l: '' },
   base: { planU: '', planL: '', actU: '', actL: '', scD: '', scA: '' }, days: {} });
 
+const PT_KEYS = ['sp', 'sec', 'bp', 'dir', 'kind', 'line'];
+function patternTypes(row) {
+  let c = null; try { c = row ? JSON.parse(row.data) : null; } catch { c = null; }
+  const out = [], seen = new Set();
+  (c && Array.isArray(c.groups) ? c.groups : []).forEach(g => { const f = (g && g.f) || {}, sp = str(f.sp, 40);
+    const key = PT_KEYS.map(k => str(f[k], 40)).filter(Boolean).join('_'); if (key && !seen.has(key)) { seen.add(key); out.push({ key, sp }); } });
+  return out;
+}
 async function loadState(siteId) {
   const q = (sql) => pool.query(sql, [siteId]).then(r => r[0]);
-  const [st, ap, dirs, units, etc, aux, days, pj] = await Promise.all([
+  const [st, ap, dirs, units, etc, aux, ct, days, pj] = await Promise.all([
     q('SELECT * FROM site_settings WHERE site_id = ?'),
     q('SELECT label FROM site_approvals WHERE site_id = ? ORDER BY seq'),
     q('SELECT * FROM directions WHERE site_id = ?'),
     q('SELECT * FROM unit_types WHERE site_id = ? ORDER BY seq'),
     q('SELECT name FROM etc_types WHERE site_id = ? ORDER BY seq'),
     q('SELECT name, code FROM aux_methods WHERE site_id = ? ORDER BY seq'),
+    q('SELECT data FROM contract_settings WHERE site_id = ?'),
     q('SELECT * FROM daily_records WHERE site_id = ? ORDER BY work_date, dir_key, side'),
     q('SELECT p.name AS project_name, s.part_name FROM sites s LEFT JOIN projects p ON p.id = s.project_id WHERE s.id = ?'),
   ]);
@@ -257,6 +266,7 @@ async function loadState(siteId) {
     units: units.map(u => ({ type: u.type_name, adv: [out(u.adv_u), out(u.adv_l), out(u.adv_f)], sc: [out(u.sc_u), out(u.sc_l), out(u.sc_f)], rb: [out(u.rb_u), out(u.rb_l), out(u.rb_f)] })),
     etcTypes: etc.map(e => e.name),
     aux: aux.map(a => [a.name, a.code]),
+    ptypes: patternTypes(ct[0]),   // 단가 묶음 TYPE 이름 (지보 패턴_단면_…) — 금액 없이 이름만, 작업자도 작업내용 입력에서 고름
     dirs: Object.fromEntries(DIR_KEYS.map(k => [k, blankDir(k)])),
   };
   dirs.forEach(d => {
@@ -272,7 +282,7 @@ async function loadState(siteId) {
     const D = S.dirs[r.dir_key]; if (!D || !SIDE_KEYS.includes(r.side)) return;
     const day = D.days[r.work_date] || (D.days[r.work_date] = { u: blankSide(), l: blankSide(), f: blankSide() });
     day[r.side] = { type: r.work_type, design: r.design_type, plan: out(r.plan_m), act: out(r.act_m), sc: out(r.sc_m3),
-                    rb: out(r.rb_ea), aux: r.aux, reason: r.reason };
+                    rb: out(r.rb_ea), aux: r.aux, reason: r.reason, note: r.note || '' };
   });
   return S;
 }
@@ -344,7 +354,7 @@ app.put('/api/state/units', canEditMaster, needSite, wrap(async (req, res) => {
 }));
 
 // 일일 입력: 바뀐 날짜만 전송 [{dir, date, u, l} | {dir, date, deleted:true}]
-const SIDE_FIELDS = ['type', 'design', 'plan', 'act', 'sc', 'rb', 'aux', 'reason'];
+const SIDE_FIELDS = ['type', 'design', 'plan', 'act', 'sc', 'rb', 'aux', 'reason', 'note'];
 const sideBlank = s => !s || SIDE_FIELDS.every(f => s[f] === '' || s[f] == null);
 app.put('/api/state/days', canEditDaily, needSite, wrap(async (req, res) => {
   const changes = Array.isArray(req.body?.changes) ? req.body.changes : [];
@@ -360,11 +370,11 @@ app.put('/api/state/days', canEditDaily, needSite, wrap(async (req, res) => {
           const [r] = await c.query('DELETE FROM daily_records WHERE site_id=? AND dir_key=? AND work_date=? AND side=?', [req.siteId, ch.dir, ch.date, sd]);
           del += r.affectedRows; continue;
         }
-        await c.query(`INSERT INTO daily_records (site_id, dir_key, work_date, side, work_type, design_type, plan_m, act_m, sc_m3, rb_ea, aux, reason, updated_by)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE work_type=VALUES(work_type), design_type=VALUES(design_type),
-          plan_m=VALUES(plan_m), act_m=VALUES(act_m), sc_m3=VALUES(sc_m3), rb_ea=VALUES(rb_ea), aux=VALUES(aux), reason=VALUES(reason), updated_by=VALUES(updated_by)`,
+        await c.query(`INSERT INTO daily_records (site_id, dir_key, work_date, side, work_type, design_type, plan_m, act_m, sc_m3, rb_ea, aux, reason, note, updated_by)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE work_type=VALUES(work_type), design_type=VALUES(design_type),
+          plan_m=VALUES(plan_m), act_m=VALUES(act_m), sc_m3=VALUES(sc_m3), rb_ea=VALUES(rb_ea), aux=VALUES(aux), reason=VALUES(reason), note=VALUES(note), updated_by=VALUES(updated_by)`,
           [req.siteId, ch.dir, ch.date, sd, str(s.type, 100), str(s.design, 100), dec(s.plan), dec(s.act), dec(s.sc), dec(s.rb),
-           str(s.aux, 50), str(s.reason, 2000), req.user.id]);
+           str(s.aux, 50), str(s.reason, 2000), str(s.note, 2000), req.user.id]);
         up++;
       }
     }
@@ -457,6 +467,58 @@ app.put('/api/cycle/sheet', canEditDaily, needSite, wrap(async (req, res) => {
     ON DUPLICATE KEY UPDATE data=VALUES(data), updated_by=VALUES(updated_by)`, [req.siteId, dir, date, JSON.stringify(data), req.user.id]);
   await audit(req, 'cycle_sheet', `${dir}:${date}${empty ? ' (비움)' : ''}`);
   res.json({ ok: true, deleted: empty });
+}));
+
+/* ------------------------------------------------------------------ 작업일보 · 도급금액 (금액 정보 — 관리자만) */
+const RE_ID = /^[a-z0-9]{1,16}$/;
+const nOr = (v, lo = -1e13, hi = 1e13) => { if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : null; };
+const objOf = v => (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+const arrOf = (v, max) => (Array.isArray(v) ? v : []).slice(0, max);
+const ITEM_CATS = ['eq', 'lab', 'mat', 'exp'], ITEM_MODES = ['day', 'month', 'lump', 'meal'], WORKS = ['exc', 'muck', 'steel', 'sc', 'rb'];
+function cleanContract(src) {
+  const b = objOf(src), seen = new Set(), uniq = id => RE_ID.test(String(id || '')) && !seen.has(id) && seen.add(id);
+  const r = objOf(b.rates), base = objOf(b.base);
+  const design = {}; Object.entries(objOf(b.design)).forEach(([k, v]) => { if (DIR_KEYS.includes(k)) { const o = objOf(v); design[k] = { u: nOr(o.u, 0), l: nOr(o.l, 0), f: nOr(o.f, 0) }; } });
+  const p3 = v => { const a = arrOf(v, 3).map(x => nOr(x, 0)); while (a.length < 3) a.push(null); return a; };
+  const GFK = ['sp', 'sec', 'bp', 'dir', 'kind', 'line'];   // 지보 패턴 · 단면 · 발파 패턴 · 굴진방향 · 구분 · 선형 TYPE
+  const groups = arrOf(b.groups, 200).filter(g => g && uniq(g.id)).map(g => ({ id: g.id, name: str(g.name, 120),
+    types: [...new Set(arrOf(g.types, 80).map(t => str(t, 100)).filter(Boolean))], f: Object.fromEntries(GFK.map(k => [k, str(objOf(g.f)[k], 40)])), len: nOr(g.len, 0),
+    p: Object.fromEntries(WORKS.map(w => [w, p3(objOf(g.p)[w])])) }));
+  const typeDesc = {}; Object.entries(objOf(b.typeDesc)).slice(0, 300).forEach(([k, v]) => { const kk = str(k, 100), vv = str(v, 200); if (kk && vv) typeDesc[kk] = vv; });
+  const etc = arrOf(b.etc, 60).filter(e => e && uniq(e.id)).map(e => ({ id: e.id, name: str(e.name, 60), unit: str(e.unit, 10), price: nOr(e.price, 0) }));
+  const items = arrOf(b.items, 200).filter(e => e && uniq(e.id)).map(e => ({ id: e.id, cat: ITEM_CATS.includes(e.cat) ? e.cat : 'eq', name: str(e.name, 60), spec: str(e.spec, 30),
+    mode: ITEM_MODES.includes(e.mode) ? e.mode : 'day', price: nOr(e.price, 0), days: nOr(e.days, 1, 31) || 26, qty: nOr(e.qty, 0, 1e7), memo: str(e.memo, 40) }));
+  return { rates: { ind: nOr(r.ind, 0, 100) ?? 0, hq: nOr(r.hq, 0, 100) ?? 0 }, siteDaily: nOr(b.siteDaily, 0) ?? 0,
+    base: { gi: nOr(base.gi) ?? 0, tu: nOr(base.tu) ?? 0 }, design, groups, typeDesc, etc, items };
+}
+function cleanReport(src) {
+  const b = objOf(src), nums = (v, lo) => { const o = {}; Object.entries(objOf(v)).slice(0, 300).forEach(([k, x]) => { const n = nOr(x, lo); if (RE_ID.test(k) && n != null) o[k] = n; }); return o; };
+  const tm = {}; Object.entries(objOf(b.tm)).slice(0, 12).forEach(([k, v]) => { if (/^[secd]\|[ulf]$/.test(k)) { const o = objOf(v), t = str(o.type, 100), w = str(o.work, 200), m = nOr(o.m, 0, 1000), bl = nOr(o.bl, 0, 99); if (t || w || m != null || bl != null) tm[k] = { type: t, work: w, m, bl }; } });
+  const bl = {}; Object.entries(objOf(b.bl)).slice(0, 12).forEach(([k, v]) => { const n = nOr(v, 0, 99); if (/^[secd]\|[ulf]$/.test(k) && n != null) bl[k] = n; });
+  return { weather: str(b.weather, 20), tm, note: str(b.note, 500), note2: str(b.note2, 500), ex1: str(b.ex1, 500), ex2: str(b.ex2, 500), bl, etc: nums(b.etc, 0), q: nums(b.q, 0), amt: nums(b.amt), site: nOr(b.site, 0) };
+}
+app.get('/api/daily/all', canEditMaster, needSite, wrap(async (req, res) => {
+  const [[c]] = await pool.query('SELECT data FROM contract_settings WHERE site_id = ?', [req.siteId]);
+  const [rows] = await pool.query('SELECT work_date, data FROM daily_reports WHERE site_id = ? ORDER BY work_date', [req.siteId]);
+  let contract = null; try { contract = c ? cleanContract(JSON.parse(c.data)) : null; } catch { contract = null; }
+  const reports = {}; rows.forEach(r => { try { reports[r.work_date] = cleanReport(JSON.parse(r.data)); } catch { /* 깨진 줄은 건너뜀 */ } });
+  res.json({ contract, reports });
+}));
+app.put('/api/daily/contract', canEditMaster, needSite, wrap(async (req, res) => {
+  const data = cleanContract(req.body && req.body.contract);
+  await pool.query(`INSERT INTO contract_settings (site_id, data, updated_by) VALUES (?,?,?) ON DUPLICATE KEY UPDATE data=VALUES(data), updated_by=VALUES(updated_by)`,
+    [req.siteId, JSON.stringify(data), req.user.id]);
+  await audit(req, 'contract', `단가 묶음 ${data.groups.length} · 투입 항목 ${data.items.length}`);
+  res.json({ ok: true, contract: data });
+}));
+app.put('/api/daily/report', canEditMaster, needSite, wrap(async (req, res) => {
+  const b = req.body || {}, date = String(b.date || '');
+  if (!isDate(date)) throw new HttpError(400, '날짜가 잘못되었습니다.');
+  if (b.data == null) await pool.query('DELETE FROM daily_reports WHERE site_id=? AND work_date=?', [req.siteId, date]);
+  else await pool.query(`INSERT INTO daily_reports (site_id, work_date, data, updated_by) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE data=VALUES(data), updated_by=VALUES(updated_by)`,
+    [req.siteId, date, JSON.stringify(cleanReport(b.data)), req.user.id]);
+  await audit(req, 'daily_report', date + (b.data == null ? ' (삭제)' : ''));
+  res.json({ ok: true });
 }));
 
 // 공종 이름 고르기 목록: 같은 공사의 현장들이 쓰는 공종 + 자주 쓰는 공종

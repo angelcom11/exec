@@ -182,6 +182,23 @@ const SCHEMA = [
     PRIMARY KEY (site_id, dir_key, work_date),
     CONSTRAINT fk_cyc_site FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
   ) ${T} COMMENT='사이클 타임 - 방향·날짜별 시간표'`,
+  // ---- 작업일보 · 도급금액 ----
+  `CREATE TABLE IF NOT EXISTS contract_settings (
+    site_id INT UNSIGNED NOT NULL PRIMARY KEY,
+    data MEDIUMTEXT NOT NULL COMMENT '도급금액 JSON {rates,base,design,groups,typeDesc,etc,items,siteDaily}',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    updated_by INT UNSIGNED NULL,
+    CONSTRAINT fk_cts_site FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+  ) ${T} COMMENT='작업일보 - 현장별 도급금액·투입 단가'`,
+  `CREATE TABLE IF NOT EXISTS daily_reports (
+    site_id INT UNSIGNED NOT NULL,
+    work_date DATE NOT NULL,
+    data MEDIUMTEXT NOT NULL COMMENT '작업일보 JSON {weather,tm,note,etc,q,amt,site}',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    updated_by INT UNSIGNED NULL,
+    PRIMARY KEY (site_id, work_date),
+    CONSTRAINT fk_drp_site FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+  ) ${T} COMMENT='작업일보 - 날짜별 투입 수량·명일 작업'`,
 ];
 
 async function waitForDb(tries = 30) {
@@ -224,6 +241,11 @@ async function migrate() {
   }
   if (!await hasColumn('users', 'phone')) await pool.query("ALTER TABLE users ADD COLUMN phone VARCHAR(40) NOT NULL DEFAULT '' COMMENT '전화번호' AFTER display_name");
   if (!await hasColumn('users', 'email')) await pool.query("ALTER TABLE users ADD COLUMN email VARCHAR(120) NOT NULL DEFAULT '' COMMENT 'E-mail' AFTER phone");
+  // v8: 작업내용 입력 특기사항 (미달 사유 아래, 작업일보에 표시)
+  if (!await hasColumn('daily_records', 'note')) {
+    await pool.query("ALTER TABLE daily_records ADD COLUMN note VARCHAR(2000) NOT NULL DEFAULT '' COMMENT '특기사항' AFTER reason");
+    console.log('마이그레이션: daily_records.note(특기사항) 추가');
+  }
   // v6: 공사 관리자 — 같은 공사의 모든 현장 관리
   if (!await hasColumn('users', 'project_id')) {
     await pool.query("ALTER TABLE users MODIFY role ENUM('admin','pmanager','manager','worker') NOT NULL DEFAULT 'worker' COMMENT 'admin=전체관리자, pmanager=공사관리자, manager=현장관리자, worker=일일입력'");

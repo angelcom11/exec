@@ -130,10 +130,10 @@ body.ro .bkbar{grid-template-columns:repeat(2,170px)}
 #unitTable input,#etcTable input,#auxTable input{height:30px;box-sizing:border-box}
 #unitTable input.t{width:170px}
 #auxTable{table-layout:fixed}
-#auxTable td:first-child{width:auto}
-#auxTable input.t{width:100%}
-#auxTable td:nth-child(2),#auxTable th:nth-child(2){width:110px}
-#auxTable input.a{width:100%}
+#auxTable td:first-child,#auxTable th:first-child{width:64px}#auxTable td:nth-child(2){width:auto}#auxTable td.ck input{width:18px;height:18px;margin:0;vertical-align:middle;cursor:pointer}
+#auxTable input.t{width:100%;text-align:left}
+#auxTable td:nth-child(3),#auxTable th:nth-child(3){width:120px}
+#auxTable input.a{width:100%}#auxTable input.u{width:100%;text-align:center}#auxTable input.p{width:100%;text-align:right}#auxTable th:nth-child(4){width:90px}#auxTable th:nth-child(5){width:150px}#auxTable td.c{text-align:center}
 #etcTable{table-layout:fixed}
 #etcTable td:first-child{width:auto}
 #etcTable input.t{width:100%}
@@ -153,12 +153,13 @@ td.lk select,td.lk input{cursor:not-allowed}
 .mside.lk small{font-weight:400;margin-left:6px}
 .mside.lk input,.mside.lk select{cursor:not-allowed}
 .hint{font-size:12px;color:var(--mute)}
-.site-grid{display:grid;grid-template-columns:360px 170px 90px 170px;gap:12px 20px;align-items:end}
+.site-grid{display:grid;grid-template-columns:300px 170px 130px 160px 120px 80px;gap:12px 16px;align-items:end}
 .site-grid .f{display:flex;flex-direction:column;gap:4px;margin:0}
 .site-grid .fl{font-size:13px;font-weight:700;line-height:1.2;white-space:nowrap}
-.site-grid input{width:100%;height:34px;box-sizing:border-box;padding:0 8px;font-size:14px}
+.site-grid input,.site-grid select{width:100%;height:34px;box-sizing:border-box;padding:0 8px;font-size:14px}
 .site-grid label.f-appr{grid-column:1}
 .site-grid #sMonth[readonly]{background:#f3f6fa;color:var(--ink);cursor:default}
+@media (max-width:1180px){.site-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.site-grid label:first-child{grid-column:1/-1}}
 @media (max-width:900px){.site-grid{grid-template-columns:1fr 1fr}.site-grid label:first-child,.site-grid label.f-appr{grid-column:1/-1}}
 @media (max-width:640px){.site-grid{grid-template-columns:1fr}}
 .toolbar{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
@@ -626,6 +627,144 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 body>*:not(main){flex:0 0 auto}
 body>main{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
 @media print{html,body{height:auto!important;display:block!important;overflow:visible!important}body>main{overflow:visible!important}}
+
+/* ---------------- 작업일보 · 도급금액 ---------------- */
+nav#nav button[hidden]{display:none}
+.dr-state{font-size:13px;margin-top:8px;color:#4a5566}
+.dr-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:6px}
+.dr-legend i{display:inline-block;width:14px;height:12px;border:1px solid #9aa5b4;vertical-align:-2px;margin-right:4px}
+.dr-legend i.au{background:#e6f4ea}.dr-legend i.ck{background:#fdf3dc}.dr-legend i.ip{background:#e3eefc}.dr-legend i.td{background:#fff;border-left:2px solid #d32f2f;border-right:2px solid #d32f2f}
+.dr-wrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px}
+@media screen{#tab-daily .dr-wrap{margin-left:-14px;margin-right:-14px}}
+.dr-sheet{width:1180px;margin:0 auto;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#111}
+table.dr{border-collapse:collapse;table-layout:fixed;width:100%;font-size:11.5px;font-variant-numeric:tabular-nums;margin-bottom:6px}
+table.dr td{border:1px solid #555;padding:2px 4px;height:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+table.dr td.dr-title{border:0;text-align:center;font-size:26px;font-weight:700;letter-spacing:4px;height:46px;text-decoration:underline;text-underline-offset:6px}
+table.dr tr.meta td{border:0;font-size:12.5px;font-weight:700;height:26px}
+table.dr tr.meta td.r{text-align:right}table.dr tr.meta td.c{text-align:center}
+table.dr td.hd{background:#dde6f2;font-weight:700;text-align:center;white-space:normal;line-height:1.15}
+table.dr td.hd.sc{background:#e5f1fb}
+table.dr td.hd.ap{width:34px}
+table.dr td.sign{height:54px}
+table.dr td.lb{background:#f5f7fa;font-weight:700;text-align:center;white-space:normal;line-height:1.2}
+table.dr td.lb.vt{line-height:1.25}
+table.dr td.lb.sc{background:#eef5fc}
+table.dr td.n{text-align:right}table.dr td.c{text-align:center}
+table.dr td.b,table.dr .b{font-weight:700}
+table.dr td.au{background:#e6f4ea;color:#14502a}
+table.dr td.ty{font-weight:700}
+table.dr td.wk{color:#333;font-size:11px}
+table.dr td.ip{background:#e3eefc;padding:0}
+table.dr td.ip input{width:100%;height:20px;border:0;background:transparent;padding:0 4px;font:inherit;font-weight:700;color:#173f86}
+table.dr td.ip input.n{text-align:right}
+table.dr td.ip input:focus{outline:2px solid var(--pri);outline-offset:-2px;background:#fff}
+table.dr td.ip input::placeholder{color:#7f97c2;font-weight:400}
+table.dr td.td{border-left:2px solid #d32f2f;border-right:2px solid #d32f2f}table.dr td.tdt{border-top:2px solid #d32f2f}table.dr td.tdb{border-bottom:2px solid #d32f2f}
+table.dr td.z,table.dr .z{color:#b7bfca}
+table.dr td.neg{color:#c62828}
+table.dr tr.today td{background:#fffbe8}
+table.dr tr.cum td{background:#fde4d4;font-weight:700}
+table.dr tr.today td.lb,table.dr tr.cum td.lb{background:#f5f7fa}
+table.dr td.sec{border:0;font-weight:700;font-size:12.5px;padding-left:0;height:24px}
+table.dr tr.sec2 td{background:#dbe9f7;font-weight:700}
+table.dr tr.grp td{background:#eef3f9;font-weight:700;white-space:normal;line-height:1.3}
+table.dr tr.grp.sep td{background:#f3ecfa}table.dr tr.grp.idle td{background:#f5f5f5;color:#555;font-weight:400}
+table.dr tr.grp td .gt{font-weight:400;color:#1b6b34;font-size:10.5px}
+table.dr tr.sub td{background:#fff8e1;font-weight:700;text-align:center}
+table.dr tr.sub td.n{text-align:right}
+table.dr tr.tot td{background:#fde4d4;font-weight:700;text-align:center;font-size:11.5px}
+table.dr tr.tot td.n{text-align:right}
+table.dr tr.warn td{background:#fff3f3;color:#b3261e;white-space:normal;font-weight:700}
+table.dr td.nm{font-weight:700}
+table.dr td.x{padding:0;text-align:center}
+textarea.r.nt{margin-top:3px;background:#fffdf3}
+/* 작업내용: 상반·하반 한 칸 안쪽 테두리 없음 (bx1 TYPE·STA │ bx2 일/굴진장 / bx3 작업내용 │ bx4 회 발파) */
+table.dr td.bx1{border-right:0;border-bottom:0}table.dr td.bx2{border-left:0;border-bottom:0;text-align:right;padding-right:6px}
+table.dr td.bx3{border-right:0;border-top:0}table.dr td.bx4{border-left:0;border-top:0;text-align:right;padding-right:6px}
+table.dr td.bx2,table.dr td.bx4{font-size:11px;letter-spacing:-.2px}table.dr td.lm{white-space:nowrap}table.dr td.lm span{color:#173f86;font-weight:700}table.dr td.ip.bl{padding:0 6px 0 0;color:#173f86;font-weight:700}
+table.dr td.lm{padding-right:3px!important}table.dr td.lm input.dri{width:32px;display:inline-block;text-align:right;padding:0 1px}
+table.dr td.sp{padding:0 4px}table.dr td.sp input.dri{width:40%;display:inline-block;vertical-align:middle}table.dr td.sp .stx{display:inline-block;margin-left:8px;color:#14502a}
+table.dr td.ipm{background:#fdf3dc;padding:0}
+table.dr td.nm{padding:0 2px}
+.dh{cursor:grab;color:#8a94a6;font-size:12px;padding:0 3px;user-select:none;display:inline-block}.dh:hover{color:#1f5fbf}
+table.dr td.x .dh{font-size:10px;padding:0 1px}table.dr td.x .drx{font-size:9px;padding:0 1px}tr.dragging{opacity:.45}tr.drop-b>td{box-shadow:inset 0 2px 0 #1f5fbf}tr.drop-a>td{box-shadow:inset 0 -2px 0 #1f5fbf}
+/* 단가 묶음: 굴진 구분마다 한 덩어리 (번갈아 색 + 굵은 구분선) */
+#tab-price table.pr-g{border-collapse:separate;border-spacing:0}
+#tab-price table.pr-g tr.pg td{background:#fff!important;border-color:#e3e9f1}
+#tab-price table.pr-g tr.pg.pg-b td{background:#f4f8fd!important}
+#tab-price table.pr-g tr.pg td[rowspan]{background:#eef3fa!important;font-weight:700}
+#tab-price table.pr-g tr.pg.pg-b td[rowspan]{background:#e3ecf7!important}
+#tab-price table.pr-g tr.gtop td{border-top:2.5px solid #5b7aa6!important}
+#tab-price table.pr-g tr:last-child td{border-bottom:2.5px solid #5b7aa6!important}
+#tab-price table.pr-g tr.pg td.c{color:#33507a;font-weight:600}
+#tab-price table.pr-g tr.pg input[data-lk]{opacity:.7}
+#tab-price table.pr-g td.gf{padding:2px 2px}#tab-price table.pr-g td.gf input{font-size:12.5px;padding:0 3px}#tab-price table.pr-g td.gf .gold{font-size:10.5px;font-weight:400;margin-top:2px;max-width:90px;white-space:normal}
+#tab-price table.pr-g tr.gkey td{font-weight:400!important;background:transparent!important;border-top:0!important;padding:2px 8px 6px;font-size:12px;color:#33507a;text-align:left}
+#tab-price table.pr-g tr.gkey td.gk b{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#173f86}
+#tab-price table.pr-g tr.gkey + tr.gtop td{border-top:2.5px solid #5b7aa6!important}
+#tab-price td.pr-types .pt1{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap}#tab-price td.pr-types .tags{display:flex;gap:4px;flex-wrap:nowrap}#tab-price td.pr-types select{width:auto;max-width:150px}
+table.dr td[data-unit]::after{content:attr(data-unit);font-size:.72em;color:#555;margin-left:.5px;font-weight:400}table.dr-adv td.lb.sc{white-space:nowrap;padding:0 1px;letter-spacing:-.6px;font-size:10px}table.dr-adv td[data-unit]{padding-left:1px;padding-right:2px;letter-spacing:-.3px}table.dr span.neg{color:#c62828}
+table.pr-t td.grpn{background:#f3f7fc;vertical-align:middle}table.pr-t td.dhc{padding:0 2px;width:16px}table.dr td.x{white-space:nowrap}td.nowrap{white-space:nowrap}td.nowrap .btn{margin-right:2px}
+table.dr input.dck{width:100%;height:20px;border:0;background:transparent;padding:0 3px;font:inherit;color:#6b4a00}
+table.dr input.dck.n{text-align:right}table.dr input.dck.c{text-align:center}
+table.dr td.nm input.dck{font-weight:700;color:#111}
+table.dr input.dck:focus,table.dr input.drNew:focus{outline:2px solid var(--pri);outline-offset:-2px;background:#fff}
+table.dr input.drNew{width:100%;height:19px;border:1px dashed #9aa5b4;border-radius:4px;background:#fff;font:inherit;font-size:11px;padding:0 6px}
+table.dr td.ip input.c{text-align:center}
+table.dr tr td.au.wk{color:#14502a;font-weight:400}
+table.dr td.hd.wh{background:#fff6c9}
+input.lockf,select.lockf,input[data-lk]{background:repeating-linear-gradient(135deg,#eef1f5 0 6px,#e3e7ed 6px 12px)!important;color:#9aa3af!important;cursor:not-allowed}
+.csvbar{margin-top:10px;gap:8px;align-items:center;flex-wrap:wrap}.csvbar .hint{font-size:11.5px}
+.pr-index{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 0 12px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.pr-index a{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:inherit;text-decoration:none;font-size:13px;font-weight:600}
+.pr-index a:hover{border-color:var(--pri);color:var(--pri)}.pr-index a i{font-style:normal;font-weight:500;font-size:11.5px;color:#b45309;background:#fff4e0;border-radius:6px;padding:1px 6px}
+.pr-index .sep{margin-left:8px;font-size:12px;font-weight:800;color:#1f3b63}
+.pr-sec{scroll-margin-top:60px}.pr-sec h2{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px}
+.pr-sec h2 .prn{font-size:12px;font-weight:600;color:#b45309;background:#fff4e0;border-radius:6px;padding:2px 8px}
+#tab-price .two-c{display:contents}
+#tab-price table.pr-t,#tab-price table.in{border-collapse:collapse}#tab-price table.pr-t th,#tab-price table.in th{background:#f1f5fa;font-weight:700;font-size:12.5px;padding:6px 8px;border:1px solid #dbe3ee;white-space:nowrap}
+#tab-price table.pr-t td,#tab-price table.in td{border:1px solid #e3e9f1;padding:3px 6px;vertical-align:middle}#tab-price table.pr-t tr:nth-child(even) td{background:#fbfcfe}
+.pr-split{display:flex;align-items:center;gap:10px;margin:22px 0 10px;font-weight:800;font-size:17px;color:#1f3b63}.pr-split::before,.pr-split::after{content:'';flex:1;border-top:2px solid #c9d6e8}
+table.dr-adv td{font-size:10.5px;letter-spacing:-.2px}table.dr-adv td.hd{font-size:10.5px}
+table.dr td.hd{white-space:nowrap;padding-left:1px;padding-right:1px}table.dr td.x{line-height:1}
+table.dr .drm{border:0;background:none;color:#1f5fbf;cursor:pointer;font-size:8px;padding:0 1px;line-height:1}table.dr .drx{border:0;background:none;color:#c62828;cursor:pointer;font-size:11px;padding:0;line-height:1}
+table.dr tr.add td{border-top:0;padding:1px 4px;height:18px}
+table.dr .drAdd{border:1px dashed #9aa5b4;background:#fff;border-radius:4px;font:inherit;font-size:11px;color:#1f5fbf;cursor:pointer;padding:0 8px}
+.dr-cols{display:grid;grid-template-columns:536px 1fr;gap:10px;align-items:start}
+.dr-foot{font-size:11px;color:#555;margin-top:4px}
+.xh{font-weight:400;color:#6b7685;font-size:10.5px}
+.dr-host .xh{display:none}
+.dr-host .dr-cols{grid-template-columns:536px 634px}
+/* 도급금액 */
+#prSheet .card h2 .hint{font-weight:400}
+.warnc{background:#fff8e1;border-color:#f1d58a}
+.pr-rates{display:flex;gap:18px;flex-wrap:wrap;font-size:13px}
+.pr-rates label{display:flex;align-items:center;gap:6px}
+input.pri{border:1px solid #b8cff2;background:#e3eefc;border-radius:4px;padding:3px 6px;font:inherit;font-weight:700;color:#173f86;text-align:right}
+input.pri[data-pk$="|name"],input.pri[data-pk$="|unit"],input.pri[data-pk$="|spec"],input.pri[data-pk^="desc|"]{text-align:left}
+table.pr-t{border-collapse:collapse}
+table.pr-t th{background:#dde6f2;font-size:12px;padding:4px 6px;border:1px solid var(--line)}
+table.pr-t td{border:1px solid var(--line);padding:3px 5px;font-size:13px}
+table.pr-g tr.gend td{border-bottom:2px solid #8fa3bf}
+.pr-types{min-width:230px;max-width:300px;white-space:normal}
+.pr-types .tags{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:4px}
+.pr-types .tags span{font-size:11.5px;background:#e6f4ea;border:1px solid #b5dcc0;color:#14502a;border-radius:4px;padding:1px 2px 1px 6px}
+.pr-types .tags span.old{background:#fff3f3;border-color:#f0b9b9;color:#b3261e}
+.pr-types .tags button{border:0;background:none;cursor:pointer;color:#888;padding:0 3px}
+.pr-types select{font-size:12px;max-width:100%}
+.pr-free{font-size:12.5px;background:#fff3f3;border:1px solid #f0b9b9;border-radius:6px;padding:6px 10px;margin-bottom:8px;line-height:1.8}
+.pr-free.ok{background:#f1faf3;border-color:#b5dcc0}
+.pr-free span{display:inline-block;background:#fff;border:1px solid #f0b9b9;border-radius:4px;padding:0 6px;margin:0 3px;font-size:12px}
+.pr-h3{font-size:13.5px;margin:12px 0 4px}
+.two-c{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:14px;align-items:start}
+@media (max-width:1300px){.two-c{grid-template-columns:1fr}}
+body.pr-daily section#tab-report{display:none!important}
+@page dr{size:A3 portrait;margin:8mm}
+@media print{body.pr-daily section#tab-daily{display:block!important;page:dr}body.pr-daily .dr-wrap{border:0;padding:0;overflow:visible}
+  body.pr-daily .dr-sheet{zoom:1!important;transform:scale(.912);transform-origin:0 0;margin:0}body.pr-daily .dr-wrap{width:1077px;height:auto}
+  body.pr-daily table.dr td{border-color:#222}body.pr-daily table.dr td.td{border-left-color:#d32f2f;border-right-color:#d32f2f}body.pr-daily table.dr td.tdt{border-top-color:#d32f2f}body.pr-daily table.dr td.tdb{border-bottom-color:#d32f2f}
+  body.pr-daily table.dr td.x.noprint{display:table-cell!important;padding:0!important;border-left:0!important;border-right:0!important}body.pr-daily table.dr col.xcol{width:0!important}body.pr-daily table.dr col.ncol{width:calc(var(--w) + 16px)!important}body.pr-daily table.dr col.scol{width:calc(var(--w) + 10px)!important}body.pr-daily table.dr tr.add{display:table-row!important}body.pr-daily table.dr tr.add td{height:0!important;padding:0!important;border-top:0!important;border-bottom:0!important;line-height:0;font-size:0}body.pr-daily table.dr tr.add input{display:none}body.pr-daily table.dr td.x>*{visibility:hidden}body.pr-daily *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.pr-daily table.dr td.ip input::placeholder{color:transparent}body.pr-daily .noprint{display:none!important}}
 </style>
 </head>
 <body>
@@ -645,10 +784,11 @@ body>main{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
 <div class="setup-banner" id="setupBanner" hidden><span id="setupMsg">🧙 이 현장의 초기 설정이 아직 끝나지 않았습니다.</span> <button type="button" class="btn s" id="btnOpenWizard">설정 마법사 열기</button></div>
 <div class="ro-banner" id="roBanner" hidden>🔒 작업자 계정입니다. 작업내용 입력만 저장되며 단위수량·설정은 보기만 할 수 있습니다.</div>
 <nav id="nav">
-  <button data-tab="report" class="on">📊 굴착관리도</button>
+  <button data-tab="daily" class="mgr-only on">📋 작업일보</button>
   <button data-tab="input">📝 작업내용 입력</button>
+  <button data-tab="report">📊 굴착관리도</button>
   <button data-tab="cycle">⏱️ 사이클 타임</button>
-  <button data-tab="units">📐 단위수량</button>
+  <button data-tab="price" id="navPrice">💰 도급금액 및 단위수량</button>
   <button data-tab="settings">⚙️ 설정 · 백업</button>
   <a class="nav-help" id="navHelp" href="/help">❓ 사용법</a>
 </nav>
@@ -716,24 +856,29 @@ body>main{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
   <div class="cy-wrap" id="cyWrap"><div class="cy-sheet" id="cySheet"></div></div>
 </section>
 
-<!-- ================= 굴착관리도 ================= -->
-<section id="tab-report">
+<!-- ================= 작업일보 (관리자) ================= -->
+<section id="tab-daily">
   <div class="card noprint">
-    <div class="row rbar">
-      <button class="btn" onclick="window.print()">🖨️ 인쇄 / PDF 저장 (A3 가로)</button>
-      <div class="mnav" role="group" aria-label="관리도 달 이동"><button type="button" class="btn g" id="rPrev" title="전월 관리도 보기">◀ 전월</button><button type="button" class="btn g" id="rCur" title="지금 관리 기간으로 돌아가기">당월</button><button type="button" class="btn g" id="rNext" title="다음월 관리도 보기">다음월 ▶</button><span class="mnav-l" id="rMon"></span></div>
-      <button class="btn g" id="btnXlsOpen" title="당월분 · 연도별 · 전체 중에서 골라 엑셀 파일(.xlsx)로 내보냅니다">📥 엑셀로 내보내기</button>
-      <label class="btn g chk"><input type="checkbox" id="showJong"> <span><span id="showJongLbl">종점방향</span> 표시</span></label>
-      <button class="btn g" id="btnEditSite" title="설정의 현장명으로 이동 (공사명은 전체 관리자가 정합니다)">✏️ 현장명 변경</button>
-      <button class="btn g" id="btnZoom" title="화면 폭에 맞춰 보기 ↔ 원래 크기로 보기">🔍 원래 크기로 보기</button>
-      <span class="hint">미달 사유는 작업내용 입력의 ‘미달 사유’ 칸에서 자동으로 모입니다.</span>
+    <div class="toolbar">
+      <label class="f"><span class="fl">날짜</span><input type="date" id="drDate"></label>
+      <div class="f"><span class="fl">&nbsp;</span><div class="mnav" role="group" aria-label="작업일보 날짜 이동"><button type="button" class="btn g" id="drPrev">◀ 전날</button><button type="button" class="btn g" id="drToday">당일</button><button type="button" class="btn g" id="drNext">다음날 ▶</button></div></div>
+      <div class="sp"></div>
+      <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
+        <button type="button" class="btn g" id="drXls" title="이 날짜 작업일보를 엑셀 한 장으로">📥 엑셀 (당일)</button>
+        <button type="button" class="btn g" id="drXlsM" title="이 관리 기간에 저장된 작업일보를 날짜마다 시트 하나씩 (엑셀 작업일보처럼)">📥 엑셀 (월분)</button>
+        <button type="button" class="btn g" id="drDel" hidden>🗑 이 날 작업일보 지우기</button>
+        <button type="button" class="btn" id="drPrint">🖨️ 인쇄 (A3 세로)</button></div></div>
     </div>
+    <div class="dr-state" id="drState"></div>
+    <div class="dr-legend"><span><i class="au"></i>자동 — 작업내용 입력 · 도급금액에서</span><span><i class="ip"></i>입력 칸</span><span><i class="ck"></i>💰 도급금액 투입 단가와 연결 (고치면 같이 바뀜)</span><span><i class="td"></i>금일</span></div>
   </div>
-  <div class="rep-wrap" id="report"></div>
+  <div class="dr-wrap" id="drSheet"></div>
 </section>
 
-<!-- ================= 단위수량 ================= -->
-<section id="tab-units" hidden>
+<!-- ================= 도급금액 (관리자) ================= -->
+<section id="tab-price" hidden><div id="prSheet"></div>
+  <!-- 단위수량 (도급금액과 한 탭) -->
+  <div class="pr-split mgr-only"><span>📐 단위수량</span></div>
   <div class="card">
     <h2>단위수량 (TYPE별 1회 굴진 기준)</h2>
     <p class="hint">계획 굴진량 = 굴진장, 숏크리트 설계량 = 숏크리트 단위수량 × 계획 굴진량, 락볼트 = 1일 시공 개수. TYPE에 없는 작업명(굴착준비·Shutdown 등)은 0으로 계산됩니다.</p>
@@ -752,22 +897,40 @@ body>main{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
     <div class="row ubar" style="margin-top:10px"><button class="btn g" id="btnAddEtc">+ 기타 작업 추가</button></div>
   </div>
   <div class="card">
-    <h2>보조공법 <span class="hint">— 작업내용 입력의 보조공법 드롭다운 목록으로 쓰입니다 (선택 시 약어가 저장·표시됨)</span></h2>
+    <h2>➕ 보조공법 및 기타 <span class="hint">— ‘작업내용 입력 목록’에 체크하면 작업내용 입력의 보조공법 드롭다운에 나오고(약어 저장·표시), 단위·단가를 넣으면 작업일보 기성 ‘보조공법 및 기타’에 들어갑니다</span></h2>
     <div class="scroll"><table class="in" id="auxTable"></table></div>
-    <div class="row ubar" style="margin-top:10px"><button class="btn g" id="btnAddAux">+ 보조공법 추가</button></div>
+    <div class="row ubar" style="margin-top:10px"><button class="btn g" id="btnAddAux">+ 항목 추가</button></div>
   </div>
+</section>
+
+<!-- ================= 굴착관리도 ================= -->
+<section id="tab-report" hidden>
+  <div class="card noprint">
+    <div class="row rbar">
+      <button class="btn" onclick="window.print()">🖨️ 인쇄 / PDF 저장 (A3 가로)</button>
+      <div class="mnav" role="group" aria-label="관리도 달 이동"><button type="button" class="btn g" id="rPrev" title="전월 관리도 보기">◀ 전월</button><button type="button" class="btn g" id="rCur" title="지금 관리 기간으로 돌아가기">당월</button><button type="button" class="btn g" id="rNext" title="다음월 관리도 보기">다음월 ▶</button><span class="mnav-l" id="rMon"></span></div>
+      <button class="btn g" id="btnXlsOpen" title="당월분 · 연도별 · 전체 중에서 골라 엑셀 파일(.xlsx)로 내보냅니다">📥 엑셀로 내보내기</button>
+      <label class="btn g chk"><input type="checkbox" id="showJong"> <span><span id="showJongLbl">종점방향</span> 표시</span></label>
+      <button class="btn g" id="btnEditSite" title="설정의 현장명으로 이동 (공사명은 전체 관리자가 정합니다)">✏️ 현장명 변경</button>
+      <button class="btn g" id="btnZoom" title="화면 폭에 맞춰 보기 ↔ 원래 크기로 보기">🔍 원래 크기로 보기</button>
+      <span class="hint">미달 사유는 작업내용 입력의 ‘미달 사유’ 칸에서 자동으로 모입니다.</span>
+    </div>
+  </div>
+  <div class="rep-wrap" id="report"></div>
 </section>
 
 <!-- ================= 설정 ================= -->
 <section id="tab-settings" hidden>
+  <div id="prRates" class="mgr-only"></div>
   <div class="card">
     <h2 style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">현장 정보</h2>
     <div class="site-grid">
       <label class="f"><span class="fl">공사명</span><input id="sProject" readonly title="공사명은 전체 관리자가 공사명·현장 관리에서 바꿉니다" style="background:#f3f6fa"></label>
       <label class="f"><span class="fl">현장명</span><input id="sSite" placeholder="예: 작업구 #3"></label>
-      <label class="f"><span class="fl">관리 기간 시작</span><input type="date" id="pStart"></label>
-      <label class="f"><span class="fl">일수</span><input type="number" id="pDays" min="1" max="45" inputmode="numeric"></label>
       <label class="f"><span class="fl">관리도 제목 연월 <span class="hint">(자동)</span></span><input type="text" id="sMonth" readonly tabindex="-1" title="관리 기간의 시작 달과 끝 달 사이(기간 가운데 날짜)의 달로 자동으로 정해집니다"></label>
+      <label class="f"><span class="fl">관리 기간 시작</span><input type="date" id="pStart"></label>
+      <label class="f"><span class="fl" title="마감일 다음날이 관리 기간 시작일">월 마감일</span><select id="pClose" title="마감일 다음날이 관리 기간 시작일입니다 (굴착관리도 · 사이클 타임 · 작업일보에 같이 적용)"></select></label>
+      <label class="f"><span class="fl">일수</span><input type="number" id="pDays" min="1" max="45" inputmode="numeric"></label>
       <label class="f f-appr"><span class="fl">결재란 <span class="hint">(쉼표로 구분)</span></span><input id="sAppr"></label>
     </div>
     <h3 style="margin:16px 0 6px;font-size:14px">👷 현장 직원 <span class="hint">— 사이클 타임 주간·야간 담당자 목록에 나옵니다</span></h3>
@@ -954,7 +1117,7 @@ function emptyState() {
   return {
     siteName: '', month: `${first.getFullYear()}-${pad(first.getMonth()+1)}`,
     periodStart: iso(first), periodDays: Math.round((next - first) / 864e5),
-    approvals: [], units: [], etcTypes: [], aux: [],
+    approvals: [], units: [], etcTypes: [], aux: [], ptypes: [],
     dirs: { s: emptyDir('', true), e: emptyDir('', false), c: emptyDir('', false), d: emptyDir('', false) },
   };
 }
@@ -971,7 +1134,7 @@ function askYesNo(msg) {
     document.addEventListener('keydown', key);
   });
 }
-function blankSide() { return { type: '', design: '', plan: '', act: '', sc: '', rb: '', aux: '', reason: '' }; }
+function blankSide() { return { type: '', design: '', plan: '', act: '', sc: '', rb: '', aux: '', reason: '', note: '' }; }
 const blankDay = () => ({ u: blankSide(), l: blankSide(), f: blankSide() });
 
 let S = null;          // boot() 에서 서버 데이터로 채움
@@ -1041,11 +1204,20 @@ function periodMonth(start = S.periodStart, days = S.periodDays) {
   if (!start) return S && S.month || '';
   const m = addDays(start, Math.floor((Math.max(1, +days || 1) - 1) / 2)); return m.slice(0, 7);
 }
+// 월 마감일: 관리 기간 시작 전날이 마감일 (31 = 말일). 기간은 ‘전달 마감일 다음날 ~ 이번 달 마감일’
+const lastDayOf = (y, m) => new Date(y, m + 1, 0).getDate();
+function closeDayOf(start = S.periodStart) { const p = parse(addDays(start, -1)); return p.getDate() === lastDayOf(p.getFullYear(), p.getMonth()) ? 31 : p.getDate(); }
+const closeDate = (y, m, cd) => iso(new Date(y, m, Math.min(cd, lastDayOf(y, m))));
+// 지금 관리 기간에서 n번째 다음(음수면 이전) 기간의 시작일
+function periodStartAt(n, start = S.periodStart) { const c = parse(addDays(start, -1)), cd = closeDayOf(start); return addDays(closeDate(c.getFullYear(), c.getMonth() + n, cd), 1); }
+function periodContaining(d) { let n = 0; while (periodStartAt(n) > d) n--; while (periodStartAt(n + 1) <= d) n++;
+  const start = periodStartAt(n), days = Math.round((parse(periodStartAt(n + 1)) - parse(start)) / 864e5); return { n, start, days, month: periodMonth(start, days) }; }
 function periodDates() { const a = []; for (let i = 0; i < S.periodDays; i++) a.push(addDays(S.periodStart, i)); return a; }
 
 /* ---------------- 계산 엔진 ---------------- */
 const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
-const unitOf = t => S.units.find(u => u.type.trim() === String(t || '').trim());
+const ptypeOf = t => (S.ptypes || []).find(x => x.key === String(t || '').trim());   // 단가 묶음 TYPE (지보 패턴_단면_…)
+const unitOf = t => { t = String(t || '').trim(); const f = s => S.units.find(u => u.type.trim() === s); const p = ptypeOf(t); return f(t) || (p && p.sp ? f(p.sp) : undefined); };   // 긴 TYPE 이름은 지보 패턴의 단위수량을 씀
 function calcSide(side, rec) {
   const r = rec || blankSide();
   const u = unitOf(r.type);
@@ -1059,7 +1231,7 @@ function calcSide(side, rec) {
   // 락볼트 설계 = 단위수량(개/일), 계획 굴진이 있는 날만 / 시공 = 직접 입력
   const rbD = (u && plan > 0) ? (num(u.rb[i]) || 0) : 0;
   const rbA = num(r.rb) || 0;
-  return { type: r.type || '', design: r.design || r.type || '', autoPlan, plan, act, scD, scA, rbD, rbA, aux: r.aux || '', reason: r.reason || '',
+  return { type: r.type || '', design: r.design || r.type || '', autoPlan, plan, act, scD, scA, rbD, rbA, aux: r.aux || '', reason: r.reason || '', note: r.note || '',
            planOv: num(r.plan) != null, actOv: num(r.act) != null };
 }
 function dayCalc(dirKey, date) {
@@ -1130,7 +1302,7 @@ function renderInput() {
     return `${t.getFullYear()}.${pad(t.getMonth()+1)}.${pad(t.getDate())} <span class="${w===0||w===6?'we':''}">(${WD[w]})</span>`; };
   document.getElementById('pRange').innerHTML = `${fmtD(dates[0])}<span class="sep">~</span>${fmtD(dates[dates.length-1])}<span class="days">${dates.length}일</span>`;
   document.getElementById('typeList').innerHTML =
-    [...S.units.map(u => u.type), ...(S.etcTypes || [])].map(t => `<option value="${esc(t)}">`).join('');
+    [...new Set([...(S.ptypes || []).map(x => x.key), ...S.units.map(u => u.type), ...(S.etcTypes || [])])].map(t => `<option value="${esc(t)}">`).join('');
   document.getElementById('auxList').innerHTML = S.aux.map(a => `<option value="${esc(a[1])}">${esc(a[0])}</option>`).join('');
   document.getElementById('dirCards').innerHTML = dirs.length
     ? dirs.map(k => dirCard(k, dates)).join('')
@@ -1148,7 +1320,7 @@ function renderInput() {
   });
 }
 // 전체 작업내용: 작업이 입력된 날짜만 보여 줌
-const dayEntered = rec => !!rec && (['u', 'l', 'f'].some(s => sideUsed(rec[s])) || !!(rec.u && rec.u.reason));
+const dayEntered = rec => !!rec && (['u', 'l', 'f'].some(s => sideUsed(rec[s])) || !!(rec.u && (rec.u.reason || rec.u.note)));
 const editDays = new Set();
 const editBtn = (k, d, long) => { const on = editDays.has(k + '|' + d);
   return `<button type="button" class="btn ${on ? '' : 'g'} s ed-b" data-edit="${d}" title="${on ? '수정 끝내기' : '이 날짜 작업내용 수정'}">${on ? '✅ 완료' : long ? '✏️ 작업내용 수정' : '✏️ 수정'}</button>`; };
@@ -1209,7 +1381,7 @@ function dirCard(k, dates) {
     const c = dayCalc(k, d); const dt = parse(d); const wd = dt.getDay();
     const st = sta[d];
     const dcell = (rs) => `<td class="d ${wd===0||wd===6?'we':''}"${rs ? ` rowspan="${rs}"` : ''}>${dt.getMonth()+1}/${dt.getDate()}<br><small>(${WD[wd]})</small></td>`;
-    const reason = (rs) => `<td${rs ? ` rowspan="${rs}"` : ''}><textarea class="r" rows="${rs ? 2 : 1}" data-k="${d}|u|reason" placeholder="${['u','l','f'].some(x => c[x].act < c[x].plan - 1e-9)?'⚠ 계획 미달 — 사유 입력':''}">${esc(rec.u.reason)}</textarea></td>`;
+    const reason = (rs) => `<td${rs ? ` rowspan="${rs}"` : ''}><textarea class="r" rows="${rs ? 2 : 1}" data-k="${d}|u|reason" placeholder="${['u','l','f'].some(x => c[x].act < c[x].plan - 1e-9)?'⚠ 계획 미달 — 사유 입력':'미달 사유'}">${esc(rec.u.reason)}</textarea><textarea class="r nt" rows="1" data-k="${d}|u|note" placeholder="특기사항">${esc(rec.u.note)}</textarea></td>`;
     const copy = (rs) => `<td${rs ? ` rowspan="${rs}"` : ''}><button class="btn g s" data-copy="${d}" title="전날 내용 복사">⧉<span class="cp-t"> 전날</span></button>${editBtn(k, d)}</td>`;
     const tcls = (d === today ? 'today' : '') + (editDays.has(k + '|' + d) ? ' editing' : '');
     if (wide) {
@@ -1287,6 +1459,7 @@ function mobileCards(k, dates, sta) {
       <summary><span class="md-date ${wd===0||wd===6?'we':''}">${dt.getMonth()+1}/${dt.getDate()} (${WD[wd]})</span><span class="md-sum">${sum}</span>${short ? '<span class="md-flag">미달</span>' : ''}</summary>
       <div class="mday-body">${side(d,'u',rec.u,c.u,sta[d],lk.u)}${side(d,'l',rec.l,c.l,sta[d],lk.l)}${side(d,'f',rec.f,c.f,sta[d],lk.f)}
         <label class="fld"><span>미달 사유${short ? ' <b style="color:var(--bad)">⚠ 계획 미달</b>' : ''}</span><textarea data-k="${d}|u|reason" rows="2">${esc(rec.u.reason)}</textarea></label>
+        <label class="fld"><span>특기사항 <span class="hint">작업일보에 표시</span></span><textarea data-k="${d}|u|note" rows="2">${esc(rec.u.note || '')}</textarea></label>
         <div class="mday-foot"><button class="btn g s" data-copy="${d}">⧉ 전날 내용 복사</button>${editBtn(k, d, true)}</div></div></details>`;
   }).join('')}</div>`;
 }
@@ -1307,9 +1480,10 @@ function typeSelect(d, s, val) {
   const units = S.units.map(u => u.type).filter(Boolean);
   const etc = (S.etcTypes || []).filter(Boolean);
   const opt = t => `<option value="${esc(t)}"${t === val ? ' selected' : ''}>${esc(t)}</option>`;
-  let o = `<option value=""${val ? '' : ' selected'}>— 선택 —</option><optgroup label="단위수량 TYPE">${units.map(opt).join('')}</optgroup>`;
+  const pts = (S.ptypes || []).map(x => x.key);
+  let o = `<option value=""${val ? '' : ' selected'}>— 선택 —</option>${pts.length ? `<optgroup label="단가 묶음 TYPE (지보 패턴_단면_발파 패턴_굴진방향_구분_선형 TYPE)">${pts.map(opt).join('')}</optgroup>` : ''}<optgroup label="단위수량 TYPE">${units.filter(t => !pts.includes(t)).map(opt).join('')}</optgroup>`;
   if (etc.length) o += `<optgroup label="기타 작업 (굴진 0)">${etc.map(opt).join('')}</optgroup>`;
-  if (val && !units.includes(val) && !etc.includes(val)) o += `<optgroup label="목록에 없음">${opt(val)}</optgroup>`;
+  if (val && !units.includes(val) && !etc.includes(val) && !pts.includes(val)) o += `<optgroup label="목록에 없음">${opt(val)}</optgroup>`;
   return `<select class="t ${typeClass(val)}" data-k="${d}|${s}|type" title="${esc(val)}">${o}</select>`;
 }
 function esc(v) { return String(v ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
@@ -1355,13 +1529,18 @@ document.getElementById('dirCards').addEventListener('click', e => {
 function copyPrevDay(k, d) {
   const prev = S.dirs[k].days[addDays(d, -1)];
   if (!prev) { toast('전날 기록이 없습니다'); return false; }
-  const c = JSON.parse(JSON.stringify(prev)); c.u.reason = '';
+  const c = JSON.parse(JSON.stringify(prev)); c.u.reason = ''; c.u.note = '';
   ['u', 'l', 'f'].forEach(x => { c[x] = Object.assign(blankSide(), c[x] || {}); c[x].act = ''; c[x].sc = ''; c[x].rb = ''; });
   S.dirs[k].days[d] = c; save(); toast(`${d}에 전날 TYPE/공법 복사`); return true;
 }
 // 관리 기간(설정 · 백업) — 바꾸면 관리도 제목 연월도 기간 기준으로 다시 정함
-document.getElementById('pStart').addEventListener('change', e => { if (e.target.value) { S.periodStart = e.target.value; S.month = periodMonth(); save(); renderSettings(); } });
-document.getElementById('pDays').addEventListener('change', e => { S.periodDays = Math.max(1, Math.min(45, +e.target.value || 31)); S.month = periodMonth(); save(); renderSettings(); });
+document.getElementById('pStart').addEventListener('change', e => { if (e.target.value) { S.periodStart = e.target.value;   // 마감일 = 시작 전날, 일수 = 다음 마감일까지
+  S.periodDays = Math.round((parse(periodStartAt(1)) - parse(S.periodStart)) / 864e5); S.month = periodMonth(); save(); render(); } });
+document.getElementById('pClose').addEventListener('change', e => {   // 마감일을 바꾸면: 관리도 제목 달의 마감일에 끝나는 기간으로
+  const cd = +e.target.value, [y, m] = (S.month || periodMonth()).split('-').map(Number), end = closeDate(y, m - 1, cd), start = addDays(closeDate(y, m - 2, cd), 1);
+  S.periodStart = start; S.periodDays = Math.round((parse(end) - parse(start)) / 864e5) + 1; S.month = periodMonth(); save(); render();
+  toast(`월 마감일 ${cd === 31 ? '말일' : cd + '일'} — 관리 기간 ${start} ~ ${end} (${S.periodDays}일)`); });
+document.getElementById('pDays').addEventListener('change', e => { S.periodDays = Math.max(1, Math.min(45, +e.target.value || 31)); S.month = periodMonth(); save(); render(); });
 function shiftMonth(n) {
   const d = parse(S.periodStart); d.setMonth(d.getMonth() + n); S.periodStart = iso(d);
   const end = new Date(d); end.setMonth(end.getMonth() + 1); S.periodDays = Math.round((end - d) / 864e5);
@@ -1401,7 +1580,8 @@ function renderDayModal() {
     return `<section class="dm-dir" data-dir="${k}"><div class="dm-dt"><b>🧭 ${esc(dirTitle(k))}</b>${D.name ? `<span class="badge">${esc(D.name)}</span>` : ''}
         <button type="button" class="btn g s" data-copy="${d}">⧉ 전날 TYPE/공법 복사</button></div>
       ${mSide(d, 'u', rec.u, c.u, st, lk.u)}${mSide(d, 'l', rec.l, c.l, st, lk.l)}${mSide(d, 'f', rec.f, c.f, st, lk.f)}
-      <label class="fld"><span>미달 사유${short ? ' <b style="color:var(--bad)">⚠ 계획 미달</b>' : ''}</span><textarea data-k="${d}|u|reason" rows="2">${esc(rec.u.reason)}</textarea></label></section>`;
+      <label class="fld"><span>미달 사유${short ? ' <b style="color:var(--bad)">⚠ 계획 미달</b>' : ''}</span><textarea data-k="${d}|u|reason" rows="2">${esc(rec.u.reason)}</textarea></label>
+        <label class="fld"><span>특기사항 <span class="hint">작업일보에 표시</span></span><textarea data-k="${d}|u|note" rows="2">${esc(rec.u.note || '')}</textarea></label></section>`;
   }).join('') : '<p class="hint">사용 중인 방향이 없습니다. ⚙️ 설정 → 방향 설정에서 ‘사용’을 체크하세요.</p>';
 }
 document.getElementById('dmDate').addEventListener('change', e => { if (e.target.value) { DM.date = e.target.value; renderDayModal(); } });
@@ -1576,9 +1756,7 @@ function renderReport() {
 const REP = { off: 0 };
 function periodAt(n) {   // 지금 관리 기간에서 n달 옮긴 기간 (같은 시작일, 끝은 다음 기간 시작 전날)
   if (!n) return { start: S.periodStart, days: S.periodDays, month: periodMonth() };
-  const base = parse(S.periodStart), day = base.getDate();
-  const at = k => { const y = base.getFullYear(), m = base.getMonth() + k, last = new Date(y, m + 1, 0).getDate(); return iso(new Date(y, m, Math.min(day, last))); };
-  const start = at(n), days = Math.round((parse(at(n + 1)) - parse(start)) / 864e5);
+  const start = periodStartAt(n), days = Math.round((parse(periodStartAt(n + 1)) - parse(start)) / 864e5);   // 월 마감일 기준
   return { start, days, month: periodMonth(start, days) };
 }
 const repPeriod = () => periodAt(REP.off);
@@ -1643,7 +1821,7 @@ async function xlsxFromHtml(o) {
     const Y = grid(boxes.flatMap(b => [b.y0, b.y1]));
     const idx = (arr, v) => { let best = 0; arr.forEach((a, i) => { if (Math.abs(a - v) < Math.abs(arr[best] - v)) best = i; }); return best; };
     const ws = wb.addWorksheet(pg.sheet, { views: [{ showGridLines: false }],
-      pageSetup: { paperSize: 8, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: o.onePage ? 1 : 0, horizontalCentered: true,
+      pageSetup: { paperSize: 8, orientation: o.orientation || 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: o.onePage ? 1 : 0, horizontalCentered: true,
         margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 } } });   // 8 = A3
     for (let i = 0; i < X.length - 1; i++) ws.getColumn(i + 1).width = Math.max(o.minColW ?? 0.6, (X[i + 1] - X[i]) / 7);   // 사이클 타임은 1분 칸이 아주 좁아서 최소 폭을 더 작게
     for (let j = 0; j < Y.length - 1; j++) ws.getRow(j + 1).height = Math.max(3, (Y[j + 1] - Y[j]) * 0.75);
@@ -1672,7 +1850,8 @@ async function xlsxFromHtml(o) {
       let value = text, numFmt = null;
       const isNum = el.matches('.num, .n');
       if (el.dataset.v != null && el.dataset.v !== '') { value = +el.dataset.v; numFmt = el.dataset.nf || null; }
-      else if (isNum && /^-?[\d,]+(\.\d+)?$/.test(text)) { const dp = (text.split('.')[1] || '').length; value = +text.replace(/,/g, ''); numFmt = dp ? '0.' + '0'.repeat(dp) : '0'; }
+      else if (isNum && /^-?[\d,]+(\.\d+)?$/.test(text)) { const dp = (text.split('.')[1] || '').length; value = +text.replace(/,/g, ''); const th = text.includes(',') ? '#,##' : ''; numFmt = th + (dp ? '0.' + '0'.repeat(dp) : '0'); }   // 쉼표가 있던 숫자(작업일보 금액)는 엑셀에서도 천 단위 쉼표
+      if (numFmt && el.dataset.unit && !numFmt.includes('%')) numFmt += `"${el.dataset.unit}"`;   // 단위 (작업일보 굴진현황 m · 숏크리트 m³)
       else if (isNum && /^-?\d+(\.\d+)?%$/.test(text)) { value = +text.slice(0, -1) / 100; numFmt = '0%'; }
       const cell = ws.getCell(r1, c1);
       let rich = typeof value === 'string' && value && !el.querySelector('br') ? richRuns(el, font0(ts)) : null;   // 글자마다 색이 다르면 서식 있는 텍스트로
@@ -1793,8 +1972,7 @@ function exportXlsx() {   // 당월분: 화면에 보이는 달 한 장 (전월�
 }
 // 전체: 지금 관리 기간과 같은 시작일(예: 매달 21일)로 달마다 기간을 나눠, 작업내용이 있는 달마다 시트 하나
 function monthPeriods() {
-  const base = parse(S.periodStart), day = base.getDate();
-  const startAt = n => { const y = base.getFullYear(), m = base.getMonth() + n, last = new Date(y, m + 1, 0).getDate(); return iso(new Date(y, m, Math.min(day, last))); };
+  const startAt = n => periodStartAt(n);   // 월 마감일 다음날부터
   const dirs = Object.keys(DIRS).filter(k => S.dirs[k].enabled);
   const recDates = dirs.flatMap(k => Object.keys(S.dirs[k].days).filter(d => dayEntered(S.dirs[k].days[d]))).sort();
   const lo = recDates[0] && recDates[0] < S.periodStart ? recDates[0] : S.periodStart;
@@ -1885,11 +2063,19 @@ function renderUnits() {
       <td><button class="btn g s" data-del="${i}">삭제</button></td></tr>`;
   });
   document.getElementById('unitTable').innerHTML = h + '</tbody>';
-  document.getElementById('auxTable').innerHTML = `<thead><tr><th>공법명</th><th>약어</th><th></th></tr></thead><tbody>${
-    S.aux.map((a, i) => `<tr><td><input class="t" data-a="${i}|0" value="${esc(a[0])}"></td><td><input class="a" data-a="${i}|1" value="${esc(a[1])}"></td>
-      <td><button class="btn g s" data-adel="${i}">삭제</button></td></tr>`).join('')}</tbody>`;
+  if (window.DR && DR.renderAux) DR.renderAux();   // 보조공법 및 기타 (daily.js)
   renderEtc();
+  lockFull();
 }
+
+/* 단위수량: 전단면에 값이 있으면 같은 항목의 상반·하반 칸 잠금 (작업내용 입력은 원래 있는 상반·하반↔전단면 잠금을 씀) */
+function lockFull() {
+  const setL = (e, on) => { if (on) { e.disabled = true; e.dataset.lk = '1'; e.classList.add('lockf'); } else if (e.dataset.lk) { e.disabled = false; delete e.dataset.lk; e.classList.remove('lockf'); } };
+  (S.units || []).forEach((u, i) => ['adv', 'sc', 'rb'].forEach(k => { const f = document.querySelector(`#unitTable [data-u="${i}|${k}|2"]`), on = String(f ? f.value : (u[k][2] ?? '')).trim() !== '';
+    [0, 1].forEach(j => { const e = document.querySelector(`#unitTable [data-u="${i}|${k}|${j}"]`); if (e) setL(e, on); }); }));
+}
+document.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.u && t.dataset.u.endsWith('|2')) lockFull(); });
+document.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.u) setTimeout(lockFull, 0); });
 function renderEtc() {
   document.getElementById('etcTable').innerHTML = `<thead><tr><th>작업명</th><th></th></tr></thead><tbody>${
     S.etcTypes.map((t, i) => `<tr><td><input class="t" data-e="${i}" value="${esc(t)}"></td>
@@ -1931,6 +2117,25 @@ function parseCsv(text) {
   if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
   return rows.filter(r => r.some(v => v.trim() !== ''));
 }
+/* 공통 CSV 내보내기 · 불러오기 막대 — o: { key, file, head, rows(), apply(rows) → 알림 글 } (불러오기는 표 전체를 CSV 내용으로 바꿈) */
+function csvTools(host, o) {
+  if (!host) return;
+  host.querySelectorAll(`.csvbar[data-csv="${o.key}"]`).forEach(x => x.remove());
+  const bar = document.createElement('div'); bar.className = 'row ubar csvbar noprint'; bar.dataset.csv = o.key;
+  bar.innerHTML = `<button type="button" class="btn g ucsv csv-out">⬇️ CSV 내보내기</button><label class="btn g ucsv ro-hide" style="cursor:pointer">📂 CSV 불러오기<input type="file" accept=".csv,text/csv" hidden></label><span class="hint">열: ${esc(o.head.join(' · '))}${o.hint ? ' — ' + esc(o.hint) : ''}</span>`;
+  bar.querySelector('.csv-out').onclick = () => { download(`${o.file}_${safeName(S.siteName)}_${iso(new Date())}.csv`, '\ufeff' + [o.head, ...o.rows()].map(csvLine).join('\r\n'), 'text/csv'); toast(`${o.file} CSV를 내보냈습니다.`); };
+  bar.querySelector('input').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    let rows = parseCsv(await f.text()).map(r => r.map(v => String(v ?? '').trim()));
+    if (rows.length && rows[0][0].replace(/\s/g, '') === o.head[0].replace(/\s/g, '')) rows = rows.slice(1);
+    if (!rows.length) { alert('CSV에 데이터가 없습니다.'); return; }
+    try { const msg = await o.apply(rows); if (msg) toast(msg); }
+    catch (err) { alert('CSV를 불러오지 못했습니다. 아무것도 바뀌지 않았습니다.\n\n' + err.message); }
+  };
+  host.appendChild(bar);
+}
+const csvNum = (v, what) => { const t = String(v ?? '').replace(/,/g, '').trim(); if (t === '') return null; if (!isFinite(+t)) throw new Error(`${what}: '${v}'은 숫자가 아닙니다.`); return +t; };
+const csvOX = v => /^(o|y|yes|true|1|사용|예|✓|☑)$/i.test(String(v || '').trim());
 document.getElementById('btnUnitCsv').onclick = () => {
   const rows = [UNIT_CSV_HEAD, ...S.units.map(u => [u.type, ...['adv', 'sc', 'rb'].flatMap(g => [0, 1, 2].map(j => u[g][j] ?? ''))])];
   const name = (S.siteName || '현장').replace(/[\\/:*?"<>|]/g, '_');
@@ -1970,7 +2175,7 @@ document.getElementById('fileUnitCsv').onchange = e => {
 document.getElementById('btnAddUnit').onclick = () => { S.units.push({ type: '새 TYPE', adv: ['','',''], sc: ['','',''], rb: ['','',''] }); save(); renderUnits(); };
 document.getElementById('auxTable').addEventListener('change', e => { const k = e.target.dataset.a; if (!k) return; const [i, j] = k.split('|'); S.aux[i][j] = e.target.value.trim(); save(); });
 document.getElementById('auxTable').addEventListener('click', e => { const i = e.target.dataset.adel; if (i != null) { S.aux.splice(i, 1); save(); renderUnits(); } });
-document.getElementById('btnAddAux').onclick = () => { S.aux.push(['', '']); save(); renderUnits(); };
+document.getElementById('btnAddAux').onclick = () => DR.addAux();
 
 /* ---------------- 설정 ---------------- */
 function renderSettings() {
@@ -1978,6 +2183,7 @@ function renderSettings() {
   document.getElementById('sSite').value = S.partName || '';
   S.month = periodMonth(); document.getElementById('sMonth').value = S.month ? `${S.month.slice(0, 4)}년 ${+S.month.slice(5)}월` : '';
   document.getElementById('pStart').value = S.periodStart;
+  { const pc = document.getElementById('pClose'), cd = closeDayOf(); if (!pc.options.length) pc.innerHTML = [...Array(30)].map((_, i) => `<option value="${i + 1}">${i + 1}일</option>`).join('') + '<option value="31">말일</option>'; pc.value = String(cd); }
   document.getElementById('pDays').value = S.periodDays;
   document.getElementById('sAppr').value = S.approvals.map(a => a.replace(/\s+/g, ' ')).join(', ');
   const F = [['title','굴진방향','t'],['name','공종','t'],['staU','상반 시작 STA'],['staL','하반 시작 STA'],['planU','기초 계획 상부'],['planL','기초 계획 하부'],
@@ -2745,8 +2951,7 @@ async function cyExportDates(dates, btn, file) {
 const cyAllDates = () => [...new Set(cyDirs().flatMap(k => CY.dates[k] || []))].sort();
 // 날짜 → 관리도와 같은 달 (지금 관리 기간과 같은 시작일로 나눈 기간의 가운데 날짜의 달)
 function monthKeyOf(d) {
-  let n = 0; while (periodAt(n).start > d) n--; while (periodAt(n + 1).start <= d) n++;
-  const p = periodAt(n), days = n ? p.days : Math.round((parse(periodAt(1).start) - parse(p.start)) / 864e5);
+  const p = periodContaining(d), n = p.n, days = p.days;   // 월 마감일 다음날 ~ 다음 마감일
   return { key: periodMonth(p.start, days), start: p.start, end: addDays(p.start, days - 1) };
 }
 function openCyXlsModal() {
@@ -2891,6 +3096,39 @@ document.getElementById('cyJobReset').onclick = async () => {
   catch (err) { alert(err.message); }
 };
 
+/* CSV: 기타 작업 · 굴진방향 설정 · 사이클 타임 작업 항목 */
+csvTools(document.getElementById('etcTable').closest('.card'), { key: 'etc', file: '기타작업', head: ['작업명'],
+  rows: () => S.etcTypes.filter(Boolean).map(t => [t]),
+  apply: rows => { const L = [...new Set(rows.map(r => r[0]).filter(Boolean))];
+    if (!confirm(`기타 작업을 CSV의 ${L.length}개(${L.slice(0, 6).join(', ')}${L.length > 6 ? ' …' : ''})로 바꿀까요?`)) return '취소되었습니다.';
+    S.etcTypes = L; save(); renderEtc(); return `기타 작업 ${L.length}개를 불러왔습니다.`; } });
+const DIR_CSV_HEAD = ['구분', '사용(O/X)', '굴진방향', '공종', '상반 시작 STA', '하반 시작 STA', '기초 계획 상부', '기초 계획 하부', '기초 시공 상부', '기초 시공 하부', '기초 S/C 설계', '기초 S/C 시공'];
+const DIR_BASE = ['planU', 'planL', 'actU', 'actL', 'scD', 'scA'];
+csvTools(document.getElementById('baseTable').closest('.card'), { key: 'dirs', file: '굴진방향', head: DIR_CSV_HEAD, hint: '방향 1~4 네 줄, 사용은 O 또는 X',
+  rows: () => Object.keys(DIRS).map(k => { const D = S.dirs[k]; return [`방향 ${DIR_NO[k]}`, D.enabled ? 'O' : 'X', dirTitle(k), D.name || '', D.staStart.u ?? '', D.staStart.l ?? '', ...DIR_BASE.map(b => D.base[b] ?? '')]; }),
+  apply: rows => {
+    const keys = Object.keys(DIRS), up = {};
+    rows.forEach((r, i) => { const m = String(r[0]).match(/(\d)/), k = m ? keys.find(x => String(DIR_NO[x]) === m[1]) : keys[i];
+      if (!k) throw new Error(`${i + 2}행: 구분 '${r[0]}'을 알 수 없습니다 (방향 1~${keys.length}).`);
+      DIR_BASE.forEach((b, j) => csvNum(r[6 + j], `${i + 2}행 ${DIR_CSV_HEAD[6 + j]}`));
+      up[k] = r; });
+    if (!keys.some(k => up[k] ? csvOX(up[k][1]) : S.dirs[k].enabled)) throw new Error('사용(O)인 방향이 하나는 있어야 합니다.');
+    if (!confirm(`굴진방향 ${Object.keys(up).length}줄을 CSV 내용으로 바꿀까요?`)) return '취소되었습니다.';
+    Object.entries(up).forEach(([k, r]) => { const D = S.dirs[k]; D.enabled = csvOX(r[1]); D.title = (r[2] || DIRS[k]).slice(0, 20); D.name = r[3] || '';
+      D.staStart.u = r[4] || ''; D.staStart.l = r[5] || ''; DIR_BASE.forEach((b, j) => { D.base[b] = r[6 + j] || ''; }); });
+    save(); render(); return `굴진방향 ${Object.keys(up).length}줄을 불러왔습니다.`; } });
+csvTools(document.getElementById('cyJobs').closest('.card'), { key: 'cyjobs', file: '사이클타임_작업항목', head: ['순서', '작업명', '특이사항 기본값'], hint: '칸 안 줄바꿈은 \\n',
+  rows: () => (CY.jobs || []).map((j, i) => [i + 1, j.name.replace(/\n/g, '\\n'), j.memo || '']),
+  apply: async rows => {
+    await cyLoadJobs();
+    const L = rows.map((r, i) => ({ o: csvNum(r[0], `${i + 2}행 순서`) ?? i + 1, name: (r[1] || '').replace(/\\n/g, '\n').slice(0, 60), memo: (r[2] || '').slice(0, 100), line: i + 2 }));
+    const bad = L.find(x => !x.name); if (bad) throw new Error(`${bad.line}행: 작업명이 비어 있습니다.`);
+    L.sort((a, b) => a.o - b.o);
+    const used = new Set(), jobs = L.map(x => { const old = (CY.jobs || []).find(j => j.name === x.name && !used.has(j.id)); let id = old && old.id;
+      if (!id) { let n = 1; while ((CY.jobs || []).some(j => j.id === 'u' + n) || used.has('u' + n)) n++; id = 'u' + n; } used.add(id); return { id, name: x.name, memo: x.memo }; });
+    if (!await askYesNo(`사이클 타임 작업 항목을 CSV의 ${jobs.length}줄로 바꿀까요?\n이름이 같은 항목은 입력한 시간이 그대로 이어집니다.`)) return '취소되었습니다.';
+    CY.jobs = jobs; renderCycleJobs(); cySaveJobs(); return `작업 항목 ${jobs.length}줄을 불러왔습니다.`; } });
+
 /* ---------------- 공통 ---------------- */
 function download(name, data, type) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click();
@@ -2902,14 +3140,14 @@ function render() {
   if (!S) return;
   renderHeader();
   const t = activeTab();
-  if (t === 'input') renderInput(); else if (t === 'report') renderReport(); else if (t === 'units') renderUnits(); else if (t === 'cycle') renderCycle(); else { renderSettings(); renderCycleJobs(); renderStaff(); }
+  if (t === 'input') renderInput(); else if (t === 'report') renderReport(); else if (t === 'cycle') renderCycle(); else if (t === 'daily') { if (window.DR) DR.renderDaily(); else setTimeout(render, 60); } else if (t === 'price') { renderUnits(); if (window.DR) DR.renderPrice(); else setTimeout(render, 60); } else { if (window.DR) DR.renderRates(); renderSettings(); renderCycleJobs(); renderStaff(); }
   applyReadOnly();
 }
 // 작업자: 단위수량·설정 화면은 보기 전용 (서버에서도 저장 거부)
 function applyReadOnly() {
   if (canMaster()) return;
-  document.querySelectorAll('#tab-units input, #tab-units select, #tab-units button, #tab-settings input, #tab-settings select, #tab-settings button')
-    .forEach(el => { if (!['btnExport', 'btnCsv', 'btnUnitCsv', 'btnStaffCsv'].includes(el.id)) el.disabled = true; });
+  document.querySelectorAll('#tab-price > .card input, #tab-price > .card select, #tab-price > .card button, #tab-settings input, #tab-settings select, #tab-settings button')
+    .forEach(el => { if (!['btnExport', 'btnCsv', 'btnUnitCsv', 'btnStaffCsv'].includes(el.id) && !el.classList.contains('csv-out')) el.disabled = true; });
 }
 async function boot() {
   try {
@@ -2926,6 +3164,11 @@ async function boot() {
     if (ROLE === 'admin' || ROLE === 'pmanager') { GTX.mountAdminTabs(document.querySelector('body > header'), SITE, ROLE); document.getElementById('navHelp').hidden = true; }   // 전체 관리자 공통 탭 (사용법 포함)
     document.body.classList.toggle('ro', !canMaster());
     document.getElementById('roBanner').hidden = canMaster();
+    document.querySelectorAll('nav#nav .mgr-only').forEach(b => { b.hidden = !canMaster(); });   // 작업일보·도급금액(금액 정보)은 관리자만
+    if (!canMaster() && activeTab() === 'daily') { document.querySelector('nav#nav button[data-tab=daily]').classList.remove('on'); document.querySelector('nav#nav button[data-tab=input]').classList.add('on');
+      document.querySelectorAll('main > section').forEach(x => x.hidden = x.id !== 'tab-input'); }   // 작업자는 작업내용 입력부터
+    document.getElementById('navPrice').textContent = canMaster() ? '💰 도급금액 및 단위수량' : '📐 단위수량';   // 작업자는 단위수량만
+    document.querySelectorAll('#tab-price .mgr-only, #prRates').forEach(b => { b.hidden = !canMaster(); });
     if (!canMaster()) document.getElementById('btnEditSite').classList.add('ro-hide');
     setSaveState('✅ 서버와 동기화됨');
     render();
@@ -3123,5 +3366,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
+<script src="/static/daily.js?v=71"></script>
 </body>
 </html>

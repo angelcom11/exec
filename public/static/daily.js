@@ -594,7 +594,7 @@
     C.groups.forEach((g, gi) => {
       SD.forEach((sd, si) => {
         const tot = WK.reduce((s, [w]) => s + (nv(g.p[w][si]) || 0), 0);
-        h += `<tr class="${si === 2 ? 'gend' : ''}" data-dl="grp|${g.id}">${si === 0 ? `<td rowspan="3" class="pr-types"><div class="pt1">${DH('grp', g.id)}<div class="tags">${g.types.map((t, ti) => `<span${types.includes(t) ? '' : ' class="old" title="단위수량에 없는 TYPE"'}>${esc(t)}<button data-gtdel="${gi}|${ti}">×</button></span>`).join('')}</div>
+        h += `<tr class="pg ${gi % 2 ? 'pg-b' : 'pg-a'}${si === 0 ? ' gtop' : ''}${si === 2 ? ' gend' : ''}" data-dl="grp|${g.id}">${si === 0 ? `<td rowspan="3" class="pr-types"><div class="pt1">${DH('grp', g.id)}<div class="tags">${g.types.map((t, ti) => `<span${types.includes(t) ? '' : ' class="old" title="단위수량에 없는 TYPE"'}>${esc(t)}<button data-gtdel="${gi}|${ti}">×</button></span>`).join('')}</div>
             <select data-gtadd="${gi}"><option value="">+ 지보패턴 넣기</option>${types.filter(t => !g.types.includes(t)).map(t => `<option${used.has(t) ? '' : ' class="fr"'}>${esc(t)}</option>`).join('')}</select></div></td>
           <td rowspan="3">${I(`g|${gi}|name`, g.name, 190, '예) 직선, 병렬, PD-4-1, B')}</td>` : ''}
           <td class="c">${SDN[sd]}</td>${WK.map(([w]) => `<td>${LK(si < 2 && nv(g.p[w][2]) != null, I(`g|${gi}|p|${w}|${si}`, g.p[w][si], 92))}</td>`).join('')}<td class="n"><b>${W(tot)}</b></td>

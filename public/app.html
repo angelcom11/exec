@@ -687,6 +687,16 @@ table.dr td.ipm{background:#fdf3dc;padding:0}
 table.dr td.nm{padding:0 2px}
 .dh{cursor:grab;color:#8a94a6;font-size:12px;padding:0 3px;user-select:none;display:inline-block}.dh:hover{color:#1f5fbf}
 table.dr td.x .dh{font-size:10px;padding:0 1px}table.dr td.x .drx{font-size:9px;padding:0 1px}tr.dragging{opacity:.45}tr.drop-b>td{box-shadow:inset 0 2px 0 #1f5fbf}tr.drop-a>td{box-shadow:inset 0 -2px 0 #1f5fbf}
+/* 단가 묶음: 굴진 구분마다 한 덩어리 (번갈아 색 + 굵은 구분선) */
+#tab-price table.pr-g{border-collapse:separate;border-spacing:0}
+#tab-price table.pr-g tr.pg td{background:#fff!important;border-color:#e3e9f1}
+#tab-price table.pr-g tr.pg.pg-b td{background:#f4f8fd!important}
+#tab-price table.pr-g tr.pg td[rowspan]{background:#eef3fa!important;font-weight:700}
+#tab-price table.pr-g tr.pg.pg-b td[rowspan]{background:#e3ecf7!important}
+#tab-price table.pr-g tr.gtop td{border-top:2.5px solid #5b7aa6!important}
+#tab-price table.pr-g tr:last-child td{border-bottom:2.5px solid #5b7aa6!important}
+#tab-price table.pr-g tr.pg td.c{color:#33507a;font-weight:600}
+#tab-price table.pr-g tr.pg input[data-lk]{opacity:.7}
 #tab-price td.pr-types .pt1{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap}#tab-price td.pr-types .tags{display:flex;gap:4px;flex-wrap:nowrap}#tab-price td.pr-types select{width:auto;max-width:150px}
 table.dr td[data-unit]::after{content:attr(data-unit);font-size:8px;color:#555;margin-left:.5px;font-weight:400}table.dr-adv td.lb.sc{white-space:nowrap;padding:0 1px;letter-spacing:-.6px;font-size:10px}table.dr-adv td[data-unit]{padding-left:1px;padding-right:2px;letter-spacing:-.4px;font-size:10px}table.dr span.neg{color:#c62828}
 table.pr-t td.grpn{background:#f3f7fc;vertical-align:middle}table.pr-t td.dhc{padding:0 2px;width:16px}table.dr td.x{white-space:nowrap}td.nowrap{white-space:nowrap}td.nowrap .btn{margin-right:2px}
@@ -3123,7 +3133,7 @@ function render() {
   if (!S) return;
   renderHeader();
   const t = activeTab();
-  if (t === 'input') renderInput(); else if (t === 'report') renderReport(); else if (t === 'cycle') renderCycle(); else if (t === 'daily') DR.renderDaily(); else if (t === 'price') { renderUnits(); DR.renderPrice(); } else { DR.renderRates(); renderSettings(); renderCycleJobs(); renderStaff(); }
+  if (t === 'input') renderInput(); else if (t === 'report') renderReport(); else if (t === 'cycle') renderCycle(); else if (t === 'daily') { if (window.DR) DR.renderDaily(); else setTimeout(render, 60); } else if (t === 'price') { renderUnits(); if (window.DR) DR.renderPrice(); else setTimeout(render, 60); } else { if (window.DR) DR.renderRates(); renderSettings(); renderCycleJobs(); renderStaff(); }
   applyReadOnly();
 }
 // 작업자: 단위수량·설정 화면은 보기 전용 (서버에서도 저장 거부)
@@ -3349,6 +3359,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=55"></script>
+<script src="/static/daily.js?v=57"></script>
 </body>
 </html>

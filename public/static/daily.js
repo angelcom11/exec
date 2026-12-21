@@ -283,7 +283,8 @@
     const blTx = n => n > 0 ? `${+n.toFixed(2)}회 발파` : '';
     // 작업내용 입력의 미달 사유 · 특기사항 (방향마다 상반 기록에 저장) — 여기서 고쳐도 작업내용 입력에 저장됨
     const recTx = (k, f2) => ((S.dirs[k].days[d] || {}).u || {})[f2] || '';
-    const recIn = (k, f2, ph) => xl ? esc(recTx(k, f2)) : `<input class="dri drec" data-rk="${k}|${f2}" value="${esc(recTx(k, f2))}" placeholder="${esc(ph)}" autocomplete="off">`;
+    // 미달 사유 · 특기사항: 여러 줄 (작업내용 입력의 메모장과 같은 내용)
+    const recIn = (k, f2, ph) => xl ? esc(recTx(k, f2)).replace(/\n/g, ' ') : `<textarea class="dri drec" rows="1" data-rk="${k}|${f2}" placeholder="${esc(ph)}" autocomplete="off">${esc(recTx(k, f2))}</textarea>`;
     const multi = dirsOn().length > 1;
     dirsOn().forEach(k => { const D = S.dirs[k], has = !!D.days[d], c = has ? dayCalc(k, d) : null;
       const sides = has && sideUsed(D.days[d].f) ? ['u', 'l', 'f'] : ['u', 'l'];
@@ -414,16 +415,26 @@
     await loadCycle([DR.date]);
     const dEl = document.getElementById('drDate'); dEl.value = DR.date;
     document.getElementById('drToday').classList.toggle('on', DR.date === iso(new Date()));
-    const keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.dk : null;
+    const _ae = document.activeElement, keep = (_ae && _ae.dataset) ? (_ae.dataset.dk || _ae.dataset.rk || null) : null;
     const { html, saved } = buildDaily(false);
     document.getElementById('drState').innerHTML = saved ? '✅ 저장된 작업일보' : `📝 아직 저장 안 된 날짜 — 장비·노무·경비 수량은 <b>${prevRepDate(DR.date) ? '전날 작업일보' : '도급금액의 기본 수량'}</b>에서 미리 채워 보여줍니다. 아무 칸이나 고치면 저장됩니다.`;
     document.getElementById('drDel').hidden = !saved;
     host.innerHTML = html;
-    fitSheet(host); fitNums(host); outlineToday(host);
+    host.querySelectorAll('textarea.drec').forEach(t => { if (t.__autoH) return; t.__autoH = 1;
+      t.addEventListener('input', () => { const h = t.scrollHeight; if (h > t.clientHeight + 1) t.style.height = (h > 200 ? 200 : h) + 'px'; }); });
+    fitSheet(host); fitNums(host); outlineToday(host); autoHeights(host);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitNums(host));
-    if (keep) { const el = host.querySelector(`[data-dk="${CSS.escape(keep)}"]`); if (el) el.focus(); }
+    if (keep) { const el = host.querySelector(`[data-dk="${CSS.escape(keep)}"], [data-rk="${CSS.escape(keep)}"]`); if (el) el.focus(); }
+    autoHeights(host);
   }
   // 입력 → 작업일보 (저장 안 된 날은 미리보기 값을 그대로 저장하면서 시작)
+  // 메모장 높이: 내용에 맞춰 늘림 (줄어들지는 않게, 너무 길어지면 안에서 스크롤)
+  function autoHeights(root) {
+    (root || document).querySelectorAll('textarea.drec').forEach(t => { const h = t.scrollHeight;
+      if (h > t.clientHeight + 1) t.style.height = (h > 200 ? 200 : h) + 'px'; });
+  }
+  // 타이핑하는 동안 높이 맞추기 (다시 그리면 입력 칸이 사라지므로)
+  document.addEventListener('input', e => { if (e.target && e.target.classList && e.target.classList.contains('drec')) autoHeights(e.target.closest('#drSheet')); });
   function setField(key, raw) {
     const d = DR.date; if (!DR.R[d]) DR.R[d] = carryReport(d);
     const r = DR.R[d], [a, b, c] = key.split('|');
@@ -704,7 +715,7 @@
     if (t.dataset.rk) {   // 미달 사유 · 특기사항 → 작업내용 입력 기록 (상반 줄에 저장)
       const [k, f2] = t.dataset.rk.split('|'), D = S.dirs[k];
       if (!D.days[DR.date]) D.days[DR.date] = blankDay();
-      D.days[DR.date].u[f2] = t.value.trim(); save(); return renderDaily();
+      D.days[DR.date].u[f2] = t.value.replace(/\u0000/g, '').slice(0, 2000); save(); autoHeights(t.closest('#drSheet')); return renderDaily();
     }
     if (t.dataset.pk) return setPrice(t.dataset.pk, t.value);
     if (t.dataset.gtadd != null && t.value) { const g = DR.C.groups[+t.dataset.gtadd];

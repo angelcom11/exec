@@ -238,15 +238,24 @@ const blankSide = () => ({ type: '', design: '', plan: '', act: '', sc: '', rb: 
 const blankDir = k => ({ title: '', name: '', enabled: k === 's', staStart: { u: '', l: '' },
   base: { planU: '', planL: '', actU: '', actL: '', scD: '', scA: '' }, days: {} });
 
+const PT_KEYS = ['sp', 'sec', 'bp', 'dir', 'kind', 'line'];
+function patternTypes(row) {
+  let c = null; try { c = row ? JSON.parse(row.data) : null; } catch { c = null; }
+  const out = [], seen = new Set();
+  (c && Array.isArray(c.groups) ? c.groups : []).forEach(g => { const f = (g && g.f) || {}, sp = str(f.sp, 40);
+    const key = PT_KEYS.map(k => str(f[k], 40)).filter(Boolean).join('_'); if (key && !seen.has(key)) { seen.add(key); out.push({ key, sp }); } });
+  return out;
+}
 async function loadState(siteId) {
   const q = (sql) => pool.query(sql, [siteId]).then(r => r[0]);
-  const [st, ap, dirs, units, etc, aux, days, pj] = await Promise.all([
+  const [st, ap, dirs, units, etc, aux, ct, days, pj] = await Promise.all([
     q('SELECT * FROM site_settings WHERE site_id = ?'),
     q('SELECT label FROM site_approvals WHERE site_id = ? ORDER BY seq'),
     q('SELECT * FROM directions WHERE site_id = ?'),
     q('SELECT * FROM unit_types WHERE site_id = ? ORDER BY seq'),
     q('SELECT name FROM etc_types WHERE site_id = ? ORDER BY seq'),
     q('SELECT name, code FROM aux_methods WHERE site_id = ? ORDER BY seq'),
+    q('SELECT data FROM contract_settings WHERE site_id = ?'),
     q('SELECT * FROM daily_records WHERE site_id = ? ORDER BY work_date, dir_key, side'),
     q('SELECT p.name AS project_name, s.part_name FROM sites s LEFT JOIN projects p ON p.id = s.project_id WHERE s.id = ?'),
   ]);
@@ -257,6 +266,7 @@ async function loadState(siteId) {
     units: units.map(u => ({ type: u.type_name, adv: [out(u.adv_u), out(u.adv_l), out(u.adv_f)], sc: [out(u.sc_u), out(u.sc_l), out(u.sc_f)], rb: [out(u.rb_u), out(u.rb_l), out(u.rb_f)] })),
     etcTypes: etc.map(e => e.name),
     aux: aux.map(a => [a.name, a.code]),
+    ptypes: patternTypes(ct[0]),   // 단가 묶음 TYPE 이름 (지보 패턴_단면_…) — 금액 없이 이름만, 작업자도 작업내용 입력에서 고름
     dirs: Object.fromEntries(DIR_KEYS.map(k => [k, blankDir(k)])),
   };
   dirs.forEach(d => {

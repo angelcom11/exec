@@ -1117,7 +1117,7 @@ function emptyState() {
   return {
     siteName: '', month: `${first.getFullYear()}-${pad(first.getMonth()+1)}`,
     periodStart: iso(first), periodDays: Math.round((next - first) / 864e5),
-    approvals: [], units: [], etcTypes: [], aux: [],
+    approvals: [], units: [], etcTypes: [], aux: [], ptypes: [],
     dirs: { s: emptyDir('', true), e: emptyDir('', false), c: emptyDir('', false), d: emptyDir('', false) },
   };
 }
@@ -1216,7 +1216,8 @@ function periodDates() { const a = []; for (let i = 0; i < S.periodDays; i++) a.
 
 /* ---------------- 계산 엔진 ---------------- */
 const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
-const unitOf = t => S.units.find(u => u.type.trim() === String(t || '').trim());
+const ptypeOf = t => (S.ptypes || []).find(x => x.key === String(t || '').trim());   // 단가 묶음 TYPE (지보 패턴_단면_…)
+const unitOf = t => { t = String(t || '').trim(); const f = s => S.units.find(u => u.type.trim() === s); const p = ptypeOf(t); return f(t) || (p && p.sp ? f(p.sp) : undefined); };   // 긴 TYPE 이름은 지보 패턴의 단위수량을 씀
 function calcSide(side, rec) {
   const r = rec || blankSide();
   const u = unitOf(r.type);
@@ -1301,7 +1302,7 @@ function renderInput() {
     return `${t.getFullYear()}.${pad(t.getMonth()+1)}.${pad(t.getDate())} <span class="${w===0||w===6?'we':''}">(${WD[w]})</span>`; };
   document.getElementById('pRange').innerHTML = `${fmtD(dates[0])}<span class="sep">~</span>${fmtD(dates[dates.length-1])}<span class="days">${dates.length}일</span>`;
   document.getElementById('typeList').innerHTML =
-    [...S.units.map(u => u.type), ...(S.etcTypes || [])].map(t => `<option value="${esc(t)}">`).join('');
+    [...new Set([...(S.ptypes || []).map(x => x.key), ...S.units.map(u => u.type), ...(S.etcTypes || [])])].map(t => `<option value="${esc(t)}">`).join('');
   document.getElementById('auxList').innerHTML = S.aux.map(a => `<option value="${esc(a[1])}">${esc(a[0])}</option>`).join('');
   document.getElementById('dirCards').innerHTML = dirs.length
     ? dirs.map(k => dirCard(k, dates)).join('')
@@ -1479,9 +1480,10 @@ function typeSelect(d, s, val) {
   const units = S.units.map(u => u.type).filter(Boolean);
   const etc = (S.etcTypes || []).filter(Boolean);
   const opt = t => `<option value="${esc(t)}"${t === val ? ' selected' : ''}>${esc(t)}</option>`;
-  let o = `<option value=""${val ? '' : ' selected'}>— 선택 —</option><optgroup label="단위수량 TYPE">${units.map(opt).join('')}</optgroup>`;
+  const pts = (S.ptypes || []).map(x => x.key);
+  let o = `<option value=""${val ? '' : ' selected'}>— 선택 —</option>${pts.length ? `<optgroup label="단가 묶음 TYPE (지보 패턴_단면_발파 패턴_굴진방향_구분_선형 TYPE)">${pts.map(opt).join('')}</optgroup>` : ''}<optgroup label="단위수량 TYPE">${units.filter(t => !pts.includes(t)).map(opt).join('')}</optgroup>`;
   if (etc.length) o += `<optgroup label="기타 작업 (굴진 0)">${etc.map(opt).join('')}</optgroup>`;
-  if (val && !units.includes(val) && !etc.includes(val)) o += `<optgroup label="목록에 없음">${opt(val)}</optgroup>`;
+  if (val && !units.includes(val) && !etc.includes(val) && !pts.includes(val)) o += `<optgroup label="목록에 없음">${opt(val)}</optgroup>`;
   return `<select class="t ${typeClass(val)}" data-k="${d}|${s}|type" title="${esc(val)}">${o}</select>`;
 }
 function esc(v) { return String(v ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
@@ -3364,6 +3366,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=69"></script>
+<script src="/static/daily.js?v=71"></script>
 </body>
 </html>

@@ -84,10 +84,12 @@
     if (r.contract && normItems(DR.C)) saveContract();   // ‘신호수(장비)’ → 신호수 / 장비 로 나누고 같은 이름끼리 붙임
   }
   let cT = null, rT = {};
+  // 단가 묶음 TYPE 이름을 작업내용 입력 목록(S.ptypes)에 바로 반영 (서버도 다음 불러오기부터 같은 목록을 줌)
+  function syncPtypes() { const seen = new Set(); S.ptypes = DR.C.groups.map(g => ({ key: gKey(g), sp: String(gF(g).sp || '').trim() })).filter(x => x.key && !seen.has(x.key) && seen.add(x.key)); }
   function saveContract() {
     clearTimeout(cT); setSaveState('저장 중…');
     cT = setTimeout(async () => {
-      try { const r = await GTX.api('PUT', '/api/daily/contract', { contract: DR.C }); DR.fresh = false; setSaveState('✅ 도급금액 저장됨 ' + new Date().toLocaleTimeString('ko-KR')); }
+      try { const r = await GTX.api('PUT', '/api/daily/contract', { contract: DR.C }); DR.fresh = false; syncPtypes(); setSaveState('✅ 도급금액 저장됨 ' + new Date().toLocaleTimeString('ko-KR')); }
       catch (e) { setSaveState('⚠️ 도급금액 저장 실패 — ' + e.message, true); }
     }, 500);
   }
@@ -294,7 +296,7 @@
           <tr><td class="au wk bx3" colspan="8">${used ? esc(desc) + aux : ''}</td><td class="au b bx4" colspan="2" title="시공 굴진 ÷ 계획 굴진">${used ? blTx(n) : ''}</td></tr>`; }); });
     dirsOn().forEach(k => { L += `<tr><td class="lb" colspan="2">-미달사유${multi ? `<br><small>${esc(dirTitle(k))}</small>` : ''}</td><td class="ip" colspan="10">${recIn(k, 'reason', '작업내용 입력의 미달 사유')}</td></tr>`; });
     L += `<tr><td class="hd wh" colspan="12">명 &nbsp; 일 &nbsp; 작 &nbsp; 업</td></tr>`;
-    const tl = S.units.map(u => u.type).concat(S.etcTypes || []);
+    const tl = [...new Set([...(S.ptypes || []).map(x => x.key), ...S.units.map(u => u.type), ...(S.etcTypes || [])])];
     dirsOn().forEach(k => { const D = S.dirs[k], c = D.days[d] ? dayCalc(k, d) : null;
       ['u', 'l'].forEach((sd, i) => { const key = `${k}|${sd}`, t = rep.tm[key] || {}, ty = t.type ?? '', ph = c && c[sd].type ? c[sd].type : '';
         const typ = ty || '', un = unitOf(typ), adv = un ? nv(un.adv[SIDE_IDX[sd]]) : null, m = nv(t.m) ?? adv;
@@ -324,7 +326,7 @@
       const useT = [...new Set(dirsOn().flatMap(k => Object.keys(S.dirs[k].days).filter(x => x <= d).flatMap(x => { const c = dayCalc(k, x); return SD.filter(sd => (+c[sd].act || 0) > 0 && groupOf(c[sd].type) === g).map(sd => c[sd].type); })))];
       const un = unitOf(useT[0]), advM = un ? (nv(un.adv[0]) ?? nv(un.adv[2])) : null, lenU = (A.gi.len[`${g.id}|u`] || 0) + (A.gi.len[`${g.id}|f`] || 0);
       const blt = dirsOn().map(k => `${dirTitle(k)}-${+((T.g.bl[`${g.id}|${k}`] || 0).toFixed(2))}회발파`).join(', ');
-      L += `<tr class="grp"><td colspan="10">${esc(gKey(g) || g.name || '(이름 없는 묶음)')}${advM ? `, 굴진장 ${Q(advM, 1)}M` : ''}(연장 ${Q(lenU, 1) || 0}M) ${esc(blt)}${useT.length ? ` <span class="gt">← 시공 TYPE ${useT.map(esc).join(' · ')}</span>` : ''}</td></tr>`;
+      L += `<tr class="grp"><td colspan="10">${esc(gKey(g) || g.name || '(이름 없는 묶음)')}${advM ? `, 굴진장 ${Q(advM, 1)}M` : ''}(연장 ${Q(lenU, 1) || 0}M) ${esc(blt)}${useT.filter(t => t !== gKey(g)).length ? ` <span class="gt">← 시공 TYPE ${useT.filter(t => t !== gKey(g)).map(esc).join(' · ')}</span>` : ''}</td></tr>`;
       WK.forEach(([w, wn]) => { const ls = lines.filter(x => x.w === w && ((A.gi.m[`${g.id}|${w}|${x.sd}`] || 0) > 0 || (T.g.m[`${g.id}|${w}|${x.sd}`] || 0) > 0));   // 굴진량이 없는 줄(빈 칸)은 숨김
         ls.forEach((x, i) => { const key = `${g.id}|${w}|${x.sd}`, today = T.g.m[key] || 0, cum = A.gi.m[key] || 0, mp = A.gi.mp[key] || 0, mm = A.gi.mm[key] || 0, gn = `g${GN.length}`; GN.push(gn);
           L += `<tr>${i === 0 ? `<td class="lb" rowspan="${ls.length}">${wn}</td>` : ''}<td class="c">${SDN[x.sd]}</td><td class="c">m</td><td class="n"${XA(gn + 'u', '', NW, x.u)}>${Wz(x.u)}</td>

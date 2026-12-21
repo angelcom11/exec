@@ -145,7 +145,7 @@
         len[`${g.id}|${sd}`] = (len[`${g.id}|${sd}`] || 0) + a;
         if (sd !== 'l' && c[sd].plan > 0) bl[`${g.id}|${k}`] = (bl[`${g.id}|${k}`] || 0) + a / c[sd].plan;
         WK.forEach(([w]) => { const u = nv(g.p[w][SD.indexOf(sd)]); if (u == null) return; const key = `${g.id}|${w}|${sd}`; m[key] = (m[key] || 0) + a; direct += u * a; }); }); });
-    const etc = {}; if (rep) DR.C.etc.forEach(e => { const q = nv(rep.etc[e.id]); if (q) { etc[e.id] = q; const v = (nv(e.price) || 0) * q; direct += v; etcAmt += v; } });
+    const etc = {}; if (rep) DR.C.etc.filter(etcOn).forEach(e => { const q = nv(rep.etc[e.id]); if (q) { etc[e.id] = q; const v = (nv(e.price) || 0) * q; direct += v; etcAmt += v; } });
     const ind = Math.round(direct * (nv(DR.C.rates.ind) || 0) / 100);
     return { m, miss, len, bl, etc, etcAmt, direct, ind, total: direct + ind };
   }
@@ -283,7 +283,8 @@
     const blTx = n => n > 0 ? `${+n.toFixed(2)}회 발파` : '';
     // 작업내용 입력의 미달 사유 · 특기사항 (방향마다 상반 기록에 저장) — 여기서 고쳐도 작업내용 입력에 저장됨
     const recTx = (k, f2) => ((S.dirs[k].days[d] || {}).u || {})[f2] || '';
-    const recIn = (k, f2, ph) => xl ? esc(recTx(k, f2)) : `<input class="dri drec" data-rk="${k}|${f2}" value="${esc(recTx(k, f2))}" placeholder="${esc(ph)}" autocomplete="off">`;
+    // 미달 사유 · 특기사항: 여러 줄 (작업내용 입력의 메모장과 같은 내용)
+    const recIn = (k, f2, ph) => xl ? esc(recTx(k, f2)).replace(/\n/g, ' ') : `<textarea class="dri drec" rows="1" data-rk="${k}|${f2}" placeholder="${esc(ph)}" autocomplete="off">${esc(recTx(k, f2))}</textarea>`;
     const multi = dirsOn().length > 1;
     dirsOn().forEach(k => { const D = S.dirs[k], has = !!D.days[d], c = has ? dayCalc(k, d) : null;
       const sides = has && sideUsed(D.days[d].f) ? ['u', 'l', 'f'] : ['u', 'l'];
@@ -294,7 +295,7 @@
         L += `<tr>${i === 0 ? `<td class="lb" rowspan="${sides.length * 2}">-${esc(dirTitle(k))}</td>` : ''}<td class="lb" rowspan="2">${SDN[sd]}</td>
           <td class="au ty bx1" colspan="8">${used ? `${esc(x.type || '')}${st[k] && a ? ` &nbsp; &nbsp; ${staLine(st[k][sd][0], st[k][sd][1])}` : ''}` : ''}</td><td class="au b bx2" colspan="2" title="일/굴진장 = 시공 굴진">${used && a ? `일/굴진장(L=${Q(a, 2)}m)` : ''}</td></tr>
           <tr><td class="au wk bx3" colspan="8">${used ? esc(desc) + aux : ''}</td><td class="au b bx4" colspan="2" title="시공 굴진 ÷ 계획 굴진">${used ? blTx(n) : ''}</td></tr>`; }); });
-    dirsOn().forEach(k => { L += `<tr><td class="lb" colspan="2">-미달사유${multi ? `<br><small>${esc(dirTitle(k))}</small>` : ''}</td><td class="ip" colspan="10">${recIn(k, 'reason', '작업내용 입력의 미달 사유')}</td></tr>`; });
+    dirsOn().forEach(k => { L += `<tr><td class="lb memo" colspan="2">-미달사유${multi ? `<br><small>${esc(dirTitle(k))}</small>` : ''}</td><td class="ip memo" colspan="10">${recIn(k, 'reason', '작업내용 입력의 미달 사유')}</td></tr>`; });
     L += `<tr><td class="hd wh" colspan="12">명 &nbsp; 일 &nbsp; 작 &nbsp; 업</td></tr>`;
     const tl = [...new Set([...(S.ptypes || []).map(x => x.key), ...S.units.map(u => u.type), ...(S.etcTypes || [])])];
     dirsOn().forEach(k => { const D = S.dirs[k], c = D.days[d] ? dayCalc(k, d) : null;
@@ -307,7 +308,7 @@
           <td class="ip sp bx1" colspan="8">${xl ? `${esc(ty)}${staT ? ` &nbsp; &nbsp; ${staT}` : ''}` : `<input class="dri" list="drTypes" data-dk="tm|${key}|type" value="${esc(ty)}" placeholder="${esc(ph ? '오늘: ' + ph : '시공 TYPE')}" autocomplete="off"><span class="stx">${staT}</span>`}</td>
           <td class="ip bx2 lm" colspan="2">${xl ? (m ? `일/굴진장(L=${Q(m, 2)}m)` : '') : `<span>일/굴진장(L=</span>${inp(xl, `tm|${key}|m`, t.m ?? '', m ? Q(m, 2) : '', 'n', adv ? Q(adv, 2) : 'm')}<span>m)</span>`}</td></tr>
           <tr><td class="ip bx3" colspan="8">${inp(xl, `tm|${key}|work`, t.work, t.work || desc, '', desc || '작업내용')}</td><td class="ip b bx4 bl" colspan="2">${typ && adv && m ? blTx(m / adv) : ''}</td></tr>`; }); });
-    dirsOn().forEach(k => { L += `<tr><td class="lb" colspan="2">-특기사항${multi ? `<br><small>${esc(dirTitle(k))}</small>` : ''}</td><td class="ip" colspan="10">${recIn(k, 'note', '작업내용 입력의 특기사항')}</td></tr>`; });
+    dirsOn().forEach(k => { L += `<tr><td class="lb memo" colspan="2">-특기사항${multi ? `<br><small>${esc(dirTitle(k))}</small>` : ''}</td><td class="ip memo" colspan="10">${recIn(k, 'note', '작업내용 입력의 특기사항')}</td></tr>`; });
     L += `</table>`;
     if (!xl) L += `<datalist id="drTypes">${tl.map(t => `<option value="${esc(t)}">`).join('')}</datalist>`;
 
@@ -340,8 +341,8 @@
     if (!C.groups.length) L += `<tr class="warn"><td colspan="10">💰 도급금액에서 단가 묶음을 먼저 만들어 주세요.</td></tr>`;
     L += `<tr class="sub"><td colspan="8">TYPE별 기성 소계</td><td class="n"${XA('gsa', sumF(GN.map(x => x + 'a')) || '', NW, sumF(GN.map(x => x + 'a')) ? null : 0)}>${Wz(T.g.direct - T.g.etcAmt)}</td><td class="n"${XA('gsb', sumF([...GN.map(x => x + 'b'), ...(idle.length && idleAmt ? ['gidle'] : [])]) || '', NW, GN.length || idleAmt ? null : 0)}>${Wz(A.gi.direct - A.gi.etcAmt)}</td></tr>`;
     // 보조공법 및 기타 (선진수평보링 ~ 부대공) — 따로 관리
-    L += `<tr class="grp sep"><td colspan="10">보조공법 및 기타 <span class="gt">— 선진수평보링 · 훠폴링 · 강관다단 · TSP · 사토처리 · 부대공 (그날 수량 입력)</span></td></tr>`;
-    C.etc.forEach((e, i) => { const today = nv(rep.etc[e.id]) || 0, cum = A.gi.etc[e.id] || 0, prev = A.gi.etcM[e.id] || 0, pm = A.gi.etcP[e.id] || 0, u = nv(e.price) || 0;
+    L += `<tr class="grp sep"><td colspan="10">보조공법 및 기타 <span class="gt">— 작업내용 목록에 체크한 항목 (그날 수량 입력)</span></td></tr>`;
+    C.etc.filter(etcOn).forEach((e, i) => { const today = nv(rep.etc[e.id]) || 0, cum = A.gi.etc[e.id] || 0, prev = A.gi.etcM[e.id] || 0, pm = A.gi.etcP[e.id] || 0, u = nv(e.price) || 0;
       const en = `e${i}`; EN.push(en);
       L += `<tr><td class="lb" colspan="2">${esc(e.name)}</td><td class="c">${esc(e.unit)}</td><td class="n"${XA(en + 'u', '', NW, u)}>${Wz(e.price)}</td><td class="n"${XA(en + 'p', '', NQ, pm)}>${Qn(pm)}</td><td class="n"${XA(en + 'm', '', NQ, prev)}>${Qn(prev)}</td>
         <td class="ip td n"${XA(en + 't', '', NQ, today)}>${inp(xl, `etc|${e.id}`, today || '', Qn(today), 'n')}</td><td class="n"${XA(en + 'c', `={${en}p}+{${en}m}+{${en}t}`, NQ)}>${Qn(cum)}</td><td class="n b"${XA(en + 'a', `={${en}u}*{${en}t}`, NW)}>${W(u * today)}</td><td class="n"${XA(en + 'b', `={${en}u}*{${en}c}`, NW)}>${W(u * cum)}</td></tr>`; });
@@ -414,16 +415,25 @@
     await loadCycle([DR.date]);
     const dEl = document.getElementById('drDate'); dEl.value = DR.date;
     document.getElementById('drToday').classList.toggle('on', DR.date === iso(new Date()));
-    const keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.dk : null;
+    const _ae = document.activeElement, keep = (_ae && _ae.dataset) ? (_ae.dataset.dk || _ae.dataset.rk || null) : null;
     const { html, saved } = buildDaily(false);
     document.getElementById('drState').innerHTML = saved ? '✅ 저장된 작업일보' : `📝 아직 저장 안 된 날짜 — 장비·노무·경비 수량은 <b>${prevRepDate(DR.date) ? '전날 작업일보' : '도급금액의 기본 수량'}</b>에서 미리 채워 보여줍니다. 아무 칸이나 고치면 저장됩니다.`;
     document.getElementById('drDel').hidden = !saved;
     host.innerHTML = html;
-    fitSheet(host); fitNums(host); outlineToday(host);
+    host.querySelectorAll('textarea.drec').forEach(t => { if (t.__autoH) return; t.__autoH = 1;
+      t.addEventListener('input', () => fitMemo(t)); });
+    fitSheet(host); fitNums(host); outlineToday(host); autoHeights(host);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitNums(host));
-    if (keep) { const el = host.querySelector(`[data-dk="${CSS.escape(keep)}"]`); if (el) el.focus(); }
+    if (keep) { const el = host.querySelector(`[data-dk="${CSS.escape(keep)}"], [data-rk="${CSS.escape(keep)}"]`); if (el) el.focus(); }
+    autoHeights(host);
   }
   // 입력 → 작업일보 (저장 안 된 날은 미리보기 값을 그대로 저장하면서 시작)
+  // 메모장 높이: 내용에 맞춰 늘림 (줄어들지는 않게, 너무 길어지면 안에서 스크롤)
+  function fitMemo(t) { t.style.height = '21px'; const h = Math.min(Math.max(t.scrollHeight, 21), 200);
+    t.style.height = h + 'px'; t.style.overflowY = t.scrollHeight > 200 ? 'auto' : 'hidden'; }
+  function autoHeights(root) { (root || document).querySelectorAll('textarea.drec').forEach(fitMemo); }
+  // 타이핑하는 동안 높이 맞추기 (다시 그리면 입력 칸이 사라지므로)
+  document.addEventListener('input', e => { if (e.target && e.target.classList && e.target.classList.contains('drec')) autoHeights(e.target.closest('#drSheet')); });
   function setField(key, raw) {
     const d = DR.date; if (!DR.R[d]) DR.R[d] = carryReport(d);
     const r = DR.R[d], [a, b, c] = key.split('|');
@@ -496,6 +506,8 @@
   }
   document.addEventListener('click', e => { const a = e.target.closest('[data-prgo]'); if (!a) return; e.preventDefault();
     document.getElementById(`pr-${a.dataset.prgo}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  // 작업일보에 쓰는 보조공법 및 기타 = 도급금액 및 단위수량 › 보조공법 및 기타에서 ‘작업내용 목록’에 체크한 항목만
+  function etcOn(e) { const n = String(e && e.name || '').trim(); return !!n && (S.aux || []).some(a => String(a[0] || '').trim() === n); }
   // 보조공법 및 기타 — 보조공법(작업내용 입력 목록 · 약어)과 보조공법 및 기타(작업일보 기성 단위 · 단가)를 한 표에서
   function auxRows() {
     const C = DR.C, nm = x => String(x || '').trim(), rows = [], usedA = new Set();
@@ -640,7 +652,7 @@
           <td rowspan="3">${I(`g|${gi}|len`, g.len, 52)}</td>` : ''}
           <td class="c">${SDN[sd]}</td>${WK.map(([w]) => `<td>${LK(si < 2 && nv(g.p[w][2]) != null, I(`g|${gi}|p|${w}|${si}`, g.p[w][si], 80))}</td>`).join('')}<td class="n"><b>${W(tot)}</b></td>
           ${si === 0 ? `<td rowspan="3">${I(`g|${gi}|name`, g.name, 110)}</td><td rowspan="3"><button class="btn g s" data-gdel="${gi}">삭제</button></td>` : ''}</tr>`; });
-      h += `<tr class="pg gkey ${gi % 2 ? 'pg-b' : 'pg-a'}" data-dl="grp|${g.id}"><td></td><td colspan="${GF.length + 4 + WK.length}" class="gk">TYPE: <b>${key ? esc(key) : '<span class="hint">지보 패턴을 넣어 주세요</span>'}</b>${key && C.groups.filter(x => gKey(x) === key).length > 1 ? ` <span class="hint">· 같은 TYPE ${C.groups.filter(x => gKey(x) === key).length}줄 — 기성 단가는 첫 줄을 씁니다</span>` : ''}</td></tr>`; });
+      h += `<tr class="pg gkey ${gi % 2 ? 'pg-b' : 'pg-a'}" data-dl="grp|${g.id}"><td></td><td colspan="${GF.length + 5 + WK.length}" class="gk">TYPE: <b>${key ? esc(key) : '<span class="hint">지보 패턴을 넣어 주세요</span>'}</b>${key && C.groups.filter(x => gKey(x) === key).length > 1 ? ` <span class="hint">· 같은 TYPE ${C.groups.filter(x => gKey(x) === key).length}줄 — 기성 단가는 첫 줄을 씁니다</span>` : ''}</td></tr>`; });
     const totLen = C.groups.reduce((s, g) => s + (nv(g.len) || 0), 0);
     h += `</table></div><div class="row" style="margin-top:8px"><button class="btn g" id="prAddG">+ 단가 묶음 추가</button><span class="hint">총연장 합계 ${Q(totLen, 1)} m · 상반·하반·전단면 중 쓰지 않는 칸은 비워 두세요 (강지보는 상반만 넣는 식) · 새 줄은 위 줄의 단면·발파 패턴 등을 이어받습니다</span></div></div>`;
     // TYPE 작업내용
@@ -704,7 +716,7 @@
     if (t.dataset.rk) {   // 미달 사유 · 특기사항 → 작업내용 입력 기록 (상반 줄에 저장)
       const [k, f2] = t.dataset.rk.split('|'), D = S.dirs[k];
       if (!D.days[DR.date]) D.days[DR.date] = blankDay();
-      D.days[DR.date].u[f2] = t.value.trim(); save(); return renderDaily();
+      D.days[DR.date].u[f2] = t.value.replace(/\u0000/g, '').slice(0, 2000); save(); autoHeights(t.closest('#drSheet')); return renderDaily();
     }
     if (t.dataset.pk) return setPrice(t.dataset.pk, t.value);
     if (t.dataset.gtadd != null && t.value) { const g = DR.C.groups[+t.dataset.gtadd];
@@ -714,7 +726,7 @@
   });
   document.addEventListener('keydown', e => {   // Enter → 아래 칸
     const t = e.target;
-    if (e.key === 'Enter' && t.dataset && t.dataset.dnew) { e.preventDefault(); return newItem(t.dataset.dnew, t.value); } if (e.key !== 'Enter' || !t.classList || !t.classList.contains('dri')) return;
+    if (e.key === 'Enter' && t.dataset && t.dataset.dnew) { e.preventDefault(); return newItem(t.dataset.dnew, t.value); } if (e.key !== 'Enter' || !t.classList || !t.classList.contains('dri') || t.tagName === 'TEXTAREA') return;   // 메모장은 Enter = 줄바꿈
     e.preventDefault(); const all = [...document.querySelectorAll('#drSheet input.dri')], i = all.indexOf(t);
     t.blur(); setTimeout(() => { const n = [...document.querySelectorAll('#drSheet input.dri')][i + 1]; if (n) n.focus(); }, 0);
   });
@@ -742,8 +754,11 @@
     if (t.id === 'drNext') return moveDate(1);
     if (t.id === 'drToday') return moveDate(0);
     if (t.id === 'drPrint') { document.body.classList.add('pr-daily'); window.print(); return; }
+    if (t.id === 'drXlsOpen') return openXls();
+    if (t.id === 'dxClose') return closeXls();
     if (t.id === 'drXls') return exportDay();
     if (t.id === 'drXlsM') return exportMonth();
+    if (t.id === 'drXlsSel') { const ps = document.getElementById('dxMonth').value; if (ps) return exportMonth(ps, document.getElementById('drXlsSel')); return; }
     if (t.id === 'drDel') { if (confirm(`${DR.date} 작업일보(투입 수량·명일 작업·기타 기성 수량)를 지울까요?\n작업내용 입력의 굴진 기록은 그대로 남습니다.`)) { delete DR.R[DR.date]; saveReport(DR.date); renderDaily(); } return; }
   });
   window.addEventListener('afterprint', () => document.body.classList.remove('pr-daily'));
@@ -761,13 +776,18 @@
   // 방향키로 칸 이동 (작업일보): 위·아래 = 바로 위·아래 칸, 왼쪽·오른쪽 = 글자 끝에서 옆 칸 (화면 위치 기준이라 표가 달라도 이어짐)
   function drNav(e) {
     const el = e.target;
-    if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !el.matches('#drSheet input:not([type=checkbox]):not([type=file])')) return;
+    if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !el.matches('#drSheet input:not([type=checkbox]):not([type=file]), #drSheet textarea.drec')) return;
     const k = e.key; if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) return;
+    if (el.tagName === 'TEXTAREA') {   // 여러 줄 칸: 첫 줄에서 ↑, 마지막 줄에서 ↓ 일 때만 옆 칸으로
+      const v = el.value, a0 = el.selectionStart, a1 = el.selectionEnd;
+      if (k === 'ArrowUp' && v.slice(0, a0).includes('\n')) return;
+      if (k === 'ArrowDown' && v.slice(a1).includes('\n')) return;
+    }
     const all = el.selectionStart === 0 && el.selectionEnd === el.value.length;
     if (k === 'ArrowRight' && !all && el.selectionStart !== el.value.length) return;
     if (k === 'ArrowLeft' && !all && el.selectionEnd !== 0) return;
     const R = x => x.getBoundingClientRect(), a = R(el), ax = (a.left + a.right) / 2, ay = (a.top + a.bottom) / 2;
-    const L = [...document.querySelectorAll('#drSheet input:not([type=checkbox]):not([type=file])')].filter(x => x !== el && x.offsetParent && !x.disabled && !x.readOnly)
+    const L = [...document.querySelectorAll('#drSheet input:not([type=checkbox]):not([type=file]), #drSheet textarea.drec')].filter(x => x !== el && x.offsetParent && !x.disabled && !x.readOnly)
       .map(x => { const b = R(x); return { x, b, cx: (b.left + b.right) / 2, cy: (b.top + b.bottom) / 2, t: x.closest('table') === el.closest('table'), col: x.closest('.dr-l, .dr-r') === el.closest('.dr-l, .dr-r') }; });
     let best = null, sc = Infinity;
     const take = (c, s) => { if (s < sc) { sc = s; best = c.x; } };
@@ -785,7 +805,7 @@
     if (!best) return;
     e.preventDefault(); el.dispatchEvent(new Event('change', { bubbles: true }));
     const id = best.dataset.k || best.dataset.ck || best.dataset.dk || best.dataset.rk;
-    setTimeout(() => { let t = best; if (!t.isConnected && id) t = [...document.querySelectorAll('#drSheet input')].find(x => (x.dataset.k || x.dataset.ck || x.dataset.dk || x.dataset.rk) === id);   // 저장 후 다시 그려졌으면 같은 칸을 다시 찾음
+    setTimeout(() => { let t = best; if (!t.isConnected && id) t = [...document.querySelectorAll('#drSheet input, #drSheet textarea.drec')].find(x => (x.dataset.k || x.dataset.ck || x.dataset.dk || x.dataset.rk) === id);   // 저장 후 다시 그려졌으면 같은 칸을 다시 찾음
       if (t) { t.focus(); t.select && t.select(); } }, 0);
   }
   document.addEventListener('keydown', drNav, true);
@@ -825,12 +845,34 @@
     return xlsxFromHtml({ btn: document.getElementById('drXls'), hostClass: 'dr-host', html: buildDaily(true).html, root: '.dr-sheet', collect: drCollect, orientation: 'portrait', onePage: true,
       sheet: sheetName(DR.date), file: `작업일보_${safeName(S.siteName)}_${DR.date}.xlsx` });
   }
-  async function exportMonth() {
-    const ps = periodStartOf(DR.date), dates = Object.keys(DR.R).filter(x => x >= ps && x <= addDays(ps, 40) && periodStartOf(x) === ps).sort();
+  // 관리 기간(월 마감일 다음날 ~ 다음 마감일)마다 저장된 작업일보 날짜
+  function repPeriods() {
+    const G = {}; Object.keys(DR.R).sort().forEach(x => { const p = periodContaining(x); (G[p.start] = G[p.start] || { start: p.start, end: addDays(p.start, p.days - 1), month: periodMonth(p.start, p.days), dates: [] }).dates.push(x); });
+    return G;
+  }
+  const fdm = d => d.slice(5).replace('-', '/');
+  function openXls() {
+    const G = repPeriods(), cur = periodStartOf(DR.date), c = G[cur], keys = Object.keys(G).sort().reverse();
+    const pc = periodContaining(DR.date), ce = addDays(pc.start, pc.days - 1);
+    document.getElementById('dxDay').textContent = `${DR.date} (${WD[parse(DR.date).getDay()]}) 한 장`;
+    document.getElementById('dxMon').textContent = `${monthLabel(periodMonth(pc.start, pc.days))} (${fdm(pc.start)}~${fdm(ce)}) — ${c ? `저장된 ${c.dates.length}일, 시트 ${c.dates.length}장` : '저장된 작업일보 없음'}`;
+    document.getElementById('drXlsM').disabled = !c;
+    const sel = document.getElementById('dxMonth'), prev = keys.find(k => k < cur);
+    sel.innerHTML = keys.length ? keys.map(k => `<option value="${k}"${k === (prev || (G[cur] ? cur : keys[0])) ? ' selected' : ''}>${monthLabel(G[k].month)}${k === cur ? ' (당월)' : k === prev ? ' (전월)' : ''} · ${fdm(G[k].start)}~${fdm(G[k].end)} · ${G[k].dates.length}일</option>`).join('') : '<option value="">저장된 작업일보 없음</option>';
+    sel.disabled = !keys.length; document.getElementById('drXlsSel').disabled = !keys.length;
+    document.getElementById('dxState').textContent = '';
+    xlsNameReset('drXlsModal', `작업일보_${safeName(S.siteName)}_${DR.date}.xlsx 처럼 자동`);
+    document.getElementById('drXlsModal').hidden = false;
+  }
+  function closeXls() { document.getElementById('drXlsModal').hidden = true; }
+  document.addEventListener('click', e => { if (e.target && e.target.id === 'drXlsModal') closeXls(); });
+  document.addEventListener('keydown', e => { const m = document.getElementById('drXlsModal'); if (e.key === 'Escape' && m && !m.hidden && document.getElementById('modal').hidden) closeXls(); });
+  async function exportMonth(start, btn) {
+    const ps = start || periodStartOf(DR.date), dates = Object.keys(DR.R).filter(x => x >= ps && x <= addDays(ps, 40) && periodStartOf(x) === ps).sort();
     if (!dates.length) { toast('이 관리 기간에 저장된 작업일보가 없습니다.'); return; }
     const keep = DR.date;
     await loadCycle(dates);
-    return xlsxFromHtml({ btn: document.getElementById('drXlsM'), hostClass: 'dr-host', root: '.dr-sheet', collect: drCollect, orientation: 'portrait', onePage: true,
+    return xlsxFromHtml({ btn: btn || document.getElementById('drXlsM'), hostClass: 'dr-host', root: '.dr-sheet', collect: drCollect, orientation: 'portrait', onePage: true,
       pages: dates.map(x => ({ sheet: sheetName(x), html: () => { DR.date = x; try { return buildDaily(true).html; } finally { DR.date = keep; } } })),
       file: `작업일보_${safeName(S.siteName)}_${dates[0]}~${dates[dates.length - 1]}.xlsx` });
   }

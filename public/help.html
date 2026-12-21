@@ -305,7 +305,7 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
   <p>현장 엑셀 작업일보와 같은 양식을 날짜마다 자동으로 만듭니다. <b>작업내용 입력</b>의 굴진 기록과 <b>💰 도급금액</b>의 단가가 그대로 들어오고, 관리자는 투입 수량·명일 작업만 채우면 됩니다. 모든 칸은 자동 저장됩니다.</p>
   <div class="guide">
     <p class="gt">작업일보 (작업구 #3 · 12/18 예)</p>
-    <figure class="shot"><a href="/static/help/dailyrep.webp?v=120" target="_blank" rel="noopener"><img src="/static/help/dailyrep.webp?v=120" alt="작업일보 화면 예제" width="1400" height="1408" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
+    <figure class="shot"><a href="/static/help/dailyrep.webp?v=121" target="_blank" rel="noopener"><img src="/static/help/dailyrep.webp?v=121" alt="작업일보 화면 예제" width="1400" height="1408" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
     <ol class="nsteps">
       <li><i>1</i><span><b>날짜</b>를 고릅니다. <span class="btnx">◀ 전날</span> · <span class="btnx">당일</span> · <span class="btnx">다음날 ▶</span>로 하루씩 옮깁니다.</span></li>
       <li><i>2</i><span><span class="btnx">📥 엑셀 내보내기</span> — 창이 뜨면 <b>당일</b> · <b>월분</b>(이 날짜의 관리 기간) · <b>선택월분</b>(목록에서 고른 달) 중 하나를 내보냅니다. 계산 칸은 <b>수식</b>으로 들어가고, <b>파일 이름</b> 칸에 이름을 쓰면 그 이름으로 저장됩니다.</span></li>
@@ -326,9 +326,20 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
     <li><b>방향키</b>로 칸을 옮깁니다 — ↑↓ 위·아래 칸, ←→ 글자 끝에서 옆 칸. Enter는 다음 칸. 옮겨 간 칸은 글자가 선택돼 바로 덮어쓸 수 있습니다.</li>
     <li>파란 칸은 입력 칸, 초록 칸은 작업내용 입력에서 온 값, 노란 칸은 도급금액 단가와 연결된 칸(고치면 단가도 바뀜)입니다.</li>
     <li>화면 폭에 맞춰 양식이 커지고 작아집니다. 인쇄·엑셀 크기는 그대로입니다.</li>
-    <li><span class="btnx">🗑 이 날 작업일보 지우기</span> — 그날 투입 수량·명일 작업만 지웁니다. 작업내용 입력의 굴진 기록은 남습니다.</li>
+    <li><span class="btnx">🗑 이 날 지우기</span> — 그날 투입 수량·명일 작업만 지웁니다. 작업내용 입력의 굴진 기록은 남습니다.</li>
   </ul>
   <h3 id="dailyrep-xls">엑셀 · 인쇄</h3>
+  <div class="guide side">
+    <p class="gt">📥 작업일보 엑셀 내보내기</p>
+    <figure class="shot"><a href="/static/help/daily_xls.webp?v=121" target="_blank" rel="noopener"><img src="/static/help/daily_xls.webp?v=121" alt="작업일보 엑셀 내보내기 창 — 파일 이름, 당일, 월분, 선택월분" width="588" height="493" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
+    <ol class="nsteps">
+      <li><i>1</i><span><b>📝 파일 이름</b> — 쓰면 그 이름으로 저장합니다(.xlsx는 자동). 비워 두면 아래 회색 글씨의 기본 이름(현장·날짜)으로 저장됩니다.</span></li>
+      <li><i>2</i><span><b>📄 당일</b> — 화면의 날짜 작업일보 한 장.</span></li>
+      <li><i>3</i><span><b>🗓️ 월분</b> — 이 날짜가 속한 관리 기간(월 마감일 다음날~)의 저장된 작업일보를 날짜마다 시트 하나씩, 파일 하나로.</span></li>
+      <li><i>4</i><span><b>📚 선택월분</b> — 목록에서 달을 고릅니다. 작업일보가 저장된 달만 나오고, 옆에 날짜 수가 보입니다.</span></li>
+      <li><i>5</i><span>고른 달을 월분과 같은 방식(날짜마다 시트)으로 받습니다.</span></li>
+    </ol>
+  </div>
   <ul>
     <li>엑셀은 화면과 같은 선·색·병합에 <b>계산 수식</b>이 들어 있습니다 — 금일 수량이나 단가를 엑셀에서 고치면 금액·소계·합계·맨 위 요약까지 다시 계산됩니다. 전일까지의 누계와 현장관리비는 숫자로 들어갑니다.</li>
     <li>굴진현황 숫자 뒤에는 m, 숏크리트는 m³ 단위가 붙습니다(엑셀에서도 숫자 서식이라 계산에 그대로 쓸 수 있음).</li>
@@ -343,7 +354,7 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
   <p>매일 작업이 끝나면 방향별로 실적을 입력합니다. 하루는 <b>상반·하반 중 한쪽</b>이거나 <b>전단면</b>입니다. 입력한 값은 굴착관리도에 바로 반영됩니다.</p>
   <div class="guide">
     <p class="gt">오늘 작업내용 입력 (예: 12/18 상반 PHT-3,B 1.2m)</p>
-    <figure class="shot"><a href="/static/help/input_day.webp?v=1111" target="_blank" rel="noopener"><img src="/static/help/input_day.webp?v=1111" alt="작업내용 입력(하루치) 예제" width="1280" height="580" decoding="async"></a><figcaption>예제 화면 · 입력하면 바로 저장됩니다 · 그림을 누르면 크게 보입니다</figcaption></figure>
+    <figure class="shot"><a href="/static/help/input_day.webp?v=121" target="_blank" rel="noopener"><img src="/static/help/input_day.webp?v=121" alt="작업내용 입력(하루치) 예제 — 날짜 이동·CSV·엑셀 버튼, 상반 입력, 미달 사유·특기사항" width="1280" height="650" decoding="async"></a><figcaption>예제 화면 · 입력하면 바로 저장됩니다 · 그림을 누르면 크게 보입니다</figcaption></figure>
     <ol class="nsteps">
       <li><i>1</i><span><b>날짜</b>를 확인합니다. 탭을 열면 <b>오늘</b>이 나옵니다. <span class="btnx">◀ 전날</span> · <span class="btnx">당일</span> · <span class="btnx">다음날 ▶</span>으로 하루씩 옮기거나 날짜를 직접 바꿉니다.</span></li>
       <li><i>2</i><span>굴진한 쪽(예: <b>상반</b>)의 <b>시공 TYPE</b>을 고릅니다. 예) PHT-3,B — 계획 굴진(1.2m)·설계 수량이 자동으로 채워집니다(회색 글씨).</span></li>
@@ -351,13 +362,26 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
       <li><i>4</i><span><b>S/C 시공</b>(숏크리트 m³)과 <b>R/B 시공</b>(락볼트 개)을 입력합니다. 예) 7 / 10</span></li>
       <li><i>5</i><span>보조공법을 했으면 고릅니다. 예) F · 포오플링</span></li>
       <li><i>6</i><span><b>STA · S/C 설계 · R/B 설계</b>는 자동 계산입니다. 입력하지 않습니다.</span></li>
-      <li><i>7</i><span>시공이 계획보다 적은 날은 <b>미달 사유</b>를 적습니다. 관리도 아래 ‘발파계획 미달 사유’ 표에 모입니다.</span></li>
+      <li><i>7</i><span>시공이 계획보다 적은 날은 <b>미달 사유</b>를 적습니다. 관리도 아래 ‘발파계획 미달 사유’ 표에 모입니다. <b>특기사항</b>은 작업일보에 그대로 나옵니다(둘 다 여러 줄 가능).</span></li>
       <li><i>8</i><span>어제와 같은 TYPE이면 <span class="btnx">⧉ 전날 TYPE/공법 복사</span>로 한 번에 채웁니다.</span></li>
       <li><i>9</i><span>지난 날짜를 모아 보거나 고치려면 <span class="btnx">📋 전체 작업내용 보기</span> (<a href="#daily-today">아래</a>).</span></li>
       <li><i>10</i><span>오른쪽 위 <span class="btnx">⬇️ CSV 내보내기</span> · <span class="btnx">📂 CSV 가져오기</span>로 일일 기록을 주고받고(<a href="#daily-csv">CSV 양식</a>), <span class="btnx">📥 엑셀 내보내기</span>로 <b>당일 · 월분 · 선택월분</b> 작업내용 표를 엑셀로 받습니다. 대비·합계는 수식으로 들어가고, 창 맨 위 <b>파일 이름</b> 칸에 이름을 쓰면 그 이름으로 저장됩니다.</span></li>
     </ol>
   </div>
-  <h3>위쪽 도구 줄</h3>
+  <h3 id="input-xls">📥 작업내용 엑셀 내보내기</h3>
+  <div class="guide side">
+    <p class="gt">📥 작업내용 엑셀 내보내기</p>
+    <figure class="shot"><a href="/static/help/input_xls.webp?v=121" target="_blank" rel="noopener"><img src="/static/help/input_xls.webp?v=121" alt="작업내용 엑셀 내보내기 창 — 파일 이름, 당일, 월분, 선택월분" width="588" height="510" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
+    <ol class="nsteps">
+      <li><i>1</i><span><b>📝 파일 이름</b> — 쓰면 그 이름으로 저장합니다(.xlsx는 자동). 비워 두면 아래 회색 글씨의 기본 이름(현장·날짜)으로 저장됩니다.</span></li>
+      <li><i>2</i><span><b>📄 당일</b> — 화면의 날짜 작업내용 한 장.</span></li>
+      <li><i>3</i><span><b>🗓️ 월분</b> — 이 날짜가 속한 관리 기간에 입력된 날짜를 모두 표 한 장으로.</span></li>
+      <li><i>4</i><span><b>📚 선택월분</b> — 목록에서 달을 고릅니다(입력이 있는 달만, 옆에 날짜 수).</span></li>
+      <li><i>5</i><span>고른 달을 표 한 장으로 받습니다.</span></li>
+    </ol>
+    <div class="tip"><b>💡</b>표는 작업일보와 같은 모양(제목 ‘작 업 내 용’, 현장·기간 줄, 파란 머리줄)입니다. 날짜·방향·구분마다 한 줄로 시공·설계 TYPE, 계획·시공 굴진, <b>대비</b>, 숏크리트·락볼트 시공, 보조공법, 미달 사유, 특기사항이 들어가고, 대비와 맨 아래 <b>합계</b>는 엑셀 수식이라 굴진량을 고치면 함께 바뀝니다.</div>
+  </div>
+  <h3>위쪽 도구 줄 <span style="font-size:13px;font-weight:400;color:var(--mute)">(📋 전체 작업내용 보기)</span></h3>
   <div class="tw"><table>
     <tr><th>항목</th><th>설명</th></tr>
     <tr><td>방향</td><td>누르면 해당 방향 입력표로 이동합니다.</td></tr>
@@ -492,12 +516,13 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
   </div>
   <div class="guide side">
     <p class="gt">📥 엑셀로 내보내기</p>
-    <figure class="shot"><a href="/static/help/cycle_xls.webp?v=1111" target="_blank" rel="noopener"><img src="/static/help/cycle_xls.webp?v=1111" alt="사이클 타임 엑셀 내보내기 창" width="630" height="420" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
+    <figure class="shot"><a href="/static/help/cycle_xls.webp?v=121" target="_blank" rel="noopener"><img src="/static/help/cycle_xls.webp?v=121" alt="사이클 타임 엑셀 내보내기 창 — 파일 이름, 당일분, 전월분, 전체분" width="588" height="526" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
     <ol class="nsteps">
-      <li><i>1</i><span><b>📄 당일분</b> — 화면의 날짜 한 장을 엑셀로.</span></li>
-      <li><i>2</i><span><b>🗓️ 전월분</b> — 목록에서 달을 고릅니다(다른 달도 가능).</span></li>
-      <li><i>3</i><span>그 달의 시간표가 있는 날짜마다 시트 하나씩, 파일 하나로 받습니다.</span></li>
-      <li><i>4</i><span><b>📚 전체분</b> — 시간표가 있는 모든 날짜를 받습니다.</span></li>
+      <li><i>1</i><span><b>📝 파일 이름</b> — 쓰면 그 이름으로 저장합니다(.xlsx는 자동). 비워 두면 아래 회색 글씨의 기본 이름(현장·날짜)으로 저장됩니다.</span></li>
+      <li><i>2</i><span><b>📄 당일분</b> — 화면의 날짜 한 장을 엑셀로.</span></li>
+      <li><i>3</i><span><b>🗓️ 전월분</b> — 목록에서 달을 고릅니다(다른 달도 가능).</span></li>
+      <li><i>4</i><span>그 달의 시간표가 있는 날짜마다 시트 하나씩, 파일 하나로 받습니다.</span></li>
+      <li><i>5</i><span><b>📚 전체분</b> — 시간표가 있는 모든 날짜를 받습니다.</span></li>
     </ol>
     <div class="tip"><b>💡</b>엑셀 파일에는 화면의 색(설계·시공 초록, 굴진장·STA 색, 1~4회 칸 색, 막대 색)이 그대로 들어갑니다. <b>구분</b>(작업 이름)은 10pt로 크게, 길면 칸 폭에 맞춰 두 줄로 나옵니다. 아래쪽 범례 줄(1회~4회 색 · 1분 단위)은 엑셀에는 넣지 않습니다.</div>
   </div>
@@ -582,12 +607,13 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
   <div id="report-xls"></div>
   <div class="guide side">
     <p class="gt">📥 엑셀로 내보내기</p>
-    <figure class="shot"><a href="/static/help/report_xls.webp?v=1111" target="_blank" rel="noopener"><img src="/static/help/report_xls.webp?v=1111" alt="굴착관리도 엑셀 내보내기 창" width="630" height="403" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
+    <figure class="shot"><a href="/static/help/report_xls.webp?v=121" target="_blank" rel="noopener"><img src="/static/help/report_xls.webp?v=121" alt="굴착관리도 엑셀 내보내기 창 — 파일 이름, 당월분, 연도별, 전체" width="588" height="510" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
     <ol class="nsteps">
-      <li><i>1</i><span><b>📄 당월분</b> — 화면에 보이는 달 한 장을 엑셀로 받습니다.</span></li>
-      <li><i>2</i><span><b>🗓️ 연도별</b> — 목록을 열어 연도를 체크합니다(여러 해 가능, 옆에 달 수 표시).</span></li>
-      <li><i>3</i><span>고른 해마다 파일을 따로 만들고, 파일 안에 달마다 시트가 하나씩 들어갑니다.</span></li>
-      <li><i>4</i><span><b>📚 전체</b> — 작업이 있는 모든 달을 파일 하나로(달마다 시트).</span></li>
+      <li><i>1</i><span><b>📝 파일 이름</b> — 쓰면 그 이름으로 저장합니다(.xlsx는 자동). 비워 두면 아래 회색 글씨의 기본 이름(현장·날짜)으로 저장됩니다.</span></li>
+      <li><i>2</i><span><b>📄 당월분</b> — 화면에 보이는 달 한 장을 엑셀로 받습니다.</span></li>
+      <li><i>3</i><span><b>🗓️ 연도별</b> — 목록을 열어 연도를 체크합니다(여러 해 가능, 옆에 달 수 표시).</span></li>
+      <li><i>4</i><span>고른 해마다 파일을 따로 만들고, 파일 안에 달마다 시트가 하나씩 들어갑니다. 파일 이름을 쓰고 여러 해를 고르면 이름 뒤에 <b>_2026년</b>처럼 해가 붙습니다.</span></li>
+      <li><i>5</i><span><b>📚 전체</b> — 작업이 있는 모든 달을 파일 하나로(달마다 시트).</span></li>
     </ol>
   </div>
   <a class="top" href="#">▲ 맨 위로</a>

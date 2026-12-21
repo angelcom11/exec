@@ -359,7 +359,7 @@
         const trA = master ? ` data-dl="it|${it.id}|${it.cat}"` : '';
         if (i === 0) Rt = Rt.replace(/<tr><td class="lb vt" rowspan="(\d+)">([^]*?)<\/td>$/, `<tr${trA}><td class="lb vt" rowspan="$1">$2</td>`);
         Rt += `${i === 0 ? '' : `<tr${trA}>`}${master ? `<td class="x noprint">${DH('it', it.id, it.cat)}<button class="drx" data-ddel="${it.id}" title="이 항목 삭제 (투입 단가에서도 삭제)">✕</button></td>` : ''}${nameCell}
-          <td class="${master ? 'ipm ' : ''}c">${ck(it, 'spec', it.spec, 'c', '규격')}</td><td class="${master ? 'ipm ' : ''}c">${it.mode === 'lump' || it.mode === 'meal' ? '' : ck(it, 'qty', nv(it.qty) == null ? '' : Qn(it.qty), 'c', '')}</td>${priceCell}
+          <td class="${master ? 'ipm ' : ''}c">${ck(it, 'spec', it.spec, 'c', '')}</td><td class="${master ? 'ipm ' : ''}c">${it.mode === 'lump' || it.mode === 'meal' ? '' : ck(it, 'qty', nv(it.qty) == null ? '' : Qn(it.qty), 'c', '')}</td>${priceCell}
           <td class="n">${it.mode === 'lump' ? '' : Qn(qC == null ? null : qC - (qT || 0))}</td>${qtyCell}<td class="n">${it.mode === 'lump' ? '' : Qn(qC)}</td>
           <td class="n">${W(aC - aT)}</td>${amtCell}<td class="n">${W(aC)}</td></tr>`; });
       if (master) Rt += `<tr class="noprint add"><td colspan="5"><input class="drNew" data-dnew="${cat}" placeholder="+ 새 ${cn} 항목 — 이름 쓰고 Enter" title="💰 투입 단가에도 추가됩니다" autocomplete="off"></td>${'<td></td>'.repeat(6)}</tr>`;

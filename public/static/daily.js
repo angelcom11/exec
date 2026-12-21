@@ -268,7 +268,7 @@
     // 엑셀 A~L열: A 방향 · B 상/하반 · C~J TYPE + STA (한 줄) · K~L 일/굴진장(시공 굴진) / 2째 줄 C~G 작업내용 · H~L ‘N회 발파’ (시공 굴진 ÷ 계획 굴진)
     const CW = [62, 36, 40, 40, 40, 40, 40, 39, 39, 39, 60, 61];
     let L = `<table class="dr dr-work"><colgroup>${CW.map(w => `<col style="width:${w}px">`).join('')}</colgroup>
-      <tr><td class="sec" colspan="12">작 업 내 용</td></tr>
+      <tr><td class="sec" colspan="12">1. 작 업 내 용</td></tr>
       <tr><td class="hd wh" colspan="12">금 &nbsp; 일 &nbsp; 작 &nbsp; 업</td></tr>`;
     const st = {}; dirsOn().forEach(k => { st[k] = staMap(k)[d]; });
     const staLine = (a, b) => `STA : ${staTx(a)} ~ ${staTx(b)}`;
@@ -298,14 +298,14 @@
         L += `<tr>${i === 0 ? `<td class="lb" rowspan="4">-${esc(dirTitle(k))}</td>` : ''}<td class="lb" rowspan="2">${SDN[sd]}</td>
           <td class="ip sp bx1" colspan="8">${xl ? `${esc(ty)}${staT ? ` &nbsp; &nbsp; ${staT}` : ''}` : `<input class="dri" list="drTypes" data-dk="tm|${key}|type" value="${esc(ty)}" placeholder="${esc(ph ? '오늘: ' + ph : '시공 TYPE')}" autocomplete="off"><span class="stx">${staT}</span>`}</td>
           <td class="ip bx2 lm" colspan="2">${xl ? (m ? `일/굴진장(L=${Q(m, 2)}m)` : '') : `<span>일/굴진장(L=</span>${inp(xl, `tm|${key}|m`, t.m ?? '', m ? Q(m, 2) : '', 'n', adv ? Q(adv, 2) : 'm')}<span>m)</span>`}</td></tr>
-          <tr><td class="ip bx3" colspan="8">${inp(xl, `tm|${key}|work`, t.work, t.work || desc, '', desc || '작업내용')}</td><td class="au b bx4" colspan="2">${typ && adv && m ? blTx(m / adv) : ''}</td></tr>`; }); });
+          <tr><td class="ip bx3" colspan="8">${inp(xl, `tm|${key}|work`, t.work, t.work || desc, '', desc || '작업내용')}</td><td class="ip b bx4 bl" colspan="2">${typ && adv && m ? blTx(m / adv) : ''}</td></tr>`; }); });
     dirsOn().forEach(k => { L += `<tr><td class="lb" colspan="2">-특기사항${multi ? `<br><small>${esc(dirTitle(k))}</small>` : ''}</td><td class="ip" colspan="10">${recIn(k, 'note', '작업내용 입력의 특기사항')}</td></tr>`; });
     L += `</table>`;
     if (!xl) L += `<datalist id="drTypes">${tl.map(t => `<option value="${esc(t)}">`).join('')}</datalist>`;
 
     // 기성금액 표
     L += `<table class="dr dr-gi"><colgroup><col style="width:56px"><col style="width:40px"><col style="width:30px"><col style="width:66px"><col style="width:52px"><col style="width:42px"><col style="width:42px"><col style="width:42px"><col style="width:76px"><col style="width:90px"></colgroup>
-      <tr><td class="sec" colspan="10">1. 직 접 공 사 비 <span class="xh">(기성 — 도급금액 단가 × 시공 굴진량)</span></td></tr>
+      <tr><td class="sec" colspan="10">2. 직 접 공 사 비 <span class="xh">(기성 — 도급금액 단가 × 시공 굴진량)</span></td></tr>
       <tr><td class="hd">공 종</td><td class="hd">규격</td><td class="hd">단위</td><td class="hd">단 가</td><td class="hd">전월누계</td><td class="hd" title="이번 관리 기간(월 마감일 다음날)부터 어제까지의 누계">전일<br>누계</td><td class="hd td">금 일</td><td class="hd">누 계</td><td class="hd">금일금액</td><td class="hd">누계금액</td></tr>`;
     // 오늘까지 하루라도 작업내용 입력으로 굴진한 굴진 구분은 모두 줄로 보여 줌 (누계 확인) — 한 번도 굴진하지 않은 구분은 숨김
     const gLen = (g, o) => SD.reduce((t, sd) => t + (o[`${g.id}|${sd}`] || 0), 0);
@@ -340,7 +340,7 @@
     const rInd = nv(C.rates.ind) || 0;
     L += `<tr class="sub"><td colspan="8">보조공법 및 기타 소계</td><td class="n"${XA('esa', sumF(EN.map(x => x + 'a')), NW, EN.length ? null : 0)}>${Wz(T.g.etcAmt)}</td><td class="n"${XA('esb', sumF(EN.map(x => x + 'b')), NW, EN.length ? null : 0)}>${Wz(A.gi.etcAmt)}</td></tr>
       <tr class="sub"><td colspan="8">합 &nbsp; &nbsp; 계 (TYPE별 + 보조공법 및 기타)</td><td class="n"${XA('gda', '={gsa}+{esa}', NW)}>${Wz(T.g.direct)}</td><td class="n"${XA('gdb', '={gsb}+{esb}', NW)}>${Wz(A.gi.direct)}</td></tr>
-      <tr class="sec2"><td colspan="10">2. 간접공사비 ( ${rInd}% )</td></tr>
+      <tr class="sec2"><td colspan="10">간접공사비 ( ${rInd}% )</td></tr>
       <tr class="sub"><td colspan="8">소 &nbsp; &nbsp; 계</td><td class="n"${XA('gia', `=ROUND({gda}*${rInd}/100,0)`, NW)}>${Wz(T.g.ind)}</td><td class="n"${XA('gib', '', NW, A.gi.ind)}>${Wz(A.gi.ind)}</td></tr>
       <tr class="tot"><td colspan="8">ⓐ 기 성 금 액 &nbsp; 합 계</td><td class="n"${XA('gta', '={gda}+{gia}', NW)}>${Wz(T.g.total)}</td><td class="n"${XA('gtb', '={gdb}+{gib}', NW)}>${Wz(A.gi.total)}</td></tr></table>`;
 
@@ -354,7 +354,7 @@
     const wSpec = Math.min(72, Math.max(34, ...C.items.map(it => tw(it.spec, 0) + 12))); sp.remove();
     const wX = master ? 26 : 0, wFix = 34 + wX + wName + wSpec + 26 + 60 + 38 * 3, wAmt = Math.max(64, Math.floor((634 - wFix) / 3));
     let Rt = `<table class="dr dr-tu"><colgroup><col style="width:34px">${master ? `<col class="xcol" style="width:${wX}px">` : ''}<col class="ncol" style="width:${wName}px;--w:${wName}px"><col class="scol" style="width:${wSpec}px;--w:${wSpec}px"><col style="width:26px"><col style="width:60px">${'<col style="width:38px">'.repeat(3)}${`<col style="width:${wAmt}px">`.repeat(3)}</colgroup>
-      <tr><td class="sec" colspan="${master ? 12 : 11}">투 &nbsp; 입 <span class="xh">(1. 직접공사비) — 규격·수량·단가는 💰 도급금액의 투입 단가와 연결</span></td></tr>
+      <tr><td class="sec" colspan="${master ? 12 : 11}">3. 투 &nbsp; 입 &nbsp; 비 <span class="xh">— 규격·수량·단가는 💰 도급금액의 투입 단가와 연결</span></td></tr>
       <tr><td class="hd" rowspan="2">구분</td><td class="hd" rowspan="2"${master ? ' colspan="2"' : ''}>항 목</td><td class="hd" rowspan="2">규 격</td><td class="hd" rowspan="2">수량</td><td class="hd" rowspan="2">단 가</td><td class="hd" colspan="3">투 입 수 량</td><td class="hd" colspan="3">투 입 금 액</td></tr>
       <tr><td class="hd">전일</td><td class="hd td">금일</td><td class="hd">누계</td><td class="hd">전 일</td><td class="hd td">금 일</td><td class="hd">누 계</td></tr>`;
     const TN = [];   // 엑셀 수식용 투입 줄 이름
@@ -732,6 +732,37 @@
     while (r.offsetHeight - l.offsetHeight >= 21 && guard++ < 60) { const tr = document.createElement('tr'); tr.className = 'pad'; tr.innerHTML = '<td></td>'.repeat(n); gi.querySelector('tbody').insertBefore(tr, at); }
     const left = r.offsetHeight - l.offsetHeight; if (left > 1) { const tr = document.createElement('tr'); tr.className = 'pad'; tr.innerHTML = `<td style="height:${left - 1}px"></td>`.repeat(n); gi.querySelector('tbody').insertBefore(tr, at); }
   }
+  // 방향키로 칸 이동 (작업일보): 위·아래 = 바로 위·아래 칸, 왼쪽·오른쪽 = 글자 끝에서 옆 칸 (화면 위치 기준이라 표가 달라도 이어짐)
+  function drNav(e) {
+    const el = e.target;
+    if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !el.matches('#drSheet input:not([type=checkbox]):not([type=file])')) return;
+    const k = e.key; if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) return;
+    const all = el.selectionStart === 0 && el.selectionEnd === el.value.length;
+    if (k === 'ArrowRight' && !all && el.selectionStart !== el.value.length) return;
+    if (k === 'ArrowLeft' && !all && el.selectionEnd !== 0) return;
+    const R = x => x.getBoundingClientRect(), a = R(el), ax = (a.left + a.right) / 2, ay = (a.top + a.bottom) / 2;
+    const L = [...document.querySelectorAll('#drSheet input:not([type=checkbox]):not([type=file])')].filter(x => x !== el && x.offsetParent && !x.disabled && !x.readOnly)
+      .map(x => { const b = R(x); return { x, b, cx: (b.left + b.right) / 2, cy: (b.top + b.bottom) / 2, t: x.closest('table') === el.closest('table'), col: x.closest('.dr-l, .dr-r') === el.closest('.dr-l, .dr-r') }; });
+    let best = null, sc = Infinity;
+    const take = (c, s) => { if (s < sc) { sc = s; best = c.x; } };
+    if (k === 'ArrowDown' || k === 'ArrowUp') {
+      const dn = k === 'ArrowDown';
+      L.forEach(c => { const dy = dn ? c.cy - ay : ay - c.cy; if (dy < a.height / 2 || !c.col) return;   // 왼쪽(작업내용·직접공사비)·오른쪽(투입비) 열 안에서만
+        const over = Math.min(a.right, c.b.right) - Math.max(a.left, c.b.left);   // 같은 열(가로로 겹침)을 먼저
+        take(c, (over > 0 ? 0 : 100000) + (c.t ? 0 : 50000) + dy * 10 + Math.abs(c.cx - ax)); });
+    } else {
+      const rt = k === 'ArrowRight';
+      L.forEach(c => { const dx = rt ? c.cx - ax : ax - c.cx, same = Math.abs(c.cy - ay) < a.height * 0.6;
+        if (same && dx > 0 && c.t) take(c, dx); });
+      if (!best) L.forEach(c => { const dy = rt ? c.cy - ay : ay - c.cy; if (dy < a.height / 2 || !c.t) return; take(c, 1e6 + dy * 10 + (rt ? c.cx : -c.cx)); });   // 줄 끝 → 다음(이전) 줄 처음(끝)
+    }
+    if (!best) return;
+    e.preventDefault(); el.dispatchEvent(new Event('change', { bubbles: true }));
+    const id = best.dataset.k || best.dataset.ck || best.dataset.dk || best.dataset.rk;
+    setTimeout(() => { let t = best; if (!t.isConnected && id) t = [...document.querySelectorAll('#drSheet input')].find(x => (x.dataset.k || x.dataset.ck || x.dataset.dk || x.dataset.rk) === id);   // 저장 후 다시 그려졌으면 같은 칸을 다시 찾음
+      if (t) { t.focus(); t.select && t.select(); } }, 0);
+  }
+  document.addEventListener('keydown', drNav, true);
   // 화면 폭에 맞춰 작업일보를 키움 (1180px 양식 기준, 인쇄·엑셀은 그대로)
   function fitSheet(host) {
     const sh = host && host.querySelector('.dr-sheet'); if (!sh || !host.clientWidth) return;

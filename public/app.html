@@ -133,7 +133,7 @@ body.ro .bkbar{grid-template-columns:repeat(2,170px)}
 #auxTable td:first-child{width:auto}
 #auxTable input.t{width:100%}
 #auxTable td:nth-child(2),#auxTable th:nth-child(2){width:110px}
-#auxTable input.a{width:100%}
+#auxTable input.a{width:100%}#auxTable input.u{width:70px}#auxTable input.p{width:120px;text-align:right}#auxTable td.c{text-align:center}
 #etcTable{table-layout:fixed}
 #etcTable td:first-child{width:auto}
 #etcTable input.t{width:100%}
@@ -876,9 +876,9 @@ body.pr-daily section#tab-report{display:none!important}
     <div class="row ubar" style="margin-top:10px"><button class="btn g" id="btnAddEtc">+ 기타 작업 추가</button></div>
   </div>
   <div class="card">
-    <h2>보조공법 <span class="hint">— 작업내용 입력의 보조공법 드롭다운 목록으로 쓰입니다 (선택 시 약어가 저장·표시됨)</span></h2>
+    <h2>➕ 보조공법 및 기타 <span class="hint">— ‘작업내용 입력 목록’에 체크하면 작업내용 입력의 보조공법 드롭다운에 나오고(약어 저장·표시), 단위·단가를 넣으면 작업일보 기성 ‘보조공법 및 기타’에 들어갑니다</span></h2>
     <div class="scroll"><table class="in" id="auxTable"></table></div>
-    <div class="row ubar" style="margin-top:10px"><button class="btn g" id="btnAddAux">+ 보조공법 추가</button></div>
+    <div class="row ubar" style="margin-top:10px"><button class="btn g" id="btnAddAux">+ 항목 추가</button></div>
   </div>
 </section>
 
@@ -2039,9 +2039,7 @@ function renderUnits() {
       <td><button class="btn g s" data-del="${i}">삭제</button></td></tr>`;
   });
   document.getElementById('unitTable').innerHTML = h + '</tbody>';
-  document.getElementById('auxTable').innerHTML = `<thead><tr><th>공법명</th><th>약어</th><th></th></tr></thead><tbody>${
-    S.aux.map((a, i) => `<tr><td><input class="t" data-a="${i}|0" value="${esc(a[0])}"></td><td><input class="a" data-a="${i}|1" value="${esc(a[1])}"></td>
-      <td><button class="btn g s" data-adel="${i}">삭제</button></td></tr>`).join('')}</tbody>`;
+  if (window.DR && DR.renderAux) DR.renderAux();   // 보조공법 및 기타 (daily.js)
   renderEtc();
   lockFull();
 }
@@ -2134,7 +2132,7 @@ document.getElementById('fileUnitCsv').onchange = e => {
 document.getElementById('btnAddUnit').onclick = () => { S.units.push({ type: '새 TYPE', adv: ['','',''], sc: ['','',''], rb: ['','',''] }); save(); renderUnits(); };
 document.getElementById('auxTable').addEventListener('change', e => { const k = e.target.dataset.a; if (!k) return; const [i, j] = k.split('|'); S.aux[i][j] = e.target.value.trim(); save(); });
 document.getElementById('auxTable').addEventListener('click', e => { const i = e.target.dataset.adel; if (i != null) { S.aux.splice(i, 1); save(); renderUnits(); } });
-document.getElementById('btnAddAux').onclick = () => { S.aux.push(['', '']); save(); renderUnits(); };
+document.getElementById('btnAddAux').onclick = () => DR.addAux();
 
 /* ---------------- 설정 ---------------- */
 function renderSettings() {
@@ -3290,6 +3288,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=35"></script>
+<script src="/static/daily.js?v=37"></script>
 </body>
 </html>

@@ -291,14 +291,14 @@
     L += `<table class="dr dr-gi"><colgroup><col style="width:56px"><col style="width:40px"><col style="width:30px"><col style="width:66px"><col style="width:52px"><col style="width:42px"><col style="width:42px"><col style="width:42px"><col style="width:76px"><col style="width:90px"></colgroup>
       <tr><td class="sec" colspan="10">1. 직 접 공 사 비 <span class="xh">(기성 — 도급금액 단가 × 시공 굴진량)</span></td></tr>
       <tr><td class="hd">공 종</td><td class="hd">규격</td><td class="hd">단위</td><td class="hd">단 가</td><td class="hd">전월누계</td><td class="hd">전 일</td><td class="hd td">금 일</td><td class="hd">누 계</td><td class="hd">금일금액</td><td class="hd">누계금액</td></tr>`;
-    // 지금 시공 중인 TYPE 묶음만 줄로 보여 줌 (이번 관리 기간에 작업내용 입력으로 굴진한 묶음) — 나머지는 누계만 한 줄
+    // 오늘까지 하루라도 작업내용 입력으로 굴진한 굴진 구분은 모두 줄로 보여 줌 (누계 확인) — 한 번도 굴진하지 않은 구분은 숨김
     const gLen = (g, o) => SD.reduce((t, sd) => t + (o[`${g.id}|${sd}`] || 0), 0);
-    const active = C.groups.filter(g => gLen(g, A.gi.lenP) > 0), idle = C.groups.filter(g => !active.includes(g));
+    const active = C.groups.filter(g => gLen(g, A.gi.len) > 0), idle = C.groups.filter(g => !active.includes(g));   // 하루라도 굴진한 굴진 구분은 모두 (누계 확인)
     const gAmt = (g, o) => Object.entries(o).filter(([k]) => k.startsWith(g.id + '|')).reduce((t, [k, v]) => { const [, w, sd] = k.split('|'); return t + (nv(g.p[w][SD.indexOf(sd)]) || 0) * v; }, 0);
     active.forEach(g => {
       const lines = []; WK.forEach(([w, wn]) => SD.forEach((sd, si) => { const u = nv(g.p[w][si]); if (u != null) lines.push({ w, wn, sd, u }); }));
       // 엑셀처럼: 묶음 이름, 굴진장 ○M (연장 ○M) 방향-○회발파 — TYPE·굴진·발파는 작업내용 입력에서
-      const useT = [...new Set(dirsOn().flatMap(k => Object.keys(S.dirs[k].days).filter(x => x >= ps && x <= d).flatMap(x => { const c = dayCalc(k, x); return SD.filter(sd => (+c[sd].act || 0) > 0 && groupOf(c[sd].type) === g).map(sd => c[sd].type); })))];
+      const useT = [...new Set(dirsOn().flatMap(k => Object.keys(S.dirs[k].days).filter(x => x <= d).flatMap(x => { const c = dayCalc(k, x); return SD.filter(sd => (+c[sd].act || 0) > 0 && groupOf(c[sd].type) === g).map(sd => c[sd].type); })))];
       const un = unitOf(useT[0]), advM = un ? (nv(un.adv[0]) ?? nv(un.adv[2])) : null, lenU = (A.gi.len[`${g.id}|u`] || 0) + (A.gi.len[`${g.id}|f`] || 0);
       const blt = dirsOn().map(k => `${dirTitle(k)}-${+((T.g.bl[`${g.id}|${k}`] || 0).toFixed(2))}회발파`).join(', ');
       L += `<tr class="grp"><td colspan="10">${esc(g.name || '(이름 없는 묶음)')}${advM ? `, 굴진장 ${Q(advM, 1)}M` : ''}(연장 ${Q(lenU, 1) || 0}M) ${esc(blt)}${useT.length ? ` <span class="gt">← 시공 TYPE ${useT.map(esc).join(' · ')}</span>` : ''}</td></tr>`;
@@ -307,7 +307,7 @@
           L += `<tr>${i === 0 ? `<td class="lb" rowspan="${ls.length}">${wn}</td>` : ''}<td class="c">${SDN[x.sd]}</td><td class="c">m</td><td class="n">${Wz(x.u)}</td>
             <td class="n">${Q(mp)}</td><td class="n">${Q(mm)}</td><td class="n au td">${Q(today)}</td><td class="n">${Q(cum)}</td><td class="n b">${W(x.u * today)}</td><td class="n">${W(x.u * cum)}</td></tr>`; }); });
     });
-    if (!active.length && C.groups.length) L += `<tr><td colspan="10" class="c hint">이번 관리 기간에 시공한 TYPE이 없습니다 (작업내용 입력 기준)</td></tr>`;
+    if (!active.length && C.groups.length) L += `<tr><td colspan="10" class="c hint">아직 굴진한 지보패턴이 없습니다 (작업내용 입력 기준)</td></tr>`;
     const idleAmt = idle.reduce((t, g) => t + gAmt(g, A.gi.m), 0);
     if (idle.length && idleAmt) L += `<tr class="grp idle"><td colspan="8">지난 TYPE ${idle.length}묶음 (이번 기간 시공 없음) — 누계만</td><td class="n"></td><td class="n">${W(idleAmt)}</td></tr>`;
     const miss = Object.entries(T.g.miss);
@@ -469,6 +469,47 @@
     if (e.target.closest('[data-prclose]')) { DR.prOpen = null; return prCards(); }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && DR.prOpen) { DR.prOpen = null; prCards(); } });
+  // 보조공법 및 기타 — 보조공법(작업내용 입력 목록 · 약어)과 보조공법 및 기타(작업일보 기성 단위 · 단가)를 한 표에서
+  function auxRows() {
+    const C = DR.C, nm = x => String(x || '').trim(), rows = [], usedA = new Set();
+    (C ? C.etc : []).forEach(e => { const ai = S.aux.findIndex((a, i) => !usedA.has(i) && nm(a[0]) && nm(a[0]) === nm(e.name)); if (ai >= 0) usedA.add(ai); rows.push({ e, ai }); });
+    S.aux.forEach((a, i) => { if (!usedA.has(i)) rows.push({ e: null, ai: i }); });
+    return rows;
+  }
+  function renderAux() {
+    const tb = document.getElementById('auxTable'); if (!tb) return;
+    const m = canMaster() && DR.loaded && DR.C;
+    if (canMaster() && !DR.loaded) { load().then(renderAux).catch(() => {}); }
+    const rows = auxRows(), X = (rk, f2, v, cls = '', ph = '') => `<input class="${cls}" data-xk="${rk}|${f2}" value="${esc(v == null ? '' : (typeof v === 'number' ? v.toLocaleString('ko-KR') : v))}" placeholder="${esc(ph)}" autocomplete="off">`;
+    tb.innerHTML = `<thead><tr><th>공법 · 항목 이름</th><th>약어</th><th title="작업내용 입력의 보조공법 목록에 나옴">작업내용<br>입력 목록</th>${m ? '<th>단위</th><th>단가 (원)</th>' : ''}<th></th></tr></thead><tbody>${rows.map(r => {
+      const rk = r.e ? `e:${r.e.id}` : `a:${r.ai}`, a = r.ai >= 0 ? S.aux[r.ai] : null, name = r.e ? r.e.name : a[0];
+      return `<tr><td>${X(rk, 'name', name, 't')}</td><td>${a ? X(rk, 'abbr', a[1], 'a') : ''}</td><td class="c"><input type="checkbox" data-xk="${rk}|list" ${a ? 'checked' : ''} style="width:auto;height:auto"></td>
+        ${m ? `<td>${X(rk, 'unit', r.e ? r.e.unit : '', 'u', '단위')}</td><td>${X(rk, 'price', r.e ? r.e.price : null, 'p n', '단가')}</td>` : ''}<td><button class="btn g s" data-xdel="${rk}">삭제</button></td></tr>`; }).join('')}</tbody>`;
+  }
+  function auxFind(rk) {
+    const [t, id] = rk.split(':'), nm = x => String(x || '').trim();
+    if (t === 'e') { const e = DR.C.etc.find(x => x.id === id), ai = auxRows().find(r => r.e === e)?.ai ?? -1; return { e, ai }; }
+    const ai = +id, e = DR.C ? DR.C.etc.find(x => nm(x.name) === nm(S.aux[ai][0])) || null : null; return { e, ai };
+  }
+  function setAux(key, t) {
+    const [rk, f2] = [key.slice(0, key.lastIndexOf('|')), key.slice(key.lastIndexOf('|') + 1)], { e, ai } = auxFind(rk), v = t.type === 'checkbox' ? t.checked : String(t.value).trim();
+    let sA = false, sC = false;
+    if (f2 === 'name') { if (!v) return renderAux(); if (e) { e.name = v.slice(0, 60); sC = true; } if (ai >= 0) { S.aux[ai][0] = v.slice(0, 60); sA = true; } }
+    else if (f2 === 'abbr') { if (ai >= 0) { S.aux[ai][1] = v.slice(0, 20); sA = true; } }
+    else if (f2 === 'list') { if (v && ai < 0) { S.aux.push([e ? e.name : '', '']); sA = true; } else if (!v && ai >= 0) { S.aux.splice(ai, 1); sA = true; } }
+    else if (f2 === 'unit' || f2 === 'price') { const val = f2 === 'price' ? P(v) : v.slice(0, 10);
+      if (e) e[f2] = val; else if (DR.C) { DR.C.etc.push({ id: uid(), name: S.aux[ai][0], unit: f2 === 'unit' ? val : '', price: f2 === 'price' ? val : null }); }
+      sC = true; }
+    if (sA) save(); if (sC) saveContract();
+    renderAux(); if (DR.loaded) renderPrice();
+  }
+  document.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.xk) setAux(t.dataset.xk, t); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-xdel]'); if (!b) return;
+    const { e: it, ai } = auxFind(b.dataset.xdel), nmv = it ? it.name : S.aux[ai][0];
+    if (!confirm(`‘${nmv || '(이름 없음)'}’을(를) 삭제할까요?${it ? '\n지난 날짜 작업일보 기성(보조공법 및 기타)에서도 빠집니다.' : ''}`)) return;
+    if (ai >= 0) { S.aux.splice(ai, 1); save(); } if (it) { DR.C.etc.splice(DR.C.etc.indexOf(it), 1); saveContract(); }
+    renderAux(); if (DR.loaded) renderPrice(); });
+  DR.addAux = () => { if (canMaster() && DR.C) { DR.C.etc.push({ id: uid(), name: '새 항목', unit: '', price: null }); saveContract(); } else { S.aux.push(['새 공법', '']); save(); } renderAux(); };
   function renderPrice() {
     const host = document.getElementById('prSheet');
     if (!canMaster()) { host.innerHTML = ''; prCards(); return; }   // 작업자: 단위수량만 보임
@@ -503,10 +544,7 @@
     h += `<div class="card"><h2>📝 TYPE별 작업내용 <span class="hint">작업일보 ‘금일 작업’ TYPE 아래 줄에 나오는 글 (비우면 “${DESC0}”)</span></h2><table class="in pr-t"><tr><th>지보패턴 (TYPE)</th><th>작업내용</th><th></th></tr>${types.map(t => `<tr><td><b>${esc(t)}</b></td><td>${I(`desc|${t}`, C.typeDesc[t] || '', 420, DESC0)}</td><td></td></tr>`).join('')}
       ${extraT.map(t => `<tr><td><b>${esc(t)}</b> <span class="hint">직접 추가</span></td><td>${I(`desc|${t}`, C.typeDesc[t] || '', 420, DESC0)}</td><td><button class="btn g s" data-ddesc="${esc(t)}" title="삭제">✕</button></td></tr>`).join('')}
       <tr class="addr"><td><input class="pri" id="prNewDT" list="prDTl" style="width:170px;text-align:left" placeholder="+ TYPE 이름" autocomplete="off"><datalist id="prDTl">${(S.etcTypes || []).filter(t => t && !(t in C.typeDesc)).map(t => `<option value="${esc(t)}">`).join('')}</datalist></td><td><input class="pri" id="prNewDD" style="width:420px;text-align:left" placeholder="작업내용 (예: ${esc(DESC0)})" autocomplete="off"></td><td><button class="btn g s" id="prAddDesc">+ 추가</button></td></tr></table></div>`;
-    // 기타 기성
-    h += `<div class="two-c"><div class="card"><h2>➕ 보조공법 및 기타 <span class="hint">선진수평보링 ~ 부대공 — TYPE 단가와 따로, 작업일보에서 그날 수량만 넣음</span></h2><table class="in pr-t"><tr><th>항목</th><th>단위</th><th>단가 (원)</th><th></th></tr>
-      ${C.etc.map((e, i) => `<tr data-dl="etc|${e.id}"><td class="nowrap">${DH('etc', e.id)}${I(`e|${i}|name`, e.name, 140)}</td><td>${I(`e|${i}|unit`, e.unit, 50)}</td><td>${I(`e|${i}|price`, e.price, 110)}</td><td><button class="btn g s" data-edel="${i}">✕</button></td></tr>`).join('')}</table>
-      <div class="row" style="margin-top:8px"><button class="btn g" id="prAddE">+ 항목 추가</button></div></div>`;
+    h += `<div class="two-c">`;
     // 투입 단가
     h += `<div class="card"><h2>🧾 투입 단가 <span class="hint">작업일보 투입금액의 항목 — 여기서 추가·삭제하면 작업일보에도 바로 반영</span></h2>`;
     CATS.forEach(([cat, cn]) => {
@@ -531,7 +569,6 @@
     const noP = C.items.filter(it => it.mode !== 'lump' && nv(it.price) == null);
     setN('투입 단가', noP.length ? `단가 없는 항목 ${noP.length}개` : '');
     const noE = C.etc.filter(e => nv(e.price) == null);
-    setN('보조공법 및 기타', noE.length ? `단가 없는 항목 ${noE.length}개` : '');
     renderRates(); prCards();
   }
   function setPrice(key, raw) {
@@ -634,5 +671,5 @@
       file: `작업일보_${safeName(S.siteName)}_${dates[0]}~${dates[dates.length - 1]}.xlsx` });
   }
 
-  DR.renderDaily = renderDaily; DR.renderPrice = renderPrice; DR.renderRates = renderRates; DR.prCards = prCards; DR.calcAll = calcAll; DR.load = load;
+  DR.renderDaily = renderDaily; DR.renderPrice = renderPrice; DR.renderRates = renderRates; DR.renderAux = renderAux; DR.prCards = prCards; DR.calcAll = calcAll; DR.load = load;
 })();

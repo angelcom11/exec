@@ -161,12 +161,12 @@
     const dates = new Set(Object.keys(DR.R).filter(x => x <= d));
     dirsOn().forEach(k => Object.keys(S.dirs[k].days).forEach(x => { if (x <= d) dates.add(x); }));
     dates.add(d);
-    const ps = periodStartOf(d), A = { gi: { m: {}, mp: {}, mm: {}, len: {}, lenP: {}, etc: {}, etcP: {}, etcAmt: 0, direct: 0, ind: 0, total: 0, directP: 0 }, tu: { qty: {}, amt: {}, cat: { eq: 0, lab: 0, mat: 0, exp: 0 }, direct: 0, site: 0, hq: 0, total: 0 } };
+    const ps = periodStartOf(d), A = { gi: { m: {}, mp: {}, mm: {}, len: {}, lenP: {}, etc: {}, etcP: {}, etcM: {}, etcAmt: 0, direct: 0, ind: 0, total: 0, directP: 0 }, tu: { qty: {}, amt: {}, cat: { eq: 0, lab: 0, mat: 0, exp: 0 }, direct: 0, site: 0, hq: 0, total: 0 } };
     let T = null;
     [...dates].sort().forEach(x => {
       const rep = x === d ? repOf(d) : DR.R[x], g = giDay(x, rep);
       Object.entries(g.m).forEach(([k, v]) => { A.gi.m[k] = (A.gi.m[k] || 0) + v; if (x < ps) A.gi.mp[k] = (A.gi.mp[k] || 0) + v; else if (x < d) A.gi.mm[k] = (A.gi.mm[k] || 0) + v; });
-      Object.entries(g.etc).forEach(([k, v]) => { A.gi.etc[k] = (A.gi.etc[k] || 0) + v; if (x < d) A.gi.etcP[k] = (A.gi.etcP[k] || 0) + v; });
+      Object.entries(g.etc).forEach(([k, v]) => { A.gi.etc[k] = (A.gi.etc[k] || 0) + v; if (x < ps) A.gi.etcP[k] = (A.gi.etcP[k] || 0) + v; else if (x < d) A.gi.etcM[k] = (A.gi.etcM[k] || 0) + v; });   // 전월누계 / 금월 전일까지
       A.gi.direct += g.direct; A.gi.etcAmt += g.etcAmt;
       Object.entries(g.len).forEach(([k, v]) => { A.gi.len[k] = (A.gi.len[k] || 0) + v; if (x >= ps) A.gi.lenP[k] = (A.gi.lenP[k] || 0) + v; });   // lenP: 이번 관리 기간(오늘 포함)
       if (!rep) return;
@@ -290,7 +290,7 @@
     // 기성금액 표
     L += `<table class="dr dr-gi"><colgroup><col style="width:56px"><col style="width:40px"><col style="width:30px"><col style="width:66px"><col style="width:52px"><col style="width:42px"><col style="width:42px"><col style="width:42px"><col style="width:76px"><col style="width:90px"></colgroup>
       <tr><td class="sec" colspan="10">1. 직 접 공 사 비 <span class="xh">(기성 — 도급금액 단가 × 시공 굴진량)</span></td></tr>
-      <tr><td class="hd">공 종</td><td class="hd">규격</td><td class="hd">단위</td><td class="hd">단 가</td><td class="hd">전월누계</td><td class="hd">전 일</td><td class="hd td">금 일</td><td class="hd">누 계</td><td class="hd">금일금액</td><td class="hd">누계금액</td></tr>`;
+      <tr><td class="hd">공 종</td><td class="hd">규격</td><td class="hd">단위</td><td class="hd">단 가</td><td class="hd">전월누계</td><td class="hd" title="이번 관리 기간(월 마감일 다음날)부터 어제까지의 누계">전일<br>누계</td><td class="hd td">금 일</td><td class="hd">누 계</td><td class="hd">금일금액</td><td class="hd">누계금액</td></tr>`;
     // 오늘까지 하루라도 작업내용 입력으로 굴진한 굴진 구분은 모두 줄로 보여 줌 (누계 확인) — 한 번도 굴진하지 않은 구분은 숨김
     const gLen = (g, o) => SD.reduce((t, sd) => t + (o[`${g.id}|${sd}`] || 0), 0);
     const active = C.groups.filter(g => gLen(g, A.gi.len) > 0), idle = C.groups.filter(g => !active.includes(g));   // 하루라도 굴진한 굴진 구분은 모두 (누계 확인)
@@ -316,8 +316,8 @@
     L += `<tr class="sub"><td colspan="8">TYPE별 기성 소계</td><td class="n">${Wz(T.g.direct - T.g.etcAmt)}</td><td class="n">${Wz(A.gi.direct - A.gi.etcAmt)}</td></tr>`;
     // 보조공법 및 기타 (선진수평보링 ~ 부대공) — 따로 관리
     L += `<tr class="grp sep"><td colspan="10">보조공법 및 기타 <span class="gt">— 선진수평보링 · 훠폴링 · 강관다단 · TSP · 사토처리 · 부대공 (그날 수량 입력)</span></td></tr>`;
-    C.etc.forEach((e, i) => { const today = nv(rep.etc[e.id]) || 0, cum = A.gi.etc[e.id] || 0, prev = A.gi.etcP[e.id] || 0, u = nv(e.price) || 0;
-      L += `<tr><td class="lb" colspan="2">${esc(e.name)}</td><td class="c">${esc(e.unit)}</td><td class="n">${Wz(e.price)}</td><td class="n"></td><td class="n">${Qn(prev)}</td>
+    C.etc.forEach((e, i) => { const today = nv(rep.etc[e.id]) || 0, cum = A.gi.etc[e.id] || 0, prev = A.gi.etcM[e.id] || 0, pm = A.gi.etcP[e.id] || 0, u = nv(e.price) || 0;
+      L += `<tr><td class="lb" colspan="2">${esc(e.name)}</td><td class="c">${esc(e.unit)}</td><td class="n">${Wz(e.price)}</td><td class="n">${Qn(pm)}</td><td class="n">${Qn(prev)}</td>
         <td class="ip td n">${inp(xl, `etc|${e.id}`, today || '', Qn(today), 'n')}</td><td class="n">${Qn(cum)}</td><td class="n b">${W(u * today)}</td><td class="n">${W(u * cum)}</td></tr>`; });
     L += `<tr class="sub"><td colspan="8">보조공법 및 기타 소계</td><td class="n">${Wz(T.g.etcAmt)}</td><td class="n">${Wz(A.gi.etcAmt)}</td></tr>
       <tr class="sub"><td colspan="8">합 &nbsp; &nbsp; 계 (TYPE별 + 보조공법 및 기타)</td><td class="n">${Wz(T.g.direct)}</td><td class="n">${Wz(A.gi.direct)}</td></tr>
@@ -444,31 +444,23 @@
       <label>현장관리비 1일 ${I('siteDaily', C.siteDaily, 110)} 원</label>
       <label>앱 사용 전 누계 — 기성 ${I('base|gi', C.base.gi, 130)} 원 · 투입 ${I('base|tu', C.base.tu, 130)} 원</label></div></div>`;
   }
-  // 도급금액 및 단위수량: 카드(제목 + 특이사항)만 보이고, 누르면 입력 창
+  // 도급금액 및 단위수량: 표로 펼쳐 보기 — 맨 위 목차(제목 + 특이사항)를 누르면 그 표로 이동
   function prCards() {
     const tab = document.getElementById('tab-price'); if (!tab) return;
-    const groups = [[document.getElementById('prSheet'), [...document.querySelectorAll('#prSheet > .card:not(.warnc), #prSheet .two-c > .card')]],
-      [tab.querySelector('.pr-split'), [...tab.querySelectorAll(':scope > .card')]]];
-    tab.querySelectorAll('.pr-tiles').forEach(x => x.remove());
-    groups.forEach(([anchor, cards], gi) => {
-      if (!anchor || !cards.length) return;
-      const grid = document.createElement('div'); grid.className = 'pr-tiles';
-      cards.forEach((c, i) => { const key = c.dataset.prk || (c.dataset.prk = `${gi}-${i}`), h2 = c.querySelector('h2');
-        const title = h2 ? [...h2.childNodes].filter(n => !(n.classList && (n.classList.contains('hint') || n.classList.contains('prx')))).map(n => n.textContent).join('').split(' — ')[0].trim() : key;
-        c.classList.add('pr-pop'); c.classList.toggle('open', DR.prOpen === key);
-        if (h2 && !h2.querySelector('.prx')) { const x = document.createElement('button'); x.className = 'btn g s prx'; x.textContent = '✕ 닫기'; x.dataset.prclose = '1'; h2.appendChild(x); }
-        const note = c.dataset.note || '';
-        grid.insertAdjacentHTML('beforeend', `<button class="pr-tile${note ? ' has' : ''}" data-propen="${key}"><b>${esc(title)}</b>${note ? `<span>${esc(note)}</span>` : ''}</button>`); });
-      if (gi === 0) { const w = anchor.querySelector('.warnc'); w ? w.after(grid) : anchor.prepend(grid); } else anchor.after(grid);
-    });
-    let bd = document.getElementById('prBack'); if (!bd) { bd = document.createElement('div'); bd.id = 'prBack'; bd.dataset.prclose = '1'; tab.appendChild(bd); }
-    bd.hidden = !DR.prOpen || !tab.querySelector('.pr-pop.open');
+    const cards = [...document.querySelectorAll('#prSheet > .card:not(.warnc), #prSheet .two-c > .card'), ...tab.querySelectorAll(':scope > .card')];
+    tab.querySelectorAll('.pr-index').forEach(x => x.remove());
+    const nav = document.createElement('div'); nav.className = 'pr-index';
+    cards.forEach((c, i) => { const key = c.dataset.prk || (c.dataset.prk = `s${i}`), h2 = c.querySelector('h2');
+      c.classList.add('pr-sec'); c.id = `pr-${key}`;
+      const title = h2 ? [...h2.childNodes].filter(n => !(n.classList && (n.classList.contains('hint') || n.classList.contains('prn')))).map(n => n.textContent).join('').split(' — ')[0].trim() : key;
+      const note = c.dataset.note || '';
+      if (h2) { h2.querySelector('.prn')?.remove(); if (note) h2.insertAdjacentHTML('beforeend', `<span class="prn">${esc(note)}</span>`); }
+      const isU = !c.closest('#prSheet');
+      nav.insertAdjacentHTML('beforeend', `${isU && !nav.querySelector('.u') ? '<span class="sep u">📐 단위수량</span>' : ''}<a href="#pr-${key}" data-prgo="${key}"${note ? ' class="has"' : ''}>${esc(title)}${note ? `<i>${esc(note)}</i>` : ''}</a>`); });
+    tab.prepend(nav);
   }
-  document.addEventListener('click', e => {
-    const o = e.target.closest('[data-propen]'); if (o) { DR.prOpen = o.dataset.propen; return prCards(); }
-    if (e.target.closest('[data-prclose]')) { DR.prOpen = null; return prCards(); }
-  });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && DR.prOpen) { DR.prOpen = null; prCards(); } });
+  document.addEventListener('click', e => { const a = e.target.closest('[data-prgo]'); if (!a) return; e.preventDefault();
+    document.getElementById(`pr-${a.dataset.prgo}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   // 보조공법 및 기타 — 보조공법(작업내용 입력 목록 · 약어)과 보조공법 및 기타(작업일보 기성 단위 · 단가)를 한 표에서
   function auxRows() {
     const C = DR.C, nm = x => String(x || '').trim(), rows = [], usedA = new Set();

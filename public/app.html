@@ -697,14 +697,15 @@ table.dr td.ip input.c{text-align:center}
 table.dr tr td.au.wk{color:#14502a;font-weight:400}
 table.dr td.hd.wh{background:#fff6c9}
 input.lockf,select.lockf,input[data-lk]{background:repeating-linear-gradient(135deg,#eef1f5 0 6px,#e3e7ed 6px 12px)!important;color:#9aa3af!important;cursor:not-allowed}
-.pr-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:14px}
-.pr-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 16px;cursor:pointer;font:inherit;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:border-color .12s,box-shadow .12s}
-.pr-tile:hover{border-color:var(--pri);box-shadow:0 3px 10px rgba(31,95,191,.12)}.pr-tile b{font-size:15px}
-.pr-tile.has{flex-direction:row;align-items:center;flex-wrap:wrap;column-gap:10px}.pr-tile span{font-size:12px;color:#b45309;background:#fff4e0;border-radius:6px;padding:2px 8px}
-.pr-pop{display:none}.pr-pop.open{display:block;position:fixed;z-index:1001;left:50%;top:4vh;transform:translateX(-50%);width:min(1180px,94vw);max-height:92vh;overflow:auto;margin:0;box-shadow:0 12px 40px rgba(0,0,0,.25)}
-.pr-pop h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pr-pop .prx{margin-left:auto}.pr-pop:not(.open) .prx{display:none}
-#prBack{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:1000}#prBack[hidden]{display:none}
+.pr-index{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 0 12px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.pr-index a{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:inherit;text-decoration:none;font-size:13px;font-weight:600}
+.pr-index a:hover{border-color:var(--pri);color:var(--pri)}.pr-index a i{font-style:normal;font-weight:500;font-size:11.5px;color:#b45309;background:#fff4e0;border-radius:6px;padding:1px 6px}
+.pr-index .sep{margin-left:8px;font-size:12px;font-weight:800;color:#1f3b63}
+.pr-sec{scroll-margin-top:60px}.pr-sec h2{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px}
+.pr-sec h2 .prn{font-size:12px;font-weight:600;color:#b45309;background:#fff4e0;border-radius:6px;padding:2px 8px}
 #tab-price .two-c{display:contents}
+#tab-price table.pr-t,#tab-price table.in{border-collapse:collapse}#tab-price table.pr-t th,#tab-price table.in th{background:#f1f5fa;font-weight:700;font-size:12.5px;padding:6px 8px;border:1px solid #dbe3ee;white-space:nowrap}
+#tab-price table.pr-t td,#tab-price table.in td{border:1px solid #e3e9f1;padding:3px 6px;vertical-align:middle}#tab-price table.pr-t tr:nth-child(even) td{background:#fbfcfe}
 .pr-split{display:flex;align-items:center;gap:10px;margin:22px 0 10px;font-weight:800;font-size:17px;color:#1f3b63}.pr-split::before,.pr-split::after{content:'';flex:1;border-top:2px solid #c9d6e8}
 table.dr-adv td{font-size:10.5px;letter-spacing:-.2px}table.dr-adv td.hd{font-size:10.5px}
 table.dr td.hd{white-space:nowrap;padding-left:1px;padding-right:1px}table.dr td.x{line-height:1}
@@ -3288,6 +3289,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=37"></script>
+<script src="/static/daily.js?v=39"></script>
 </body>
 </html>

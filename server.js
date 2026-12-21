@@ -481,8 +481,9 @@ function cleanContract(src) {
 }
 function cleanReport(src) {
   const b = objOf(src), nums = (v, lo) => { const o = {}; Object.entries(objOf(v)).slice(0, 300).forEach(([k, x]) => { const n = nOr(x, lo); if (RE_ID.test(k) && n != null) o[k] = n; }); return o; };
-  const tm = {}; Object.entries(objOf(b.tm)).slice(0, 12).forEach(([k, v]) => { if (/^[secd]\|[ulf]$/.test(k)) { const o = objOf(v), t = str(o.type, 100), w = str(o.work, 200); if (t || w) tm[k] = { type: t, work: w }; } });
-  return { weather: str(b.weather, 20), tm, note: str(b.note, 500), etc: nums(b.etc, 0), q: nums(b.q, 0), amt: nums(b.amt), site: nOr(b.site, 0) };
+  const tm = {}; Object.entries(objOf(b.tm)).slice(0, 12).forEach(([k, v]) => { if (/^[secd]\|[ulf]$/.test(k)) { const o = objOf(v), t = str(o.type, 100), w = str(o.work, 200), m = nOr(o.m, 0, 1000), bl = nOr(o.bl, 0, 99); if (t || w || m != null || bl != null) tm[k] = { type: t, work: w, m, bl }; } });
+  const bl = {}; Object.entries(objOf(b.bl)).slice(0, 12).forEach(([k, v]) => { const n = nOr(v, 0, 99); if (/^[secd]\|[ulf]$/.test(k) && n != null) bl[k] = n; });
+  return { weather: str(b.weather, 20), tm, note: str(b.note, 500), note2: str(b.note2, 500), ex1: str(b.ex1, 500), ex2: str(b.ex2, 500), bl, etc: nums(b.etc, 0), q: nums(b.q, 0), amt: nums(b.amt), site: nOr(b.site, 0) };
 }
 app.get('/api/daily/all', canEditMaster, needSite, wrap(async (req, res) => {
   const [[c]] = await pool.query('SELECT data FROM contract_settings WHERE site_id = ?', [req.siteId]);

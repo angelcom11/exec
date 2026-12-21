@@ -217,6 +217,20 @@ td.lk select,td.lk input{cursor:not-allowed}
 .rep .sum{background:#fff8e1;font-weight:700}
 .rep .sun{color:#c62828}
 .rep .sat{color:#1f5fbf}
+/* 굴착관리도 줄 묶음 색 — 시공(초록, 빨간 테두리) · 대비(주황) · 보조공법(보라) · 숏크리트(하늘) */
+.rep tr.g-act td:not(.sum){background:#e6f4ea}
+.rep tr.g-dif td:not(.sum){background:#fff1e0}
+.rep tr.g-aux td:not(.sum){background:#f3e8f7}
+.rep tr.g-sc td:not(.sum){background:#e5f1fb}
+.rep tr.g-act td.lb{background:#cfe9d6}
+.rep tr.g-dif td.lb{background:#ffe2bf}
+.rep tr.g-aux td.lb{background:#e6d2ef}
+.rep tr.g-sc td.lb{background:#cfe3f5}
+.rep tr.g-act.g-top td, .rep tr.g-act.g-bot + tr td{border-top:2px solid #d32f2f}
+.rep tr.g-act.g-bot td, .rep tr.g-act td[rowspan], .rep tr:has(+ tr.g-act.g-top) td:not([rowspan]){border-bottom:2px solid #d32f2f}
+.rep tr.g-act.g-top td:first-child{border-left:2px solid #d32f2f}
+.rep tr.g-act td:last-child{border-right:2px solid #d32f2f}
+.rep tr.g-act, .rep tr.g-dif, .rep tr.g-aux, .rep tr.g-sc{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .rep-sheet{margin:0 auto}
 .rep-head{width:100%;border-collapse:collapse;margin-bottom:8px}
 .rep-head td{border:0;padding:0;vertical-align:bottom}
@@ -1448,7 +1462,7 @@ function buildReport() {
       const fmt = opts.ratio ? (v => v == null ? '' : (v*100).toFixed(0) + '%') : fx;
       // 대비(%) : 100% 초과 빨강, 100% 이하 파랑 (인라인 색상 → 화면·인쇄·엑셀 모두 적용)
       const pc = v => { if (!opts.ratio || v == null) return ''; return Math.round(v * 100) > 100 ? ' style="color:#c62828;font-weight:700"' : ' style="color:#1f5fbf;font-weight:700"'; };
-      return `<tr class="r-num">${lab}<td class="num"${prev == null ? '' : X('p')}>${prev == null ? '' : fx(prev)}</td>${vals.map((v, i) => `<td class="num ${v < 0 ? 'neg' : ''}"${pc(v)}${X(i)}>${fmt(v)}</td>`).join('')}
+      return `<tr class="r-num${opts.g ? ' ' + opts.g : ''}">${lab}<td class="num"${prev == null ? '' : X('p')}>${prev == null ? '' : fx(prev)}</td>${vals.map((v, i) => `<td class="num ${v < 0 ? 'neg' : ''}"${pc(v)}${X(i)}>${fmt(v)}</td>`).join('')}
         <td class="num sum ${month < 0 ? 'neg' : ''}"${pc(month)}${X('m')}>${fmt(month)}</td><td class="num sum ${opts.total < 0 ? 'neg' : ''}"${pc(opts.total)}${opts.total == null ? '' : X('t')}>${opts.total == null ? '' : fmt(opts.total)}</td><td></td></tr>`;
     };
     const R = 21; // 블록 행 수 (상반·하반·전단면)
@@ -1465,18 +1479,18 @@ function buildReport() {
     h += numRow(lab3('계획','굴진량','상부',3), C.map(c => c.u.plan), p.planU, m.planU, { dp: 2, total: p.planU, id: X1 + 'pu', f: { sum: 1 } });
     h += numRow(lab3('', '', '하부'), C.map(c => c.l.plan), p.planL, m.planL, { dp: 2, total: p.planL, id: X1 + 'pl', f: { sum: 1 } });
     h += numRow(lab3('', '', '전단면'), C.map(c => c.f.plan), p.planF, m.planF, { dp: 2, total: p.planF, id: X1 + 'pf', f: { sum: 1 } });
-    h += numRow(lab3('시공','굴진량','상부',3), C.map(c => c.u.act), p.actU, m.actU, { dp: 2, total: p.actU, id: X1 + 'au', f: { sum: 1 } });
-    h += numRow(lab3('', '', '하부'), C.map(c => c.l.act), p.actL, m.actL, { dp: 2, total: p.actL, id: X1 + 'al', f: { sum: 1 } });
-    h += numRow(lab3('', '', '전단면'), C.map(c => c.f.act), p.actF, m.actF, { dp: 2, total: p.actF, id: X1 + 'af', f: { sum: 1 } });
-    h += numRow(lab3('대비','굴진량','상부',3), C.map(c => c.u.act - c.u.plan), p.actU - p.planU, m.actU - m.planU, { dp: 2, total: p.actU - p.planU, id: X1 + 'du', f: { diff: [X1+'au', X1+'pu'] } });
-    h += numRow(lab3('', '', '하부'), C.map(c => c.l.act - c.l.plan), p.actL - p.planL, m.actL - m.planL, { dp: 2, total: p.actL - p.planL, id: X1 + 'dl', f: { diff: [X1+'al', X1+'pl'] } });
-    h += numRow(lab3('', '', '전단면'), C.map(c => c.f.act - c.f.plan), p.actF - p.planF, m.actF - m.planF, { dp: 2, total: p.actF - p.planF, id: X1 + 'df', f: { diff: [X1+'af', X1+'pf'] } });
-    h += `<tr class="r-num"><td class="lb" colspan="3">보 조 공 법</td><td></td>${C.map(c => `<td class="tx aux">${esc([c.u.aux, c.l.aux, c.f.aux].filter(Boolean).join('/'))}</td>`).join('')}<td></td><td></td><td></td></tr>`;
+    h += numRow(lab3('시공','굴진량','상부',3), C.map(c => c.u.act), p.actU, m.actU, { g: 'g-act g-top', dp: 2, total: p.actU, id: X1 + 'au', f: { sum: 1 } });
+    h += numRow(lab3('', '', '하부'), C.map(c => c.l.act), p.actL, m.actL, { g: 'g-act', dp: 2, total: p.actL, id: X1 + 'al', f: { sum: 1 } });
+    h += numRow(lab3('', '', '전단면'), C.map(c => c.f.act), p.actF, m.actF, { g: 'g-act g-bot', dp: 2, total: p.actF, id: X1 + 'af', f: { sum: 1 } });
+    h += numRow(lab3('대비','굴진량','상부',3), C.map(c => c.u.act - c.u.plan), p.actU - p.planU, m.actU - m.planU, { g: 'g-dif', dp: 2, total: p.actU - p.planU, id: X1 + 'du', f: { diff: [X1+'au', X1+'pu'] } });
+    h += numRow(lab3('', '', '하부'), C.map(c => c.l.act - c.l.plan), p.actL - p.planL, m.actL - m.planL, { g: 'g-dif', dp: 2, total: p.actL - p.planL, id: X1 + 'dl', f: { diff: [X1+'al', X1+'pl'] } });
+    h += numRow(lab3('', '', '전단면'), C.map(c => c.f.act - c.f.plan), p.actF - p.planF, m.actF - m.planF, { g: 'g-dif', dp: 2, total: p.actF - p.planF, id: X1 + 'df', f: { diff: [X1+'af', X1+'pf'] } });
+    h += `<tr class="r-num g-aux"><td class="lb" colspan="3">보 조 공 법</td><td></td>${C.map(c => `<td class="tx aux">${esc([c.u.aux, c.l.aux, c.f.aux].filter(Boolean).join('/'))}</td>`).join('')}<td></td><td></td><td></td></tr>`;
     const lab2 = (a, b, u, rs) => (a ? `<td class="lb" rowspan="${rs}">${a}</td>` : '') + `<td class="lb">${b}</td><td class="lb">${u}</td>`;
-    h += numRow(lab2('숏크리트','설계','M3',3), C.map(c => c.u.scD + c.l.scD + c.f.scD), p.scD, m.scD, { dp: 2, total: p.scD, id: X1 + 'sd', f: { sum: 1 } });
-    h += numRow(lab2('', '시공', 'M3'), C.map(c => c.u.scA + c.l.scA + c.f.scA), p.scA, m.scA, { dp: 2, total: p.scA, id: X1 + 'sa', f: { sum: 1 } });
+    h += numRow(lab2('숏크리트','설계','M3',3), C.map(c => c.u.scD + c.l.scD + c.f.scD), p.scD, m.scD, { g: 'g-sc', dp: 2, total: p.scD, id: X1 + 'sd', f: { sum: 1 } });
+    h += numRow(lab2('', '시공', 'M3'), C.map(c => c.u.scA + c.l.scA + c.f.scA), p.scA, m.scA, { g: 'g-sc', dp: 2, total: p.scA, id: X1 + 'sa', f: { sum: 1 } });
     const rt = (a, b) => b ? a / b : null;
-    h += numRow(lab2('', '대비', '%'), C.map(c => rt(c.u.scA + c.l.scA + c.f.scA, c.u.scD + c.l.scD + c.f.scD)), null, rt(m.scA, m.scD), { ratio: true, total: rt(p.scA, p.scD), id: X1 + 'sr', f: { ratio: [X1+'sa', X1+'sd'] } });
+    h += numRow(lab2('', '대비', '%'), C.map(c => rt(c.u.scA + c.l.scA + c.f.scA, c.u.scD + c.l.scD + c.f.scD)), null, rt(m.scA, m.scD), { g: 'g-sc', ratio: true, total: rt(p.scA, p.scD), id: X1 + 'sr', f: { ratio: [X1+'sa', X1+'sd'] } });
     return h;
   };
 

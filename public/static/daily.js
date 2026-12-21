@@ -123,10 +123,9 @@
       jobs.push(GTX.api('GET', `/api/cycle/sheet?dir=${k}&date=${d}`).then(r => { DR.cyc[key] = ((r.data && r.data.blasts) || []).length; }).catch(() => {})); }));
     await Promise.all(jobs);
   }
-  function periodStartOf(d) {   // 이 날짜가 속한 관리 기간(예: 매달 21일 시작)의 첫날
-    const day = parse(S.periodStart || d.slice(0, 8) + '01').getDate(), x = parse(d);
-    let y = x.getFullYear(), m = x.getMonth(); if (x.getDate() < day) m--;
-    const last = new Date(y, m + 1, 0).getDate(); return iso(new Date(y, m, Math.min(day, last)));
+  function periodStartOf(d) {   // 이 날짜가 속한 관리 기간의 첫날 (⚙️ 설정의 월 마감일 다음날)
+    if (!S.periodStart) return d.slice(0, 8) + '01';
+    return periodContaining(d).start;
   }
   // 하루 기성: 단가 묶음 · 공종 · 구분별 m와 금액
   function giDay(d, rep) {

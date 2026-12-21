@@ -626,6 +626,90 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 body>*:not(main){flex:0 0 auto}
 body>main{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
 @media print{html,body{height:auto!important;display:block!important;overflow:visible!important}body>main{overflow:visible!important}}
+
+/* ---------------- 작업일보 · 도급금액 ---------------- */
+nav#nav button[hidden]{display:none}
+.dr-state{font-size:13px;margin-top:8px;color:#4a5566}
+.dr-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:6px}
+.dr-legend i{display:inline-block;width:14px;height:12px;border:1px solid #9aa5b4;vertical-align:-2px;margin-right:4px}
+.dr-legend i.au{background:#e6f4ea}.dr-legend i.ip{background:#e3eefc}.dr-legend i.td{background:#fff;border-left:2px solid #d32f2f;border-right:2px solid #d32f2f}
+.dr-wrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px}
+.dr-sheet{width:1180px;margin:0 auto;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#111}
+table.dr{border-collapse:collapse;table-layout:fixed;width:100%;font-size:11.5px;font-variant-numeric:tabular-nums;margin-bottom:6px}
+table.dr td{border:1px solid #555;padding:2px 4px;height:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+table.dr td.dr-title{border:0;text-align:center;font-size:26px;font-weight:700;letter-spacing:4px;height:46px;text-decoration:underline;text-underline-offset:6px}
+table.dr tr.meta td{border:0;font-size:12.5px;font-weight:700;height:26px}
+table.dr tr.meta td.r{text-align:right}table.dr tr.meta td.c{text-align:center}
+table.dr td.hd{background:#dde6f2;font-weight:700;text-align:center;white-space:normal;line-height:1.15}
+table.dr td.hd.sc{background:#e5f1fb}
+table.dr td.hd.ap{width:34px}
+table.dr td.sign{height:54px}
+table.dr td.lb{background:#f5f7fa;font-weight:700;text-align:center;white-space:normal;line-height:1.2}
+table.dr td.lb.vt{line-height:1.25}
+table.dr td.lb.sc{background:#eef5fc}
+table.dr td.n{text-align:right}table.dr td.c{text-align:center}
+table.dr td.b,table.dr .b{font-weight:700}
+table.dr td.au{background:#e6f4ea;color:#14502a}
+table.dr td.ty{font-weight:700}
+table.dr td.wk{color:#333;font-size:11px}
+table.dr td.ip{background:#e3eefc;padding:0}
+table.dr td.ip input{width:100%;height:20px;border:0;background:transparent;padding:0 4px;font:inherit;font-weight:700;color:#173f86}
+table.dr td.ip input.n{text-align:right}
+table.dr td.ip input:focus{outline:2px solid var(--pri);outline-offset:-2px;background:#fff}
+table.dr td.ip input::placeholder{color:#7f97c2;font-weight:400}
+table.dr td.td{border-left:2px solid #d32f2f;border-right:2px solid #d32f2f}
+table.dr td.z,table.dr .z{color:#b7bfca}
+table.dr td.neg{color:#c62828}
+table.dr tr.today td{background:#fffbe8}
+table.dr tr.cum td{background:#fde4d4;font-weight:700}
+table.dr tr.today td.lb,table.dr tr.cum td.lb{background:#f5f7fa}
+table.dr td.sec{border:0;font-weight:700;font-size:12.5px;padding-left:0;height:24px}
+table.dr tr.sec2 td{background:#dbe9f7;font-weight:700}
+table.dr tr.grp td{background:#eef3f9;font-weight:700;white-space:normal;line-height:1.3}
+table.dr tr.grp td .gt{font-weight:400;color:#1b6b34;font-size:10.5px}
+table.dr tr.sub td{background:#fff8e1;font-weight:700;text-align:center}
+table.dr tr.sub td.n{text-align:right}
+table.dr tr.tot td{background:#fde4d4;font-weight:700;text-align:center;font-size:11.5px}
+table.dr tr.tot td.n{text-align:right}
+table.dr tr.warn td{background:#fff3f3;color:#b3261e;white-space:normal;font-weight:700}
+table.dr td.nm{font-weight:700}
+table.dr td.x{padding:0;text-align:center}
+table.dr .drx{border:0;background:none;color:#c62828;cursor:pointer;font-size:11px;padding:0;line-height:1}
+table.dr tr.add td{border-top:0;padding:1px 4px;height:18px}
+table.dr .drAdd{border:1px dashed #9aa5b4;background:#fff;border-radius:4px;font:inherit;font-size:11px;color:#1f5fbf;cursor:pointer;padding:0 8px}
+.dr-cols{display:grid;grid-template-columns:536px 1fr;gap:10px;align-items:start}
+.dr-foot{font-size:11px;color:#555;margin-top:4px}
+.xh{font-weight:400;color:#6b7685;font-size:10.5px}
+.dr-host .xh{display:none}
+.dr-host .dr-cols{grid-template-columns:536px 634px}
+/* 도급금액 */
+#prSheet .card h2 .hint{font-weight:400}
+.warnc{background:#fff8e1;border-color:#f1d58a}
+.pr-rates{display:flex;gap:18px;flex-wrap:wrap;font-size:13px}
+.pr-rates label{display:flex;align-items:center;gap:6px}
+input.pri{border:1px solid #b8cff2;background:#e3eefc;border-radius:4px;padding:3px 6px;font:inherit;font-weight:700;color:#173f86;text-align:right}
+input.pri[data-pk$="|name"],input.pri[data-pk$="|unit"],input.pri[data-pk$="|spec"],input.pri[data-pk^="desc|"]{text-align:left}
+table.pr-t{border-collapse:collapse}
+table.pr-t th{background:#dde6f2;font-size:12px;padding:4px 6px;border:1px solid var(--line)}
+table.pr-t td{border:1px solid var(--line);padding:3px 5px;font-size:13px}
+table.pr-g tr.gend td{border-bottom:2px solid #8fa3bf}
+.pr-types{min-width:230px;max-width:300px;white-space:normal}
+.pr-types .tags{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:4px}
+.pr-types .tags span{font-size:11.5px;background:#e6f4ea;border:1px solid #b5dcc0;color:#14502a;border-radius:4px;padding:1px 2px 1px 6px}
+.pr-types .tags span.old{background:#fff3f3;border-color:#f0b9b9;color:#b3261e}
+.pr-types .tags button{border:0;background:none;cursor:pointer;color:#888;padding:0 3px}
+.pr-types select{font-size:12px;max-width:100%}
+.pr-free{font-size:12.5px;background:#fff3f3;border:1px solid #f0b9b9;border-radius:6px;padding:6px 10px;margin-bottom:8px;line-height:1.8}
+.pr-free.ok{background:#f1faf3;border-color:#b5dcc0}
+.pr-free span{display:inline-block;background:#fff;border:1px solid #f0b9b9;border-radius:4px;padding:0 6px;margin:0 3px;font-size:12px}
+.pr-h3{font-size:13.5px;margin:12px 0 4px}
+.two-c{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:14px;align-items:start}
+@media (max-width:1300px){.two-c{grid-template-columns:1fr}}
+body.pr-daily section#tab-report{display:none!important}
+@page dr{size:A3 portrait;margin:8mm}
+@media print{body.pr-daily section#tab-daily{display:block!important;page:dr}body.pr-daily .dr-wrap{border:0;padding:0;overflow:visible}
+  body.pr-daily .dr-sheet{zoom:.92}body.pr-daily *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.pr-daily table.dr td.ip input::placeholder{color:transparent}body.pr-daily .noprint{display:none!important}}
 </style>
 </head>
 <body>
@@ -648,7 +732,9 @@ body>main{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
   <button data-tab="report" class="on">📊 굴착관리도</button>
   <button data-tab="input">📝 작업내용 입력</button>
   <button data-tab="cycle">⏱️ 사이클 타임</button>
+  <button data-tab="daily" class="mgr-only">📋 작업일보</button>
   <button data-tab="units">📐 단위수량</button>
+  <button data-tab="price" class="mgr-only">💰 도급금액</button>
   <button data-tab="settings">⚙️ 설정 · 백업</button>
   <a class="nav-help" id="navHelp" href="/help">❓ 사용법</a>
 </nav>
@@ -715,6 +801,28 @@ body>main{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
   </div>
   <div class="cy-wrap" id="cyWrap"><div class="cy-sheet" id="cySheet"></div></div>
 </section>
+
+<!-- ================= 작업일보 (관리자) ================= -->
+<section id="tab-daily" hidden>
+  <div class="card noprint">
+    <div class="toolbar">
+      <label class="f"><span class="fl">날짜</span><input type="date" id="drDate"></label>
+      <div class="f"><span class="fl">&nbsp;</span><div class="mnav" role="group" aria-label="작업일보 날짜 이동"><button type="button" class="btn g" id="drPrev">◀ 전날</button><button type="button" class="btn g" id="drToday">당일</button><button type="button" class="btn g" id="drNext">다음날 ▶</button></div></div>
+      <div class="sp"></div>
+      <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
+        <button type="button" class="btn g" id="drXls" title="이 날짜 작업일보를 엑셀 한 장으로">📥 엑셀 (당일)</button>
+        <button type="button" class="btn g" id="drXlsM" title="이 관리 기간에 저장된 작업일보를 날짜마다 시트 하나씩 (엑셀 작업일보처럼)">📥 엑셀 (월분)</button>
+        <button type="button" class="btn g" id="drDel" hidden>🗑 이 날 작업일보 지우기</button>
+        <button type="button" class="btn" id="drPrint">🖨️ 인쇄 (A3 세로)</button></div></div>
+    </div>
+    <div class="dr-state" id="drState"></div>
+    <div class="dr-legend"><span><i class="au"></i>자동 — 작업내용 입력 · 도급금액에서</span><span><i class="ip"></i>입력 칸</span><span><i class="td"></i>금일</span></div>
+  </div>
+  <div class="dr-wrap" id="drSheet"></div>
+</section>
+
+<!-- ================= 도급금액 (관리자) ================= -->
+<section id="tab-price" hidden><div id="prSheet"></div></section>
 
 <!-- ================= 굴착관리도 ================= -->
 <section id="tab-report">
@@ -1643,7 +1751,7 @@ async function xlsxFromHtml(o) {
     const Y = grid(boxes.flatMap(b => [b.y0, b.y1]));
     const idx = (arr, v) => { let best = 0; arr.forEach((a, i) => { if (Math.abs(a - v) < Math.abs(arr[best] - v)) best = i; }); return best; };
     const ws = wb.addWorksheet(pg.sheet, { views: [{ showGridLines: false }],
-      pageSetup: { paperSize: 8, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: o.onePage ? 1 : 0, horizontalCentered: true,
+      pageSetup: { paperSize: 8, orientation: o.orientation || 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: o.onePage ? 1 : 0, horizontalCentered: true,
         margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 } } });   // 8 = A3
     for (let i = 0; i < X.length - 1; i++) ws.getColumn(i + 1).width = Math.max(o.minColW ?? 0.6, (X[i + 1] - X[i]) / 7);   // 사이클 타임은 1분 칸이 아주 좁아서 최소 폭을 더 작게
     for (let j = 0; j < Y.length - 1; j++) ws.getRow(j + 1).height = Math.max(3, (Y[j + 1] - Y[j]) * 0.75);
@@ -1672,7 +1780,7 @@ async function xlsxFromHtml(o) {
       let value = text, numFmt = null;
       const isNum = el.matches('.num, .n');
       if (el.dataset.v != null && el.dataset.v !== '') { value = +el.dataset.v; numFmt = el.dataset.nf || null; }
-      else if (isNum && /^-?[\d,]+(\.\d+)?$/.test(text)) { const dp = (text.split('.')[1] || '').length; value = +text.replace(/,/g, ''); numFmt = dp ? '0.' + '0'.repeat(dp) : '0'; }
+      else if (isNum && /^-?[\d,]+(\.\d+)?$/.test(text)) { const dp = (text.split('.')[1] || '').length; value = +text.replace(/,/g, ''); const th = text.includes(',') ? '#,##' : ''; numFmt = th + (dp ? '0.' + '0'.repeat(dp) : '0'); }   // 쉼표가 있던 숫자(작업일보 금액)는 엑셀에서도 천 단위 쉼표
       else if (isNum && /^-?\d+(\.\d+)?%$/.test(text)) { value = +text.slice(0, -1) / 100; numFmt = '0%'; }
       const cell = ws.getCell(r1, c1);
       let rich = typeof value === 'string' && value && !el.querySelector('br') ? richRuns(el, font0(ts)) : null;   // 글자마다 색이 다르면 서식 있는 텍스트로
@@ -2902,7 +3010,7 @@ function render() {
   if (!S) return;
   renderHeader();
   const t = activeTab();
-  if (t === 'input') renderInput(); else if (t === 'report') renderReport(); else if (t === 'units') renderUnits(); else if (t === 'cycle') renderCycle(); else { renderSettings(); renderCycleJobs(); renderStaff(); }
+  if (t === 'input') renderInput(); else if (t === 'report') renderReport(); else if (t === 'units') renderUnits(); else if (t === 'cycle') renderCycle(); else if (t === 'daily') DR.renderDaily(); else if (t === 'price') DR.renderPrice(); else { renderSettings(); renderCycleJobs(); renderStaff(); }
   applyReadOnly();
 }
 // 작업자: 단위수량·설정 화면은 보기 전용 (서버에서도 저장 거부)
@@ -2926,6 +3034,7 @@ async function boot() {
     if (ROLE === 'admin' || ROLE === 'pmanager') { GTX.mountAdminTabs(document.querySelector('body > header'), SITE, ROLE); document.getElementById('navHelp').hidden = true; }   // 전체 관리자 공통 탭 (사용법 포함)
     document.body.classList.toggle('ro', !canMaster());
     document.getElementById('roBanner').hidden = canMaster();
+    document.querySelectorAll('nav#nav .mgr-only').forEach(b => { b.hidden = !canMaster(); });   // 작업일보·도급금액(금액 정보)은 관리자만
     if (!canMaster()) document.getElementById('btnEditSite').classList.add('ro-hide');
     setSaveState('✅ 서버와 동기화됨');
     render();
@@ -3123,5 +3232,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
+<script src="/static/daily.js?v=4"></script>
 </body>
 </html>

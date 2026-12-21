@@ -1,0 +1,400 @@
+/* 작업일보 · 도급금액
+   - 기성금액 = 도급금액 단가 묶음의 m당 단가 × 작업내용 입력의 시공 굴진량 (시공 TYPE → 단가 묶음)
+   - 투입금액 = 투입 단가(일대 · 월대 ÷ 일수 · 금액 직접 · 식대) × 그날 수량
+   - 금액 정보라 전체·공사·현장 관리자만 봅니다 (서버도 같은 권한으로 막음)
+   app.html의 전역(S, dayCalc, staMap, dirTitle, esc, GTX, xlsxFromHtml …)을 함께 씁니다. */
+(function () {
+  const WK = [['exc', '굴착'], ['muck', '버력처리'], ['steel', '강지보'], ['sc', 'S/C'], ['rb', 'R/B']];
+  const CATS = [['eq', '장비', '장\n비'], ['lab', '노무비', '노\n무\n비'], ['mat', '자재비', '자\n재\n비'], ['exp', '경비', '경\n비']];
+  const MODES = { day: '일대 (1일 단가)', month: '월대 (월 금액 ÷ 일수)', lump: '금액 직접 입력', meal: '식대 (장비+노무 인원 자동)' };
+  const SD = ['u', 'l', 'f'], SDN = { u: '상반', l: '하반', f: '전단면' }, SDN2 = { u: '상 부', l: '하 부', f: '전단면' };
+  const DESC0 = '측량, 굴착, 발파, 버력처리및운반, S/C, R/B';
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const nv = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
+  const W = v => (v == null || v === '' || Math.round(v) === 0) ? '' : Math.round(v).toLocaleString('ko-KR');   // 원 (0은 빈칸)
+  const Wz = v => v == null || v === '' ? '' : Math.round(v).toLocaleString('ko-KR');
+  const Q = (v, d = 1) => (v == null || v === '' || Math.abs(v) < 1e-9) ? '' : (+v).toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const Qn = v => (v == null || v === '' || Math.abs(v) < 1e-9) ? '' : (+v).toLocaleString('ko-KR', { maximumFractionDigits: 3 });
+  const PC = v => (v == null || !isFinite(v)) ? '' : (v * 100).toFixed(1) + '%';
+  const P = s => { const t = String(s ?? '').replace(/[,\s원]/g, ''); return t === '' ? null : (isNaN(+t) ? null : +t); };
+  const staTx = v => { if (v == null || !isFinite(v)) return '-'; const km = Math.floor(v / 1000), m = v - km * 1000; return `${km}+${m.toFixed(2).padStart(6, '0')}`; };
+
+  const DR = window.DR = { loaded: false, C: null, R: {}, date: null };
+  function defContract() {
+    const it = (cat, name, mode, extra = {}) => ({ id: uid(), cat, name, spec: '', mode, price: null, days: mode === 'month' ? (cat === 'lab' ? 25 : 26) : 26, qty: null, memo: '', ...extra });
+    return {
+      rates: { ind: 7.2, hq: 6.5 }, siteDaily: 0, base: { gi: 0, tu: 0 }, design: {}, groups: [], typeDesc: {},
+      etc: [['선진수평보링', 'm'], ['훠폴링 설치', '개'], ['강관다단', 'm'], ['TSP탐사', '회'], ['사토처리(암매각)', 'm³'], ['부대공', '일']].map(([name, unit]) => ({ id: uid(), name, unit, price: null })),
+      items: [
+        ...['J/D 2B', '페이로더', '차징카', '숏크리트머신', '콤프레셔', '백호'].map(n => it('eq', n, 'month')),
+        ...['화약주임', '반장', '조장', '터널기공', '터널공'].map(n => it('lab', n, 'month')),
+        ...['유류(경유)', '골재', '부순모래', '급결재', '화약'].map(n => it('mat', n, n === '화약' ? 'lump' : 'day')),
+        it('exp', '전기세', 'month', { days: 30, qty: 1 }), it('exp', '근로자 식대', 'meal'), it('exp', '4대보험료', 'month', { qty: 1 }),
+      ],
+    };
+  }
+  const dayPrice = it => it.mode === 'month' ? (nv(it.price) || 0) / (nv(it.days) || 26) : (nv(it.price) || 0);
+  const canQty = it => it.mode === 'day' || it.mode === 'month';
+  const carries = it => canQty(it) && it.cat !== 'mat';   // 장비·노무·경비 수량은 전날 그대로 이어받음
+
+  /* ---------- 불러오기 · 저장 ---------- */
+  async function load(force) {
+    if (DR.loaded && !force) return;
+    const r = await GTX.api('GET', '/api/daily/all');
+    DR.C = r.contract || defContract(); DR.R = r.reports || {}; DR.loaded = true; DR.fresh = !r.contract;
+  }
+  let cT = null, rT = {};
+  function saveContract() {
+    clearTimeout(cT); setSaveState('저장 중…');
+    cT = setTimeout(async () => {
+      try { const r = await GTX.api('PUT', '/api/daily/contract', { contract: DR.C }); DR.fresh = false; setSaveState('✅ 도급금액 저장됨 ' + new Date().toLocaleTimeString('ko-KR')); }
+      catch (e) { setSaveState('⚠️ 도급금액 저장 실패 — ' + e.message, true); }
+    }, 500);
+  }
+  function saveReport(date) {
+    clearTimeout(rT[date]); setSaveState('저장 중…');
+    rT[date] = setTimeout(async () => {
+      try { await GTX.api('PUT', '/api/daily/report', { date, data: DR.R[date] || null }); setSaveState('✅ 작업일보 저장됨 ' + new Date().toLocaleTimeString('ko-KR')); }
+      catch (e) { setSaveState('⚠️ 작업일보 저장 실패 — ' + e.message, true); }
+    }, 400);
+  }
+
+  /* ---------- 계산 ---------- */
+  const dirsOn = () => Object.keys(DIRS).filter(k => S.dirs[k] && S.dirs[k].enabled);
+  const groupOf = t => { t = String(t || '').trim(); return t ? DR.C.groups.find(g => g.types.some(x => x.trim() === t)) : null; };
+  const prevRepDate = d => Object.keys(DR.R).filter(x => x < d).sort().pop();
+  // 저장 안 된 날: 전날 작업일보의 장비·노무·경비 수량을 이어받은 미리보기
+  function carryReport(d) {
+    const pd = prevRepDate(d), pr = pd ? DR.R[pd] : null, q = {};
+    DR.C.items.forEach(it => { if (!carries(it)) return; const v = pr ? pr.q[it.id] : nv(it.qty); if (v != null && v !== 0) q[it.id] = v; else if (!pr && nv(it.qty)) q[it.id] = nv(it.qty); });
+    const tm = {};
+    return { weather: pr ? pr.weather : '', tm, note: '', etc: {}, q, amt: {}, site: null };
+  }
+  const repOf = d => DR.R[d] || carryReport(d);
+  function periodStartOf(d) {   // 이 날짜가 속한 관리 기간(예: 매달 21일 시작)의 첫날
+    const day = parse(S.periodStart || d.slice(0, 8) + '01').getDate(), x = parse(d);
+    let y = x.getFullYear(), m = x.getMonth(); if (x.getDate() < day) m--;
+    const last = new Date(y, m + 1, 0).getDate(); return iso(new Date(y, m, Math.min(day, last)));
+  }
+  // 하루 기성: 단가 묶음 · 공종 · 구분별 m와 금액
+  function giDay(d, rep) {
+    const m = {}, miss = {};   // m[gid|work|side] = m
+    let direct = 0;
+    dirsOn().forEach(k => { const D = S.dirs[k]; if (!D.days[d]) return; const c = dayCalc(k, d);
+      SD.forEach(sd => { const a = +c[sd].act || 0; if (!a) return; const g = groupOf(c[sd].type);
+        if (!g) { const t = c[sd].type || '(TYPE 없음)'; miss[t] = (miss[t] || 0) + a; return; }
+        WK.forEach(([w]) => { const u = nv(g.p[w][SD.indexOf(sd)]); if (u == null) return; const key = `${g.id}|${w}|${sd}`; m[key] = (m[key] || 0) + a; direct += u * a; }); }); });
+    const etc = {}; if (rep) DR.C.etc.forEach(e => { const q = nv(rep.etc[e.id]); if (q) { etc[e.id] = q; direct += (nv(e.price) || 0) * q; } });
+    const ind = Math.round(direct * (nv(DR.C.rates.ind) || 0) / 100);
+    return { m, miss, etc, direct, ind, total: direct + ind };
+  }
+  // 하루 투입
+  function tuDay(d, rep, giTotal) {
+    const amt = {}, qty = {}, cat = { eq: 0, lab: 0, mat: 0, exp: 0 };
+    let heads = 0;
+    DR.C.items.forEach(it => { if ((it.cat === 'eq' || it.cat === 'lab') && canQty(it)) heads += nv(rep.q[it.id]) || 0; });
+    DR.C.items.forEach(it => {
+      let q = null, a = 0;
+      if (it.mode === 'lump') a = nv(rep.amt[it.id]) || 0;
+      else if (it.mode === 'meal') { q = heads; a = Math.trunc((nv(it.price) || 0) * q); }
+      else { q = nv(rep.q[it.id]) || 0; a = Math.trunc(dayPrice(it) * q); }
+      qty[it.id] = q; amt[it.id] = a; cat[it.cat] += a; });
+    const direct = cat.eq + cat.lab + cat.mat + cat.exp, site = nv(rep.site) ?? (nv(DR.C.siteDaily) || 0);
+    const hq = Math.trunc((giTotal || 0) * (nv(DR.C.rates.hq) || 0) / 100);
+    return { amt, qty, cat, heads, direct, site, hq, total: direct + site + hq };
+  }
+  // 날짜 d까지 전부 (기성: 작업내용이 있는 모든 날, 투입: 작업일보가 저장된 날 + 오늘)
+  function calcAll(d) {
+    const dates = new Set(Object.keys(DR.R).filter(x => x <= d));
+    dirsOn().forEach(k => Object.keys(S.dirs[k].days).forEach(x => { if (x <= d) dates.add(x); }));
+    dates.add(d);
+    const ps = periodStartOf(d), A = { gi: { m: {}, mp: {}, mm: {}, etc: {}, etcP: {}, direct: 0, ind: 0, total: 0, directP: 0 }, tu: { qty: {}, amt: {}, cat: { eq: 0, lab: 0, mat: 0, exp: 0 }, direct: 0, site: 0, hq: 0, total: 0 } };
+    let T = null;
+    [...dates].sort().forEach(x => {
+      const rep = x === d ? repOf(d) : DR.R[x], g = giDay(x, rep);
+      Object.entries(g.m).forEach(([k, v]) => { A.gi.m[k] = (A.gi.m[k] || 0) + v; if (x < ps) A.gi.mp[k] = (A.gi.mp[k] || 0) + v; else if (x < d) A.gi.mm[k] = (A.gi.mm[k] || 0) + v; });
+      Object.entries(g.etc).forEach(([k, v]) => { A.gi.etc[k] = (A.gi.etc[k] || 0) + v; if (x < d) A.gi.etcP[k] = (A.gi.etcP[k] || 0) + v; });
+      A.gi.direct += g.direct;
+      if (!rep) return;
+      const t = tuDay(x, rep, g.total);
+      Object.entries(t.amt).forEach(([k, v]) => { A.tu.amt[k] = (A.tu.amt[k] || 0) + v; });
+      Object.entries(t.qty).forEach(([k, v]) => { if (v != null) A.tu.qty[k] = (A.tu.qty[k] || 0) + v; });
+      Object.keys(A.tu.cat).forEach(c => A.tu.cat[c] += t.cat[c]);
+      A.tu.direct += t.direct; A.tu.site += t.site; A.tu.hq += t.hq; A.tu.total += t.total;
+      if (x === d) T = { g, t };
+    });
+    if (!T) { const rep = repOf(d), g = giDay(d, rep); T = { g, t: tuDay(d, rep, g.total) }; }
+    A.gi.ind = Math.round(A.gi.direct * (nv(DR.C.rates.ind) || 0) / 100); A.gi.total = A.gi.direct + A.gi.ind;
+    return { A, T, ps };
+  }
+
+  /* ---------- 작업일보 그리기 ---------- */
+  const inp = (xl, key, val, txt, cls = '') => xl ? esc(txt ?? val ?? '') : `<input class="dri ${cls}" data-dk="${key}" value="${esc((cls.startsWith('n') ? txt : val) ?? '')}" autocomplete="off">`;   // 숫자 칸은 쉼표 넣어 보여줌
+  function buildDaily(xl) {
+    const d = DR.date, C = DR.C, saved = !!DR.R[d], rep = repOf(d), { A, T, ps } = calcAll(d);
+    const dt = parse(d), dLab = `${dt.getFullYear()}년 ${dt.getMonth() + 1}월 ${dt.getDate()}일 (${WD[dt.getDay()]})`;
+    const giT = T.g.total, tuT = T.t.total, giC = A.gi.total + (nv(C.base.gi) || 0), tuC = A.tu.total + (nv(C.base.tu) || 0);
+    const giP = giC - giT, tuP = tuC - tuT;
+    const appr = (S.approvals && S.approvals.length ? S.approvals : ['담당', '공사', '관리', '공무', '소장']);
+    const sumRow = (lab, a, b, cls = '') => `<tr class="${cls}"><td class="lb">${lab}</td><td class="n b" colspan="3">${Wz(a)}</td><td class="n b" colspan="3">${Wz(b)}</td>
+      <td class="n b ${a - b < 0 ? 'neg' : ''}" colspan="3">${Wz(a - b)}</td><td class="n" colspan="2">${a ? PC(b / a) : ''}</td></tr>`;
+    let h = `<div class="dr-sheet">
+    <table class="dr dr-top"><colgroup><col style="width:70px">${'<col style="width:64px">'.repeat(11)}<col style="width:34px">${'<col style="width:70px">'.repeat(appr.length)}</colgroup>
+      <tr><td class="dr-title" colspan="${13 + appr.length}">작 &nbsp; &nbsp; 업 &nbsp; &nbsp; 일 &nbsp; &nbsp; 보</td></tr>
+      <tr class="meta"><td class="l" colspan="8">현장명 : ${esc(S.siteName || '')}</td><td class="r" colspan="2">날씨 :</td><td colspan="2" class="c">${inp(xl, 'weather', rep.weather)}</td><td class="r" colspan="${1 + appr.length}">${dLab}</td></tr>
+      <tr><td class="hd">구 분</td><td class="hd" colspan="3">ⓐ 기 성 금 액</td><td class="hd" colspan="3">ⓑ 투 입 금 액</td><td class="hd" colspan="3">기성 대 투입 ( ⓐ − ⓑ )</td><td class="hd" colspan="2">투입률 ( ⓑ ÷ ⓐ )</td>
+        <td class="hd ap" rowspan="4">결<br><br>재</td>${appr.map(a => `<td class="hd">${esc(a)}</td>`).join('')}</tr>
+      ${sumRow('전 일', giP, tuP).replace('</tr>', appr.map(() => '<td class="sign" rowspan="3"></td>').join('') + '</tr>')}${sumRow('금 일', giT, tuT, 'today')}${sumRow('누 계', giC, tuC, 'cum')}
+    </table>`;
+
+    // 굴진 현황 · 숏크리트
+    const rows = [];
+    dirsOn().forEach(k => { const D = S.dirs[k], ds = Object.keys(D.days).filter(x => x <= d), useF = ds.some(x => (+dayCalc(k, x).f.act || 0) > 0);
+      const sides = useF ? ['u', 'l', 'f'] : ['u', 'l'];
+      const sum = (pred, fn) => ds.filter(pred).reduce((s, x) => s + fn(dayCalc(k, x)), 0), b = D.base || {};
+      const baseOf = sd => sd === 'u' ? (nv(b.actU) || 0) : sd === 'l' ? (nv(b.actL) || 0) : 0;
+      const sc = { dP: (nv(b.scD) || 0) + sum(x => x < ps, c => c.u.scD + c.l.scD + c.f.scD), dM: sum(x => x >= ps, c => c.u.scD + c.l.scD + c.f.scD),
+        aP: (nv(b.scA) || 0) + sum(x => x < ps, c => c.u.scA + c.l.scA + c.f.scA), aM: sum(x => x >= ps, c => c.u.scA + c.l.scA + c.f.scA) };
+      sides.forEach((sd, i) => { const prev = baseOf(sd) + sum(x => x < ps, c => +c[sd].act || 0), mPrev = sum(x => x >= ps && x < d, c => +c[sd].act || 0), today = D.days[d] ? (+dayCalc(k, d)[sd].act || 0) : 0;
+        const design = nv(((C.design || {})[k] || {})[sd]); rows.push({ k, sd, i, n: sides.length, prev, mPrev, today, design, sc, name: D.name }); }); });
+    h += `<table class="dr dr-adv"><colgroup><col style="width:34px"><col style="width:60px"><col style="width:44px">${'<col style="width:58px">'.repeat(9)}<col style="width:54px">${'<col style="width:62px">'.repeat(7)}</colgroup>
+      <tr><td class="hd" rowspan="2">굴<br>진<br>현<br>황</td><td class="hd" colspan="2" rowspan="2">구 분</td><td class="hd" rowspan="2">설계량</td><td class="hd" rowspan="2">전월누계</td><td class="hd" colspan="3">금 월</td><td class="hd" rowspan="2">누 계</td><td class="hd" rowspan="2">설계<br>대비율</td><td class="hd" rowspan="2">잔 여</td>
+        <td class="hd sc" rowspan="2">숏크리트<br>대비</td><td class="hd sc" rowspan="2">구분</td><td class="hd sc" colspan="3">설계량 (m³)</td><td class="hd sc" colspan="3">타설량 (m³)</td><td class="hd sc" rowspan="2">대비</td></tr>
+      <tr><td class="hd">전일</td><td class="hd td">금일</td><td class="hd">누계</td><td class="hd sc">전월누계</td><td class="hd sc">금월</td><td class="hd sc">누계</td><td class="hd sc">전월누계</td><td class="hd sc">금월</td><td class="hd sc">누계</td></tr>`;
+    rows.forEach((r, j) => { const mon = r.mPrev + r.today, cum = r.prev + mon, s = r.sc;
+      h += `<tr>${j === 0 ? `<td class="lb vt" rowspan="${rows.length}">${esc(rows[0].name || '')}</td>` : ''}${r.i === 0 ? `<td class="lb" rowspan="${r.n}">${esc(dirTitle(r.k))}</td>` : ''}<td class="lb">${SDN2[r.sd]}</td>
+        <td class="n">${Q(r.design)}</td><td class="n">${Q(r.prev)}</td><td class="n">${Q(r.mPrev)}</td><td class="n au td">${Q(r.today)}</td><td class="n">${Q(mon)}</td><td class="n b">${Q(cum)}</td><td class="n">${r.design ? PC(cum / r.design) : ''}</td><td class="n">${r.design ? Q(r.design - cum) : ''}</td>
+        ${r.i === 0 ? `<td class="lb sc" rowspan="${r.n}"></td><td class="lb sc" rowspan="${r.n}">${esc(dirTitle(r.k))}</td><td class="n" rowspan="${r.n}">${Q(s.dP)}</td><td class="n" rowspan="${r.n}">${Q(s.dM)}</td><td class="n b" rowspan="${r.n}">${Q(s.dP + s.dM)}</td>
+          <td class="n" rowspan="${r.n}">${Q(s.aP)}</td><td class="n" rowspan="${r.n}">${Q(s.aM)}</td><td class="n b" rowspan="${r.n}">${Q(s.aP + s.aM)}</td><td class="n b ${(s.aP + s.aM) / (s.dP + s.dM) > 1.3 ? 'neg' : ''}" rowspan="${r.n}">${s.dP + s.dM ? PC((s.aP + s.aM) / (s.dP + s.dM)) : ''}</td>` : ''}</tr>`; });
+    if (!rows.length) h += `<tr><td colspan="20" class="c hint">사용 중인 굴진방향이 없습니다 (⚙️ 설정에서 켜 주세요)</td></tr>`;
+    h += `</table>`;
+
+    // ---------- 왼쪽: 금일·명일 작업 + 기성금액 ----------
+    let L = `<table class="dr dr-work"><colgroup><col style="width:70px"><col style="width:46px"><col style="width:200px"><col style="width:160px"><col style="width:58px"></colgroup>
+      <tr><td class="hd" colspan="5">금 &nbsp; 일 &nbsp; 작 &nbsp; 업 <span class="xh">— 작업내용 입력에서 자동</span></td></tr>`;
+    const st = {}; dirsOn().forEach(k => { st[k] = staMap(k)[d]; });
+    dirsOn().forEach(k => { const D = S.dirs[k], has = !!D.days[d], c = has ? dayCalc(k, d) : null;
+      const sides = has && sideUsed(D.days[d].f) ? ['u', 'l', 'f'] : ['u', 'l'];
+      sides.forEach((sd, i) => { const x = c ? c[sd] : null, a = x ? (+x.act || 0) : 0, used = has && sideUsed(D.days[d][sd]);
+        const desc = x && x.type ? (C.typeDesc[x.type] || (unitOf(x.type) ? DESC0 : '')) : '';
+        const aux = x && x.aux ? ` · 보조공법 ${esc(x.aux)}` : '', why = x && x.reason ? ` · ${esc(x.reason)}` : '';
+        L += `<tr>${i === 0 ? `<td class="lb" rowspan="${sides.length * 2}">-${esc(dirTitle(k))}</td>` : ''}<td class="lb" rowspan="2">${SDN[sd]}</td>
+          <td class="au ty">${used ? esc(x.type || '-') : '<span class="z">-</span>'}</td><td class="c au">${used && st[k] && a ? `STA : ${staTx(st[k][sd][0])} ~ ${staTx(st[k][sd][1])}` : ''}</td><td class="n au b">${a ? Q(a) + ' m' : ''}</td></tr>
+          <tr><td class="wk" colspan="3">${used ? esc(desc) + aux + why : ''}</td></tr>`; }); });
+    L += `<tr><td class="hd" colspan="5">명 &nbsp; 일 &nbsp; 작 &nbsp; 업 <span class="xh">— 입력</span></td></tr>`;
+    const tl = S.units.map(u => u.type).concat(S.etcTypes || []);
+    dirsOn().forEach(k => { const D = S.dirs[k], c = D.days[d] ? dayCalc(k, d) : null;
+      ['u', 'l'].forEach((sd, i) => { const key = `${k}|${sd}`, t = rep.tm[key] || {}, ty = t.type ?? '', ph = c && c[sd].type ? c[sd].type : '';
+        L += `<tr>${i === 0 ? `<td class="lb" rowspan="2">-${esc(dirTitle(k))}</td>` : ''}<td class="lb">${SDN[sd]}</td>
+          <td class="ip">${xl ? esc(ty) : `<input class="dri" list="drTypes" data-dk="tm|${key}|type" value="${esc(ty)}" placeholder="${esc(ph)}" autocomplete="off">`}</td><td class="ip" colspan="2">${inp(xl, `tm|${key}|work`, t.work, t.work)}</td></tr>`; }); });
+    L += `<tr><td class="lb">-특기사항</td><td class="ip" colspan="4">${inp(xl, 'note', rep.note)}</td></tr></table>`;
+    if (!xl) L += `<datalist id="drTypes">${tl.map(t => `<option value="${esc(t)}">`).join('')}</datalist>`;
+
+    // 기성금액 표
+    L += `<table class="dr dr-gi"><colgroup><col style="width:60px"><col style="width:44px"><col style="width:26px"><col style="width:70px">${'<col style="width:44px">'.repeat(4)}<col style="width:76px"><col style="width:84px"></colgroup>
+      <tr><td class="sec" colspan="10">1. 직 접 공 사 비 <span class="xh">(기성 — 도급금액 단가 × 시공 굴진량)</span></td></tr>
+      <tr><td class="hd">공 종</td><td class="hd">규격</td><td class="hd">단위</td><td class="hd">단 가</td><td class="hd">전월누계</td><td class="hd">전 일</td><td class="hd td">금 일</td><td class="hd">누 계</td><td class="hd">금일금액</td><td class="hd">누계금액</td></tr>`;
+    C.groups.forEach(g => {
+      const lines = []; WK.forEach(([w, wn]) => SD.forEach((sd, si) => { const u = nv(g.p[w][si]); if (u != null) lines.push({ w, wn, sd, u }); }));
+      if (!lines.length) return;
+      L += `<tr class="grp"><td colspan="10">${esc(g.name || '(이름 없는 묶음)')}${g.types.length ? ` <span class="gt">← ${g.types.map(esc).join(' · ')}</span>` : ''}</td></tr>`;
+      WK.forEach(([w, wn]) => { const ls = lines.filter(x => x.w === w);
+        ls.forEach((x, i) => { const key = `${g.id}|${w}|${x.sd}`, today = T.g.m[key] || 0, cum = A.gi.m[key] || 0, mp = A.gi.mp[key] || 0, mm = A.gi.mm[key] || 0;
+          L += `<tr>${i === 0 ? `<td class="lb" rowspan="${ls.length}">${wn}</td>` : ''}<td class="c">${SDN[x.sd]}</td><td class="c">m</td><td class="n">${Wz(x.u)}</td>
+            <td class="n">${Q(mp)}</td><td class="n">${Q(mm)}</td><td class="n au td">${Q(today)}</td><td class="n">${Q(cum)}</td><td class="n b">${W(x.u * today)}</td><td class="n">${W(x.u * cum)}</td></tr>`; }); });
+    });
+    const miss = Object.entries(T.g.miss);
+    if (miss.length) L += `<tr class="warn"><td colspan="10">⚠️ 단가 묶음에 없는 시공 TYPE — 기성에서 빠졌습니다: ${miss.map(([t, m]) => `${esc(t)} (${Q(m)} m)`).join(', ')} → 💰 도급금액에서 묶음에 넣어 주세요</td></tr>`;
+    if (!C.groups.length) L += `<tr class="warn"><td colspan="10">💰 도급금액에서 단가 묶음을 먼저 만들어 주세요.</td></tr>`;
+    C.etc.forEach((e, i) => { const today = nv(rep.etc[e.id]) || 0, cum = A.gi.etc[e.id] || 0, prev = A.gi.etcP[e.id] || 0, u = nv(e.price) || 0;
+      L += `<tr><td class="lb" colspan="2">${esc(e.name)}</td><td class="c">${esc(e.unit)}</td><td class="n">${Wz(e.price)}</td><td class="n"></td><td class="n">${Qn(prev)}</td>
+        <td class="ip td">${inp(xl, `etc|${e.id}`, today || '', Qn(today), 'n')}</td><td class="n">${Qn(cum)}</td><td class="n b">${W(u * today)}</td><td class="n">${W(u * cum)}</td></tr>`; });
+    L += `<tr class="sub"><td colspan="8">합 &nbsp; &nbsp; 계</td><td class="n">${Wz(T.g.direct)}</td><td class="n">${Wz(A.gi.direct)}</td></tr>
+      <tr class="sec2"><td colspan="10">2. 간접공사비 ( ${nv(C.rates.ind) || 0}% )</td></tr>
+      <tr class="sub"><td colspan="8">소 &nbsp; &nbsp; 계</td><td class="n">${Wz(T.g.ind)}</td><td class="n">${Wz(A.gi.ind)}</td></tr>
+      <tr class="tot"><td colspan="8">ⓐ 기 성 금 액 &nbsp; 합 계</td><td class="n">${Wz(T.g.total)}</td><td class="n">${Wz(A.gi.total)}</td></tr></table>`;
+
+    // ---------- 오른쪽: 투입금액 ----------
+    const master = canMaster() && !xl;
+    let Rt = `<table class="dr dr-tu"><colgroup><col style="width:30px"><col style="width:${master ? 100 : 116}px">${master ? '<col style="width:16px">' : ''}<col style="width:40px"><col style="width:62px">${'<col style="width:50px">'.repeat(3)}${'<col style="width:78px">'.repeat(3)}</colgroup>
+      <tr><td class="sec" colspan="${master ? 11 : 10}">투 &nbsp; 입 <span class="xh">(1. 직접공사비)</span></td></tr>
+      <tr><td class="hd" rowspan="2">구분</td><td class="hd" rowspan="2"${master ? ' colspan="2"' : ''}>항 목</td><td class="hd" rowspan="2">규격</td><td class="hd" rowspan="2">단 가</td><td class="hd" colspan="3">수 량</td><td class="hd" colspan="3">투 입 금 액</td></tr>
+      <tr><td class="hd">전일</td><td class="hd td">금일</td><td class="hd">누계</td><td class="hd">전 일</td><td class="hd td">금 일</td><td class="hd">누 계</td></tr>`;
+    CATS.forEach(([cat, cn, cv]) => {
+      const its = C.items.filter(it => it.cat === cat), n = Math.max(its.length, 1) + (master ? 2 : 1);
+      Rt += `<tr><td class="lb vt" rowspan="${n}">${cv.replace(/\n/g, '<br>')}</td>${its.length ? '' : `<td colspan="${master ? 10 : 9}" class="hint c">항목 없음</td></tr>`}`;
+      its.forEach((it, i) => { const qT = T.t.qty[it.id], aT = T.t.amt[it.id] || 0, qC = A.tu.qty[it.id], aC = A.tu.amt[it.id] || 0;
+        const qtyCell = it.mode === 'lump' ? '<td class="n z"></td>' : it.mode === 'meal' ? `<td class="n au td">${Qn(qT)}</td>` : `<td class="ip td">${inp(xl, `q|${it.id}`, nv(rep.q[it.id]) ?? '', Qn(qT), 'n')}</td>`;
+        const amtCell = it.mode === 'lump' ? `<td class="ip td">${inp(xl, `amt|${it.id}`, nv(rep.amt[it.id]) ?? '', W(aT), 'n')}</td>` : `<td class="n b td">${W(aT)}</td>`;
+        Rt += `${i === 0 ? '' : '<tr>'}<td class="nm">${esc(it.name)}</td>${master ? `<td class="x noprint"><button class="drx" data-ddel="${it.id}" title="이 항목 삭제">✕</button></td>` : ''}<td class="c">${esc(it.spec)}</td>
+          <td class="n">${it.mode === 'lump' ? '' : Wz(it.mode === 'meal' ? it.price : dayPrice(it))}</td>
+          <td class="n">${it.mode === 'lump' ? '' : Qn(qC == null ? null : qC - (qT || 0))}</td>${qtyCell}<td class="n">${it.mode === 'lump' ? '' : Qn(qC)}</td>
+          <td class="n">${W(aC - aT)}</td>${amtCell}<td class="n">${W(aC)}</td></tr>`; });
+      if (master) Rt += `<tr class="noprint add"><td colspan="10"><button class="drAdd" data-dadd="${cat}">+ ${cn} 항목 추가</button></td></tr>`;
+      Rt += `<tr class="sub"><td colspan="${master ? 7 : 6}">소 &nbsp; &nbsp; 계</td><td class="n">${Wz(A.tu.cat[cat] - T.t.cat[cat])}</td><td class="n">${Wz(T.t.cat[cat])}</td><td class="n">${Wz(A.tu.cat[cat])}</td></tr>`;
+    });
+    const cs = master ? 8 : 7;
+    Rt += `<tr class="sub"><td colspan="${cs}">직접공사비 계</td><td class="n">${Wz(A.tu.direct - T.t.direct)}</td><td class="n">${Wz(T.t.direct)}</td><td class="n">${Wz(A.tu.direct)}</td></tr>
+      <tr class="sec2"><td colspan="${cs}">2. 현 장 관 리 비 (간접공사비)</td><td class="n">${Wz(A.tu.site - T.t.site)}</td><td class="ip td">${inp(xl, 'site', nv(rep.site) ?? '', Wz(T.t.site), 'n" placeholder="' + Wz(C.siteDaily))}</td><td class="n">${Wz(A.tu.site)}</td></tr>
+      <tr class="sec2"><td colspan="${cs}">3. 본 사 관 리 비 ( 금일 기성 × ${nv(C.rates.hq) || 0}% )</td><td class="n">${Wz(A.tu.hq - T.t.hq)}</td><td class="n">${Wz(T.t.hq)}</td><td class="n">${Wz(A.tu.hq)}</td></tr>
+      <tr class="tot"><td colspan="${cs}">ⓑ 투 입 금 액 &nbsp; 합 계</td><td class="n">${Wz(A.tu.total - T.t.total)}</td><td class="n">${Wz(T.t.total)}</td><td class="n">${Wz(A.tu.total)}</td></tr></table>`;
+
+    h += `<div class="dr-cols"><div class="dr-l">${L}</div><div class="dr-r">${Rt}</div></div>`;
+    if (nv(C.base.gi) || nv(C.base.tu)) h += `<div class="dr-foot">※ 누계에 앱 사용 전 금액 포함 — 기성 ${Wz(C.base.gi)}원 · 투입 ${Wz(C.base.tu)}원 (💰 도급금액에서 변경)</div>`;
+    h += `</div>`;
+    return { html: h, saved };
+  }
+
+  async function renderDaily() {
+    const host = document.getElementById('drSheet');
+    if (!canMaster()) { host.innerHTML = '<div class="card">🔒 작업일보는 관리자만 볼 수 있습니다.</div>'; return; }
+    if (!DR.loaded) { host.innerHTML = '<div class="hint" style="padding:20px">불러오는 중…</div>'; try { await load(); } catch (e) { host.innerHTML = `<div class="card">⚠️ ${esc(e.message)}</div>`; return; } }
+    if (!DR.date) DR.date = iso(new Date());
+    const dEl = document.getElementById('drDate'); dEl.value = DR.date;
+    document.getElementById('drToday').classList.toggle('on', DR.date === iso(new Date()));
+    const keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.dk : null;
+    const { html, saved } = buildDaily(false);
+    document.getElementById('drState').innerHTML = saved ? '✅ 저장된 작업일보' : `📝 아직 저장 안 된 날짜 — 장비·노무·경비 수량은 <b>${prevRepDate(DR.date) ? '전날 작업일보' : '도급금액의 기본 수량'}</b>에서 미리 채워 보여줍니다. 아무 칸이나 고치면 저장됩니다.`;
+    document.getElementById('drDel').hidden = !saved;
+    host.innerHTML = html;
+    if (keep) { const el = host.querySelector(`[data-dk="${CSS.escape(keep)}"]`); if (el) el.focus(); }
+  }
+  // 입력 → 작업일보 (저장 안 된 날은 미리보기 값을 그대로 저장하면서 시작)
+  function setField(key, raw) {
+    const d = DR.date; if (!DR.R[d]) DR.R[d] = carryReport(d);
+    const r = DR.R[d], [a, b, c] = key.split('|');
+    if (a === 'weather') r.weather = String(raw).slice(0, 20);
+    else if (a === 'note') r.note = String(raw).slice(0, 500);
+    else if (a === 'tm') { const k = `${b}|${c}`, f2 = key.split('|')[3]; r.tm[k] = r.tm[k] || {}; r.tm[k][f2] = String(raw); }
+    else if (a === 'site') r.site = P(raw);
+    else { const v = P(raw), o = a === 'etc' ? r.etc : a === 'q' ? r.q : r.amt; if (v == null) delete o[b]; else o[b] = v; }
+    saveReport(d); renderDaily();
+  }
+  function moveDate(n) { DR.date = n === 0 ? iso(new Date()) : addDays(DR.date, n); renderDaily(); }
+  function addItem(cat) {
+    const name = prompt(`새 ${CATS.find(c => c[0] === cat)[1]} 항목 이름`); if (!name || !name.trim()) return;
+    DR.C.items.push({ id: uid(), cat, name: name.trim().slice(0, 60), spec: '', mode: cat === 'mat' ? 'day' : 'month', price: null, days: cat === 'lab' ? 25 : 26, qty: null, memo: '' });
+    saveContract(); renderDaily(); toast('항목을 추가했습니다 — 단가는 💰 도급금액에서 넣어 주세요.');
+  }
+  function delItem(id) {
+    const it = DR.C.items.find(x => x.id === id); if (!it) return;
+    if (!confirm(`‘${it.name}’ 항목을 삭제할까요?\n지난 날짜 작업일보의 투입금액·누계에서도 빠집니다.`)) return;
+    DR.C.items = DR.C.items.filter(x => x.id !== id); saveContract(); render();
+  }
+
+  /* ---------- 도급금액 그리기 ---------- */
+  function renderPrice() {
+    const host = document.getElementById('prSheet');
+    if (!canMaster()) { host.innerHTML = '<div class="card">🔒 도급금액은 관리자만 볼 수 있습니다.</div>'; return; }
+    if (!DR.loaded) { host.innerHTML = '<div class="hint" style="padding:20px">불러오는 중…</div>'; load().then(renderPrice).catch(e => { host.innerHTML = `<div class="card">⚠️ ${esc(e.message)}</div>`; }); return; }
+    const C = DR.C, I = (key, v, w = 90, ph = '') => `<input class="pri" data-pk="${key}" value="${esc(v == null ? '' : (typeof v === 'number' ? v.toLocaleString('ko-KR', { maximumFractionDigits: 4 }) : v))}" style="width:${w}px" placeholder="${esc(ph)}" autocomplete="off">`;
+    const types = S.units.map(u => u.type), used = new Set(C.groups.flatMap(g => g.types)), free = types.filter(t => !used.has(t));
+    let h = '';
+    if (DR.fresh) h += `<div class="card warnc">🆕 아직 저장된 도급금액이 없습니다 — 기본 항목 이름만 넣어 두었습니다. 단가를 넣으면 바로 저장됩니다.</div>`;
+    h += `<div class="card"><h2>⚙️ 요율 · 기본값</h2><div class="pr-rates">
+      <label>간접공사비 ${I('rates|ind', C.rates.ind, 60)} %</label><label>본사관리비 ${I('rates|hq', C.rates.hq, 60)} % <span class="hint">(금일 기성 합계 ×)</span></label>
+      <label>현장관리비 1일 ${I('siteDaily', C.siteDaily, 110)} 원</label>
+      <label>앱 사용 전 누계 — 기성 ${I('base|gi', C.base.gi, 130)} 원 · 투입 ${I('base|tu', C.base.tu, 130)} 원</label></div></div>`;
+    h += `<div class="card"><h2>📏 굴진 설계량 (연장, m) <span class="hint">작업일보 굴진 현황의 설계량 · 설계 대비율 · 잔여</span></h2><table class="in pr-t"><tr><th>방향</th><th>상부</th><th>하부</th><th>전단면</th></tr>
+      ${dirsOn().map(k => `<tr><td><b>${esc(dirTitle(k))}</b> <span class="hint">${esc(S.dirs[k].name || '')}</span></td>${SD.map(sd => `<td>${I(`design|${k}|${sd}`, ((C.design || {})[k] || {})[sd], 80)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+    // 단가 묶음
+    h += `<div class="card"><h2>💰 단가 묶음 — 시공 TYPE별 m당 기성 단가 <span class="hint">작업내용 입력의 시공 TYPE을 묶음에 넣으면, 그 TYPE으로 굴진한 m × 아래 단가가 기성금액이 됩니다</span></h2>
+      ${free.length ? `<div class="pr-free">⚠️ 아직 묶음이 없는 단위수량 TYPE ${free.length}개: ${free.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : (types.length ? '<div class="pr-free ok">✅ 단위수량의 모든 TYPE이 묶음에 들어 있습니다</div>' : '')}
+      <div class="scroll"><table class="in pr-t pr-g"><tr><th>단가 묶음 이름</th><th>시공 TYPE (작업내용 입력)</th><th>구분</th>${WK.map(([, n]) => `<th>${n}<br><span class="hint">원/m</span></th>`).join('')}<th>m당 합계</th><th></th></tr>`;
+    C.groups.forEach((g, gi) => {
+      SD.forEach((sd, si) => {
+        const tot = WK.reduce((s, [w]) => s + (nv(g.p[w][si]) || 0), 0);
+        h += `<tr class="${si === 2 ? 'gend' : ''}">${si === 0 ? `<td rowspan="3">${I(`g|${gi}|name`, g.name, 200, '예) 직선, 병렬, PD-4-1, B')}</td>
+          <td rowspan="3" class="pr-types"><div class="tags">${g.types.map((t, ti) => `<span${types.includes(t) ? '' : ' class="old" title="단위수량에 없는 TYPE"'}>${esc(t)}<button data-gtdel="${gi}|${ti}">×</button></span>`).join('')}</div>
+            <select data-gtadd="${gi}"><option value="">+ TYPE 넣기</option>${types.filter(t => !g.types.includes(t)).map(t => `<option${used.has(t) ? '' : ' class="fr"'}>${esc(t)}</option>`).join('')}</select></td>` : ''}
+          <td class="c">${SDN[sd]}</td>${WK.map(([w]) => `<td>${I(`g|${gi}|p|${w}|${si}`, g.p[w][si], 92)}</td>`).join('')}<td class="n"><b>${W(tot)}</b></td>
+          ${si === 0 ? `<td rowspan="3"><button class="btn g s" data-gdel="${gi}">삭제</button></td>` : ''}</tr>`; }); });
+    h += `</table></div><div class="row" style="margin-top:8px"><button class="btn g" id="prAddG">+ 단가 묶음 추가</button><span class="hint">상반·하반·전단면 중 쓰지 않는 칸은 비워 두세요 (엑셀처럼 강지보는 상반만 넣는 식)</span></div></div>`;
+    // TYPE 작업내용
+    h += `<div class="card"><h2>📝 TYPE별 작업내용 <span class="hint">작업일보 ‘금일 작업’ TYPE 아래 줄에 나오는 글 (비우면 “${DESC0}”)</span></h2><table class="in pr-t">${types.map(t => `<tr><td><b>${esc(t)}</b></td><td>${I(`desc|${t}`, C.typeDesc[t] || '', 420, DESC0)}</td></tr>`).join('') || '<tr><td class="hint">📐 단위수량에 TYPE을 먼저 넣어 주세요</td></tr>'}</table></div>`;
+    // 기타 기성
+    h += `<div class="two-c"><div class="card"><h2>➕ 기타 기성 항목 <span class="hint">작업일보에서 그날 수량만 넣는 항목</span></h2><table class="in pr-t"><tr><th>항목</th><th>단위</th><th>단가 (원)</th><th></th></tr>
+      ${C.etc.map((e, i) => `<tr><td>${I(`e|${i}|name`, e.name, 150)}</td><td>${I(`e|${i}|unit`, e.unit, 50)}</td><td>${I(`e|${i}|price`, e.price, 110)}</td><td><button class="btn g s" data-edel="${i}">✕</button></td></tr>`).join('')}</table>
+      <div class="row" style="margin-top:8px"><button class="btn g" id="prAddE">+ 항목 추가</button></div></div>`;
+    // 투입 단가
+    h += `<div class="card"><h2>🧾 투입 단가 <span class="hint">작업일보 투입금액의 항목 — 여기서 추가·삭제하면 작업일보에도 바로 반영</span></h2>`;
+    CATS.forEach(([cat, cn]) => {
+      const its = C.items.map((it, i) => [it, i]).filter(([it]) => it.cat === cat);
+      h += `<h3 class="pr-h3">${cn}</h3><table class="in pr-t pr-it"><tr><th>항목 이름</th><th>규격</th><th>계산 방식</th><th>단가 / 월 금액 (원)</th><th>일수</th><th>1일 단가</th><th>기본 수량</th><th></th></tr>
+        ${its.map(([it, i]) => `<tr><td>${I(`i|${i}|name`, it.name, 140)}</td><td>${I(`i|${i}|spec`, it.spec, 60)}</td>
+          <td><select data-pk="i|${i}|mode">${Object.entries(MODES).map(([m, l]) => `<option value="${m}"${it.mode === m ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
+          <td>${it.mode === 'lump' ? '<span class="hint">그날 금액을 작업일보에 직접</span>' : I(`i|${i}|price`, it.price, 120, it.mode === 'month' ? '월 금액' : it.mode === 'meal' ? '1인 식대' : '1일 단가')}</td>
+          <td>${it.mode === 'month' ? I(`i|${i}|days`, it.days, 44) : ''}</td><td class="n">${canQty(it) ? Wz(dayPrice(it)) : it.mode === 'meal' ? Wz(it.price) + ' × 인원' : ''}</td>
+          <td>${canQty(it) ? I(`i|${i}|qty`, it.qty, 54) : ''}</td><td><button class="btn g s" data-idel="${i}">✕</button></td></tr>`).join('')}</table>
+        <button class="btn g s" data-iadd="${cat}" style="margin:6px 0 4px">+ ${cn} 항목 추가</button>`; });
+    h += `<p class="hint">· <b>일대</b>: 1일 단가 × 그날 수량 · <b>월대</b>: 월 금액 ÷ 일수(장비 26일·노무 25일 등) × 그날 수량 · <b>금액 직접</b>: 화약·외주처럼 그날 들어간 금액을 바로 입력 · <b>식대</b>: 1인 식대 × (그날 장비 + 노무 수량)<br>· 기본 수량은 작업일보를 처음 만들 때 쓰고, 그 뒤로는 전날 작업일보의 수량을 이어받습니다 (자재는 매일 0에서 시작).</p></div></div>`;
+    host.innerHTML = h;
+  }
+  function setPrice(key, raw) {
+    const C = DR.C, k = key.split('|'), num = P(raw), txt = String(raw ?? '').trim();
+    if (k[0] === 'rates') C.rates[k[1]] = num ?? 0;
+    else if (k[0] === 'siteDaily') C.siteDaily = num ?? 0;
+    else if (k[0] === 'base') C.base[k[1]] = num ?? 0;
+    else if (k[0] === 'design') { C.design[k[1]] = C.design[k[1]] || {}; C.design[k[1]][k[2]] = num; }
+    else if (k[0] === 'desc') { if (txt) C.typeDesc[k.slice(1).join('|')] = txt; else delete C.typeDesc[k.slice(1).join('|')]; }
+    else if (k[0] === 'g') { const g = C.groups[+k[1]]; if (k[2] === 'name') g.name = txt; else g.p[k[3]][+k[4]] = num; }
+    else if (k[0] === 'e') { const e = C.etc[+k[1]]; e[k[2]] = k[2] === 'price' ? num : txt; }
+    else if (k[0] === 'i') { const it = C.items[+k[1]], f2 = k[2]; it[f2] = ['price', 'days', 'qty'].includes(f2) ? num : txt; }
+    saveContract(); renderPrice();
+  }
+
+  /* ---------- 이벤트 ---------- */
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (t.dataset.dk) return setField(t.dataset.dk, t.value);
+    if (t.dataset.pk) return setPrice(t.dataset.pk, t.value);
+    if (t.dataset.gtadd != null && t.value) { const g = DR.C.groups[+t.dataset.gtadd];
+      DR.C.groups.forEach(x => { if (x !== g) x.types = x.types.filter(y => y !== t.value); });   // TYPE 하나는 묶음 하나에만
+      g.types.push(t.value); saveContract(); renderPrice(); }
+    if (t.id === 'drDate' && t.value) { DR.date = t.value; renderDaily(); }
+  });
+  document.addEventListener('keydown', e => {   // Enter → 아래 칸
+    const t = e.target; if (e.key !== 'Enter' || !t.classList || !t.classList.contains('dri')) return;
+    e.preventDefault(); const all = [...document.querySelectorAll('#drSheet input.dri')], i = all.indexOf(t);
+    t.blur(); setTimeout(() => { const n = [...document.querySelectorAll('#drSheet input.dri')][i + 1]; if (n) n.focus(); }, 0);
+  });
+  document.addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return;
+    const ds = t.dataset;
+    if (ds.dadd) return addItem(ds.dadd);
+    if (ds.ddel) return delItem(ds.ddel);
+    if (ds.iadd) { DR.C.items.push({ id: uid(), cat: ds.iadd, name: '새 항목', spec: '', mode: ds.iadd === 'mat' ? 'day' : 'month', price: null, days: ds.iadd === 'lab' ? 25 : 26, qty: null, memo: '' }); saveContract(); return renderPrice(); }
+    if (ds.idel != null) { const it = DR.C.items[+ds.idel]; if (confirm(`‘${it.name}’ 항목을 삭제할까요?\n지난 날짜 작업일보의 투입금액·누계에서도 빠집니다.`)) { DR.C.items.splice(+ds.idel, 1); saveContract(); renderPrice(); } return; }
+    if (ds.edel != null) { if (confirm('이 기타 기성 항목을 삭제할까요? 지난 날짜 기성에서도 빠집니다.')) { DR.C.etc.splice(+ds.edel, 1); saveContract(); renderPrice(); } return; }
+    if (ds.gdel != null) { if (confirm('이 단가 묶음을 삭제할까요? 이 묶음의 TYPE은 기성에서 빠집니다.')) { DR.C.groups.splice(+ds.gdel, 1); saveContract(); renderPrice(); } return; }
+    if (ds.gtdel) { const [gi, ti] = ds.gtdel.split('|').map(Number); DR.C.groups[gi].types.splice(ti, 1); saveContract(); return renderPrice(); }
+    if (t.id === 'prAddG') { DR.C.groups.push({ id: uid(), name: '', types: [], p: Object.fromEntries(WK.map(([w]) => [w, [null, null, null]])) }); saveContract(); return renderPrice(); }
+    if (t.id === 'prAddE') { DR.C.etc.push({ id: uid(), name: '새 항목', unit: '', price: null }); saveContract(); return renderPrice(); }
+    if (t.id === 'drPrev') return moveDate(-1);
+    if (t.id === 'drNext') return moveDate(1);
+    if (t.id === 'drToday') return moveDate(0);
+    if (t.id === 'drPrint') { document.body.classList.add('pr-daily'); window.print(); return; }
+    if (t.id === 'drXls') return exportDay();
+    if (t.id === 'drXlsM') return exportMonth();
+    if (t.id === 'drDel') { if (confirm(`${DR.date} 작업일보(투입 수량·명일 작업·기타 기성 수량)를 지울까요?\n작업내용 입력의 굴진 기록은 그대로 남습니다.`)) { delete DR.R[DR.date]; saveReport(DR.date); renderDaily(); } return; }
+  });
+  window.addEventListener('afterprint', () => document.body.classList.remove('pr-daily'));
+
+  /* ---------- 엑셀 ---------- */
+  const drCollect = root => [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.closest('.noprint'));
+  const sheetName = d => d.slice(5, 7) + d.slice(8, 10);
+  function exportDay() {
+    return xlsxFromHtml({ btn: document.getElementById('drXls'), hostClass: 'dr-host', html: buildDaily(true).html, root: '.dr-sheet', collect: drCollect, orientation: 'portrait', onePage: true,
+      sheet: sheetName(DR.date), file: `작업일보_${safeName(S.siteName)}_${DR.date}.xlsx` });
+  }
+  function exportMonth() {
+    const ps = periodStartOf(DR.date), dates = Object.keys(DR.R).filter(x => x >= ps && x <= addDays(ps, 40) && periodStartOf(x) === ps).sort();
+    if (!dates.length) { toast('이 관리 기간에 저장된 작업일보가 없습니다.'); return; }
+    const keep = DR.date;
+    return xlsxFromHtml({ btn: document.getElementById('drXlsM'), hostClass: 'dr-host', root: '.dr-sheet', collect: drCollect, orientation: 'portrait', onePage: true,
+      pages: dates.map(x => ({ sheet: sheetName(x), html: () => { DR.date = x; try { return buildDaily(true).html; } finally { DR.date = keep; } } })),
+      file: `작업일보_${safeName(S.siteName)}_${dates[0]}~${dates[dates.length - 1]}.xlsx` });
+  }
+
+  DR.renderDaily = renderDaily; DR.renderPrice = renderPrice; DR.calcAll = calcAll; DR.load = load;
+})();

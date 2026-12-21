@@ -182,6 +182,23 @@ const SCHEMA = [
     PRIMARY KEY (site_id, dir_key, work_date),
     CONSTRAINT fk_cyc_site FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
   ) ${T} COMMENT='사이클 타임 - 방향·날짜별 시간표'`,
+  // ---- 작업일보 · 도급금액 ----
+  `CREATE TABLE IF NOT EXISTS contract_settings (
+    site_id INT UNSIGNED NOT NULL PRIMARY KEY,
+    data MEDIUMTEXT NOT NULL COMMENT '도급금액 JSON {rates,base,design,groups,typeDesc,etc,items,siteDaily}',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    updated_by INT UNSIGNED NULL,
+    CONSTRAINT fk_cts_site FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+  ) ${T} COMMENT='작업일보 - 현장별 도급금액·투입 단가'`,
+  `CREATE TABLE IF NOT EXISTS daily_reports (
+    site_id INT UNSIGNED NOT NULL,
+    work_date DATE NOT NULL,
+    data MEDIUMTEXT NOT NULL COMMENT '작업일보 JSON {weather,tm,note,etc,q,amt,site}',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    updated_by INT UNSIGNED NULL,
+    PRIMARY KEY (site_id, work_date),
+    CONSTRAINT fk_drp_site FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+  ) ${T} COMMENT='작업일보 - 날짜별 투입 수량·명일 작업'`,
 ];
 
 async function waitForDb(tries = 30) {

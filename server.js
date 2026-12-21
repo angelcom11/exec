@@ -459,6 +459,55 @@ app.put('/api/cycle/sheet', canEditDaily, needSite, wrap(async (req, res) => {
   res.json({ ok: true, deleted: empty });
 }));
 
+/* ------------------------------------------------------------------ 작업일보 · 도급금액 (금액 정보 — 관리자만) */
+const RE_ID = /^[a-z0-9]{1,16}$/;
+const nOr = (v, lo = -1e13, hi = 1e13) => { if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : null; };
+const objOf = v => (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+const arrOf = (v, max) => (Array.isArray(v) ? v : []).slice(0, max);
+const ITEM_CATS = ['eq', 'lab', 'mat', 'exp'], ITEM_MODES = ['day', 'month', 'lump', 'meal'], WORKS = ['exc', 'muck', 'steel', 'sc', 'rb'];
+function cleanContract(src) {
+  const b = objOf(src), seen = new Set(), uniq = id => RE_ID.test(String(id || '')) && !seen.has(id) && seen.add(id);
+  const r = objOf(b.rates), base = objOf(b.base);
+  const design = {}; Object.entries(objOf(b.design)).forEach(([k, v]) => { if (DIR_KEYS.includes(k)) { const o = objOf(v); design[k] = { u: nOr(o.u, 0), l: nOr(o.l, 0), f: nOr(o.f, 0) }; } });
+  const p3 = v => { const a = arrOf(v, 3).map(x => nOr(x, 0)); while (a.length < 3) a.push(null); return a; };
+  const groups = arrOf(b.groups, 80).filter(g => g && uniq(g.id)).map(g => ({ id: g.id, name: str(g.name, 120),
+    types: [...new Set(arrOf(g.types, 80).map(t => str(t, 100)).filter(Boolean))], p: Object.fromEntries(WORKS.map(w => [w, p3(objOf(g.p)[w])])) }));
+  const typeDesc = {}; Object.entries(objOf(b.typeDesc)).slice(0, 300).forEach(([k, v]) => { const kk = str(k, 100), vv = str(v, 200); if (kk && vv) typeDesc[kk] = vv; });
+  const etc = arrOf(b.etc, 60).filter(e => e && uniq(e.id)).map(e => ({ id: e.id, name: str(e.name, 60), unit: str(e.unit, 10), price: nOr(e.price, 0) }));
+  const items = arrOf(b.items, 200).filter(e => e && uniq(e.id)).map(e => ({ id: e.id, cat: ITEM_CATS.includes(e.cat) ? e.cat : 'eq', name: str(e.name, 60), spec: str(e.spec, 30),
+    mode: ITEM_MODES.includes(e.mode) ? e.mode : 'day', price: nOr(e.price, 0), days: nOr(e.days, 1, 31) || 26, qty: nOr(e.qty, 0, 1e7), memo: str(e.memo, 40) }));
+  return { rates: { ind: nOr(r.ind, 0, 100) ?? 0, hq: nOr(r.hq, 0, 100) ?? 0 }, siteDaily: nOr(b.siteDaily, 0) ?? 0,
+    base: { gi: nOr(base.gi) ?? 0, tu: nOr(base.tu) ?? 0 }, design, groups, typeDesc, etc, items };
+}
+function cleanReport(src) {
+  const b = objOf(src), nums = (v, lo) => { const o = {}; Object.entries(objOf(v)).slice(0, 300).forEach(([k, x]) => { const n = nOr(x, lo); if (RE_ID.test(k) && n != null) o[k] = n; }); return o; };
+  const tm = {}; Object.entries(objOf(b.tm)).slice(0, 12).forEach(([k, v]) => { if (/^[secd]\|[ulf]$/.test(k)) { const o = objOf(v), t = str(o.type, 100), w = str(o.work, 200); if (t || w) tm[k] = { type: t, work: w }; } });
+  return { weather: str(b.weather, 20), tm, note: str(b.note, 500), etc: nums(b.etc, 0), q: nums(b.q, 0), amt: nums(b.amt), site: nOr(b.site, 0) };
+}
+app.get('/api/daily/all', canEditMaster, needSite, wrap(async (req, res) => {
+  const [[c]] = await pool.query('SELECT data FROM contract_settings WHERE site_id = ?', [req.siteId]);
+  const [rows] = await pool.query('SELECT work_date, data FROM daily_reports WHERE site_id = ? ORDER BY work_date', [req.siteId]);
+  let contract = null; try { contract = c ? cleanContract(JSON.parse(c.data)) : null; } catch { contract = null; }
+  const reports = {}; rows.forEach(r => { try { reports[r.work_date] = cleanReport(JSON.parse(r.data)); } catch { /* 깨진 줄은 건너뜀 */ } });
+  res.json({ contract, reports });
+}));
+app.put('/api/daily/contract', canEditMaster, needSite, wrap(async (req, res) => {
+  const data = cleanContract(req.body && req.body.contract);
+  await pool.query(`INSERT INTO contract_settings (site_id, data, updated_by) VALUES (?,?,?) ON DUPLICATE KEY UPDATE data=VALUES(data), updated_by=VALUES(updated_by)`,
+    [req.siteId, JSON.stringify(data), req.user.id]);
+  await audit(req, 'contract', `단가 묶음 ${data.groups.length} · 투입 항목 ${data.items.length}`);
+  res.json({ ok: true, contract: data });
+}));
+app.put('/api/daily/report', canEditMaster, needSite, wrap(async (req, res) => {
+  const b = req.body || {}, date = String(b.date || '');
+  if (!isDate(date)) throw new HttpError(400, '날짜가 잘못되었습니다.');
+  if (b.data == null) await pool.query('DELETE FROM daily_reports WHERE site_id=? AND work_date=?', [req.siteId, date]);
+  else await pool.query(`INSERT INTO daily_reports (site_id, work_date, data, updated_by) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE data=VALUES(data), updated_by=VALUES(updated_by)`,
+    [req.siteId, date, JSON.stringify(cleanReport(b.data)), req.user.id]);
+  await audit(req, 'daily_report', date + (b.data == null ? ' (삭제)' : ''));
+  res.json({ ok: true });
+}));
+
 // 공종 이름 고르기 목록: 같은 공사의 현장들이 쓰는 공종 + 자주 쓰는 공종
 const GJ_DEFAULT = ['연결통로', '본선터널', '본선터널 시점방향', '본선터널 종점방향', '경사갱', '수직구', '환기구', '작업구', '정거장', '피난연결통로'];
 app.get('/api/state/gongjong', auth(), needSite, wrap(async (req, res) => {

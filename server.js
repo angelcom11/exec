@@ -234,7 +234,7 @@ app.post('/api/password', auth(null, { allowPwChange: true }), wrap(async (req, 
 }));
 
 /* ------------------------------------------------------------------ 데이터 조회 */
-const blankSide = () => ({ type: '', design: '', plan: '', act: '', sc: '', rb: '', aux: '', reason: '' });
+const blankSide = () => ({ type: '', design: '', plan: '', act: '', sc: '', rb: '', aux: '', reason: '', note: '' });
 const blankDir = k => ({ title: '', name: '', enabled: k === 's', staStart: { u: '', l: '' },
   base: { planU: '', planL: '', actU: '', actL: '', scD: '', scA: '' }, days: {} });
 
@@ -272,7 +272,7 @@ async function loadState(siteId) {
     const D = S.dirs[r.dir_key]; if (!D || !SIDE_KEYS.includes(r.side)) return;
     const day = D.days[r.work_date] || (D.days[r.work_date] = { u: blankSide(), l: blankSide(), f: blankSide() });
     day[r.side] = { type: r.work_type, design: r.design_type, plan: out(r.plan_m), act: out(r.act_m), sc: out(r.sc_m3),
-                    rb: out(r.rb_ea), aux: r.aux, reason: r.reason };
+                    rb: out(r.rb_ea), aux: r.aux, reason: r.reason, note: r.note || '' };
   });
   return S;
 }
@@ -344,7 +344,7 @@ app.put('/api/state/units', canEditMaster, needSite, wrap(async (req, res) => {
 }));
 
 // 일일 입력: 바뀐 날짜만 전송 [{dir, date, u, l} | {dir, date, deleted:true}]
-const SIDE_FIELDS = ['type', 'design', 'plan', 'act', 'sc', 'rb', 'aux', 'reason'];
+const SIDE_FIELDS = ['type', 'design', 'plan', 'act', 'sc', 'rb', 'aux', 'reason', 'note'];
 const sideBlank = s => !s || SIDE_FIELDS.every(f => s[f] === '' || s[f] == null);
 app.put('/api/state/days', canEditDaily, needSite, wrap(async (req, res) => {
   const changes = Array.isArray(req.body?.changes) ? req.body.changes : [];
@@ -360,11 +360,11 @@ app.put('/api/state/days', canEditDaily, needSite, wrap(async (req, res) => {
           const [r] = await c.query('DELETE FROM daily_records WHERE site_id=? AND dir_key=? AND work_date=? AND side=?', [req.siteId, ch.dir, ch.date, sd]);
           del += r.affectedRows; continue;
         }
-        await c.query(`INSERT INTO daily_records (site_id, dir_key, work_date, side, work_type, design_type, plan_m, act_m, sc_m3, rb_ea, aux, reason, updated_by)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE work_type=VALUES(work_type), design_type=VALUES(design_type),
-          plan_m=VALUES(plan_m), act_m=VALUES(act_m), sc_m3=VALUES(sc_m3), rb_ea=VALUES(rb_ea), aux=VALUES(aux), reason=VALUES(reason), updated_by=VALUES(updated_by)`,
+        await c.query(`INSERT INTO daily_records (site_id, dir_key, work_date, side, work_type, design_type, plan_m, act_m, sc_m3, rb_ea, aux, reason, note, updated_by)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE work_type=VALUES(work_type), design_type=VALUES(design_type),
+          plan_m=VALUES(plan_m), act_m=VALUES(act_m), sc_m3=VALUES(sc_m3), rb_ea=VALUES(rb_ea), aux=VALUES(aux), reason=VALUES(reason), note=VALUES(note), updated_by=VALUES(updated_by)`,
           [req.siteId, ch.dir, ch.date, sd, str(s.type, 100), str(s.design, 100), dec(s.plan), dec(s.act), dec(s.sc), dec(s.rb),
-           str(s.aux, 50), str(s.reason, 2000), req.user.id]);
+           str(s.aux, 50), str(s.reason, 2000), str(s.note, 2000), req.user.id]);
         up++;
       }
     }

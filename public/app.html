@@ -666,6 +666,7 @@ table.dr tr.today td.lb,table.dr tr.cum td.lb{background:#f5f7fa}
 table.dr td.sec{border:0;font-weight:700;font-size:12.5px;padding-left:0;height:24px}
 table.dr tr.sec2 td{background:#dbe9f7;font-weight:700}
 table.dr tr.grp td{background:#eef3f9;font-weight:700;white-space:normal;line-height:1.3}
+table.dr tr.grp.sep td{background:#f3ecfa}table.dr tr.grp.idle td{background:#f5f5f5;color:#555;font-weight:400}
 table.dr tr.grp td .gt{font-weight:400;color:#1b6b34;font-size:10.5px}
 table.dr tr.sub td{background:#fff8e1;font-weight:700;text-align:center}
 table.dr tr.sub td.n{text-align:right}
@@ -674,6 +675,8 @@ table.dr tr.tot td.n{text-align:right}
 table.dr tr.warn td{background:#fff3f3;color:#b3261e;white-space:normal;font-weight:700}
 table.dr td.nm{font-weight:700}
 table.dr td.x{padding:0;text-align:center}
+textarea.r.nt{margin-top:3px;background:#fffdf3}
+table.dr td.sp{padding:0 4px}table.dr td.sp input.dri{width:56%;display:inline-block;vertical-align:middle;border-right:1px dashed #9aa5b4}table.dr td.sp .stx{display:inline-block;margin-left:8px;color:#14502a}
 table.dr td.ipm{background:#fdf3dc;padding:0}
 table.dr td.nm{padding:0 2px}
 table.dr input.dck{width:100%;height:20px;border:0;background:transparent;padding:0 3px;font:inherit;color:#6b4a00}
@@ -1089,7 +1092,7 @@ function askYesNo(msg) {
     document.addEventListener('keydown', key);
   });
 }
-function blankSide() { return { type: '', design: '', plan: '', act: '', sc: '', rb: '', aux: '', reason: '' }; }
+function blankSide() { return { type: '', design: '', plan: '', act: '', sc: '', rb: '', aux: '', reason: '', note: '' }; }
 const blankDay = () => ({ u: blankSide(), l: blankSide(), f: blankSide() });
 
 let S = null;          // boot() 에서 서버 데이터로 채움
@@ -1177,7 +1180,7 @@ function calcSide(side, rec) {
   // 락볼트 설계 = 단위수량(개/일), 계획 굴진이 있는 날만 / 시공 = 직접 입력
   const rbD = (u && plan > 0) ? (num(u.rb[i]) || 0) : 0;
   const rbA = num(r.rb) || 0;
-  return { type: r.type || '', design: r.design || r.type || '', autoPlan, plan, act, scD, scA, rbD, rbA, aux: r.aux || '', reason: r.reason || '',
+  return { type: r.type || '', design: r.design || r.type || '', autoPlan, plan, act, scD, scA, rbD, rbA, aux: r.aux || '', reason: r.reason || '', note: r.note || '',
            planOv: num(r.plan) != null, actOv: num(r.act) != null };
 }
 function dayCalc(dirKey, date) {
@@ -1266,7 +1269,7 @@ function renderInput() {
   });
 }
 // 전체 작업내용: 작업이 입력된 날짜만 보여 줌
-const dayEntered = rec => !!rec && (['u', 'l', 'f'].some(s => sideUsed(rec[s])) || !!(rec.u && rec.u.reason));
+const dayEntered = rec => !!rec && (['u', 'l', 'f'].some(s => sideUsed(rec[s])) || !!(rec.u && (rec.u.reason || rec.u.note)));
 const editDays = new Set();
 const editBtn = (k, d, long) => { const on = editDays.has(k + '|' + d);
   return `<button type="button" class="btn ${on ? '' : 'g'} s ed-b" data-edit="${d}" title="${on ? '수정 끝내기' : '이 날짜 작업내용 수정'}">${on ? '✅ 완료' : long ? '✏️ 작업내용 수정' : '✏️ 수정'}</button>`; };
@@ -1327,7 +1330,7 @@ function dirCard(k, dates) {
     const c = dayCalc(k, d); const dt = parse(d); const wd = dt.getDay();
     const st = sta[d];
     const dcell = (rs) => `<td class="d ${wd===0||wd===6?'we':''}"${rs ? ` rowspan="${rs}"` : ''}>${dt.getMonth()+1}/${dt.getDate()}<br><small>(${WD[wd]})</small></td>`;
-    const reason = (rs) => `<td${rs ? ` rowspan="${rs}"` : ''}><textarea class="r" rows="${rs ? 2 : 1}" data-k="${d}|u|reason" placeholder="${['u','l','f'].some(x => c[x].act < c[x].plan - 1e-9)?'⚠ 계획 미달 — 사유 입력':''}">${esc(rec.u.reason)}</textarea></td>`;
+    const reason = (rs) => `<td${rs ? ` rowspan="${rs}"` : ''}><textarea class="r" rows="${rs ? 2 : 1}" data-k="${d}|u|reason" placeholder="${['u','l','f'].some(x => c[x].act < c[x].plan - 1e-9)?'⚠ 계획 미달 — 사유 입력':'미달 사유'}">${esc(rec.u.reason)}</textarea><textarea class="r nt" rows="1" data-k="${d}|u|note" placeholder="특기사항">${esc(rec.u.note)}</textarea></td>`;
     const copy = (rs) => `<td${rs ? ` rowspan="${rs}"` : ''}><button class="btn g s" data-copy="${d}" title="전날 내용 복사">⧉<span class="cp-t"> 전날</span></button>${editBtn(k, d)}</td>`;
     const tcls = (d === today ? 'today' : '') + (editDays.has(k + '|' + d) ? ' editing' : '');
     if (wide) {
@@ -1405,6 +1408,7 @@ function mobileCards(k, dates, sta) {
       <summary><span class="md-date ${wd===0||wd===6?'we':''}">${dt.getMonth()+1}/${dt.getDate()} (${WD[wd]})</span><span class="md-sum">${sum}</span>${short ? '<span class="md-flag">미달</span>' : ''}</summary>
       <div class="mday-body">${side(d,'u',rec.u,c.u,sta[d],lk.u)}${side(d,'l',rec.l,c.l,sta[d],lk.l)}${side(d,'f',rec.f,c.f,sta[d],lk.f)}
         <label class="fld"><span>미달 사유${short ? ' <b style="color:var(--bad)">⚠ 계획 미달</b>' : ''}</span><textarea data-k="${d}|u|reason" rows="2">${esc(rec.u.reason)}</textarea></label>
+        <label class="fld"><span>특기사항 <span class="hint">작업일보에 표시</span></span><textarea data-k="${d}|u|note" rows="2">${esc(rec.u.note || '')}</textarea></label>
         <div class="mday-foot"><button class="btn g s" data-copy="${d}">⧉ 전날 내용 복사</button>${editBtn(k, d, true)}</div></div></details>`;
   }).join('')}</div>`;
 }
@@ -1473,7 +1477,7 @@ document.getElementById('dirCards').addEventListener('click', e => {
 function copyPrevDay(k, d) {
   const prev = S.dirs[k].days[addDays(d, -1)];
   if (!prev) { toast('전날 기록이 없습니다'); return false; }
-  const c = JSON.parse(JSON.stringify(prev)); c.u.reason = '';
+  const c = JSON.parse(JSON.stringify(prev)); c.u.reason = ''; c.u.note = '';
   ['u', 'l', 'f'].forEach(x => { c[x] = Object.assign(blankSide(), c[x] || {}); c[x].act = ''; c[x].sc = ''; c[x].rb = ''; });
   S.dirs[k].days[d] = c; save(); toast(`${d}에 전날 TYPE/공법 복사`); return true;
 }
@@ -1519,7 +1523,8 @@ function renderDayModal() {
     return `<section class="dm-dir" data-dir="${k}"><div class="dm-dt"><b>🧭 ${esc(dirTitle(k))}</b>${D.name ? `<span class="badge">${esc(D.name)}</span>` : ''}
         <button type="button" class="btn g s" data-copy="${d}">⧉ 전날 TYPE/공법 복사</button></div>
       ${mSide(d, 'u', rec.u, c.u, st, lk.u)}${mSide(d, 'l', rec.l, c.l, st, lk.l)}${mSide(d, 'f', rec.f, c.f, st, lk.f)}
-      <label class="fld"><span>미달 사유${short ? ' <b style="color:var(--bad)">⚠ 계획 미달</b>' : ''}</span><textarea data-k="${d}|u|reason" rows="2">${esc(rec.u.reason)}</textarea></label></section>`;
+      <label class="fld"><span>미달 사유${short ? ' <b style="color:var(--bad)">⚠ 계획 미달</b>' : ''}</span><textarea data-k="${d}|u|reason" rows="2">${esc(rec.u.reason)}</textarea></label>
+        <label class="fld"><span>특기사항 <span class="hint">작업일보에 표시</span></span><textarea data-k="${d}|u|note" rows="2">${esc(rec.u.note || '')}</textarea></label></section>`;
   }).join('') : '<p class="hint">사용 중인 방향이 없습니다. ⚙️ 설정 → 방향 설정에서 ‘사용’을 체크하세요.</p>';
 }
 document.getElementById('dmDate').addEventListener('change', e => { if (e.target.value) { DM.date = e.target.value; renderDayModal(); } });
@@ -3242,6 +3247,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=7"></script>
+<script src="/static/daily.js?v=8"></script>
 </body>
 </html>

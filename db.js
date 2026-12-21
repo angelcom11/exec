@@ -241,6 +241,11 @@ async function migrate() {
   }
   if (!await hasColumn('users', 'phone')) await pool.query("ALTER TABLE users ADD COLUMN phone VARCHAR(40) NOT NULL DEFAULT '' COMMENT '전화번호' AFTER display_name");
   if (!await hasColumn('users', 'email')) await pool.query("ALTER TABLE users ADD COLUMN email VARCHAR(120) NOT NULL DEFAULT '' COMMENT 'E-mail' AFTER phone");
+  // v8: 작업내용 입력 특기사항 (미달 사유 아래, 작업일보에 표시)
+  if (!await hasColumn('daily_records', 'note')) {
+    await pool.query("ALTER TABLE daily_records ADD COLUMN note VARCHAR(2000) NOT NULL DEFAULT '' COMMENT '특기사항' AFTER reason");
+    console.log('마이그레이션: daily_records.note(특기사항) 추가');
+  }
   // v6: 공사 관리자 — 같은 공사의 모든 현장 관리
   if (!await hasColumn('users', 'project_id')) {
     await pool.query("ALTER TABLE users MODIFY role ENUM('admin','pmanager','manager','worker') NOT NULL DEFAULT 'worker' COMMENT 'admin=전체관리자, pmanager=공사관리자, manager=현장관리자, worker=일일입력'");

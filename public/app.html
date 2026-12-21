@@ -413,6 +413,9 @@ body.pr-cycle section#tab-report{display:none!important}
 .xm-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.xm-t b{font-size:14px}.xm-t .hint{font-size:12px;margin:0}
 .xm-opt>.btn{flex:0 0 auto;min-width:92px;height:36px;font-weight:700}
 .ydrop{position:relative;margin-top:4px;max-width:260px}
+.xm-name{display:flex;flex-direction:column;gap:4px;border:1px solid #c9d8ee;border-radius:8px;padding:9px 12px;margin-bottom:10px;background:#f3f7fd}
+.xm-name b{font-size:13px}.xm-name input{height:34px;border:1px solid var(--line);border-radius:5px;padding:0 8px;font-family:inherit;font-size:14px;background:#fff;width:100%;box-sizing:border-box}
+.xm-name .hint{font-size:11.5px;margin:0;word-break:break-all}.xm-name .xm-def{color:#33507a}
 .xm-sel{margin-top:4px;height:34px;max-width:100%;border:1px solid var(--line);border-radius:5px;padding:0 6px;font-family:inherit;font-size:13px;background:#fff}
 .ydrop summary{list-style:none;cursor:pointer;height:34px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;border:1px solid var(--line);border-radius:5px;background:#fff;font-size:13px}
 .ydrop summary::-webkit-details-marker{display:none}.ydrop summary::after{content:'▾';color:var(--mute)}
@@ -631,6 +634,20 @@ body>main{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
 /* ---------------- 작업일보 · 도급금액 ---------------- */
 nav#nav button[hidden]{display:none}
 .dr-state{font-size:13px;margin-top:8px;color:#4a5566}
+.mnav #drToday.on{background:var(--pri);color:#fff;border-color:var(--pri)}.mnav #drNext{border-radius:0 5px 5px 0}
+/* 작업일보 툴바: 폰에서는 날짜 한 줄 · 날짜 이동 3칸 · 버튼 2열, 모두 같은 높이 */
+@media (max-width:760px){
+  .dr-bar{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px!important}
+  .dr-bar .sp{display:none!important}
+  .dr-bar .f{width:100%;min-width:0;margin:0}
+  .dr-bar .f:not(:first-child) > .fl{display:none}
+  .dr-bar input[type=date]{width:100%;height:40px;box-sizing:border-box}
+  .dr-bar .mnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+  .dr-bar .dr-btns{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
+  .dr-bar #drDel{grid-column:1/-1}
+  .dr-bar .btn{width:100%;min-width:0;height:40px;margin:0;padding:0 6px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+  .dr-legend{gap:6px 12px;font-size:11.5px}
+}
 .dr-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:6px}
 .dr-legend i{display:inline-block;width:14px;height:12px;border:1px solid #9aa5b4;vertical-align:-2px;margin-right:4px}
 .dr-legend i.au{background:#e6f4ea}.dr-legend i.ck{background:#fdf3dc}.dr-legend i.ip{background:#e3eefc}.dr-legend i.td{background:#fff;border-left:2px solid #d32f2f;border-right:2px solid #d32f2f}
@@ -659,6 +676,12 @@ table.dr td.ip input{width:100%;height:20px;border:0;background:transparent;padd
 table.dr td.ip input.n{text-align:right}
 table.dr td.ip input:focus{outline:2px solid var(--pri);outline-offset:-2px;background:#fff}
 table.dr td.ip input::placeholder{color:#7f97c2;font-weight:400}
+/* 미달사유 · 특기사항: 다른 입력 칸과 같은 모양의 여러 줄 칸 (테두리·둥근 모서리 없이 칸을 꽉 채움) */
+table.dr td.ip.memo{white-space:normal;vertical-align:top;height:auto}
+table.dr td.ip textarea.drec{display:block;width:100%;min-height:21px;height:21px;margin:0;border:0;border-radius:0;background:transparent;padding:2px 4px;font:inherit;font-weight:700;color:#173f86;line-height:1.4;resize:none;overflow:hidden;white-space:pre-wrap;box-shadow:none}
+table.dr td.ip textarea.drec:focus{outline:2px solid var(--pri);outline-offset:-2px;background:#fff}
+table.dr td.ip textarea.drec::placeholder{color:#7f97c2;font-weight:400}
+table.dr td.lb.memo{vertical-align:middle}
 table.dr td.td{border-left:2px solid #d32f2f;border-right:2px solid #d32f2f}table.dr td.tdt{border-top:2px solid #d32f2f}table.dr td.tdb{border-bottom:2px solid #d32f2f}
 table.dr td.z,table.dr .z{color:#b7bfca}
 table.dr td.neg{color:#c62828}
@@ -860,15 +883,14 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
 <!-- ================= 작업일보 (관리자) ================= -->
 <section id="tab-daily">
   <div class="card noprint">
-    <div class="toolbar">
+    <div class="toolbar dr-bar">
       <label class="f"><span class="fl">날짜</span><input type="date" id="drDate"></label>
       <div class="f"><span class="fl">&nbsp;</span><div class="mnav" role="group" aria-label="작업일보 날짜 이동"><button type="button" class="btn g" id="drPrev">◀ 전날</button><button type="button" class="btn g" id="drToday">당일</button><button type="button" class="btn g" id="drNext">다음날 ▶</button></div></div>
       <div class="sp"></div>
-      <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
-        <button type="button" class="btn g" id="drXls" title="이 날짜 작업일보를 엑셀 한 장으로">📥 엑셀 (당일)</button>
-        <button type="button" class="btn g" id="drXlsM" title="이 관리 기간에 저장된 작업일보를 날짜마다 시트 하나씩 (엑셀 작업일보처럼)">📥 엑셀 (월분)</button>
-        <button type="button" class="btn g" id="drDel" hidden>🗑 이 날 작업일보 지우기</button>
-        <button type="button" class="btn" id="drPrint">🖨️ 인쇄 (A3 세로)</button></div></div>
+      <div class="f"><span class="fl">&nbsp;</span><div class="row dr-btns" style="gap:6px;flex-wrap:nowrap">
+        <button type="button" class="btn g" id="drXlsOpen" title="당일 · 월분 · 선택월분 엑셀 내보내기">📥 엑셀 내보내기</button>
+        <button type="button" class="btn" id="drPrint">🖨️ 인쇄 (A3 세로)</button>
+        <button type="button" class="btn g" id="drDel" hidden>🗑 이 날 지우기</button></div></div>
     </div>
     <div class="dr-state" id="drState"></div>
     <div class="dr-legend"><span><i class="au"></i>자동 — 작업내용 입력 · 도급금액에서</span><span><i class="ip"></i>입력 칸</span><span><i class="ck"></i>💰 도급금액 투입 단가와 연결 (고치면 같이 바뀜)</span><span><i class="td"></i>금일</span></div>
@@ -993,6 +1015,7 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
   <div class="modal xm" role="dialog" aria-modal="true" aria-labelledby="xmTitle">
     <div class="xm-head"><h2 id="xmTitle">📥 엑셀로 내보내기</h2><button type="button" class="btn g s" id="xmClose">✕ 닫기</button></div>
     <p class="hint xm-lead">화면의 굴착관리도와 같은 선·색·글자 위치로 엑셀 파일(.xlsx)을 만듭니다. 여러 달이면 달마다 시트 하나씩 들어갑니다. <b>월계·대비·숏크리트 대비(%)·미달 사유 합계</b>는 계산 수식으로 들어가서, 엑셀에서 일자 칸 값을 고치면 함께 바뀝니다.</p>
+    <label class="xm-name"><b>📝 파일 이름</b><input type="text" class="xm-fname" maxlength="80" autocomplete="off" placeholder="비워 두면 기본 이름"><span class="hint">.xlsx는 자동으로 붙습니다 · 비워 두면 <span class="xm-def"></span></span></label>
     <div class="xm-opt"><div class="xm-t"><b>📄 당월분</b><span class="hint" id="xmCur"></span></div>
       <button type="button" class="btn" id="btnXls">내보내기</button></div>
     <div class="xm-opt"><div class="xm-t"><b>🗓️ 연도별</b><span class="hint">고른 해마다 파일을 따로 만듭니다 (달마다 시트)</span>
@@ -1007,6 +1030,7 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
   <div class="modal xm" role="dialog" aria-modal="true" aria-labelledby="cxTitle">
     <div class="xm-head"><h2 id="cxTitle">📥 사이클 타임 엑셀로 내보내기</h2><button type="button" class="btn g s" id="cxClose">✕ 닫기</button></div>
     <p class="hint xm-lead">화면의 사이클 타임 표와 같은 선·색·글자 위치(발파 스티커 포함)로 만듭니다. 여러 날이면 날짜마다 시트 하나씩 들어갑니다.</p>
+    <label class="xm-name"><b>📝 파일 이름</b><input type="text" class="xm-fname" maxlength="80" autocomplete="off" placeholder="비워 두면 기본 이름"><span class="hint">.xlsx는 자동으로 붙습니다 · 비워 두면 <span class="xm-def"></span></span></label>
     <div class="xm-opt"><div class="xm-t"><b>📄 당일분</b><span class="hint" id="cxDay"></span></div>
       <button type="button" class="btn" id="cyXlsDay">내보내기</button></div>
     <div class="xm-opt"><div class="xm-t"><b>🗓️ 전월분 <small style="font-weight:400">(다른 달도 선택)</small></b><span class="hint">고른 달의 날짜마다 시트 하나 · 파일 하나</span>
@@ -1015,6 +1039,21 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
     <div class="xm-opt"><div class="xm-t"><b>📚 전체분</b><span class="hint" id="cxAll"></span></div>
       <button type="button" class="btn" id="cxAllBtn">내보내기</button></div>
     <p class="hint" id="cxState"></p>
+  </div>
+</div>
+<div class="modal-bg" id="drXlsModal" hidden>
+  <div class="modal xm" role="dialog" aria-modal="true" aria-labelledby="dxTitle">
+    <div class="xm-head"><h2 id="dxTitle">📥 작업일보 엑셀로 내보내기</h2><button type="button" class="btn g s" id="dxClose">✕ 닫기</button></div>
+    <p class="hint xm-lead">화면의 작업일보와 같은 선·색·글자 위치로 만듭니다. 계산 칸(합계·누계·기성·투입)은 수식으로 들어가 엑셀에서 수량·단가를 고치면 함께 바뀝니다. 여러 날이면 날짜마다 시트 하나씩 들어갑니다.</p>
+    <label class="xm-name"><b>📝 파일 이름</b><input type="text" class="xm-fname" maxlength="80" autocomplete="off" placeholder="비워 두면 기본 이름"><span class="hint">.xlsx는 자동으로 붙습니다 · 비워 두면 <span class="xm-def"></span></span></label>
+    <div class="xm-opt"><div class="xm-t"><b>📄 당일</b><span class="hint" id="dxDay"></span></div>
+      <button type="button" class="btn" id="drXls">내보내기</button></div>
+    <div class="xm-opt"><div class="xm-t"><b>🗓️ 월분</b><span class="hint" id="dxMon"></span></div>
+      <button type="button" class="btn" id="drXlsM">내보내기</button></div>
+    <div class="xm-opt"><div class="xm-t"><b>📚 선택월분</b><span class="hint">고른 달의 저장된 작업일보 — 날짜마다 시트 하나 · 파일 하나</span>
+        <select id="dxMonth" class="xm-sel"></select></div>
+      <button type="button" class="btn" id="drXlsSel">내보내기</button></div>
+    <p class="hint" id="dxState"></p>
   </div>
 </div>
 <div class="modal-bg" id="modal" hidden>
@@ -1246,14 +1285,15 @@ function totals(dirKey, dates) {
     t.scD += c.u.scD + c.l.scD + c.f.scD; t.scA += c.u.scA + c.l.scA + c.f.scA; t.rbD += c.u.rbD + c.l.rbD + c.f.rbD; t.rbA += c.u.rbA + c.l.rbA + c.f.rbA; });
   return t;
 }
-function prevTotals(dirKey) {
+// 굴착관리도 '전월까지' = 기초 누계 + 관리 기간 시작 전(전월 작업 기간까지) 합계
+function prevTotals(dirKey, start = S.periodStart) {
   const D = S.dirs[dirKey], b = D.base;
-  const before = Object.keys(D.days).filter(d => d < S.periodStart).sort();
+  const before = Object.keys(D.days).filter(d => d < start).sort();
   const t = totals(dirKey, before);
   for (const k in t) t[k] += num(b[k]) || 0;
   return t;
 }
-// 굴착관리도 '전월까지' = 기초 누계 + 최초 기록일 ~ 관리 기간 마지막 날까지 합계 (총누계와 같은 값)
+// 총누계 = 기초 누계 + 최초 기록일 ~ 끝 날짜 (= 전월까지 + 당월 월계)
 function cumTotals(dirKey, endDate) {
   const D = S.dirs[dirKey], b = D.base;
   const t = totals(dirKey, Object.keys(D.days).filter(d => d <= endDate).sort());
@@ -1327,7 +1367,7 @@ const editBtn = (k, d, long) => { const on = editDays.has(k + '|' + d);
   return `<button type="button" class="btn ${on ? '' : 'g'} s ed-b" data-edit="${d}" title="${on ? '수정 끝내기' : '이 날짜 작업내용 수정'}">${on ? '✅ 완료' : long ? '✏️ 작업내용 수정' : '✏️ 수정'}</button>`; };
 function dirCard(k, dates) {
   const D = S.dirs[k];
-  const m = totals(k, dates), p = cumTotals(k, dates[dates.length - 1]);   // 굴착관리도와 같은 기준 (최초 기록일 ~ 관리 기간 마지막 날)
+  const m = totals(k, dates), p = cumTotals(k, dates[dates.length - 1]), pv = prevTotals(k, dates[0]);   // 굴착관리도와 같은 기준 (총누계 = 전월까지 + 월계)
   const diffU = m.actU - m.planU, ratio = m.scD ? m.scA / m.scD : null;
   const kpis = `<div class="kpis">
     <div class="kpi"><div class="t">상반 굴진 (월계 시공 / 계획)</div><div class="v">${f(m.actU,2)} <small>/ ${f(m.planU,2)} m</small></div>
@@ -1337,7 +1377,7 @@ function dirCard(k, dates) {
     ${m.planF || m.actF || p.actF ? `<div class="kpi"><div class="t">전단면 굴진 (월계 시공 / 계획)</div><div class="v">${f(m.actF,2)} <small>/ ${f(m.planF,2)} m</small></div>
       <div class="d ${m.actF-m.planF<0?'neg':'pos'}">대비 ${f(m.actF-m.planF,2)} m · 총누계 ${f(p.actF,2)} m</div></div>` : ''}
     <div class="kpi"><div class="t">총누계 굴진 (상반 / 하반)</div><div class="v">${f(p.actU,2)} <small>/ ${f(p.actL,2)} m</small></div>
-      <div class="d">전월까지 ${f(p.actU,2)} / ${f(p.actL,2)} m</div></div>
+      <div class="d">전월까지 ${f(pv.actU,2)} / ${f(pv.actL,2)} m</div></div>
     <div class="kpi"><div class="t">숏크리트 (월계 시공 / 설계)</div><div class="v">${f(m.scA,1)} <small>/ ${f(m.scD,2)} m³</small></div>
       <div class="d ${ratio>1.3?'neg':ratio?'pos':''}">시공/설계 ${ratio?(ratio*100).toFixed(1)+'%':'-'} ${ratio>1.3?'⚠️ 과다':''}</div></div>
     <div class="kpi"><div class="t">락볼트 (월계 시공 / 설계)</div><div class="v">${f(m.rbA,0)} <small>/ ${f(m.rbD,1)} 개</small></div>
@@ -1615,7 +1655,9 @@ function buildReport() {
   const block = (dirKey) => {
     const D = S.dirs[dirKey];
     const C = dates.map(d => dayCalc(dirKey, d));
-    const m = totals(dirKey, dates), p = cumTotals(dirKey, dates[N - 1]);   // 전월까지 = 총누계 (최초 기록일 ~ 관리 기간 마지막 날)
+    // 전월까지 = 관리 기간 시작 전까지의 누계, 총누계 = 전월까지 + 월계
+    const m = totals(dirKey, dates), p = prevTotals(dirKey, dates[0]), T = {};
+    for (const k in m) T[k] = (p[k] || 0) + (m[k] || 0);
     const head = `<tr class="r-h1"><td class="hd" colspan="4" rowspan="2">구 분</td><td class="hd" rowspan="2">전월까지</td>
       <td class="hd" colspan="${N}">일 자 별 실 적</td><td class="hd" rowspan="2">월 계</td><td class="hd" rowspan="2">총누계</td><td class="hd" rowspan="2">비 고</td></tr>
       <tr class="r-h2">${dates.map(d => { const w = parse(d).getDay(); const dt = parse(d);
@@ -1633,6 +1675,7 @@ function buildReport() {
     const XF = (id, key, fx, nf) => !id ? '' : ` data-x="${id}_${key}"${fx ? ` data-f="${esc(fx)}"` : ''}${nf ? ` data-nf="${nf}"` : ''}`;
     const fOf = (opts, key) => { const F = opts.f || {}, id = opts.id;
       if (F.sum && key === 'm') return `=SUM({${id}_0}:{${id}_${N - 1}})`;
+      if (F.sum && key === 't') return `={${id}_p}+{${id}_m}`;   // 총누계 = 전월까지 + 월계
       if (F.diff) { const [a, b] = F.diff; return `={${a}_${key}}-{${b}_${key}}`; }
       if (F.ratio) { const [a, b] = F.ratio; return `=IF(N({${b}_${key}})=0,"",{${a}_${key}}/{${b}_${key}})`; }
       return ''; };
@@ -1658,21 +1701,21 @@ function buildReport() {
     h += txtRow('', '하반', c => c.l.type);
     h += txtRow('', '전단면', c => c.f.type);
     const lab3 = (a, b, c, rs) => (a ? `<td class="lb" rowspan="${rs}">${a}</td><td class="lb" rowspan="${rs}">${b}</td>` : '') + `<td class="lb">${c}</td>`;
-    h += numRow(lab3('계획','굴진량','상부',3), C.map(c => c.u.plan), p.planU, m.planU, { g: 'g-pln', dp: 2, total: p.planU, id: X1 + 'pu', f: { sum: 1 } });
-    h += numRow(lab3('', '', '하부'), C.map(c => c.l.plan), p.planL, m.planL, { g: 'g-pln', dp: 2, total: p.planL, id: X1 + 'pl', f: { sum: 1 } });
-    h += numRow(lab3('', '', '전단면'), C.map(c => c.f.plan), p.planF, m.planF, { g: 'g-pln', dp: 2, total: p.planF, id: X1 + 'pf', f: { sum: 1 } });
-    h += numRow(lab3('시공','굴진량','상부',3), C.map(c => c.u.act), p.actU, m.actU, { g: 'g-act g-top', dp: 2, total: p.actU, id: X1 + 'au', f: { sum: 1 } });
-    h += numRow(lab3('', '', '하부'), C.map(c => c.l.act), p.actL, m.actL, { g: 'g-act', dp: 2, total: p.actL, id: X1 + 'al', f: { sum: 1 } });
-    h += numRow(lab3('', '', '전단면'), C.map(c => c.f.act), p.actF, m.actF, { g: 'g-act g-bot', dp: 2, total: p.actF, id: X1 + 'af', f: { sum: 1 } });
-    h += numRow(lab3('대비','굴진량','상부',3), C.map(c => c.u.act - c.u.plan), p.actU - p.planU, m.actU - m.planU, { g: 'g-dif', dp: 2, total: p.actU - p.planU, id: X1 + 'du', f: { diff: [X1+'au', X1+'pu'] } });
-    h += numRow(lab3('', '', '하부'), C.map(c => c.l.act - c.l.plan), p.actL - p.planL, m.actL - m.planL, { g: 'g-dif', dp: 2, total: p.actL - p.planL, id: X1 + 'dl', f: { diff: [X1+'al', X1+'pl'] } });
-    h += numRow(lab3('', '', '전단면'), C.map(c => c.f.act - c.f.plan), p.actF - p.planF, m.actF - m.planF, { g: 'g-dif', dp: 2, total: p.actF - p.planF, id: X1 + 'df', f: { diff: [X1+'af', X1+'pf'] } });
+    h += numRow(lab3('계획','굴진량','상부',3), C.map(c => c.u.plan), p.planU, m.planU, { g: 'g-pln', dp: 2, total: T.planU, id: X1 + 'pu', f: { sum: 1 } });
+    h += numRow(lab3('', '', '하부'), C.map(c => c.l.plan), p.planL, m.planL, { g: 'g-pln', dp: 2, total: T.planL, id: X1 + 'pl', f: { sum: 1 } });
+    h += numRow(lab3('', '', '전단면'), C.map(c => c.f.plan), p.planF, m.planF, { g: 'g-pln', dp: 2, total: T.planF, id: X1 + 'pf', f: { sum: 1 } });
+    h += numRow(lab3('시공','굴진량','상부',3), C.map(c => c.u.act), p.actU, m.actU, { g: 'g-act g-top', dp: 2, total: T.actU, id: X1 + 'au', f: { sum: 1 } });
+    h += numRow(lab3('', '', '하부'), C.map(c => c.l.act), p.actL, m.actL, { g: 'g-act', dp: 2, total: T.actL, id: X1 + 'al', f: { sum: 1 } });
+    h += numRow(lab3('', '', '전단면'), C.map(c => c.f.act), p.actF, m.actF, { g: 'g-act g-bot', dp: 2, total: T.actF, id: X1 + 'af', f: { sum: 1 } });
+    h += numRow(lab3('대비','굴진량','상부',3), C.map(c => c.u.act - c.u.plan), p.actU - p.planU, m.actU - m.planU, { g: 'g-dif', dp: 2, total: T.actU - T.planU, id: X1 + 'du', f: { diff: [X1+'au', X1+'pu'] } });
+    h += numRow(lab3('', '', '하부'), C.map(c => c.l.act - c.l.plan), p.actL - p.planL, m.actL - m.planL, { g: 'g-dif', dp: 2, total: T.actL - T.planL, id: X1 + 'dl', f: { diff: [X1+'al', X1+'pl'] } });
+    h += numRow(lab3('', '', '전단면'), C.map(c => c.f.act - c.f.plan), p.actF - p.planF, m.actF - m.planF, { g: 'g-dif', dp: 2, total: T.actF - T.planF, id: X1 + 'df', f: { diff: [X1+'af', X1+'pf'] } });
     h += `<tr class="r-num g-aux"><td class="lb" colspan="3">보 조 공 법</td><td></td>${C.map(c => `<td class="tx aux">${esc([c.u.aux, c.l.aux, c.f.aux].filter(Boolean).join('/'))}</td>`).join('')}<td></td><td></td><td></td></tr>`;
     const lab2 = (a, b, u, rs) => (a ? `<td class="lb" rowspan="${rs}">${a}</td>` : '') + `<td class="lb">${b}</td><td class="lb">${u}</td>`;
-    h += numRow(lab2('숏크리트','설계','M3',3), C.map(c => c.u.scD + c.l.scD + c.f.scD), p.scD, m.scD, { g: 'g-sc', dp: 2, total: p.scD, id: X1 + 'sd', f: { sum: 1 } });
-    h += numRow(lab2('', '시공', 'M3'), C.map(c => c.u.scA + c.l.scA + c.f.scA), p.scA, m.scA, { g: 'g-sc', dp: 2, total: p.scA, id: X1 + 'sa', f: { sum: 1 } });
+    h += numRow(lab2('숏크리트','설계','M3',3), C.map(c => c.u.scD + c.l.scD + c.f.scD), p.scD, m.scD, { g: 'g-sc', dp: 2, total: T.scD, id: X1 + 'sd', f: { sum: 1 } });
+    h += numRow(lab2('', '시공', 'M3'), C.map(c => c.u.scA + c.l.scA + c.f.scA), p.scA, m.scA, { g: 'g-sc', dp: 2, total: T.scA, id: X1 + 'sa', f: { sum: 1 } });
     const rt = (a, b) => b ? a / b : null;
-    h += numRow(lab2('', '대비', '%'), C.map(c => rt(c.u.scA + c.l.scA + c.f.scA, c.u.scD + c.l.scD + c.f.scD)), null, rt(m.scA, m.scD), { g: 'g-sc', ratio: true, total: rt(p.scA, p.scD), id: X1 + 'sr', f: { ratio: [X1+'sa', X1+'sd'] } });
+    h += numRow(lab2('', '대비', '%'), C.map(c => rt(c.u.scA + c.l.scA + c.f.scA, c.u.scD + c.l.scD + c.f.scD)), null, rt(m.scA, m.scD), { g: 'g-sc', ratio: true, total: rt(T.scA, T.scD), id: X1 + 'sr', f: { ratio: [X1+'sa', X1+'sd'] } });
     return h;
   };
 
@@ -1788,7 +1831,20 @@ function cssArgb(c) {   // 'rgb(…)'/'rgba(…)' → 'FFRRGGBB' (투명이면 n
   return 'FF' + [m[1], m[2], m[3]].map(v => Math.round(+v).toString(16).padStart(2, '0')).join('').toUpperCase();
 }
 // 공통: o = { btn, hostClass, html, root(선택자), collect(root)→옮길 요소들, sheet(시트 이름), file(파일 이름) }
+// 엑셀 파일 이름: 열려 있는 내보내기 창의 ‘파일 이름’ 칸에 쓴 이름 (비우면 기본 이름). 파일이 여러 개면 뒤에 구분(예: _2026년)을 붙임
+function xlsFileName(def, extra = '') {
+  const box = document.querySelector('.modal-bg:not([hidden]) .xm-fname');
+  let v = box ? box.value.trim() : '';
+  if (!v) return def;
+  v = v.replace(/\.xlsx$/i, '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/\s+/g, ' ').trim().slice(0, 80);
+  return v ? `${v}${extra}.xlsx` : def;
+}
+function xlsNameReset(modal, def) {   // 창을 열 때: 이름 칸 비우고 기본 이름 보여 줌
+  const m = document.getElementById(modal), i = m && m.querySelector('.xm-fname'); if (!i) return;
+  i.value = ''; const d = m.querySelector('.xm-def'); if (d) d.textContent = def;
+}
 async function xlsxFromHtml(o) {
+  o = { ...o, file: o.keepName ? o.file : xlsFileName(o.file, o.nameExtra || '') };
   const btn = o.btn; btn.disabled = true; const label = btn.textContent; btn.textContent = '⏳ 엑셀 만드는 중…';
   const host = document.createElement('div');
   host.className = o.hostClass || '';
@@ -2013,7 +2069,7 @@ async function exportXlsxYears() {
     st.textContent = `⏳ ${y}년 파일 만드는 중… (${i + 1}/${ys.length})`;
     const yp = ps.filter(p => p.month.startsWith(y + '-'));
     await xlsxFromHtml({ btn: document.getElementById('btnXlsYear'), hostClass: 'rep-wrap native', pages: monthPages(yp), root: '.rep-sheet', collect: repCollect,
-      file: `굴착관리도_${safeName(S.siteName)}_${y}년.xlsx` });
+      file: `굴착관리도_${safeName(S.siteName)}_${y}년.xlsx`, nameExtra: ys.length > 1 ? `_${y}년` : '' });
     if (i < ys.length - 1) await new Promise(r => setTimeout(r, 700));   // 파일 여러 개 — 브라우저가 연속 다운로드를 받도록 잠깐 쉼
   }
   st.textContent = `✅ ${ys.map(y => y + '년').join(', ')} 파일 ${ys.length}개를 만들었습니다.${ys.length > 1 ? ' (브라우저가 ‘여러 파일 다운로드’를 물으면 허용하세요)' : ''}`;
@@ -2034,6 +2090,7 @@ function openXlsModal() {
   document.getElementById('xmYearList').innerHTML = (ys.length > 1 ? '<label class="yall"><input type="checkbox" data-yall> 전체 선택</label>' : '') +
     ys.map(y => `<label><input type="checkbox" data-y="${y}"${y === cy ? ' checked' : ''}> ${y}년<small>${ps.filter(p => p.month.startsWith(y + '-')).length}개월</small></label>`).join('');
   document.getElementById('xmYears').open = false; document.getElementById('xmState').textContent = '';
+  xlsNameReset('xlsModal', `굴착관리도_${safeName(S.siteName)}_${rp.month}.xlsx 처럼 자동`);
   yearSummary(); document.getElementById('xlsModal').hidden = false;
 }
 const closeXlsModal = () => { document.getElementById('xlsModal').hidden = true; };
@@ -2969,6 +3026,7 @@ function openCyXlsModal() {
   CY.xlGroups = groups;
   document.getElementById('cxAll').textContent = all.length ? `시간표가 있는 모든 날짜 — ${all[0]} ~ ${all[all.length - 1]}, ${all.length}일 (시트 ${all.length}장) · 파일 하나` : '입력된 시간표가 없습니다.';
   document.getElementById('cxState').textContent = '';
+  xlsNameReset('cyXlsModal', `사이클타임_${safeName(S.siteName)}_${CY.date}.xlsx 처럼 자동`);
   document.getElementById('cyXlsModal').hidden = false;
 }
 const closeCyXls = () => { document.getElementById('cyXlsModal').hidden = true; };
@@ -3367,6 +3425,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=74"></script>
+<script src="/static/daily.js?v=77"></script>
 </body>
 </html>

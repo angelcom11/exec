@@ -192,8 +192,10 @@
     const appr = (S.approvals && S.approvals.length ? S.approvals : ['담당', '공사', '관리', '공무', '소장']);
     const sumRow = (lab, a, b, cls = '') => `<tr class="${cls}"><td class="lb">${lab}</td><td class="n b" colspan="3">${Wz(a)}</td><td class="n b" colspan="3">${Wz(b)}</td>
       <td class="n b ${a - b < 0 ? 'neg' : ''}" colspan="3">${Wz(a - b)}</td><td class="n" colspan="2">${a ? PC(b / a) : ''}</td></tr>`;
+    // 결재란이 늘면 요약 칸을 줄여 전체 폭(1180px)에 맞춤
+    const apW = appr.length <= 5 ? 70 : Math.max(48, Math.floor(420 / appr.length)), sumW = 1180 - 34 - apW * appr.length, labW = Math.max(56, Math.round(sumW * 0.07)), cW = (sumW - labW) / 11;
     let h = `<div class="dr-sheet">
-    <table class="dr dr-top"><colgroup><col style="width:70px">${'<col style="width:64px">'.repeat(11)}<col style="width:34px">${'<col style="width:70px">'.repeat(appr.length)}</colgroup>
+    <table class="dr dr-top"><colgroup><col style="width:${labW}px">${`<col style="width:${cW.toFixed(2)}px">`.repeat(11)}<col style="width:34px">${`<col style="width:${apW}px">`.repeat(appr.length)}</colgroup>
       <tr><td class="dr-title" colspan="${13 + appr.length}">작 &nbsp; &nbsp; 업 &nbsp; &nbsp; 일 &nbsp; &nbsp; 보</td></tr>
       <tr class="meta"><td class="l" colspan="8">현장명 : ${esc(S.siteName || '')}</td><td class="r" colspan="2">날씨 :</td><td colspan="2" class="c">${inp(xl, 'weather', rep.weather)}</td><td class="r" colspan="${1 + appr.length}">${dLab}</td></tr>
       <tr><td class="hd">구 분</td><td class="hd" colspan="3">ⓐ 기 성 금 액</td><td class="hd" colspan="3">ⓑ 투 입 금 액</td><td class="hd" colspan="3">기성 대 투입 ( ⓐ − ⓑ )</td><td class="hd" colspan="2">투입률 ( ⓑ ÷ ⓐ )</td>
@@ -222,10 +224,10 @@
     const N = LCM <= 36 ? LCM : Math.max(R, Sn), eq = LCM <= 36, spL = eq && R ? N / R : 1, spS = eq ? N / Sn : 1;
     const rowPx = Math.max(R, Sn) * 21 / N;
     const Q1 = v => Q(v, 1), P1 = (a, b) => b ? PC(a / b) : '';
-    h += `<table class="dr dr-adv"><colgroup><col style="width:30px"><col style="width:52px"><col style="width:38px">${'<col style="width:52px">'.repeat(8)}<col style="width:28px"><col style="width:50px">${'<col style="width:41px">'.repeat(8)}${'<col style="width:49px">'.repeat(5)}</colgroup>
+    h += `<table class="dr dr-adv"><colgroup><col style="width:30px"><col style="width:52px"><col style="width:38px">${'<col style="width:52px">'.repeat(8)}<col style="width:28px"><col style="width:50px">${'<col style="width:40px">'.repeat(8)}${'<col style="width:49px">'.repeat(4)}<col style="width:50px"></colgroup>
       <tr><td class="hd vt" rowspan="${N + 3}">굴<br>진<br>현<br>황</td><td class="hd" colspan="2" rowspan="3">구 분</td><td class="hd" rowspan="3">설계량</td><td class="hd" rowspan="3">전월누계</td><td class="hd" colspan="3" rowspan="2">금 월</td><td class="hd" rowspan="3">누 계</td><td class="hd" rowspan="3">설계<br>대비율</td><td class="hd" rowspan="3">잔 여</td>
         <td class="hd sc" colspan="2" rowspan="3">숏크리트대비</td><td class="hd sc" colspan="4">설계량</td><td class="hd sc" colspan="4">타설량</td><td class="hd sc" colspan="5">대비</td></tr>
-      <tr>${'<td class="hd sc" rowspan="2">전월누계</td><td class="hd sc" colspan="3">금 월</td>'.repeat(3)}<td class="hd sc" rowspan="2">누 계</td></tr>
+      <tr>${'<td class="hd sc" rowspan="2">전월<br>누계</td><td class="hd sc" colspan="3">금 월</td>'.repeat(3)}<td class="hd sc" rowspan="2">누 계</td></tr>
       <tr><td class="hd">전일</td><td class="hd td">금일</td><td class="hd">누계</td>${'<td class="hd sc">전일</td><td class="hd sc td">금일</td><td class="hd sc">누계</td>'.repeat(3)}</tr>`;
     // 왼쪽(방향×상하반)과 오른쪽(방향 + 소계 + 대비율) 줄 수가 다르면 마지막 줄을 늘려 맞춤
     for (let g = 0; g < N; g++) {
@@ -250,7 +252,7 @@
 
     // ---------- 왼쪽: 작업내용 (금일·명일 작업 — 엑셀 작업일보와 같은 칸) ----------
     // 엑셀 A~L열: A 방향 · B 상/하반 · C~J TYPE + STA (한 줄) · K~L 일/굴진장(시공 굴진) / 2째 줄 C~G 작업내용 · H~L ‘N회 발파’ (시공 굴진 ÷ 계획 굴진)
-    const CW = [62, 36, 39, 39, 39, 39, 39, 38, 38, 38, 60, 61];
+    const CW = [62, 36, 40, 40, 40, 40, 40, 39, 39, 39, 60, 61];
     let L = `<table class="dr dr-work"><colgroup>${CW.map(w => `<col style="width:${w}px">`).join('')}</colgroup>
       <tr><td class="sec" colspan="12">작 업 내 용</td></tr>
       <tr><td class="hd wh" colspan="12">금 &nbsp; 일 &nbsp; 작 &nbsp; 업</td></tr>`;
@@ -333,7 +335,7 @@
     const tw = (t, b) => { sp.style.fontWeight = b ? 700 : 400; sp.textContent = String(t || ''); return sp.offsetWidth; };
     const wName = Math.min(120, Math.max(56, ...C.items.map(it => tw(it.name, 1) + 12)));
     const wSpec = Math.min(72, Math.max(34, ...C.items.map(it => tw(it.spec, 0) + 12))); sp.remove();
-    const wX = master ? 26 : 0, wFix = 34 + wX + wName + wSpec + 26 + 60 + 38 * 3, wAmt = Math.max(64, Math.floor((626 - wFix) / 3));
+    const wX = master ? 26 : 0, wFix = 34 + wX + wName + wSpec + 26 + 60 + 38 * 3, wAmt = Math.max(64, Math.floor((634 - wFix) / 3));
     let Rt = `<table class="dr dr-tu"><colgroup><col style="width:34px">${master ? `<col style="width:${wX}px">` : ''}<col style="width:${wName}px"><col style="width:${wSpec}px"><col style="width:26px"><col style="width:60px">${'<col style="width:38px">'.repeat(3)}${`<col style="width:${wAmt}px">`.repeat(3)}</colgroup>
       <tr><td class="sec" colspan="${master ? 12 : 11}">투 &nbsp; 입 <span class="xh">(1. 직접공사비) — 규격·수량·단가는 💰 도급금액의 투입 단가와 연결</span></td></tr>
       <tr><td class="hd" rowspan="2">구분</td><td class="hd" rowspan="2"${master ? ' colspan="2"' : ''}>항 목</td><td class="hd" rowspan="2">규 격</td><td class="hd" rowspan="2">수량</td><td class="hd" rowspan="2">단 가</td><td class="hd" colspan="3">투 입 수 량</td><td class="hd" colspan="3">투 입 금 액</td></tr>
@@ -385,7 +387,7 @@
     document.getElementById('drState').innerHTML = saved ? '✅ 저장된 작업일보' : `📝 아직 저장 안 된 날짜 — 장비·노무·경비 수량은 <b>${prevRepDate(DR.date) ? '전날 작업일보' : '도급금액의 기본 수량'}</b>에서 미리 채워 보여줍니다. 아무 칸이나 고치면 저장됩니다.`;
     document.getElementById('drDel').hidden = !saved;
     host.innerHTML = html;
-    outlineToday(host);
+    evenCols(host); outlineToday(host);
     if (keep) { const el = host.querySelector(`[data-dk="${CSS.escape(keep)}"]`); if (el) el.focus(); }
   }
   // 입력 → 작업일보 (저장 안 된 날은 미리보기 값을 그대로 저장하면서 시작)
@@ -473,9 +475,9 @@
     const m = canMaster() && DR.loaded && DR.C;
     if (canMaster() && !DR.loaded) { load().then(renderAux).catch(() => {}); }
     const rows = auxRows(), X = (rk, f2, v, cls = '', ph = '') => `<input class="${cls}" data-xk="${rk}|${f2}" value="${esc(v == null ? '' : (typeof v === 'number' ? v.toLocaleString('ko-KR') : v))}" placeholder="${esc(ph)}" autocomplete="off">`;
-    tb.innerHTML = `<thead><tr><th>공법 · 항목 이름</th><th>약어</th><th title="작업내용 입력의 보조공법 목록에 나옴">작업내용<br>입력 목록</th>${m ? '<th>단위</th><th>단가 (원)</th>' : ''}<th></th></tr></thead><tbody>${rows.map(r => {
+    tb.innerHTML = `<thead><tr><th title="체크하면 작업내용 입력의 보조공법 목록에 나옴">작업내용<br>목록</th><th>공법 · 항목 이름</th><th>약어</th>${m ? '<th>단위</th><th>단가 (원)</th>' : ''}<th></th></tr></thead><tbody>${rows.map(r => {
       const rk = r.e ? `e:${r.e.id}` : `a:${r.ai}`, a = r.ai >= 0 ? S.aux[r.ai] : null, name = r.e ? r.e.name : a[0];
-      return `<tr><td>${X(rk, 'name', name, 't')}</td><td>${a ? X(rk, 'abbr', a[1], 'a') : ''}</td><td class="c"><input type="checkbox" data-xk="${rk}|list" ${a ? 'checked' : ''} style="width:auto;height:auto"></td>
+      return `<tr><td class="c ck"><input type="checkbox" data-xk="${rk}|list" ${a ? 'checked' : ''}></td><td>${X(rk, 'name', name, 't')}</td><td>${a ? X(rk, 'abbr', a[1], 'a') : '<span class="hint">—</span>'}</td>
         ${m ? `<td>${X(rk, 'unit', r.e ? r.e.unit : '', 'u', '단위')}</td><td>${X(rk, 'price', r.e ? r.e.price : null, 'p n', '단가')}</td>` : ''}<td><button class="btn g s" data-xdel="${rk}">삭제</button></td></tr>`; }).join('')}</tbody>`;
   }
   function auxFind(rk) {
@@ -514,9 +516,9 @@
     if (DR.fresh) h += `<div class="card warnc">🆕 아직 저장된 도급금액이 없습니다 — 기본 항목 이름만 넣어 두었습니다. 단가를 넣으면 바로 저장됩니다.</div>`;
     // 굴진 설계량: 방향 추가·이름 변경·사용 끄기 (⚙️ 설정의 방향과 같은 값)
     const offDirs = Object.keys(DIRS).filter(k => S.dirs[k] && !S.dirs[k].enabled), onDirs = dirsOn();
-    h += `<div class="card"><h2>📏 굴진 설계량 (연장, m) <span class="hint">작업일보 굴진 현황의 설계량 · 설계 대비율 · 잔여 · 방향은 ⚙️ 설정의 굴진방향과 같음</span></h2><table class="in pr-t"><tr><th>방향 이름</th><th>설명</th><th>상부</th><th>하부</th><th>전단면</th><th></th></tr>
+    h += `<div class="card"><h2>📏 굴진 설계량 (연장, m) <span class="hint">작업일보 굴진 현황의 설계량 · 설계 대비율 · 잔여 · 방향은 ⚙️ 설정의 굴진방향과 같음</span></h2><table class="in pr-t"><tr><th>방향 이름</th><th>설명</th><th>상부</th><th>하부</th><th>전단면</th>${onDirs.length > 1 ? '<th></th>' : ''}</tr>
       ${onDirs.map(k => `<tr><td><input class="pri" data-dsk="${k}|title" value="${esc(S.dirs[k].title || '')}" style="width:110px;text-align:left" placeholder="${esc(DIRS[k])}" autocomplete="off"></td><td><input class="pri" data-dsk="${k}|name" value="${esc(S.dirs[k].name || '')}" style="width:190px;text-align:left" placeholder="예) 작업구#3 시점방향" autocomplete="off"></td>${SD.map(sd => `<td>${LK(sd !== 'f' && nv(((C.design || {})[k] || {}).f) != null, I(`design|${k}|${sd}`, ((C.design || {})[k] || {})[sd], 80))}</td>`).join('')}
-        <td>${onDirs.length > 1 ? `<button class="btn g s" data-pdoff="${k}" title="이 방향 사용 끄기 (기록은 남음)">✕</button>` : ''}</td></tr>`).join('')}</table>
+        ${onDirs.length > 1 ? `<td><button class="btn g s" data-pdoff="${k}" title="이 방향 사용 끄기 (기록은 남음)">✕</button></td>` : ''}</tr>`).join('')}</table>
       ${offDirs.length ? `<div class="row" style="margin-top:8px"><button class="btn g" data-pdadd="${offDirs[0]}">+ 방향 추가</button><span class="hint">최대 ${Object.keys(DIRS).length}개 방향 — 추가하면 굴착관리도 · 작업내용 입력 · 사이클 타임 · 작업일보에 같이 나옵니다</span></div>` : `<p class="hint">방향은 최대 ${Object.keys(DIRS).length}개까지입니다.</p>`}</div>`;
     // 단가 묶음
     h += `<div class="card"><h2>💰 단가 묶음 — 지보패턴별 m당 기성 단가 <span class="hint">작업내용 입력의 시공 TYPE(지보패턴)을 굴진 구분에 넣으면, 그 지보패턴으로 굴진한 m × 아래 단가가 기성금액이 됩니다 · 전단면 단가를 넣으면 상반·하반은 잠깁니다</span></h2>
@@ -525,8 +527,8 @@
     C.groups.forEach((g, gi) => {
       SD.forEach((sd, si) => {
         const tot = WK.reduce((s, [w]) => s + (nv(g.p[w][si]) || 0), 0);
-        h += `<tr class="${si === 2 ? 'gend' : ''}" data-dl="grp|${g.id}">${si === 0 ? `<td rowspan="3" class="pr-types"><div class="nowrap">${DH('grp', g.id)}</div><div class="tags">${g.types.map((t, ti) => `<span${types.includes(t) ? '' : ' class="old" title="단위수량에 없는 TYPE"'}>${esc(t)}<button data-gtdel="${gi}|${ti}">×</button></span>`).join('')}</div>
-            <select data-gtadd="${gi}"><option value="">+ 지보패턴 넣기</option>${types.filter(t => !g.types.includes(t)).map(t => `<option${used.has(t) ? '' : ' class="fr"'}>${esc(t)}</option>`).join('')}</select></td>
+        h += `<tr class="${si === 2 ? 'gend' : ''}" data-dl="grp|${g.id}">${si === 0 ? `<td rowspan="3" class="pr-types"><div class="pt1">${DH('grp', g.id)}<div class="tags">${g.types.map((t, ti) => `<span${types.includes(t) ? '' : ' class="old" title="단위수량에 없는 TYPE"'}>${esc(t)}<button data-gtdel="${gi}|${ti}">×</button></span>`).join('')}</div>
+            <select data-gtadd="${gi}"><option value="">+ 지보패턴 넣기</option>${types.filter(t => !g.types.includes(t)).map(t => `<option${used.has(t) ? '' : ' class="fr"'}>${esc(t)}</option>`).join('')}</select></div></td>
           <td rowspan="3">${I(`g|${gi}|name`, g.name, 190, '예) 직선, 병렬, PD-4-1, B')}</td>` : ''}
           <td class="c">${SDN[sd]}</td>${WK.map(([w]) => `<td>${LK(si < 2 && nv(g.p[w][2]) != null, I(`g|${gi}|p|${w}|${si}`, g.p[w][si], 92))}</td>`).join('')}<td class="n"><b>${W(tot)}</b></td>
           ${si === 0 ? `<td rowspan="3"><button class="btn g s" data-gdel="${gi}">삭제</button></td>` : ''}</tr>`; }); });
@@ -633,6 +635,14 @@
 
   /* ---------- 엑셀 ---------- */
   // 금일 칸 전체를 빨간 테두리로: 머리글 ‘금일’ 칸과 같은 열에 있는 칸을 모두 금일 칸으로 보고, 위·아래 끝에 빨간 선
+  // 왼쪽(작업내용·기성)과 오른쪽(투입) 아래 끝을 맞춤: 기성 표 소계 위에 빈 줄을 넣음
+  function evenCols(root) {
+    root.querySelectorAll('tr.pad').forEach(x => x.remove());
+    const l = root.querySelector('.dr-l'), r = root.querySelector('.dr-r'), gi = root.querySelector('table.dr-gi'); if (!l || !r || !gi) return;
+    const at = gi.querySelector('tr.sub'), n = gi.querySelector('colgroup').children.length; let guard = 0;
+    while (r.offsetHeight - l.offsetHeight >= 21 && guard++ < 60) { const tr = document.createElement('tr'); tr.className = 'pad'; tr.innerHTML = '<td></td>'.repeat(n); gi.querySelector('tbody').insertBefore(tr, at); }
+    const left = r.offsetHeight - l.offsetHeight; if (left > 1) { const tr = document.createElement('tr'); tr.className = 'pad'; tr.innerHTML = `<td style="height:${left - 1}px"></td>`.repeat(n); gi.querySelector('tbody').insertBefore(tr, at); }
+  }
   function outlineToday(root) {
     root.querySelectorAll('table.dr').forEach(t => {
       const cells = [...t.querySelectorAll('td')], R = c => c.getBoundingClientRect();
@@ -647,7 +657,7 @@
       });
     });
   }
-  const drCollect = root => { outlineToday(root); return [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.closest('.noprint')); };
+  const drCollect = root => { evenCols(root); outlineToday(root); return [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.closest('.noprint')); };
   const sheetName = d => d.slice(5, 7) + d.slice(8, 10);
   function exportDay() {
     return xlsxFromHtml({ btn: document.getElementById('drXls'), hostClass: 'dr-host', html: buildDaily(true).html, root: '.dr-sheet', collect: drCollect, orientation: 'portrait', onePage: true,

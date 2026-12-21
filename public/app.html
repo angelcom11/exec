@@ -130,10 +130,10 @@ body.ro .bkbar{grid-template-columns:repeat(2,170px)}
 #unitTable input,#etcTable input,#auxTable input{height:30px;box-sizing:border-box}
 #unitTable input.t{width:170px}
 #auxTable{table-layout:fixed}
-#auxTable td:first-child{width:auto}
-#auxTable input.t{width:100%}
-#auxTable td:nth-child(2),#auxTable th:nth-child(2){width:110px}
-#auxTable input.a{width:100%}#auxTable input.u{width:70px}#auxTable input.p{width:120px;text-align:right}#auxTable td.c{text-align:center}
+#auxTable td:first-child,#auxTable th:first-child{width:64px}#auxTable td:nth-child(2){width:auto}#auxTable td.ck input{width:18px;height:18px;margin:0;vertical-align:middle;cursor:pointer}
+#auxTable input.t{width:100%;text-align:left}
+#auxTable td:nth-child(3),#auxTable th:nth-child(3){width:120px}
+#auxTable input.a{width:100%}#auxTable input.u{width:100%;text-align:center}#auxTable input.p{width:100%;text-align:right}#auxTable th:nth-child(4){width:90px}#auxTable th:nth-child(5){width:150px}#auxTable td.c{text-align:center}
 #etcTable{table-layout:fixed}
 #etcTable td:first-child{width:auto}
 #etcTable input.t{width:100%}
@@ -687,6 +687,8 @@ table.dr td.ipm{background:#fdf3dc;padding:0}
 table.dr td.nm{padding:0 2px}
 .dh{cursor:grab;color:#8a94a6;font-size:12px;padding:0 3px;user-select:none;display:inline-block}.dh:hover{color:#1f5fbf}
 table.dr td.x .dh{font-size:10px;padding:0 1px}table.dr td.x .drx{font-size:9px;padding:0 1px}tr.dragging{opacity:.45}tr.drop-b>td{box-shadow:inset 0 2px 0 #1f5fbf}tr.drop-a>td{box-shadow:inset 0 -2px 0 #1f5fbf}
+#tab-price td.pr-types .pt1{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap}#tab-price td.pr-types .tags{display:flex;gap:4px;flex-wrap:nowrap}#tab-price td.pr-types select{width:auto;max-width:150px}
+table.dr tr.pad td{height:21px}
 table.pr-t td.grpn{background:#f3f7fc;vertical-align:middle}table.pr-t td.dhc{padding:0 2px;width:16px}table.dr td.x{white-space:nowrap}td.nowrap{white-space:nowrap}td.nowrap .btn{margin-right:2px}
 table.dr input.dck{width:100%;height:20px;border:0;background:transparent;padding:0 3px;font:inherit;color:#6b4a00}
 table.dr input.dck.n{text-align:right}table.dr input.dck.c{text-align:center}
@@ -3289,6 +3291,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=39"></script>
+<script src="/static/daily.js?v=42"></script>
 </body>
 </html>

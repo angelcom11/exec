@@ -224,7 +224,10 @@
     const N = LCM <= 36 ? LCM : Math.max(R, Sn), eq = LCM <= 36, spL = eq && R ? N / R : 1, spS = eq ? N / Sn : 1;
     const rowPx = Math.max(R, Sn) * 21 / N;
     const Q1 = v => Q(v, 1), P1 = (a, b) => b ? PC(a / b) : '';
-    h += `<table class="dr dr-adv"><colgroup><col style="width:30px"><col style="width:52px"><col style="width:38px">${'<col style="width:52px">'.repeat(8)}<col style="width:28px"><col style="width:50px">${'<col style="width:40px">'.repeat(8)}${'<col style="width:49px">'.repeat(4)}<col style="width:50px"></colgroup>
+    const P1r = (a, b) => b ? `<span class="${a / b > 1 + 1e-9 ? 'neg b' : ''}">${PC(a / b)}</span>` : '';   // 100% 넘으면 빨간색
+    // 숫자 칸 뒤에 단위 (화면 ::after, 엑셀은 숫자 서식 "m" · "m³") — 비어 있거나 %인 칸은 빼고
+    const addU = (html, u) => html.replace(/<td class="n([^"]*)"([^>]*)>([^]*?)<\/td>/g, (m0, c, at, inner) => { const t = inner.replace(/<[^>]+>/g, '').trim(); return t && !t.endsWith('%') ? `<td class="n${c}" data-unit="${u}"${at}>${inner}</td>` : m0; });
+    h += `<table class="dr dr-adv"><colgroup><col style="width:30px"><col style="width:52px"><col style="width:38px">${'<col style="width:52px">'.repeat(8)}<col style="width:26px"><col style="width:44px">${'<col style="width:41px">'.repeat(8)}${'<col style="width:49px">'.repeat(4)}<col style="width:50px"></colgroup>
       <tr><td class="hd vt" rowspan="${N + 3}">굴<br>진<br>현<br>황</td><td class="hd" colspan="2" rowspan="3">구 분</td><td class="hd" rowspan="3">설계량</td><td class="hd" rowspan="3">전월누계</td><td class="hd" colspan="3" rowspan="2">금 월</td><td class="hd" rowspan="3">누 계</td><td class="hd" rowspan="3">설계<br>대비율</td><td class="hd" rowspan="3">잔 여</td>
         <td class="hd sc" colspan="2" rowspan="3">숏크리트대비</td><td class="hd sc" colspan="4">설계량</td><td class="hd sc" colspan="4">타설량</td><td class="hd sc" colspan="5">대비</td></tr>
       <tr>${'<td class="hd sc" rowspan="2">전월<br>누계</td><td class="hd sc" colspan="3">금 월</td>'.repeat(3)}<td class="hd sc" rowspan="2">누 계</td></tr>
@@ -235,17 +238,17 @@
       const li = g % spL === 0 ? g / spL : -1, r = li >= 0 ? rows[li] : null;
       if (r) { const span = eq ? spL : 1 + (li === R - 1 ? N - R : 0), mon = r.mPrev + r.today, cum = r.prev + mon, rs = span > 1 ? ` rowspan="${span}"` : '';
         if (r.i === 0) tr += `<td class="lb" rowspan="${eq ? r.n * spL : r.n + (r.k === rows[R - 1].k ? N - R : 0)}">${esc(dirTitle(r.k))}</td>`;
-        tr += `<td class="lb"${rs}>${SDN2[r.sd]}</td><td class="n"${rs}>${Q(r.design)}</td><td class="n"${rs}>${Q(r.prev)}</td><td class="n"${rs}>${Q(r.mPrev)}</td><td class="n au td"${rs}>${Q(r.today)}</td><td class="n"${rs}>${Q(mon)}</td><td class="n b"${rs}>${Q(cum)}</td><td class="n"${rs}>${r.design ? PC(cum / r.design) : ''}</td><td class="n"${rs}>${r.design ? Q(r.design - cum) : ''}</td>`; }
+        tr += addU(`<td class="lb"${rs}>${SDN2[r.sd]}</td><td class="n"${rs}>${Q(r.design)}</td><td class="n"${rs}>${Q(r.prev)}</td><td class="n"${rs}>${Q(r.mPrev)}</td><td class="n au td"${rs}>${Q(r.today)}</td><td class="n"${rs}>${Q(mon)}</td><td class="n b"${rs}>${Q(cum)}</td><td class="n"${rs}>${r.design ? PC(cum / r.design) : ''}</td><td class="n"${rs}>${r.design ? Q(r.design - cum) : ''}</td>`, 'm'); }
       else if (!R && g === 0) tr += `<td colspan="10" rowspan="${N}" class="c hint">사용 중인 굴진방향이 없습니다 (⚙️ 설정에서 켜 주세요)</td>`;
       const x = g % spS === 0 ? scRows[g / spS] : null, si = g / spS;
       if (g === 0) tr += `<td class="lb sc vt" rowspan="${N}">설<br>계</td>`;
       if (x) { const span = eq ? spS : 1 + (si === Sn - 1 ? N - Sn : 0), rs = span > 1 ? ` rowspan="${span}"` : '', cls = x.lb === '소계' ? ' b' : '';
         if (x.ratio) { const t = tot;
-          tr += `<td class="lb sc"${rs}>대비율</td>${`<td class="n"${rs}></td>`.repeat(8)}<td class="n b"${rs}>${P1(t.aP, t.dP)}</td><td class="n"${rs}>${P1(t.aMp, t.dMp)}</td><td class="n td"${rs}>${P1(t.aT, t.dT)}</td><td class="n"${rs}>${P1(t.aMp + t.aT, t.dMp + t.dT)}</td><td class="n b"${rs}>${P1(t.aP + t.aMp + t.aT, t.dP + t.dMp + t.dT)}</td>`; }
+          tr += `<td class="lb sc"${rs}>대비율</td>${`<td class="n"${rs}></td>`.repeat(8)}<td class="n b"${rs}>${P1r(t.aP, t.dP)}</td><td class="n"${rs}>${P1r(t.aMp, t.dMp)}</td><td class="n td"${rs}>${P1r(t.aT, t.dT)}</td><td class="n"${rs}>${P1r(t.aMp + t.aT, t.dMp + t.dT)}</td><td class="n b"${rs}>${P1r(t.aP + t.aMp + t.aT, t.dP + t.dMp + t.dT)}</td>`; }
         else { const v = x.v, dM = v.dMp + v.dT, aM = v.aMp + v.aT, df = (a, b) => { const z = a - b; return `<span class="${z < 0 ? 'neg' : ''}">${Q1(z)}</span>`; };
-          tr += `<td class="lb sc${cls}"${rs}>${esc(x.lb)}</td><td class="n${cls}"${rs}>${Q1(v.dP)}</td><td class="n"${rs}>${Q1(v.dMp)}</td><td class="n td"${rs}>${Q1(v.dT)}</td><td class="n${cls}"${rs}>${Q1(dM)}</td>
+          tr += addU(`<td class="lb sc${cls}"${rs}>${esc(x.lb)}</td><td class="n${cls}"${rs}>${Q1(v.dP)}</td><td class="n"${rs}>${Q1(v.dMp)}</td><td class="n td"${rs}>${Q1(v.dT)}</td><td class="n${cls}"${rs}>${Q1(dM)}</td>
             <td class="n${cls}"${rs}>${Q1(v.aP)}</td><td class="n"${rs}>${Q1(v.aMp)}</td><td class="n td"${rs}>${Q1(v.aT)}</td><td class="n${cls}"${rs}>${Q1(aM)}</td>
-            <td class="n${cls}"${rs}>${df(v.dP, v.aP)}</td><td class="n"${rs}>${df(v.dMp, v.aMp)}</td><td class="n td"${rs}>${df(v.dT, v.aT)}</td><td class="n${cls}"${rs}>${df(dM, aM)}</td><td class="n b"${rs}>${df(v.dP + dM, v.aP + aM)}</td>`; } }
+            <td class="n${cls}"${rs}>${df(v.dP, v.aP)}</td><td class="n"${rs}>${df(v.dMp, v.aMp)}</td><td class="n td"${rs}>${df(v.dT, v.aT)}</td><td class="n${cls}"${rs}>${df(dM, aM)}</td><td class="n b"${rs}>${df(v.dP + dM, v.aP + aM)}</td>`, 'm³'); } }
       h += `<tr style="height:${rowPx.toFixed(2)}px">${tr}</tr>`;
     }
     h += `</table>`;
@@ -304,7 +307,7 @@
       const un = unitOf(useT[0]), advM = un ? (nv(un.adv[0]) ?? nv(un.adv[2])) : null, lenU = (A.gi.len[`${g.id}|u`] || 0) + (A.gi.len[`${g.id}|f`] || 0);
       const blt = dirsOn().map(k => `${dirTitle(k)}-${+((T.g.bl[`${g.id}|${k}`] || 0).toFixed(2))}회발파`).join(', ');
       L += `<tr class="grp"><td colspan="10">${esc(g.name || '(이름 없는 묶음)')}${advM ? `, 굴진장 ${Q(advM, 1)}M` : ''}(연장 ${Q(lenU, 1) || 0}M) ${esc(blt)}${useT.length ? ` <span class="gt">← 시공 TYPE ${useT.map(esc).join(' · ')}</span>` : ''}</td></tr>`;
-      WK.forEach(([w, wn]) => { const ls = lines.filter(x => x.w === w);
+      WK.forEach(([w, wn]) => { const ls = lines.filter(x => x.w === w && ((A.gi.m[`${g.id}|${w}|${x.sd}`] || 0) > 0 || (T.g.m[`${g.id}|${w}|${x.sd}`] || 0) > 0));   // 굴진량이 없는 줄(빈 칸)은 숨김
         ls.forEach((x, i) => { const key = `${g.id}|${w}|${x.sd}`, today = T.g.m[key] || 0, cum = A.gi.m[key] || 0, mp = A.gi.mp[key] || 0, mm = A.gi.mm[key] || 0;
           L += `<tr>${i === 0 ? `<td class="lb" rowspan="${ls.length}">${wn}</td>` : ''}<td class="c">${SDN[x.sd]}</td><td class="c">m</td><td class="n">${Wz(x.u)}</td>
             <td class="n">${Q(mp)}</td><td class="n">${Q(mm)}</td><td class="n au td">${Q(today)}</td><td class="n">${Q(cum)}</td><td class="n b">${W(x.u * today)}</td><td class="n">${W(x.u * cum)}</td></tr>`; }); });
@@ -387,7 +390,7 @@
     document.getElementById('drState').innerHTML = saved ? '✅ 저장된 작업일보' : `📝 아직 저장 안 된 날짜 — 장비·노무·경비 수량은 <b>${prevRepDate(DR.date) ? '전날 작업일보' : '도급금액의 기본 수량'}</b>에서 미리 채워 보여줍니다. 아무 칸이나 고치면 저장됩니다.`;
     document.getElementById('drDel').hidden = !saved;
     host.innerHTML = html;
-    evenCols(host); outlineToday(host);
+    outlineToday(host);
     if (keep) { const el = host.querySelector(`[data-dk="${CSS.escape(keep)}"]`); if (el) el.focus(); }
   }
   // 입력 → 작업일보 (저장 안 된 날은 미리보기 값을 그대로 저장하면서 시작)
@@ -657,7 +660,7 @@
       });
     });
   }
-  const drCollect = root => { evenCols(root); outlineToday(root); return [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.closest('.noprint')); };
+  const drCollect = root => { outlineToday(root); return [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.closest('.noprint')); };
   const sheetName = d => d.slice(5, 7) + d.slice(8, 10);
   function exportDay() {
     return xlsxFromHtml({ btn: document.getElementById('drXls'), hostClass: 'dr-host', html: buildDaily(true).html, root: '.dr-sheet', collect: drCollect, orientation: 'portrait', onePage: true,

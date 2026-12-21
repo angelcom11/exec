@@ -688,7 +688,7 @@ table.dr td.nm{padding:0 2px}
 .dh{cursor:grab;color:#8a94a6;font-size:12px;padding:0 3px;user-select:none;display:inline-block}.dh:hover{color:#1f5fbf}
 table.dr td.x .dh{font-size:10px;padding:0 1px}table.dr td.x .drx{font-size:9px;padding:0 1px}tr.dragging{opacity:.45}tr.drop-b>td{box-shadow:inset 0 2px 0 #1f5fbf}tr.drop-a>td{box-shadow:inset 0 -2px 0 #1f5fbf}
 #tab-price td.pr-types .pt1{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap}#tab-price td.pr-types .tags{display:flex;gap:4px;flex-wrap:nowrap}#tab-price td.pr-types select{width:auto;max-width:150px}
-table.dr tr.pad td{height:21px}
+table.dr td[data-unit]::after{content:attr(data-unit);font-size:8px;color:#555;margin-left:.5px;font-weight:400}table.dr-adv td.lb.sc{white-space:nowrap;padding:0 1px;letter-spacing:-.6px;font-size:10px}table.dr-adv td[data-unit]{padding-left:1px;padding-right:2px;letter-spacing:-.4px}table.dr span.neg{color:#c62828}
 table.pr-t td.grpn{background:#f3f7fc;vertical-align:middle}table.pr-t td.dhc{padding:0 2px;width:16px}table.dr td.x{white-space:nowrap}td.nowrap{white-space:nowrap}td.nowrap .btn{margin-right:2px}
 table.dr input.dck{width:100%;height:20px;border:0;background:transparent;padding:0 3px;font:inherit;color:#6b4a00}
 table.dr input.dck.n{text-align:right}table.dr input.dck.c{text-align:center}
@@ -766,10 +766,10 @@ body.pr-daily section#tab-report{display:none!important}
 <div class="setup-banner" id="setupBanner" hidden><span id="setupMsg">🧙 이 현장의 초기 설정이 아직 끝나지 않았습니다.</span> <button type="button" class="btn s" id="btnOpenWizard">설정 마법사 열기</button></div>
 <div class="ro-banner" id="roBanner" hidden>🔒 작업자 계정입니다. 작업내용 입력만 저장되며 단위수량·설정은 보기만 할 수 있습니다.</div>
 <nav id="nav">
-  <button data-tab="report" class="on">📊 굴착관리도</button>
+  <button data-tab="daily" class="mgr-only on">📋 작업일보</button>
   <button data-tab="input">📝 작업내용 입력</button>
+  <button data-tab="report">📊 굴착관리도</button>
   <button data-tab="cycle">⏱️ 사이클 타임</button>
-  <button data-tab="daily" class="mgr-only">📋 작업일보</button>
   <button data-tab="price" id="navPrice">💰 도급금액 및 단위수량</button>
   <button data-tab="settings">⚙️ 설정 · 백업</button>
   <a class="nav-help" id="navHelp" href="/help">❓ 사용법</a>
@@ -839,7 +839,7 @@ body.pr-daily section#tab-report{display:none!important}
 </section>
 
 <!-- ================= 작업일보 (관리자) ================= -->
-<section id="tab-daily" hidden>
+<section id="tab-daily">
   <div class="card noprint">
     <div class="toolbar">
       <label class="f"><span class="fl">날짜</span><input type="date" id="drDate"></label>
@@ -886,7 +886,7 @@ body.pr-daily section#tab-report{display:none!important}
 </section>
 
 <!-- ================= 굴착관리도 ================= -->
-<section id="tab-report">
+<section id="tab-report" hidden>
   <div class="card noprint">
     <div class="row rbar">
       <button class="btn" onclick="window.print()">🖨️ 인쇄 / PDF 저장 (A3 가로)</button>
@@ -1831,6 +1831,7 @@ async function xlsxFromHtml(o) {
       const isNum = el.matches('.num, .n');
       if (el.dataset.v != null && el.dataset.v !== '') { value = +el.dataset.v; numFmt = el.dataset.nf || null; }
       else if (isNum && /^-?[\d,]+(\.\d+)?$/.test(text)) { const dp = (text.split('.')[1] || '').length; value = +text.replace(/,/g, ''); const th = text.includes(',') ? '#,##' : ''; numFmt = th + (dp ? '0.' + '0'.repeat(dp) : '0'); }   // 쉼표가 있던 숫자(작업일보 금액)는 엑셀에서도 천 단위 쉼표
+      if (numFmt && el.dataset.unit && !numFmt.includes('%')) numFmt += `"${el.dataset.unit}"`;   // 단위 (작업일보 굴진현황 m · 숏크리트 m³)
       else if (isNum && /^-?\d+(\.\d+)?%$/.test(text)) { value = +text.slice(0, -1) / 100; numFmt = '0%'; }
       const cell = ws.getCell(r1, c1);
       let rich = typeof value === 'string' && value && !el.querySelector('br') ? richRuns(el, font0(ts)) : null;   // 글자마다 색이 다르면 서식 있는 텍스트로
@@ -3092,6 +3093,8 @@ async function boot() {
     document.body.classList.toggle('ro', !canMaster());
     document.getElementById('roBanner').hidden = canMaster();
     document.querySelectorAll('nav#nav .mgr-only').forEach(b => { b.hidden = !canMaster(); });   // 작업일보·도급금액(금액 정보)은 관리자만
+    if (!canMaster() && activeTab() === 'daily') { document.querySelector('nav#nav button[data-tab=daily]').classList.remove('on'); document.querySelector('nav#nav button[data-tab=input]').classList.add('on');
+      document.querySelectorAll('main > section').forEach(x => x.hidden = x.id !== 'tab-input'); }   // 작업자는 작업내용 입력부터
     document.getElementById('navPrice').textContent = canMaster() ? '💰 도급금액 및 단위수량' : '📐 단위수량';   // 작업자는 단위수량만
     document.querySelectorAll('#tab-price .mgr-only, #prRates').forEach(b => { b.hidden = !canMaster(); });
     if (!canMaster()) document.getElementById('btnEditSite').classList.add('ro-hide');
@@ -3291,6 +3294,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=42"></script>
+<script src="/static/daily.js?v=46"></script>
 </body>
 </html>

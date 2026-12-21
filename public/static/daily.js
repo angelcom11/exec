@@ -203,25 +203,47 @@
     </table>`;
 
     // 굴진 현황 · 숏크리트
-    const rows = [];
+    const rows = [], SCR = [];
     dirsOn().forEach(k => { const D = S.dirs[k], ds = Object.keys(D.days).filter(x => x <= d), useF = ds.some(x => (+dayCalc(k, x).f.act || 0) > 0);
       const sides = useF ? ['u', 'l', 'f'] : ['u', 'l'];
       const sum = (pred, fn) => ds.filter(pred).reduce((s, x) => s + fn(dayCalc(k, x)), 0), b = D.base || {};
       const baseOf = sd => sd === 'u' ? (nv(b.actU) || 0) : sd === 'l' ? (nv(b.actL) || 0) : 0;
-      const sc = { dP: (nv(b.scD) || 0) + sum(x => x < ps, c => c.u.scD + c.l.scD + c.f.scD), dM: sum(x => x >= ps, c => c.u.scD + c.l.scD + c.f.scD),
-        aP: (nv(b.scA) || 0) + sum(x => x < ps, c => c.u.scA + c.l.scA + c.f.scA), aM: sum(x => x >= ps, c => c.u.scA + c.l.scA + c.f.scA) };
+      const sD = c => c.u.scD + c.l.scD + c.f.scD, sA = c => c.u.scA + c.l.scA + c.f.scA;
+      const sc = { dP: (nv(b.scD) || 0) + sum(x => x < ps, sD), dMp: sum(x => x >= ps && x < d, sD), dT: sum(x => x === d, sD),
+        aP: (nv(b.scA) || 0) + sum(x => x < ps, sA), aMp: sum(x => x >= ps && x < d, sA), aT: sum(x => x === d, sA) };
+      SCR.push({ k, sc });
       sides.forEach((sd, i) => { const prev = baseOf(sd) + sum(x => x < ps, c => +c[sd].act || 0), mPrev = sum(x => x >= ps && x < d, c => +c[sd].act || 0), today = D.days[d] ? (+dayCalc(k, d)[sd].act || 0) : 0;
         const design = nv(((C.design || {})[k] || {})[sd]); rows.push({ k, sd, i, n: sides.length, prev, mPrev, today, design, sc, name: D.name }); }); });
-    h += `<table class="dr dr-adv"><colgroup><col style="width:34px"><col style="width:60px"><col style="width:44px">${'<col style="width:58px">'.repeat(9)}<col style="width:54px">${'<col style="width:62px">'.repeat(7)}</colgroup>
-      <tr><td class="hd" rowspan="2">굴<br>진<br>현<br>황</td><td class="hd" colspan="2" rowspan="2">구 분</td><td class="hd" rowspan="2">설계량</td><td class="hd" rowspan="2">전월누계</td><td class="hd" colspan="3">금 월</td><td class="hd" rowspan="2">누 계</td><td class="hd" rowspan="2">설계<br>대비율</td><td class="hd" rowspan="2">잔 여</td>
-        <td class="hd sc" rowspan="2">숏크리트<br>대비</td><td class="hd sc" rowspan="2">구분</td><td class="hd sc" colspan="3">설계량 (m³)</td><td class="hd sc" colspan="3">타설량 (m³)</td><td class="hd sc" rowspan="2">대비</td></tr>
-      <tr><td class="hd">전일</td><td class="hd td">금일</td><td class="hd">누계</td><td class="hd sc">전월누계</td><td class="hd sc">금월</td><td class="hd sc">누계</td><td class="hd sc">전월누계</td><td class="hd sc">금월</td><td class="hd sc">누계</td></tr>`;
-    rows.forEach((r, j) => { const mon = r.mPrev + r.today, cum = r.prev + mon, s = r.sc;
-      h += `<tr>${j === 0 ? `<td class="lb vt" rowspan="${rows.length}">${esc(rows[0].name || '')}</td>` : ''}${r.i === 0 ? `<td class="lb" rowspan="${r.n}">${esc(dirTitle(r.k))}</td>` : ''}<td class="lb">${SDN2[r.sd]}</td>
-        <td class="n">${Q(r.design)}</td><td class="n">${Q(r.prev)}</td><td class="n">${Q(r.mPrev)}</td><td class="n au td">${Q(r.today)}</td><td class="n">${Q(mon)}</td><td class="n b">${Q(cum)}</td><td class="n">${r.design ? PC(cum / r.design) : ''}</td><td class="n">${r.design ? Q(r.design - cum) : ''}</td>
-        ${r.i === 0 ? `<td class="lb sc" rowspan="${r.n}"></td><td class="lb sc" rowspan="${r.n}">${esc(dirTitle(r.k))}</td><td class="n" rowspan="${r.n}">${Q(s.dP)}</td><td class="n" rowspan="${r.n}">${Q(s.dM)}</td><td class="n b" rowspan="${r.n}">${Q(s.dP + s.dM)}</td>
-          <td class="n" rowspan="${r.n}">${Q(s.aP)}</td><td class="n" rowspan="${r.n}">${Q(s.aM)}</td><td class="n b" rowspan="${r.n}">${Q(s.aP + s.aM)}</td><td class="n b ${(s.aP + s.aM) / (s.dP + s.dM) > 1.3 ? 'neg' : ''}" rowspan="${r.n}">${s.dP + s.dM ? PC((s.aP + s.aM) / (s.dP + s.dM)) : ''}</td>` : ''}</tr>`; });
-    if (!rows.length) h += `<tr><td colspan="20" class="c hint">사용 중인 굴진방향이 없습니다 (⚙️ 설정에서 켜 주세요)</td></tr>`;
+    // 굴진현황 (엑셀 A~L) · 숏크리트대비 (엑셀 M~AA: 설계량 · 타설량 · 대비 = 설계 − 타설, 맨 아래 대비율 = 타설 ÷ 설계)
+    const scSum = f => SCR.reduce((t, r) => t + r.sc[f], 0);
+    const scRows = SCR.map(r => ({ lb: dirTitle(r.k), v: r.sc })).concat([{ lb: '소계', v: { dP: scSum('dP'), dMp: scSum('dMp'), dT: scSum('dT'), aP: scSum('aP'), aMp: scSum('aMp'), aT: scSum('aT') } }, { lb: '대비율', ratio: true }]);
+    const tot = scRows[scRows.length - 2].v;
+    const R = rows.length, Sn = scRows.length, N = Math.max(R, Sn, 1);
+    const Q1 = v => Q(v, 1), P1 = (a, b) => b ? PC(a / b) : '';
+    h += `<table class="dr dr-adv"><colgroup><col style="width:30px"><col style="width:52px"><col style="width:38px">${'<col style="width:52px">'.repeat(8)}<col style="width:28px"><col style="width:50px">${'<col style="width:41px">'.repeat(8)}${'<col style="width:49px">'.repeat(5)}</colgroup>
+      <tr><td class="hd vt" rowspan="${N + 3}">굴<br>진<br>현<br>황</td><td class="hd" colspan="2" rowspan="3">구 분</td><td class="hd" rowspan="3">설계량</td><td class="hd" rowspan="3">전월누계</td><td class="hd" colspan="3" rowspan="2">금 월</td><td class="hd" rowspan="3">누 계</td><td class="hd" rowspan="3">설계<br>대비율</td><td class="hd" rowspan="3">잔 여</td>
+        <td class="hd sc" colspan="2" rowspan="3">숏크리트대비</td><td class="hd sc" colspan="4">설계량</td><td class="hd sc" colspan="4">타설량</td><td class="hd sc" colspan="5">대비</td></tr>
+      <tr>${'<td class="hd sc" rowspan="2">전월누계</td><td class="hd sc" colspan="3">금 월</td>'.repeat(3)}<td class="hd sc" rowspan="2">누 계</td></tr>
+      <tr><td class="hd">전일</td><td class="hd td">금일</td><td class="hd">누계</td>${'<td class="hd sc">전일</td><td class="hd sc td">금일</td><td class="hd sc">누계</td>'.repeat(3)}</tr>`;
+    // 왼쪽(방향×상하반)과 오른쪽(방향 + 소계 + 대비율) 줄 수가 다르면 마지막 줄을 늘려 맞춤
+    for (let g = 0; g < N; g++) {
+      let tr = '';
+      const r = rows[g];
+      if (r) { const ext = g === R - 1 ? N - R : 0, mon = r.mPrev + r.today, cum = r.prev + mon, rs = ext ? ` rowspan="${ext + 1}"` : '';
+        if (r.i === 0) tr += `<td class="lb" rowspan="${r.n + (r.k === rows[R - 1].k ? N - R : 0)}">${esc(dirTitle(r.k))}</td>`;
+        tr += `<td class="lb"${rs}>${SDN2[r.sd]}</td><td class="n"${rs}>${Q(r.design)}</td><td class="n"${rs}>${Q(r.prev)}</td><td class="n"${rs}>${Q(r.mPrev)}</td><td class="n au td"${rs}>${Q(r.today)}</td><td class="n"${rs}>${Q(mon)}</td><td class="n b"${rs}>${Q(cum)}</td><td class="n"${rs}>${r.design ? PC(cum / r.design) : ''}</td><td class="n"${rs}>${r.design ? Q(r.design - cum) : ''}</td>`; }
+      else if (!R && g === 0) tr += `<td colspan="10" rowspan="${N}" class="c hint">사용 중인 굴진방향이 없습니다 (⚙️ 설정에서 켜 주세요)</td>`;
+      const x = scRows[g];
+      if (g === 0) tr += `<td class="lb sc vt" rowspan="${N}">설<br>계</td>`;
+      if (x) { const ext = g === Sn - 1 ? N - Sn : 0, rs = ext ? ` rowspan="${ext + 1}"` : '', cls = x.lb === '소계' ? ' b' : '';
+        if (x.ratio) { const t = tot;
+          tr += `<td class="lb sc"${rs}>대비율</td>${`<td class="n"${rs}></td>`.repeat(8)}<td class="n b"${rs}>${P1(t.aP, t.dP)}</td><td class="n"${rs}>${P1(t.aMp, t.dMp)}</td><td class="n td"${rs}>${P1(t.aT, t.dT)}</td><td class="n"${rs}>${P1(t.aMp + t.aT, t.dMp + t.dT)}</td><td class="n b"${rs}>${P1(t.aP + t.aMp + t.aT, t.dP + t.dMp + t.dT)}</td>`; }
+        else { const v = x.v, dM = v.dMp + v.dT, aM = v.aMp + v.aT, df = (a, b) => { const z = a - b; return `<span class="${z < 0 ? 'neg' : ''}">${Q1(z)}</span>`; };
+          tr += `<td class="lb sc${cls}"${rs}>${esc(x.lb)}</td><td class="n${cls}"${rs}>${Q1(v.dP)}</td><td class="n"${rs}>${Q1(v.dMp)}</td><td class="n td"${rs}>${Q1(v.dT)}</td><td class="n${cls}"${rs}>${Q1(dM)}</td>
+            <td class="n${cls}"${rs}>${Q1(v.aP)}</td><td class="n"${rs}>${Q1(v.aMp)}</td><td class="n td"${rs}>${Q1(v.aT)}</td><td class="n${cls}"${rs}>${Q1(aM)}</td>
+            <td class="n${cls}"${rs}>${df(v.dP, v.aP)}</td><td class="n"${rs}>${df(v.dMp, v.aMp)}</td><td class="n td"${rs}>${df(v.dT, v.aT)}</td><td class="n${cls}"${rs}>${df(dM, aM)}</td><td class="n b"${rs}>${df(v.dP + dM, v.aP + aM)}</td>`; } }
+      h += `<tr>${tr}</tr>`;
+    }
     h += `</table>`;
 
     // ---------- 왼쪽: 작업내용 (금일·명일 작업 — 엑셀 작업일보와 같은 칸) ----------
@@ -309,8 +331,8 @@
     const tw = (t, b) => { sp.style.fontWeight = b ? 700 : 400; sp.textContent = String(t || ''); return sp.offsetWidth; };
     const wName = Math.min(120, Math.max(56, ...C.items.map(it => tw(it.name, 1) + 12)));
     const wSpec = Math.min(72, Math.max(34, ...C.items.map(it => tw(it.spec, 0) + 12))); sp.remove();
-    const wX = master ? 26 : 0, wFix = 24 + wX + wName + wSpec + 26 + 70 + 38 * 3, wAmt = Math.max(64, Math.floor((626 - wFix) / 3));
-    let Rt = `<table class="dr dr-tu"><colgroup><col style="width:24px">${master ? `<col style="width:${wX}px">` : ''}<col style="width:${wName}px"><col style="width:${wSpec}px"><col style="width:26px"><col style="width:70px">${'<col style="width:38px">'.repeat(3)}${`<col style="width:${wAmt}px">`.repeat(3)}</colgroup>
+    const wX = master ? 26 : 0, wFix = 34 + wX + wName + wSpec + 26 + 60 + 38 * 3, wAmt = Math.max(64, Math.floor((626 - wFix) / 3));
+    let Rt = `<table class="dr dr-tu"><colgroup><col style="width:34px">${master ? `<col style="width:${wX}px">` : ''}<col style="width:${wName}px"><col style="width:${wSpec}px"><col style="width:26px"><col style="width:60px">${'<col style="width:38px">'.repeat(3)}${`<col style="width:${wAmt}px">`.repeat(3)}</colgroup>
       <tr><td class="sec" colspan="${master ? 12 : 11}">투 &nbsp; 입 <span class="xh">(1. 직접공사비) — 규격·수량·단가는 💰 도급금액의 투입 단가와 연결</span></td></tr>
       <tr><td class="hd" rowspan="2">구분</td><td class="hd" rowspan="2"${master ? ' colspan="2"' : ''}>항 목</td><td class="hd" rowspan="2">규 격</td><td class="hd" rowspan="2">수량</td><td class="hd" rowspan="2">단 가</td><td class="hd" colspan="3">투 입 수 량</td><td class="hd" colspan="3">투 입 금 액</td></tr>
       <tr><td class="hd">전일</td><td class="hd td">금일</td><td class="hd">누계</td><td class="hd">전 일</td><td class="hd td">금 일</td><td class="hd">누 계</td></tr>`;

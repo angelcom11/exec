@@ -470,8 +470,10 @@ function cleanContract(src) {
   const r = objOf(b.rates), base = objOf(b.base);
   const design = {}; Object.entries(objOf(b.design)).forEach(([k, v]) => { if (DIR_KEYS.includes(k)) { const o = objOf(v); design[k] = { u: nOr(o.u, 0), l: nOr(o.l, 0), f: nOr(o.f, 0) }; } });
   const p3 = v => { const a = arrOf(v, 3).map(x => nOr(x, 0)); while (a.length < 3) a.push(null); return a; };
-  const groups = arrOf(b.groups, 80).filter(g => g && uniq(g.id)).map(g => ({ id: g.id, name: str(g.name, 120),
-    types: [...new Set(arrOf(g.types, 80).map(t => str(t, 100)).filter(Boolean))], p: Object.fromEntries(WORKS.map(w => [w, p3(objOf(g.p)[w])])) }));
+  const GFK = ['sp', 'sec', 'bp', 'dir', 'kind', 'line'];   // 지보 패턴 · 단면 · 발파 패턴 · 굴진방향 · 구분 · 선형 TYPE
+  const groups = arrOf(b.groups, 200).filter(g => g && uniq(g.id)).map(g => ({ id: g.id, name: str(g.name, 120),
+    types: [...new Set(arrOf(g.types, 80).map(t => str(t, 100)).filter(Boolean))], f: Object.fromEntries(GFK.map(k => [k, str(objOf(g.f)[k], 40)])), len: nOr(g.len, 0),
+    p: Object.fromEntries(WORKS.map(w => [w, p3(objOf(g.p)[w])])) }));
   const typeDesc = {}; Object.entries(objOf(b.typeDesc)).slice(0, 300).forEach(([k, v]) => { const kk = str(k, 100), vv = str(v, 200); if (kk && vv) typeDesc[kk] = vv; });
   const etc = arrOf(b.etc, 60).filter(e => e && uniq(e.id)).map(e => ({ id: e.id, name: str(e.name, 60), unit: str(e.unit, 10), price: nOr(e.price, 0) }));
   const items = arrOf(b.items, 200).filter(e => e && uniq(e.id)).map(e => ({ id: e.id, cat: ITEM_CATS.includes(e.cat) ? e.cat : 'eq', name: str(e.name, 60), spec: str(e.spec, 30),

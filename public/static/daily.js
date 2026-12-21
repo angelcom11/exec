@@ -101,7 +101,13 @@
 
   /* ---------- 계산 ---------- */
   const dirsOn = () => Object.keys(DIRS).filter(k => S.dirs[k] && S.dirs[k].enabled);
-  const groupOf = t => { t = String(t || '').trim(); return t ? DR.C.groups.find(g => g.types.some(x => x.trim() === t)) : null; };
+  // 단가 묶음 한 줄 = 지보 패턴 · 단면 · 발파 패턴 · 굴진방향 · 구분 · 선형 TYPE → TYPE 이름은 '_'로 이어 붙임 (예: PD-4-1_도심/곡선_B_일방향_본선-1_TYPE-2)
+  const GF = [['sp', '지보 패턴'], ['sec', '단면'], ['bp', '발파 패턴'], ['dir', '굴진방향'], ['kind', '구분'], ['line', '선형 TYPE']];
+  const gF = g => (g.f = g.f || {});
+  const gKey = g => GF.map(([f]) => String(gF(g)[f] || '').trim()).filter(Boolean).join('_');
+  const groupOf = t => { t = String(t || '').trim(); if (!t) return null; const G = DR.C.groups;
+    return G.find(g => gKey(g) === t) || G.find(g => (g.types || []).some(x => x.trim() === t)) || G.find(g => String(gF(g).sp || '').trim() === t) || null; };
+  const descOf = t => { const C = DR.C, g = groupOf(t); return C.typeDesc[t] || (g && C.typeDesc[gKey(g)]) || ''; };
   const prevRepDate = d => Object.keys(DR.R).filter(x => x < d).sort().pop();
   // 저장 안 된 날: 전날 작업일보의 장비·노무·경비 수량을 이어받은 미리보기
   function carryReport(d) {
@@ -280,7 +286,7 @@
     dirsOn().forEach(k => { const D = S.dirs[k], has = !!D.days[d], c = has ? dayCalc(k, d) : null;
       const sides = has && sideUsed(D.days[d].f) ? ['u', 'l', 'f'] : ['u', 'l'];
       sides.forEach((sd, i) => { const x = c ? c[sd] : null, a = x ? (+x.act || 0) : 0, used = has && sideUsed(D.days[d][sd]);
-        const desc = x && x.type ? (C.typeDesc[x.type] || (unitOf(x.type) ? DESC0 : '')) : '';
+        const desc = x && x.type ? (descOf(x.type) || (unitOf(x.type) || groupOf(x.type) ? DESC0 : '')) : '';
         const aux = x && x.aux ? ` · 보조공법 ${esc(x.aux)}` : '';
         const n = x && x.plan > 0 ? a / x.plan : 0;
         L += `<tr>${i === 0 ? `<td class="lb" rowspan="${sides.length * 2}">-${esc(dirTitle(k))}</td>` : ''}<td class="lb" rowspan="2">${SDN[sd]}</td>
@@ -293,7 +299,7 @@
       ['u', 'l'].forEach((sd, i) => { const key = `${k}|${sd}`, t = rep.tm[key] || {}, ty = t.type ?? '', ph = c && c[sd].type ? c[sd].type : '';
         const typ = ty || '', un = unitOf(typ), adv = un ? nv(un.adv[SIDE_IDX[sd]]) : null, m = nv(t.m) ?? adv;
         const s0 = staLast(k, sd, d), s1 = s0 != null && m ? s0 + staSign(k) * m : null;
-        const desc = typ ? (C.typeDesc[typ] || (un ? DESC0 : '')) : '';
+        const desc = typ ? (descOf(typ) || (un || groupOf(typ) ? DESC0 : '')) : '';
         const staT = typ && s1 != null ? staLine(s0, s1) : '';
         L += `<tr>${i === 0 ? `<td class="lb" rowspan="4">-${esc(dirTitle(k))}</td>` : ''}<td class="lb" rowspan="2">${SDN[sd]}</td>
           <td class="ip sp bx1" colspan="8">${xl ? `${esc(ty)}${staT ? ` &nbsp; &nbsp; ${staT}` : ''}` : `<input class="dri" list="drTypes" data-dk="tm|${key}|type" value="${esc(ty)}" placeholder="${esc(ph ? '오늘: ' + ph : '시공 TYPE')}" autocomplete="off"><span class="stx">${staT}</span>`}</td>
@@ -318,7 +324,7 @@
       const useT = [...new Set(dirsOn().flatMap(k => Object.keys(S.dirs[k].days).filter(x => x <= d).flatMap(x => { const c = dayCalc(k, x); return SD.filter(sd => (+c[sd].act || 0) > 0 && groupOf(c[sd].type) === g).map(sd => c[sd].type); })))];
       const un = unitOf(useT[0]), advM = un ? (nv(un.adv[0]) ?? nv(un.adv[2])) : null, lenU = (A.gi.len[`${g.id}|u`] || 0) + (A.gi.len[`${g.id}|f`] || 0);
       const blt = dirsOn().map(k => `${dirTitle(k)}-${+((T.g.bl[`${g.id}|${k}`] || 0).toFixed(2))}회발파`).join(', ');
-      L += `<tr class="grp"><td colspan="10">${esc(g.name || '(이름 없는 묶음)')}${advM ? `, 굴진장 ${Q(advM, 1)}M` : ''}(연장 ${Q(lenU, 1) || 0}M) ${esc(blt)}${useT.length ? ` <span class="gt">← 시공 TYPE ${useT.map(esc).join(' · ')}</span>` : ''}</td></tr>`;
+      L += `<tr class="grp"><td colspan="10">${esc(gKey(g) || g.name || '(이름 없는 묶음)')}${advM ? `, 굴진장 ${Q(advM, 1)}M` : ''}(연장 ${Q(lenU, 1) || 0}M) ${esc(blt)}${useT.length ? ` <span class="gt">← 시공 TYPE ${useT.map(esc).join(' · ')}</span>` : ''}</td></tr>`;
       WK.forEach(([w, wn]) => { const ls = lines.filter(x => x.w === w && ((A.gi.m[`${g.id}|${w}|${x.sd}`] || 0) > 0 || (T.g.m[`${g.id}|${w}|${x.sd}`] || 0) > 0));   // 굴진량이 없는 줄(빈 칸)은 숨김
         ls.forEach((x, i) => { const key = `${g.id}|${w}|${x.sd}`, today = T.g.m[key] || 0, cum = A.gi.m[key] || 0, mp = A.gi.mp[key] || 0, mm = A.gi.mm[key] || 0, gn = `g${GN.length}`; GN.push(gn);
           L += `<tr>${i === 0 ? `<td class="lb" rowspan="${ls.length}">${wn}</td>` : ''}<td class="c">${SDN[x.sd]}</td><td class="c">m</td><td class="n"${XA(gn + 'u', '', NW, x.u)}>${Wz(x.u)}</td>
@@ -386,8 +392,8 @@
     const cs = master ? 9 : 8;
     const CK = CATS.map(c => c[0]), rHq = nv(C.rates.hq) || 0;
     Rt += `<tr class="sub"><td colspan="${cs}">직접공사비 계</td><td class="n"${XA('tdx', sumF(CK.map(c => `c${c}x`)), NW)}>${Wz(A.tu.direct - T.t.direct)}</td><td class="n"${XA('tda', sumF(CK.map(c => `c${c}a`)), NW)}>${Wz(T.t.direct)}</td><td class="n"${XA('tdy', sumF(CK.map(c => `c${c}y`)), NW)}>${Wz(A.tu.direct)}</td></tr>
-      <tr class="sec2"><td colspan="${cs}">2. 현 장 관 리 비 (간접공사비)</td><td class="n"${XA('tsx', '', NW, A.tu.site - T.t.site)}>${Wz(A.tu.site - T.t.site)}</td><td class="ip td n"${XA('tsa', '', NW, T.t.site)}>${inp(xl, 'site', nv(rep.site) ?? '', Wz(T.t.site), 'n', Wz(C.siteDaily))}</td><td class="n"${XA('tsy', '={tsx}+{tsa}', NW)}>${Wz(A.tu.site)}</td></tr>
-      <tr class="sec2"><td colspan="${cs}">3. 본 사 관 리 비 ( 금일 기성 × ${rHq}% )</td><td class="n"${XA('thx', '', NW, A.tu.hq - T.t.hq)}>${Wz(A.tu.hq - T.t.hq)}</td><td class="n"${XA('tha', `=TRUNC({gta}*${rHq}/100)`, NW)}>${Wz(T.t.hq)}</td><td class="n"${XA('thy', '={thx}+{tha}', NW)}>${Wz(A.tu.hq)}</td></tr>
+      <tr class="sec2"><td colspan="${cs}">현 장 관 리 비 (간접공사비)</td><td class="n"${XA('tsx', '', NW, A.tu.site - T.t.site)}>${Wz(A.tu.site - T.t.site)}</td><td class="ip td n"${XA('tsa', '', NW, T.t.site)}>${inp(xl, 'site', nv(rep.site) ?? '', Wz(T.t.site), 'n', Wz(C.siteDaily))}</td><td class="n"${XA('tsy', '={tsx}+{tsa}', NW)}>${Wz(A.tu.site)}</td></tr>
+      <tr class="sec2"><td colspan="${cs}">본 사 관 리 비 ( 금일 기성 × ${rHq}% )</td><td class="n"${XA('thx', '', NW, A.tu.hq - T.t.hq)}>${Wz(A.tu.hq - T.t.hq)}</td><td class="n"${XA('tha', `=TRUNC({gta}*${rHq}/100)`, NW)}>${Wz(T.t.hq)}</td><td class="n"${XA('thy', '={thx}+{tha}', NW)}>${Wz(A.tu.hq)}</td></tr>
       <tr class="tot"><td colspan="${cs}">ⓑ 투 입 금 액 &nbsp; 합 계</td><td class="n"${XA('ttx', '={tdx}+{tsx}+{thx}', NW)}>${Wz(A.tu.total - T.t.total)}</td><td class="n"${XA('tta', '={tda}+{tsa}+{tha}', NW)}>${Wz(T.t.total)}</td><td class="n"${XA('tty', '={tdy}+{tsy}+{thy}', NW)}>${Wz(A.tu.total)}</td></tr></table>`;
 
     if (xl) { const hf = sumF(TN.filter(x => (x.it.cat === 'eq' || x.it.cat === 'lab') && canQty(x.it)).map(x => x.tn + 'q'));   // 식대 인원 = 장비 + 노무 금일 수량
@@ -552,20 +558,27 @@
           S.dirs[k].enabled = true; S.dirs[k].name = p.r[1] || S.dirs[k].name; on.add(k); C.design[k] = { u: p.v[0], l: p.v[1], f: p.v[2] }; });
         keys.forEach(k => { if (!on.has(k)) S.dirs[k].enabled = false; }); save();
         return done(`굴진 설계량 ${plan.length}개 방향을 불러왔습니다.`); } });
-    csvTools(card('단가 묶음'), { key: 'groups', file: '단가묶음', head: ['굴진 구분', '지보패턴 (; 로 구분)', '구분', ...WK.map(([, n]) => n + ' (원/m)')], hint: '굴진 구분마다 상반·하반·전단면 세 줄',
-      rows: () => C.groups.flatMap(g => SD.map((sd, si) => [g.name || '', si === 0 ? g.types.join('; ') : '', SDN[sd], ...WK.map(([w]) => g.p[w][si] ?? '')])),
+    const G_HEAD = [...GF.map(([, n]) => n), '총연장 (m)', '굴착단면', ...WK.map(([, n]) => n + ' (원/m)'), 'm당 합계', '비고'];
+    csvTools(card('단가 묶음'), { key: 'groups', file: '단가묶음_패턴별연장', head: G_HEAD, hint: '패턴별 연장 엑셀과 같은 열 · 한 묶음 = 상반·하반·전단면 세 줄 (패턴 칸은 첫 줄에만)',
+      rows: () => C.groups.flatMap(g => SD.map((sd, si) => [...GF.map(([f]) => si === 0 ? gF(g)[f] || (f === 'sp' && !gF(g).sp ? (g.types || []).join('; ') : '') : ''), si === 0 ? nv(g.len) ?? '' : '', SDN[sd],
+        ...WK.map(([w]) => g.p[w][si] ?? ''), WK.reduce((s, [w]) => s + (nv(g.p[w][si]) || 0), 0) || '', si === 0 ? g.name || '' : ''])),
       apply: rows => {
-        const out = []; let cur = null;
-        rows.forEach((r, i) => { const si = sideOfCsv(r[2]), name = r[0] || (cur && cur.name) || '';
-          if (!cur || name !== cur.name || cur.seen.has(si)) { cur = { name, types: [], p: Object.fromEntries(WK.map(([w]) => [w, [null, null, null]])), seen: new Set() }; out.push(cur); }
-          cur.seen.add(si); if (r[1]) cur.types.push(...r[1].split(/[;\n]/).map(x => x.trim()).filter(Boolean));
-          WK.forEach(([w, wn], j) => { cur.p[w][si] = csvNum(r[3 + j], `${i + 2}행 ${wn}`); }); });
-        const all = out.flatMap(g => g.types), dup = all.find((t, i) => all.indexOf(t) !== i); if (dup) throw new Error(`지보패턴 '${dup}'이 두 굴진 구분에 들어 있습니다.`);
-        if (!confirm(`단가 묶음을 CSV의 굴진 구분 ${out.length}개로 바꿀까요?\n이름이 같은 굴진 구분은 그대로 이어집니다.`)) return '취소되었습니다.';
-        const usedG = new Set(); C.groups = out.map(g => { const o = C.groups.find(x => x.name === g.name && !usedG.has(x.id)); const id = o ? o.id : uid(); usedG.add(id); return { id, name: g.name, types: [...new Set(g.types)], p: g.p }; });
-        return done(`굴진 구분 ${out.length}개를 불러왔습니다.`); } });
+        const NG = GF.length, out = []; let cur = null;
+        rows.forEach((r, i) => { const ln = `${i + 2}행`, head = GF.some((_, j) => r[j]) || r[NG];
+          if (!r[NG + 1] && !head && !WK.some((_, j) => r[NG + 2 + j])) return;   // 빈 줄
+          const si = r[NG + 1] ? sideOfCsv(r[NG + 1]) : (cur ? cur.seen.size : 0);
+          if (head || !cur || cur.seen.has(si)) { if (head && !r[0]) throw new Error(`${ln}: 지보 패턴이 비어 있습니다.`);
+            cur = { f: Object.fromEntries(GF.map(([f], j) => [f, (r[j] || (cur && !head ? cur.f[f] : '') || '').slice(0, 40)])), len: csvNum(r[NG], `${ln} 총연장`), name: (r[NG + 2 + WK.length + 1] || '').slice(0, 120), p: Object.fromEntries(WK.map(([w]) => [w, [null, null, null]])), seen: new Set() }; out.push(cur); }
+          cur.seen.add(si); WK.forEach(([w, wn], j) => { cur.p[w][si] = csvNum(r[NG + 2 + j], `${ln} ${wn}`); });
+          if (!cur.name && r[NG + 2 + WK.length + 1]) cur.name = r[NG + 2 + WK.length + 1].slice(0, 120); });
+        if (!out.length) throw new Error('단가 묶음이 한 줄도 없습니다.');
+        if (!confirm(`단가 묶음을 CSV의 ${out.length}줄로 바꿀까요?\n같은 TYPE 이름(지보 패턴_단면_…)의 묶음은 그대로 이어지고, TYPE별 작업내용도 유지됩니다.`)) return '취소되었습니다.';
+        const usedG = new Set(); C.groups = out.map(g => { const k = GF.map(([f]) => g.f[f]).filter(Boolean).join('_'); const o = C.groups.find(x => !usedG.has(x.id) && gKey(x) === k); const id = o ? o.id : uid(); usedG.add(id);
+          return { id, name: g.name, types: o ? o.types || [] : [], f: g.f, len: g.len, p: g.p }; });
+        C.groups.forEach(g => { const k = gKey(g); if (k && C.typeDesc[k] == null) C.typeDesc[k] = DESC0; });   // 새 TYPE의 작업내용은 기본 글
+        return done(`단가 묶음 ${out.length}줄을 불러왔습니다.`); } });
     csvTools(card('TYPE별 작업내용'), { key: 'desc', file: 'TYPE별작업내용', head: ['지보패턴 (TYPE)', '작업내용'],
-      rows: () => { const t = S.units.map(u => u.type); return [...t, ...Object.keys(C.typeDesc).filter(x => !t.includes(x))].map(x => [x, C.typeDesc[x] || '']); },
+      rows: () => { const t = [...new Set(C.groups.map(gKey).filter(Boolean))]; return [...t, ...Object.keys(C.typeDesc).filter(x => !t.includes(x))].map(x => [x, C.typeDesc[x] || '']); },
       apply: rows => { const m = {}; rows.forEach((r, i) => { if (!r[0]) throw new Error(`${i + 2}행: 지보패턴이 비어 있습니다.`); if (r[1]) m[r[0].slice(0, 100)] = r[1].slice(0, 200); });
         if (!confirm(`TYPE별 작업내용을 CSV의 ${Object.keys(m).length}개로 바꿀까요?`)) return '취소되었습니다.';
         C.typeDesc = m; return done(`작업내용 ${Object.keys(m).length}개를 불러왔습니다.`); } });
@@ -600,7 +613,7 @@
     const C = DR.C, I = (key, v, w = 90, ph = '') => `<input class="pri" data-pk="${key}" value="${esc(v == null ? '' : (typeof v === 'number' ? v.toLocaleString('ko-KR', { maximumFractionDigits: 4 }) : v))}" style="width:${w}px" placeholder="${esc(ph)}" autocomplete="off">`;
     // 전단면에 값이 있으면 같은 줄(열)의 상반·하반 칸은 잠금
     const LK = (lock, html) => lock ? html.replace('<input ', '<input disabled data-lk="1" title="전단면 입력 중 — 상반·하반 잠김" ') : html;
-    const types = S.units.map(u => u.type), used = new Set(C.groups.flatMap(g => g.types)), free = types.filter(t => !used.has(t));
+    const types = S.units.map(u => u.type).filter(Boolean), free = types.filter(t => !groupOf(t));
     let h = '';
     if (DR.fresh) h += `<div class="card warnc">🆕 아직 저장된 도급금액이 없습니다 — 기본 항목 이름만 넣어 두었습니다. 단가를 넣으면 바로 저장됩니다.</div>`;
     // 굴진 설계량: 방향 추가·이름 변경·사용 끄기 (⚙️ 설정의 방향과 같은 값)
@@ -609,23 +622,29 @@
       ${onDirs.map(k => `<tr><td><input class="pri" data-dsk="${k}|title" value="${esc(S.dirs[k].title || '')}" style="width:110px;text-align:left" placeholder="${esc(DIRS[k])}" autocomplete="off"></td><td><input class="pri" data-dsk="${k}|name" value="${esc(S.dirs[k].name || '')}" style="width:190px;text-align:left" placeholder="예) 작업구#3 시점방향" autocomplete="off"></td>${SD.map(sd => `<td>${LK(sd !== 'f' && nv(((C.design || {})[k] || {}).f) != null, I(`design|${k}|${sd}`, ((C.design || {})[k] || {})[sd], 80))}</td>`).join('')}
         ${onDirs.length > 1 ? `<td><button class="btn g s" data-pdoff="${k}" title="이 방향 사용 끄기 (기록은 남음)">✕</button></td>` : ''}</tr>`).join('')}</table>
       ${offDirs.length ? `<div class="row" style="margin-top:8px"><button class="btn g" data-pdadd="${offDirs[0]}">+ 방향 추가</button><span class="hint">최대 ${Object.keys(DIRS).length}개 방향 — 추가하면 굴착관리도 · 작업내용 입력 · 사이클 타임 · 작업일보에 같이 나옵니다</span></div>` : `<p class="hint">방향은 최대 ${Object.keys(DIRS).length}개까지입니다.</p>`}</div>`;
-    // 단가 묶음
-    h += `<div class="card"><h2>💰 단가 묶음 — 지보패턴별 m당 기성 단가 <span class="hint">작업내용 입력의 시공 TYPE(지보패턴)을 굴진 구분에 넣으면, 그 지보패턴으로 굴진한 m × 아래 단가가 기성금액이 됩니다 · 전단면 단가를 넣으면 상반·하반은 잠깁니다</span></h2>
-      ${free.length ? `<div class="pr-free">⚠️ 아직 굴진 구분에 없는 지보패턴 ${free.length}개: ${free.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : (types.length ? '<div class="pr-free ok">✅ 단위수량의 모든 지보패턴이 굴진 구분에 들어 있습니다</div>' : '')}
-      <div class="scroll"><table class="in pr-t pr-g"><tr><th>지보패턴 <span class="hint">(작업내용 입력의 시공 TYPE)</span></th><th>굴진 구분</th><th>구분</th>${WK.map(([, n]) => `<th>${n}<br><span class="hint">원/m</span></th>`).join('')}<th>m당 합계</th><th></th></tr>`;
+    // 단가 묶음 (패턴별 연장 엑셀과 같은 칸)
+    const gTypes = [...new Set(C.groups.map(gKey).filter(Boolean))];
+    h += `<div class="card"><h2>💰 단가 묶음 — 패턴별 연장 · m당 기성 단가 <span class="hint">지보 패턴 · 단면 · 발파 패턴 · 굴진방향 · 구분 · 선형 TYPE을 '_'로 이은 이름이 TYPE이 됩니다 · 작업내용 입력의 시공 TYPE이 이 이름(또는 지보 패턴)과 같으면 굴진 m × 단가가 기성금액 · 전단면 단가를 넣으면 상반·하반은 잠깁니다</span></h2>
+      ${free.length ? `<div class="pr-free">⚠️ 단가 묶음에 없는 단위수량 TYPE ${free.length}개: ${free.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
+      <datalist id="prSpL">${[...new Set([...types, ...C.groups.map(g => gF(g).sp).filter(Boolean)])].map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+      ${GF.slice(1).map(([f]) => `<datalist id="prGL_${f}">${[...new Set(C.groups.map(g => gF(g)[f]).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join('')}</datalist>`).join('')}
+      <div class="scroll"><table class="in pr-t pr-g"><tr><th></th>${GF.map(([, n]) => `<th>${n}</th>`).join('')}<th>총연장<br><span class="hint">m</span></th><th>굴착단면</th>${WK.map(([, n]) => `<th>${n}<br><span class="hint">원/m</span></th>`).join('')}<th>m당 합계</th><th>비고</th><th></th></tr>`;
     C.groups.forEach((g, gi) => {
+      const F = gF(g), key = gKey(g), legacy = !F.sp && (g.types || []).length;
       SD.forEach((sd, si) => {
         const tot = WK.reduce((s, [w]) => s + (nv(g.p[w][si]) || 0), 0);
-        h += `<tr class="pg ${gi % 2 ? 'pg-b' : 'pg-a'}${si === 0 ? ' gtop' : ''}${si === 2 ? ' gend' : ''}" data-dl="grp|${g.id}">${si === 0 ? `<td rowspan="3" class="pr-types"><div class="pt1">${DH('grp', g.id)}<div class="tags">${g.types.map((t, ti) => `<span${types.includes(t) ? '' : ' class="old" title="단위수량에 없는 TYPE"'}>${esc(t)}<button data-gtdel="${gi}|${ti}">×</button></span>`).join('')}</div>
-            <select data-gtadd="${gi}"><option value="">+ 지보패턴 넣기</option>${types.filter(t => !g.types.includes(t)).map(t => `<option${used.has(t) ? '' : ' class="fr"'}>${esc(t)}</option>`).join('')}</select></div></td>
-          <td rowspan="3">${I(`g|${gi}|name`, g.name, 190, '예) 직선, 병렬, PD-4-1, B')}</td>` : ''}
-          <td class="c">${SDN[sd]}</td>${WK.map(([w]) => `<td>${LK(si < 2 && nv(g.p[w][2]) != null, I(`g|${gi}|p|${w}|${si}`, g.p[w][si], 92))}</td>`).join('')}<td class="n"><b>${W(tot)}</b></td>
-          ${si === 0 ? `<td rowspan="3"><button class="btn g s" data-gdel="${gi}">삭제</button></td>` : ''}</tr>`; }); });
-    h += `</table></div><div class="row" style="margin-top:8px"><button class="btn g" id="prAddG">+ 단가 묶음 추가</button><span class="hint">상반·하반·전단면 중 쓰지 않는 칸은 비워 두세요 (엑셀처럼 강지보는 상반만 넣는 식)</span></div></div>`;
+        h += `<tr class="pg ${gi % 2 ? 'pg-b' : 'pg-a'}${si === 0 ? ' gtop' : ''}${si === 2 ? ' gend' : ''}" data-dl="grp|${g.id}">${si === 0 ? `<td rowspan="3" class="dhc">${DH('grp', g.id)}</td>
+          ${GF.map(([f], fi) => `<td rowspan="3" class="gf">${`<input class="pri" data-pk="g|${gi}|f|${f}" value="${esc(F[f] || '')}" list="${fi ? 'prGL_' + f : 'prSpL'}" style="width:${({ sp: 76, sec: 86, bp: 52, dir: 62, kind: 66, line: 70 })[f]}px;text-align:center" placeholder="${fi ? '' : '지보 패턴'}" autocomplete="off">`}${fi === 0 && legacy ? `<div class="hint gold" title="예전 단가 묶음의 TYPE — 그대로 기성에 연결됨">${g.types.map(esc).join(', ')}</div>` : ''}</td>`).join('')}
+          <td rowspan="3">${I(`g|${gi}|len`, g.len, 52)}</td>` : ''}
+          <td class="c">${SDN[sd]}</td>${WK.map(([w]) => `<td>${LK(si < 2 && nv(g.p[w][2]) != null, I(`g|${gi}|p|${w}|${si}`, g.p[w][si], 80))}</td>`).join('')}<td class="n"><b>${W(tot)}</b></td>
+          ${si === 0 ? `<td rowspan="3">${I(`g|${gi}|name`, g.name, 110)}</td><td rowspan="3"><button class="btn g s" data-gdel="${gi}">삭제</button></td>` : ''}</tr>`; });
+      h += `<tr class="pg gkey ${gi % 2 ? 'pg-b' : 'pg-a'}" data-dl="grp|${g.id}"><td></td><td colspan="${GF.length + 4 + WK.length}" class="gk">TYPE: <b>${key ? esc(key) : '<span class="hint">지보 패턴을 넣어 주세요</span>'}</b>${key && C.groups.filter(x => gKey(x) === key).length > 1 ? ` <span class="hint">· 같은 TYPE ${C.groups.filter(x => gKey(x) === key).length}줄 — 기성 단가는 첫 줄을 씁니다</span>` : ''}</td></tr>`; });
+    const totLen = C.groups.reduce((s, g) => s + (nv(g.len) || 0), 0);
+    h += `</table></div><div class="row" style="margin-top:8px"><button class="btn g" id="prAddG">+ 단가 묶음 추가</button><span class="hint">총연장 합계 ${Q(totLen, 1)} m · 상반·하반·전단면 중 쓰지 않는 칸은 비워 두세요 (강지보는 상반만 넣는 식) · 새 줄은 위 줄의 단면·발파 패턴 등을 이어받습니다</span></div></div>`;
     // TYPE 작업내용
-    const extraT = Object.keys(C.typeDesc).filter(t => !types.includes(t));   // 단위수량에 없는 TYPE (직접 추가한 것)
-    h += `<div class="card"><h2>📝 TYPE별 작업내용 <span class="hint">작업일보 ‘금일 작업’ TYPE 아래 줄에 나오는 글 (비우면 “${DESC0}”)</span></h2><table class="in pr-t"><tr><th>지보패턴 (TYPE)</th><th>작업내용</th><th></th></tr>${types.map(t => `<tr><td><b>${esc(t)}</b></td><td>${I(`desc|${t}`, C.typeDesc[t] || '', 420, DESC0)}</td><td></td></tr>`).join('')}
-      ${extraT.map(t => `<tr><td><b>${esc(t)}</b> <span class="hint">직접 추가</span></td><td>${I(`desc|${t}`, C.typeDesc[t] || '', 420, DESC0)}</td><td><button class="btn g s" data-ddesc="${esc(t)}" title="삭제">✕</button></td></tr>`).join('')}
+    const extraT = Object.keys(C.typeDesc).filter(t => !gTypes.includes(t));   // 단가 묶음에 없는 TYPE (직접 추가 · 예전 TYPE)
+    h += `<div class="card"><h2>📝 TYPE별 작업내용 <span class="hint">작업일보 ‘금일 작업’ TYPE 아래 줄에 나오는 글 (비우면 “${DESC0}”)</span></h2><table class="in pr-t"><tr><th>지보패턴 (TYPE) <span class="hint">= 단가 묶음의 지보 패턴_단면_발파 패턴_굴진방향_구분_선형 TYPE</span></th><th>작업내용</th><th></th></tr>${gTypes.map(t => `<tr><td><b>${esc(t)}</b></td><td>${I(`desc|${t}`, C.typeDesc[t] || '', 420, DESC0)}</td><td></td></tr>`).join('')}
+      ${extraT.map(t => `<tr><td><b>${esc(t)}</b> <span class="hint">${groupOf(t) || unitOf(t) ? '예전 TYPE' : '직접 추가'}</span></td><td>${I(`desc|${t}`, C.typeDesc[t] || '', 420, DESC0)}</td><td><button class="btn g s" data-ddesc="${esc(t)}" title="삭제">✕</button></td></tr>`).join('')}
       <tr class="addr"><td><input class="pri" id="prNewDT" list="prDTl" style="width:170px;text-align:left" placeholder="+ TYPE 이름" autocomplete="off"><datalist id="prDTl">${(S.etcTypes || []).filter(t => t && !(t in C.typeDesc)).map(t => `<option value="${esc(t)}">`).join('')}</datalist></td><td><input class="pri" id="prNewDD" style="width:420px;text-align:left" placeholder="작업내용 (예: ${esc(DESC0)})" autocomplete="off"></td><td><button class="btn g s" id="prAddDesc">+ 추가</button></td></tr></table></div>`;
     h += `<div class="two-c">`;
     // 투입 단가
@@ -647,8 +666,8 @@
     const setN = (t, n) => { const c = cardOf(t); if (c && n) c.dataset.note = n; };
     const noDesign = onDirs.filter(k => !SD.some(sd => nv(((C.design || {})[k] || {})[sd])));
     setN('굴진 설계량', noDesign.length ? `설계량 없는 방향: ${noDesign.map(dirTitle).join(', ')}` : '');
-    const oldT = [...used].filter(t => !types.includes(t));
-    setN('단가 묶음', [free.length ? `⚠️ 굴진 구분이 없는 지보패턴 ${free.length}개` : '', oldT.length ? `단위수량에 없는 TYPE ${oldT.length}개` : ''].filter(Boolean).join(' · '));
+    const noSp = C.groups.filter(g => !gF(g).sp).length;
+    setN('단가 묶음', [`${C.groups.length}줄`, free.length ? `⚠️ 단가 묶음에 없는 단위수량 TYPE ${free.length}개` : '', noSp ? `지보 패턴 빈 줄 ${noSp}개` : ''].filter(Boolean).join(' · '));
     const noP = C.items.filter(it => it.mode !== 'lump' && nv(it.price) == null);
     setN('투입 단가', noP.length ? `단가 없는 항목 ${noP.length}개` : '');
     const noE = C.etc.filter(e => nv(e.price) == null);
@@ -661,7 +680,12 @@
     else if (k[0] === 'base') C.base[k[1]] = num ?? 0;
     else if (k[0] === 'design') { C.design[k[1]] = C.design[k[1]] || {}; C.design[k[1]][k[2]] = num; }
     else if (k[0] === 'desc') { if (txt) C.typeDesc[k.slice(1).join('|')] = txt; else delete C.typeDesc[k.slice(1).join('|')]; }
-    else if (k[0] === 'g') { const g = C.groups[+k[1]]; if (k[2] === 'name') g.name = txt; else g.p[k[3]][+k[4]] = num; }
+    else if (k[0] === 'g') { const g = C.groups[+k[1]];
+      if (k[2] === 'name') g.name = txt;   // 비고
+      else if (k[2] === 'len') g.len = num;
+      else if (k[2] === 'f') { const old = gKey(g); gF(g)[k[3]] = txt.slice(0, 40); const nk = gKey(g);
+        if (old && nk && old !== nk && C.typeDesc[old] != null && C.typeDesc[nk] == null) { C.typeDesc[nk] = C.typeDesc[old]; delete C.typeDesc[old]; } }   // 이름이 바뀌면 작업내용도 따라감
+      else g.p[k[3]][+k[4]] = num; }
     else if (k[0] === 'e') { const e = C.etc[+k[1]]; e[k[2]] = k[2] === 'price' ? num : txt; }
     else if (k[0] === 'i') { const it = C.items[+k[1]], f2 = k[2];
       if (f2 === 'name') { if (!txt) return renderPrice(); const L = C.items.filter(x => x.cat === it.cat), j = L.indexOf(it), old = it.name.trim(); for (let x = j; x < L.length && L[x].name.trim() === old; x++) L[x].name = txt.slice(0, 60); }
@@ -710,7 +734,7 @@
     if (ds.edel != null) { if (confirm('이 보조공법 및 기타 항목을 삭제할까요? 지난 날짜 기성에서도 빠집니다.')) { DR.C.etc.splice(+ds.edel, 1); saveContract(); renderPrice(); } return; }
     if (ds.gdel != null) { if (confirm('이 단가 묶음을 삭제할까요? 이 묶음의 TYPE은 기성에서 빠집니다.')) { DR.C.groups.splice(+ds.gdel, 1); saveContract(); renderPrice(); } return; }
     if (ds.gtdel) { const [gi, ti] = ds.gtdel.split('|').map(Number); DR.C.groups[gi].types.splice(ti, 1); saveContract(); return renderPrice(); }
-    if (t.id === 'prAddG') { DR.C.groups.push({ id: uid(), name: '', types: [], p: Object.fromEntries(WK.map(([w]) => [w, [null, null, null]])) }); saveContract(); return renderPrice(); }
+    if (t.id === 'prAddG') { DR.C.groups.push({ id: uid(), name: '', types: [], f: { ...gF(DR.C.groups[DR.C.groups.length - 1] || {}) , sp: '' }, len: null, p: Object.fromEntries(WK.map(([w]) => [w, [null, null, null]])) }); saveContract(); return renderPrice(); }
     if (t.id === 'prAddE') { DR.C.etc.push({ id: uid(), name: '새 항목', unit: '', price: null }); saveContract(); return renderPrice(); }
     if (t.id === 'drPrev') return moveDate(-1);
     if (t.id === 'drNext') return moveDate(1);

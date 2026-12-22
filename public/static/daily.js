@@ -145,7 +145,7 @@
         if (!g) { const t = c[sd].type || '(TYPE 없음)'; miss[t] = (miss[t] || 0) + a; return; }
         len[`${g.id}|${sd}`] = (len[`${g.id}|${sd}`] || 0) + a;
         if (sd !== 'l' && c[sd].plan > 0) bl[`${g.id}|${k}`] = (bl[`${g.id}|${k}`] || 0) + a / c[sd].plan;
-        WK.forEach(([w]) => { const u = nv(g.p[w][SD.indexOf(sd)]); if (u == null) return; const key = `${g.id}|${w}|${sd}`; m[key] = (m[key] || 0) + a; direct += u * a; }); }); });
+        WK.forEach(([w]) => { const u = nv(g.p[w][SD.indexOf(sd)]), key = `${g.id}|${w}|${sd}`; m[key] = (m[key] || 0) + a; if (u != null) direct += u * a; }); }); });   // 단가가 비어도 수량 누계는 관리
     const etc = {}; if (rep) DR.C.etc.filter(etcOn).forEach(e => { const q = nv(rep.etc[e.id]); if (q) { etc[e.id] = q; const v = (nv(e.price) || 0) * q; direct += v; etcAmt += v; } });
     const ind = Math.round(direct * (nv(DR.C.rates.ind) || 0) / 100);
     return { m, miss, len, bl, etc, etcAmt, direct, ind, total: direct + ind };
@@ -327,7 +327,8 @@
     const active = C.groups.filter(g => gLen(g, A.gi.len) > 0), idle = C.groups.filter(g => !active.includes(g));   // 하루라도 굴진한 굴진 구분은 모두 (누계 확인)
     const gAmt = (g, o) => Object.entries(o).filter(([k]) => k.startsWith(g.id + '|')).reduce((t, [k, v]) => { const [, w, sd] = k.split('|'); return t + (nv(g.p[w][SD.indexOf(sd)]) || 0) * v; }, 0);
     active.forEach(g => {
-      const lines = []; WK.forEach(([w, wn]) => SD.forEach((sd, si) => { const u = nv(g.p[w][si]); if (u != null) lines.push({ w, wn, sd, u }); }));
+      const anyP = SD.map((sd, si) => WK.some(([w]) => nv(g.p[w][si]) != null));   // 그 굴착면에 단가가 하나도 없으면(단가 미입력) 모든 공종 줄로 수량 누계를 보여 줌 (금액은 -)
+      const lines = []; WK.forEach(([w, wn]) => SD.forEach((sd, si) => { const u = nv(g.p[w][si]); if (u != null || !anyP[si]) lines.push({ w, wn, sd, u }); }));
       // 엑셀처럼: 묶음 이름, 굴진장 ○M (연장 ○M) 방향-○회발파 — TYPE·굴진·발파는 작업내용 입력에서
       const useT = [...new Set(dirsOn().flatMap(k => Object.keys(S.dirs[k].days).filter(x => x <= d).flatMap(x => { const c = dayCalc(k, x); return SD.filter(sd => (+c[sd].act || 0) > 0 && groupOf(c[sd].type) === g).map(sd => c[sd].type); })))];
       const un = unitOf(useT[0]), advM = un ? (nv(un.adv[0]) ?? nv(un.adv[2])) : null, lenU = (A.gi.len[`${g.id}|u`] || 0) + (A.gi.len[`${g.id}|f`] || 0);
@@ -336,7 +337,7 @@
       WK.forEach(([w, wn]) => { const ls = lines.filter(x => x.w === w && ((A.gi.m[`${g.id}|${w}|${x.sd}`] || 0) > 0 || (T.g.m[`${g.id}|${w}|${x.sd}`] || 0) > 0));   // 굴진량이 없는 줄(빈 칸)은 숨김
         ls.forEach((x, i) => { const key = `${g.id}|${w}|${x.sd}`, today = T.g.m[key] || 0, cum = A.gi.m[key] || 0, mp = A.gi.mp[key] || 0, mm = A.gi.mm[key] || 0, gn = `g${GN.length}`; GN.push(gn);
           L += `<tr>${i === 0 ? `<td class="lb" rowspan="${ls.length}">${wn}</td>` : ''}<td class="c">${SDN[x.sd]}</td><td class="c">m</td><td class="n"${XA(gn + 'u', '', NW, x.u)}>${Wz(x.u)}</td>
-            <td class="n"${XA(gn + 'p', '', '#,##0.0;-#,##0.0;', mp)}>${Q(mp)}</td><td class="n"${XA(gn + 'm', '', '#,##0.0;-#,##0.0;', mm)}>${Q(mm)}</td><td class="n au td"${XA(gn + 't', '', '#,##0.0;-#,##0.0;', today)}>${Q(today)}</td><td class="n"${XA(gn + 'c', `={${gn}p}+{${gn}m}+{${gn}t}`, '#,##0.0;-#,##0.0;')}>${Q(cum)}</td><td class="n b"${XA(gn + 'a', `={${gn}u}*{${gn}t}`, NW)}>${W(x.u * today)}</td><td class="n"${XA(gn + 'b', `={${gn}u}*{${gn}c}`, NW)}>${W(x.u * cum)}</td></tr>`; }); });
+            <td class="n"${XA(gn + 'p', '', '#,##0.0;-#,##0.0;', mp)}>${Q(mp)}</td><td class="n"${XA(gn + 'm', '', '#,##0.0;-#,##0.0;', mm)}>${Q(mm)}</td><td class="n au td"${XA(gn + 't', '', '#,##0.0;-#,##0.0;', today)}>${Q(today)}</td><td class="n"${XA(gn + 'c', `={${gn}p}+{${gn}m}+{${gn}t}`, '#,##0.0;-#,##0.0;')}>${Q(cum)}</td><td class="n b"${XA(gn + 'a', `={${gn}u}*{${gn}t}`, NW)}>${W((x.u || 0) * today)}</td><td class="n"${XA(gn + 'b', `={${gn}u}*{${gn}c}`, NW)}>${W((x.u || 0) * cum)}</td></tr>`; }); });
     });
     if (!active.length && C.groups.length) L += `<tr><td colspan="10" class="c hint">아직 굴진한 지보패턴이 없습니다 (작업내용 입력 기준)</td></tr>`;
     const idleAmt = idle.reduce((t, g) => t + gAmt(g, A.gi.m), 0);
@@ -354,9 +355,7 @@
     const rInd = nv(C.rates.ind) || 0;
     L += `<tr class="sub"><td colspan="8">보조공법 및 기타 소계</td><td class="n"${XA('esa', sumF(EN.map(x => x + 'a')), NW, EN.length ? null : 0)}>${Wz(T.g.etcAmt)}</td><td class="n"${XA('esb', sumF(EN.map(x => x + 'b')), NW, EN.length ? null : 0)}>${Wz(A.gi.etcAmt)}</td></tr>
       <tr class="sub"><td colspan="8">합 &nbsp; &nbsp; 계</td><td class="n"${XA('gda', '={gsa}+{esa}', NW)}>${Wz(T.g.direct)}</td><td class="n"${XA('gdb', '={gsb}+{esb}', NW)}>${Wz(A.gi.direct)}</td></tr>
-</table>
-      <table class="dr dr-gi dr-ind"><colgroup><col style="width:56px"><col style="width:40px"><col style="width:30px"><col style="width:66px"><col style="width:52px"><col style="width:42px"><col style="width:42px"><col style="width:42px"><col style="width:76px"><col style="width:90px"></colgroup>
-      <tr><td class="sec" colspan="10">3. 간 접 공 사 비 ( ${rInd}% )</td></tr>
+      <tr class="sec2"><td colspan="10">간접공사비 ( ${rInd}% )</td></tr>
       <tr class="sub"><td colspan="8">소 &nbsp; &nbsp; 계</td><td class="n"${XA('gia', `=ROUND({gda}*${rInd}/100,0)`, NW)}>${Wz(T.g.ind)}</td><td class="n"${XA('gib', '', NW, A.gi.ind)}>${Wz(A.gi.ind)}</td></tr>
       <tr class="tot"><td colspan="8">ⓐ 기 성 금 액 &nbsp; 합 계</td><td class="n"${XA('gta', '={gda}+{gia}', NW)}>${Wz(T.g.total)}</td><td class="n"${XA('gtb', '={gdb}+{gib}', NW)}>${Wz(A.gi.total)}</td></tr></table>`;
 
@@ -370,7 +369,7 @@
     const wSpec = Math.min(72, Math.max(34, ...C.items.map(it => tw(it.spec, 0) + 12))); sp.remove();
     const wX = master ? 26 : 0, wFix = 34 + wX + wName + wSpec + 26 + 60 + 38 * 3, wAmt = Math.max(64, Math.floor((634 - wFix) / 3));
     let Rt = `<table class="dr dr-tu"><colgroup><col style="width:34px">${master ? `<col class="xcol" style="width:${wX}px">` : ''}<col class="ncol" style="width:${wName}px;--w:${wName}px"><col class="scol" style="width:${wSpec}px;--w:${wSpec}px"><col style="width:26px"><col style="width:60px">${'<col style="width:38px">'.repeat(3)}${`<col style="width:${wAmt}px">`.repeat(3)}</colgroup>
-      <tr><td class="sec" colspan="${master ? 12 : 11}">4. 투 &nbsp; 입 &nbsp; 비 <span class="xh">— 규격·수량·단가는 💰 도급금액의 투입 단가와 연결</span></td></tr>
+      <tr><td class="sec" colspan="${master ? 12 : 11}">3. 투 &nbsp; 입 &nbsp; 비 <span class="xh">— 규격·수량·단가는 💰 도급금액의 투입 단가와 연결</span></td></tr>
       <tr><td class="hd" rowspan="2">구분</td><td class="hd" rowspan="2"${master ? ' colspan="2"' : ''}>항 목</td><td class="hd" rowspan="2">규 격</td><td class="hd" rowspan="2">수량</td><td class="hd" rowspan="2">단 가</td><td class="hd" colspan="3">투 입 수 량</td><td class="hd" colspan="3">투 입 금 액</td></tr>
       <tr><td class="hd">전일</td><td class="hd td">금일</td><td class="hd">누계</td><td class="hd">전 일</td><td class="hd td">금 일</td><td class="hd">누 계</td></tr>`;
     const TN = [];   // 엑셀 수식용 투입 줄 이름
@@ -421,7 +420,7 @@
     if (!DR.date) DR.date = iso(new Date());
     Object.keys(DR.cyc).forEach(x => { if (x.endsWith('|' + DR.date)) delete DR.cyc[x]; });   // 사이클 타임에서 스티커를 고쳤을 수 있으니 이 날짜는 다시 읽음
     await loadCycle([DR.date]);
-    const dEl = document.getElementById('drDate'); dEl.value = DR.date;
+    const dEl = document.getElementById('drDate'); dEl.value = DR.date; periodLabelFor(DR.date, document.getElementById('drMon'), document.getElementById('drPC'));
     document.getElementById('drToday').classList.toggle('on', DR.date === iso(new Date()));
     const _ae = document.activeElement, keep = (_ae && _ae.dataset) ? (_ae.dataset.dk || _ae.dataset.rk || null) : null;
     const { html, saved } = buildDaily(false);
@@ -780,6 +779,8 @@
     if (t.id === 'drPrev') return moveDate(-1);
     if (t.id === 'drNext') return moveDate(1);
     if (t.id === 'drToday') return moveDate(0);
+    if (t.id === 'drPM' || t.id === 'drPN') { DR.date = periodJump(DR.date, t.id === 'drPM' ? -1 : 1); return renderDaily(); }
+    if (t.id === 'drPC') { DR.date = periodNowDate(); return renderDaily(); }
     if (t.id === 'drPrint') { document.body.classList.add('pr-daily'); window.print(); return; }
     if (t.id === 'drXlsOpen') return openXls();
     if (t.id === 'dxClose') return closeXls();
@@ -890,8 +891,16 @@
       sheet: sheetName(DR.date), file: `작업일보_${safeName(S.siteName)}_${DR.date}.xlsx` });
   }
   // 관리 기간(월 마감일 다음날 ~ 다음 마감일)마다 저장된 작업일보 날짜
+  // 엑셀로 내보낼 날짜: 첫 기록일(작업일보 저장 또는 작업내용 입력)부터 오늘까지 매일 — 기성금액이 0원이거나 아직 저장 안 한 날도 한 장씩
+  function repDates() {
+    const rec = [...Object.keys(DR.R), ...dirsOn().flatMap(k => Object.keys(S.dirs[k].days || {}))].sort();
+    if (!rec.length) return [];
+    const out = [], end = [iso(new Date()), rec[rec.length - 1]].sort()[1];
+    for (let x = rec[0], g = 0; x <= end && g < 4000; x = addDays(x, 1), g++) out.push(x);
+    return out;
+  }
   function repPeriods() {
-    const G = {}; Object.keys(DR.R).sort().forEach(x => { const p = periodContaining(x); (G[p.start] = G[p.start] || { start: p.start, end: addDays(p.start, p.days - 1), month: periodMonth(p.start, p.days), dates: [] }).dates.push(x); });
+    const G = {}; repDates().forEach(x => { const p = periodContaining(x); (G[p.start] = G[p.start] || { start: p.start, end: addDays(p.start, p.days - 1), month: periodMonth(p.start, p.days), dates: [] }).dates.push(x); });
     return G;
   }
   const fdm = d => d.slice(5).replace('-', '/');
@@ -899,10 +908,10 @@
     const G = repPeriods(), cur = periodStartOf(DR.date), c = G[cur], keys = Object.keys(G).sort().reverse();
     const pc = periodContaining(DR.date), ce = addDays(pc.start, pc.days - 1);
     document.getElementById('dxDay').textContent = `${DR.date} (${WD[parse(DR.date).getDay()]}) 한 장`;
-    document.getElementById('dxMon').textContent = `${monthLabel(periodMonth(pc.start, pc.days))} (${fdm(pc.start)}~${fdm(ce)}) — ${c ? `저장된 ${c.dates.length}일, 시트 ${c.dates.length}장` : '저장된 작업일보 없음'}`;
+    document.getElementById('dxMon').textContent = `${monthLabel(periodMonth(pc.start, pc.days))} (${fdm(pc.start)}~${fdm(ce)}) — ${c ? `${c.dates.length}일 (저장 ${c.dates.filter(x => DR.R[x]).length}일 · 기성 0원·미저장 날도 포함), 시트 ${c.dates.length}장` : '작업일보 기록 없음'}`;
     document.getElementById('drXlsM').disabled = !c;
     const sel = document.getElementById('dxMonth'), prev = keys.find(k => k < cur);
-    sel.innerHTML = keys.length ? keys.map(k => `<option value="${k}"${k === (prev || (G[cur] ? cur : keys[0])) ? ' selected' : ''}>${monthLabel(G[k].month)}${k === cur ? ' (당월)' : k === prev ? ' (전월)' : ''} · ${fdm(G[k].start)}~${fdm(G[k].end)} · ${G[k].dates.length}일</option>`).join('') : '<option value="">저장된 작업일보 없음</option>';
+    sel.innerHTML = keys.length ? keys.map(k => `<option value="${k}"${k === (prev || (G[cur] ? cur : keys[0])) ? ' selected' : ''}>${monthLabel(G[k].month)}${k === cur ? ' (당월)' : k === prev ? ' (전월)' : ''} · ${fdm(G[k].start)}~${fdm(G[k].end)} · ${G[k].dates.length}일</option>`).join('') : '<option value="">작업일보 기록 없음</option>';
     sel.disabled = !keys.length; document.getElementById('drXlsSel').disabled = !keys.length;
     document.getElementById('dxState').textContent = '';
     xlsNameReset('drXlsModal', `작업일보_${safeName(S.siteName)}_${DR.date}.xlsx 처럼 자동`);
@@ -912,8 +921,8 @@
   document.addEventListener('click', e => { if (e.target && e.target.id === 'drXlsModal') closeXls(); });
   document.addEventListener('keydown', e => { const m = document.getElementById('drXlsModal'); if (e.key === 'Escape' && m && !m.hidden && document.getElementById('modal').hidden) closeXls(); });
   async function exportMonth(start, btn) {
-    const ps = start || periodStartOf(DR.date), dates = Object.keys(DR.R).filter(x => x >= ps && x <= addDays(ps, 40) && periodStartOf(x) === ps).sort();
-    if (!dates.length) { toast('이 관리 기간에 저장된 작업일보가 없습니다.'); return; }
+    const ps = start || periodStartOf(DR.date), dates = repDates().filter(x => periodStartOf(x) === ps);
+    if (!dates.length) { toast('이 관리 기간에 작업일보 기록이 없습니다.'); return; }
     const keep = DR.date;
     await loadCycle(dates);
     return xlsxFromHtml({ btn: btn || document.getElementById('drXlsM'), hostClass: 'dr-host', root: '.dr-sheet', collect: drCollect, orientation: 'portrait', onePage: true,

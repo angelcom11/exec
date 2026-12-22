@@ -622,7 +622,7 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
 <!-- ============================== 6 ============================== -->
 <section id="units">
   <h2>💰 7. 도급금액 및 단위수량 <span style="font-size:13px;font-weight:400;color:var(--mute)">(현장 관리자 편집)</span></h2>
-  <p>위쪽은 <b>도급금액</b>(관리자만 보임) — 굴진 설계량, 단가 묶음, TYPE별 작업내용, 투입 단가. 아래쪽은 <b>단위수량</b> — TYPE별 기준 수량, 기타 작업, 보조공법 및 기타. 표마다 <span class="btnx">⬇️ CSV 내보내기</span> · <span class="btnx">📂 CSV 불러오기</span>가 있어 엑셀에서 고쳐 한 번에 바꿀 수 있습니다.</p>
+  <p>한 화면에 굴진 설계량, 단가 묶음, 투입 단가(도급금액 — 관리자만 보임)와 <b>📐 단위수량 · 작업내용</b>, 기타 작업, 보조공법 및 기타가 차례로 나옵니다. 표마다 <span class="btnx">⬇️ CSV 내보내기</span> · <span class="btnx">📂 CSV 불러오기</span>가 있어 엑셀에서 고쳐 한 번에 바꿀 수 있습니다.</p>
   <h3 id="price-groups">💰 단가 묶음 (패턴별 연장)</h3>
   <div class="guide">
     <figure class="shot"><a href="/static/help/price.webp?v=120" target="_blank" rel="noopener"><img src="/static/help/price.webp?v=120" alt="단가 묶음 화면 예제" width="1400" height="879" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
@@ -633,7 +633,7 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
       <li><i>4</i><span><b>TYPE 이름</b> — 여섯 칸을 ‘_’로 이은 이름. 예) <code>PD-4-1_도심/곡선_B_일방향_본선-1_TYPE-2</code>. 작업내용 입력의 시공 TYPE 목록 맨 위에 나옵니다.</span></li>
       <li><i>5</i><span><span class="btnx">+ 단가 묶음 추가</span> — 새 줄은 위 줄의 단면·발파 패턴 등을 이어받습니다. ⠿로 순서를 옮깁니다.</span></li>
       <li><i>6</i><span><b>CSV</b> — 열이 ‘패턴별 연장’ 엑셀과 같습니다. 엑셀을 CSV로 저장해 그대로 불러오면 됩니다.</span></li>
-      <li><i>7</i><span><b>📝 TYPE별 작업내용</b> — TYPE 이름마다 작업일보 ‘금일 작업’ 아래 줄에 나오는 글. 비우면 “측량, 굴착, 발파, 버력처리및운반, S/C, R/B”.</span></li>
+      <li><i>7</i><span><b>📝 작업내용</b> — 이제 <a href="#units-desc">📐 단위수량 · 작업내용</a> 표의 맨 오른쪽(삭제 버튼 앞) 칸에서 TYPE마다 넣습니다. 작업일보 ‘금일 작업’ 아래 줄에 나오는 글이고, 비우면 “측량, 굴착, 발파, 버력처리및운반, S/C, R/B”.</span></li>
     </ol>
   </div>
   <ul>
@@ -656,19 +656,25 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
       <li><i>5</i><span><span class="btnx">+ 기타 작업 추가</span>. 아래쪽에는 <b>보조공법</b>(공법명·약어) 표가 있습니다.</span></li>
     </ol>
   </div>
-  <h3>단위수량 (TYPE별 1회 굴진 기준)</h3>
+  <h3 id="units-desc">📐 단위수량 · 작업내용 (TYPE별 1회 굴진 기준)</h3>
+  <p>예전의 ‘TYPE별 작업내용’ 표와 ‘단위수량’ 표를 하나로 합쳤습니다. 줄마다 <b>지보패턴 (TYPE)</b> = 단가 묶음의 지보 패턴_단면_발파 패턴_굴진방향_구분_선형 TYPE이고, 굴진장·숏크리트·락볼트 다음, 삭제 버튼 앞에 <b>작업내용</b> 칸이 있습니다(작업내용 칸은 관리자만 보임).</p>
+  <ul>
+    <li><b>단가 묶음 TYPE 줄</b>(굵은 글씨) — 단가 묶음을 만들면 자동으로 생깁니다. 이름은 단가 묶음에서 고치고, 여기서는 수량·작업내용만 넣습니다. 비워 둔 칸에는 이름이 같은 예전 TYPE(‘_’를 ‘,’로 바꾼 이름, 예: PHT-3_B → PHT-3,B)이나 같은 지보 패턴의 값이 <b>회색 글씨</b>로 보이고 그 값으로 계산합니다. <span class="btnx">비우기</span>는 이 줄의 수량·작업내용만 지웁니다.</li>
+    <li><b>예전 · 직접 추가 TYPE</b> — 단가 묶음에 없는 이름(예전에 쓰던 PHT-3,B, 기계굴착 등)은 구분 줄 아래에 나오고, 이름을 고치거나 <span class="btnx">삭제</span>할 수 있습니다.</li>
+  </ul>
   <div class="tw"><table>
     <tr><th>항목</th><th>단위</th><th>쓰이는 곳</th></tr>
     <tr><td>굴진장 상반·하반·전단면</td><td>m</td><td>작업내용 입력의 계획 굴진 자동값</td></tr>
     <tr><td>숏크리트 상반·하반·전단면</td><td>m³/m</td><td>S/C 설계 = 이 값 × 계획 굴진</td></tr>
     <tr><td>락볼트 상반·하반·전단면</td><td>개/일</td><td>R/B 설계 (굴진이 있는 날만)</td></tr>
+    <tr><td>작업내용</td><td>글</td><td>작업일보 ‘금일 작업’·‘명일 작업’ TYPE 아래 줄</td></tr>
   </table></div>
   <p><b>상반·하반</b>은 반씩 나눠서 굴진할 때, <b>전단면</b>은 전체 면을 한 번에 굴진할 때 쓰는 1회 굴진 기준값입니다. 같은 TYPE에서 상반·하반과 전단면을 모두 쓸 수도 있습니다.</p>
   <p><span class="btnx">+ TYPE 추가</span>로 줄을 늘리고 <span class="btnx">삭제</span>로 지웁니다. TYPE 이름을 바꾸면 <b>기존 일일 기록의 TYPE도 함께 바꿀지</b> 묻습니다.</p>
   <h3>CSV 내보내기 · 불러오기</h3>
   <ul>
     <li><span class="btnx">⬇️ CSV 내보내기</span> — TYPE 표를 CSV로 받습니다. 작업자도 받을 수 있습니다.</li>
-    <li><span class="btnx">📂 CSV 불러오기</span> — CSV 내용으로 <b>표 전체를 바꿉니다</b>. 열 순서: TYPE, 굴진장 상반·하반·전단면, 숏크리트 상반·하반·전단면, 락볼트 상반·하반·전단면 (첫 줄은 제목). 기존 2열 CSV도 그대로 불러올 수 있고, 비어 있는 전단면 칸은 입력하지 않은 것으로 봅니다.</li>
+    <li><span class="btnx">📂 CSV 불러오기</span> — CSV 내용으로 <b>표 전체를 바꿉니다</b>. 열 순서: 지보패턴 (TYPE), 굴진장 상반·하반·전단면, 숏크리트 상반·하반·전단면, 락볼트 상반·하반·전단면, 작업내용 (첫 줄은 제목 · 작업내용 열은 관리자만). 단가 묶음 TYPE에 작업내용만 넣은 줄도 됩니다. 기존 2열 CSV도 그대로 불러올 수 있고, 비어 있는 전단면 칸은 입력하지 않은 것으로 봅니다.</li>
   </ul>
   <div class="note"><b>ℹ️</b>TYPE이 비었거나 중복이거나 숫자가 아닌 값이 있으면 줄 번호를 알려 주고 아무것도 바꾸지 않습니다. 작업내용 입력에서 쓰고 있는 TYPE이 CSV에 없으면, 그 날짜의 설계량이 0이 된다는 경고가 나옵니다.</div>
   <h3>기타 작업 (굴진 0)</h3>

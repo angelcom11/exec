@@ -89,7 +89,8 @@
   function saveContract() {
     clearTimeout(cT); setSaveState('저장 중…');
     cT = setTimeout(async () => {
-      try { const r = await GTX.api('PUT', '/api/daily/contract', { contract: DR.C }); DR.fresh = false; syncPtypes(); setSaveState('✅ 도급금액 저장됨 ' + new Date().toLocaleTimeString('ko-KR')); }
+      try { const r = await GTX.api('PUT', '/api/daily/contract', { contract: DR.C }); DR.fresh = false; const pk0 = JSON.stringify(S.ptypes || []); syncPtypes(); if (JSON.stringify(S.ptypes) !== pk0 && typeof renderUnits === 'function') renderUnits();   // 단가 묶음 TYPE이 바뀌면 단위수량 표 줄도
+        setSaveState('✅ 도급금액 저장됨 ' + new Date().toLocaleTimeString('ko-KR')); }
       catch (e) { setSaveState('⚠️ 도급금액 저장 실패 — ' + e.message, true); }
     }, 500);
   }
@@ -502,8 +503,7 @@
       const title = h2 ? [...h2.childNodes].filter(n => !(n.classList && (n.classList.contains('hint') || n.classList.contains('prn')))).map(n => n.textContent).join('').split(' — ')[0].trim() : key;
       const note = c.dataset.note || '';
       if (h2) { h2.querySelector('.prn')?.remove(); if (note) h2.insertAdjacentHTML('beforeend', `<span class="prn">${esc(note)}</span>`); }
-      const isU = !c.closest('#prSheet');
-      nav.insertAdjacentHTML('beforeend', `${isU && !nav.querySelector('.u') ? '<span class="sep u">📐 단위수량</span>' : ''}<a href="#pr-${key}" data-prgo="${key}"${note ? ' class="has"' : ''}>${esc(title)}${note ? `<i>${esc(note)}</i>` : ''}</a>`); });
+      nav.insertAdjacentHTML('beforeend', `<a href="#pr-${key}" data-prgo="${key}"${note ? ' class="has"' : ''}>${esc(title)}${note ? `<i>${esc(note)}</i>` : ''}</a>`); });
     tab.prepend(nav);
   }
   document.addEventListener('click', e => { const a = e.target.closest('[data-prgo]'); if (!a) return; e.preventDefault();
@@ -593,11 +593,6 @@
           return { id, name: g.name, types: o ? o.types || [] : [], f: g.f, len: g.len, p: g.p }; });
         C.groups.forEach(g => { const k = gKey(g); if (k && C.typeDesc[k] == null) C.typeDesc[k] = DESC0; });   // 새 TYPE의 작업내용은 기본 글
         return done(`단가 묶음 ${out.length}줄을 불러왔습니다.`); } });
-    csvTools(card('TYPE별 작업내용'), { key: 'desc', file: 'TYPE별작업내용', head: ['지보패턴 (TYPE)', '작업내용'],
-      rows: () => { const t = [...new Set(C.groups.map(gKey).filter(Boolean))]; return [...t, ...Object.keys(C.typeDesc).filter(x => !t.includes(x))].map(x => [x, C.typeDesc[x] || '']); },
-      apply: rows => { const m = {}; rows.forEach((r, i) => { if (!r[0]) throw new Error(`${i + 2}행: 지보패턴이 비어 있습니다.`); if (r[1]) m[r[0].slice(0, 100)] = r[1].slice(0, 200); });
-        if (!confirm(`TYPE별 작업내용을 CSV의 ${Object.keys(m).length}개로 바꿀까요?`)) return '취소되었습니다.';
-        C.typeDesc = m; return done(`작업내용 ${Object.keys(m).length}개를 불러왔습니다.`); } });
     csvTools(card('투입 단가'), { key: 'items', file: '투입단가', head: ['구분', '항목 이름', '규격', '수량', '계산 방식', '단가 / 월 금액 (원)', '일수'], hint: '계산 방식: 일대·월대(노무비는 일급·월급)·금액 직접·식대',
       rows: () => C.items.map(it => [CATS.find(c => c[0] === it.cat)[1], it.name, it.spec || '', it.qty ?? '', it.cat === 'lab' && (it.mode === 'day' || it.mode === 'month') ? MODE_CSV[it.mode].replace('대', '급') : MODE_CSV[it.mode], it.price ?? '', it.mode === 'month' ? it.days ?? '' : '']),
       apply: rows => {
@@ -657,11 +652,7 @@
       h += `<tr class="pg gkey ${gi % 2 ? 'pg-b' : 'pg-a'}" data-dl="grp|${g.id}"><td></td><td colspan="${GF.length + 5 + WK.length}" class="gk">TYPE: <b>${key ? esc(key) : '<span class="hint">지보 패턴을 넣어 주세요</span>'}</b>${key && C.groups.filter(x => gKey(x) === key).length > 1 ? ` <span class="hint">· 같은 TYPE ${C.groups.filter(x => gKey(x) === key).length}줄 — 기성 단가는 첫 줄을 씁니다</span>` : ''}</td></tr>`; });
     const totLen = C.groups.reduce((s, g) => s + (nv(g.len) || 0), 0);
     h += `</table></div><div class="row" style="margin-top:8px"><button class="btn g" id="prAddG">+ 단가 묶음 추가</button><span class="hint">총연장 합계 ${Q(totLen, 1)} m · 상반·하반·전단면 중 쓰지 않는 칸은 비워 두세요 (강지보는 상반만 넣는 식) · 새 줄은 위 줄의 단면·발파 패턴 등을 이어받습니다</span></div></div>`;
-    // TYPE 작업내용
-    const extraT = Object.keys(C.typeDesc).filter(t => !gTypes.includes(t));   // 단가 묶음에 없는 TYPE (직접 추가 · 예전 TYPE)
-    h += `<div class="card"><h2>📝 TYPE별 작업내용 <span class="hint">작업일보 ‘금일 작업’ TYPE 아래 줄에 나오는 글 (비우면 “${DESC0}”)</span></h2><table class="in pr-t"><tr><th>지보패턴 (TYPE) <span class="hint">= 단가 묶음의 지보 패턴_단면_발파 패턴_굴진방향_구분_선형 TYPE</span></th><th>작업내용</th><th></th></tr>${gTypes.map(t => `<tr><td><b>${esc(t)}</b></td><td>${I(`desc|${t}`, C.typeDesc[t] || '', 420, DESC0)}</td><td></td></tr>`).join('')}
-      ${extraT.map(t => `<tr><td><b>${esc(t)}</b> <span class="hint">${groupOf(t) || unitOf(t) ? '예전 TYPE' : '직접 추가'}</span></td><td>${I(`desc|${t}`, C.typeDesc[t] || '', 420, DESC0)}</td><td><button class="btn g s" data-ddesc="${esc(t)}" title="삭제">✕</button></td></tr>`).join('')}
-      <tr class="addr"><td><input class="pri" id="prNewDT" list="prDTl" style="width:170px;text-align:left" placeholder="+ TYPE 이름" autocomplete="off"><datalist id="prDTl">${(S.etcTypes || []).filter(t => t && !(t in C.typeDesc)).map(t => `<option value="${esc(t)}">`).join('')}</datalist></td><td><input class="pri" id="prNewDD" style="width:420px;text-align:left" placeholder="작업내용 (예: ${esc(DESC0)})" autocomplete="off"></td><td><button class="btn g s" id="prAddDesc">+ 추가</button></td></tr></table></div>`;
+    // TYPE별 작업내용은 단위수량 표(📐 단위수량 · 작업내용)에서 함께 입력 — app.html renderUnits
     h += `<div class="two-c">`;
     // 투입 단가
     h += `<div class="card"><h2>🧾 투입 단가 <span class="hint">작업일보 투입금액의 항목 — 여기서 추가·삭제하면 작업일보에도 바로 반영</span></h2>`;
@@ -687,7 +678,7 @@
     const noP = C.items.filter(it => it.mode !== 'lump' && nv(it.price) == null);
     setN('투입 단가', noP.length ? `단가 없는 항목 ${noP.length}개` : '');
     const noE = C.etc.filter(e => nv(e.price) == null);
-    priceCsv(host); renderRates(); prCards();
+    priceCsv(host); renderRates(); if (typeof renderUnits === 'function') renderUnits(); prCards();   // 단위수량 표의 작업내용 칸은 도급금액을 불러온 뒤에 나옴
   }
   function setPrice(key, raw) {
     const C = DR.C, k = key.split('|'), num = P(raw), txt = String(raw ?? '').trim();
@@ -879,5 +870,5 @@
       file: `작업일보_${safeName(S.siteName)}_${dates[0]}~${dates[dates.length - 1]}.xlsx` });
   }
 
-  DR.renderDaily = renderDaily; DR.renderPrice = renderPrice; DR.renderRates = renderRates; DR.renderAux = renderAux; DR.prCards = prCards; DR.calcAll = calcAll; DR.load = load;
+  DR.DESC0 = DESC0; DR.saveContract = saveContract; DR.renderDaily = renderDaily; DR.renderPrice = renderPrice; DR.renderRates = renderRates; DR.renderAux = renderAux; DR.prCards = prCards; DR.calcAll = calcAll; DR.load = load;
 })();

@@ -196,7 +196,7 @@
   function buildDaily(xl) {
     // 엑셀 수식: 칸 이름(data-x) · 수식(data-f, {이름}) · 숫자 서식(data-nf) — 엑셀로 내보낼 때만
     const XA = (name, f, nf, v) => xl ? ` data-x="${name}"${f ? ` data-f="${esc(f)}"` : ''}${nf ? ` data-nf="${esc(nf)}"` : ''}${v != null ? ` data-v="${v}"` : ''}` : '';
-    const NM = '#,##0.0"m";-#,##0.0"m";', NM3 = '#,##0.0"m³";-#,##0.0"m³";', NW = '#,##0;-#,##0;', NQ = '#,##0.##;-#,##0.##;', NP = '0.0%';
+    const NM = '#,##0.0"m";-#,##0.0"m";"-"', NM3 = '#,##0.0"m³";-#,##0.0"m³";"-"', NW = '#,##0;-#,##0;"-"', NQ = '#,##0.##;-#,##0.##;"-"', NP = '0.0%;-0.0%;"-"', NPR = '0.0%;[Red]-0.0%;[Red]0.0%;[Red]@';   // 투입률: 0% 이하·'-' 빨간색 (기성·투입 중 0/빈 값이면 '-')
     const sumF = list => list.length ? '=' + list.map(n => `{${n}}`).join('+') : '';
     const d = DR.date, C = DR.C, saved = !!DR.R[d], rep = repOf(d), { A, T, ps } = calcAll(d);
     const dt = parse(d), dLab = `${dt.getFullYear()}년 ${dt.getMonth() + 1}월 ${dt.getDate()}일 (${WD[dt.getDay()]})`;
@@ -207,7 +207,7 @@
     const SF = { p: ['={ycg}-{ytg}', '={yct}-{ytt}'], t: ['={gta}', '={tta}'], c: [`={gtb}${baseGi ? '+' + baseGi : ''}`, `={tty}${baseTu ? '+' + baseTu : ''}`] };
     const sumRow = (lab, a, b, cls = '', k = 'p') => { const y = { p: 'yp', t: 'yt', c: 'yc' }[k];
       return `<tr class="${cls}"><td class="lb">${lab}</td><td class="n b" colspan="3"${XA(y + 'g', SF[k][0], NW)}>${Wz(a)}</td><td class="n b" colspan="3"${XA(y + 't', SF[k][1], NW)}>${Wz(b)}</td>
-      <td class="n b ${a - b < 0 ? 'neg' : ''}" colspan="3"${XA(y + 'd', `={${y}g}-{${y}t}`, NW)}>${Wz(a - b)}</td><td class="n${a ? '' : ' na'}" colspan="2"${a || !b ? '' : ' title="기성금액이 0원이라 투입률을 계산할 수 없습니다 — 💰 도급금액의 단가 묶음 단가를 넣어 주세요"'}${XA(y + 'r', `=IF(N({${y}g})=0,IF(N({${y}t})=0,"","-"),{${y}t}/{${y}g})`, NP)}>${a ? PC(b / a) : b ? '-' : ''}</td></tr>`; };
+      <td class="n b ${a - b < 0 ? 'neg' : ''}" colspan="3"${XA(y + 'd', `={${y}g}-{${y}t}`, NW)}>${Wz(a - b)}</td><td class="n${a && b ? (b / a <= 1e-12 ? ' neg b' : '') : (!a && b ? ' na' : ' c') + ' neg'}" colspan="2"${a || !b ? '' : ' title="기성금액이 0원이라 투입률을 계산할 수 없습니다 — 💰 도급금액의 단가 묶음 단가를 넣어 주세요"'}${XA(y + 'r', `=IF(OR(N({${y}g})=0,N({${y}t})=0),"-",{${y}t}/{${y}g})`, NPR)}>${a && b ? PC(b / a) : '-'}</td></tr>`; };
     // 결재란이 늘면 요약 칸을 줄여 전체 폭(1180px)에 맞춤
     const apW = appr.length <= 5 ? 70 : Math.max(48, Math.floor(420 / appr.length)), sumW = 1180 - 34 - apW * appr.length, labW = Math.max(56, Math.round(sumW * 0.07)), cW = (sumW - labW) / 11;
     let h = `<div class="dr-sheet">
@@ -262,7 +262,7 @@
       if (x) { const span = eq ? spS : 1 + (si === Sn - 1 ? N - Sn : 0), rs = span > 1 ? ` rowspan="${span}"` : '', cls = x.lb === '소계' ? ' b' : '';
         const nD = scRows.length - 2, sn = x.ratio ? 'sr' : x.lb === '소계' ? 'ss' : `s${si}`;
         const base = f => x.lb === '소계' ? sumF([...Array(nD)].map((_, q) => `s${q}${f}`)) : '';   // 소계 = 방향 합
-        if (x.ratio) { const t = tot, R2 = (a, b) => `=IFERROR(${a}/${b},"")`;
+        if (x.ratio) { const t = tot, R2 = (a, b) => `=IFERROR(${a}/${b},"-")`;
           tr += `<td class="lb sc"${rs}>대비율</td>${`<td class="n"${rs}></td>`.repeat(8)}<td class="n b"${rs}${XA('sr1', R2('{ssaP}', '{ssdP}'), NP)}>${P1r(t.aP, t.dP)}</td><td class="n"${rs}${XA('sr2', R2('{ssaMp}', '{ssdMp}'), NP)}>${P1r(t.aMp, t.dMp)}</td><td class="n td"${rs}${XA('sr3', R2('{ssaT}', '{ssdT}'), NP)}>${P1r(t.aT, t.dT)}</td><td class="n"${rs}${XA('sr4', R2('{ssaM}', '{ssdM}'), NP)}>${P1r(t.aMp + t.aT, t.dMp + t.dT)}</td><td class="n b"${rs}${XA('sr5', R2('({ssaP}+{ssaM})', '({ssdP}+{ssdM})'), NP)}>${P1r(t.aP + t.aMp + t.aT, t.dP + t.dMp + t.dT)}</td>`; }
         else { const v = x.v, dM = v.dMp + v.dT, aM = v.aMp + v.aT, df = (a, b) => { const z = a - b; return `<span class="${z < 0 ? 'neg' : ''}">${Q1(z)}</span>`; };
           const c = (f, val, fx = '') => XA(sn + f, fx || base(f), NM3, fx || base(f) ? null : val);
@@ -420,7 +420,7 @@
     const { html, saved } = buildDaily(false);
     document.getElementById('drState').innerHTML = saved ? '✅ 저장된 작업일보' : `📝 아직 저장 안 된 날짜 — 장비·노무·경비 수량은 <b>${prevRepDate(DR.date) ? '전날 작업일보' : '도급금액의 기본 수량'}</b>에서 미리 채워 보여줍니다. 아무 칸이나 고치면 저장됩니다.`;
     document.getElementById('drDel').hidden = !saved;
-    host.innerHTML = html;
+    host.innerHTML = html; dashNil(host);
     if ([...host.querySelectorAll('.dr-top td.na')].some(t => t.textContent.trim() === '-'))   // 투입은 있는데 기성이 0원
       document.getElementById('drState').insertAdjacentHTML('beforeend', ' <span class="dr-warn">⚠️ 기성금액이 0원이라 투입률을 계산할 수 없습니다 — 💰 도급금액 및 단위수량의 <b>단가 묶음</b>에 m당 단가를 넣어 주세요.</span>');
     host.querySelectorAll('textarea.drec').forEach(t => { if (t.__autoH) return; t.__autoH = 1;
@@ -856,7 +856,24 @@
       });
     });
   }
-  const drCollect = root => { fitNums(root); outlineToday(root); return [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.closest('.noprint')); };
+  // 작업일보 표: 입력·계산 값이 0이거나 없으면 '-' (제목·이름·결재란·빈 줄은 그대로)
+  const NIL_SKIP = '.hd,.sec,.lb,.sign,.ap,.x,.noprint,.dr-title,.nm,.memo,.vt';
+  function dashNil(root) {
+    root.querySelectorAll('table.dr tr').forEach(tr => {
+      if (tr.matches('.meta') || tr.querySelector('.drNew')) return;
+      const val = td => { const i = td.querySelector('input,textarea,select'); return (i ? i.value : td.textContent).trim(); };
+      const cells = [...tr.cells].filter(td => !td.querySelector('table'));
+      if (!cells.some(td => val(td) !== '')) return;   // 빈 줄(간격)
+      cells.forEach(td => {
+        if (!td.className || td.matches(NIL_SKIP) || td.querySelector('textarea')) return;
+        const i = td.querySelector('input.dri');
+        if (i) { if (!i.value.trim() && !i.placeholder) { i.placeholder = '-'; i.classList.add('nil'); } return; }
+        const t = td.textContent.trim();
+        if (t === '' || /^-?0([.,]0+)?%?$/.test(t)) { td.textContent = '-'; td.classList.add('nil'); }
+      });
+    });
+  }
+  const drCollect = root => { dashNil(root); fitNums(root); outlineToday(root); return [...root.querySelectorAll('td,th')].filter(el => !el.querySelector('table') && !el.closest('.noprint')); };
   const sheetName = d => d.slice(5, 7) + d.slice(8, 10);
   function exportDay() {
     return xlsxFromHtml({ btn: document.getElementById('drXls'), hostClass: 'dr-host', html: buildDaily(true).html, root: '.dr-sheet', collect: drCollect, orientation: 'portrait', onePage: true,

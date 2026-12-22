@@ -755,7 +755,7 @@ table.dr td.ip textarea.drec::placeholder{color:#7f97c2;font-weight:400}
 table.dr td.lb.memo{vertical-align:middle}
 table.dr td.td{border-left:2px solid #d32f2f;border-right:2px solid #d32f2f}table.dr td.tdt{border-top:2px solid #d32f2f}table.dr td.tdb{border-bottom:2px solid #d32f2f}
 table.dr td.z,table.dr .z{color:#b7bfca}
-table.dr td.neg{color:#c62828}
+table.dr td.neg{color:#c62828}table.dr td.nil{text-align:center;color:#9aa5b4;font-weight:400}table.dr td.nil.neg{color:#c62828;font-weight:700}table.dr td.ip input.nil::placeholder{color:#9aa5b4;text-align:center}
 table.dr tr.today td{background:#fffbe8}
 table.dr tr.cum td{background:#fde4d4;font-weight:700}
 table.dr tr.today td.lb,table.dr tr.cum td.lb{background:#f5f7fa}
@@ -858,7 +858,7 @@ body.pr-daily section#tab-report{display:none!important}
   body.pr-daily .dr-sheet{zoom:1!important;transform:scale(.912);transform-origin:0 0;margin:0}body.pr-daily .dr-wrap{width:1077px;height:auto}
   body.pr-daily table.dr td{border-color:#222}body.pr-daily table.dr td.td{border-left-color:#d32f2f;border-right-color:#d32f2f}body.pr-daily table.dr td.tdt{border-top-color:#d32f2f}body.pr-daily table.dr td.tdb{border-bottom-color:#d32f2f}
   body.pr-daily table.dr td.x.noprint{display:table-cell!important;padding:0!important;border-left:0!important;border-right:0!important}body.pr-daily table.dr col.xcol{width:0!important}body.pr-daily table.dr col.ncol{width:calc(var(--w) + 16px)!important}body.pr-daily table.dr col.scol{width:calc(var(--w) + 10px)!important}body.pr-daily table.dr tr.add{display:table-row!important}body.pr-daily table.dr tr.add td{height:0!important;padding:0!important;border-top:0!important;border-bottom:0!important;line-height:0;font-size:0}body.pr-daily table.dr tr.add input{display:none}body.pr-daily table.dr td.x>*{visibility:hidden}body.pr-daily *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body.pr-daily table.dr td.wx input::placeholder,body.pr-daily table.dr td.ip input::placeholder,body.pr-daily table.dr td.ip textarea::placeholder{color:transparent}
+  body.pr-daily table.dr td.wx input::placeholder,body.pr-daily table.dr td.ip input::placeholder,body.pr-daily table.dr td.ip textarea::placeholder{color:transparent}body.pr-daily table.dr td input.nil::placeholder{color:#777!important}
 body.pr-daily textarea.drec{border:0!important;padding:0!important;background:transparent!important;overflow:hidden!important;box-shadow:none!important}body.pr-daily .noprint{display:none!important}}
 </style>
 </head>
@@ -3720,6 +3720,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=92"></script>
+<script src="/static/daily.js?v=95"></script>
 </body>
 </html>

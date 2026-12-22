@@ -824,7 +824,7 @@ table.dr td.hd{white-space:nowrap;padding-left:1px;padding-right:1px}table.dr td
 table.dr .drm{border:0;background:none;color:#1f5fbf;cursor:pointer;font-size:8px;padding:0 1px;line-height:1}table.dr .drx{border:0;background:none;color:#c62828;cursor:pointer;font-size:11px;padding:0;line-height:1}
 table.dr tr.add td{border-top:0;padding:1px 4px;height:18px}
 table.dr .drAdd{border:1px dashed #9aa5b4;background:#fff;border-radius:4px;font:inherit;font-size:11px;color:#1f5fbf;cursor:pointer;padding:0 8px}
-.dr-cols{display:grid;grid-template-columns:536px 1fr;gap:10px;align-items:stretch}.dr-l{display:flex;flex-direction:column}.dr-l>table.dr-ind{margin-top:auto}table.dr-ind td.sec{height:auto;padding-top:0;padding-bottom:0;line-height:27px;vertical-align:bottom}/* 3. 간접공사비 표는 왼쪽 맨 아래 — ⓐ 기성금액 합계가 오른쪽 ⓑ 투입금액 합계와 같은 줄 */
+.dr-cols{display:grid;grid-template-columns:536px 1fr;gap:10px;align-items:start}
 .dr-foot{font-size:11px;color:#555;margin-top:4px}
 .xh{font-weight:400;color:#6b7685;font-size:10.5px}
 .dr-host .xh{display:none}
@@ -936,7 +936,7 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
     <div class="toolbar cy-bar">
       <label class="f"><span class="fl">날짜</span><input type="date" id="cyDate"></label>
       <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
-        <div class="mnav" role="group" aria-label="사이클 타임 날짜 이동"><button type="button" class="btn g" id="cyPrev" title="전날 시간표 보기">◀ 전날</button><button type="button" class="btn g" id="cyToday" title="오늘 날짜로 이동">당일</button><button type="button" class="btn g" id="cyNext" title="다음날 시간표 보기">다음날 ▶</button></div>
+        <div class="mnav" role="group" aria-label="사이클 타임 날짜 이동"><button type="button" class="btn g" id="cyPrev" title="전날 시간표 보기">◀ 전날</button><button type="button" class="btn g" id="cyToday" title="오늘 날짜로 이동">당일</button><button type="button" class="btn g" id="cyNext" title="다음날 시간표 보기">다음날 ▶</button><span class="mnav-l" id="cyMon" title="⚙️ 설정의 관리 기간"></span></div>
         <button class="btn g" id="cyJobSet" title="사이클 타임 표의 작업 항목(줄 순서·이름·특이사항 기본값)을 관리합니다">⚙️ 작업항목 설정</button>
         <button class="btn g" id="cyHideT" title="1회~4회 시작시간·종료시간 칸을 숨기거나 다시 보이게 함 (인쇄·엑셀도 같게)">🙈 시작·종료 숨기기</button></div></div>
       <div class="sp"></div>
@@ -960,7 +960,7 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
   <div class="card noprint">
     <div class="toolbar dr-bar">
       <label class="f"><span class="fl">날짜</span><input type="date" id="drDate"></label>
-      <div class="f"><span class="fl">&nbsp;</span><div class="mnav" role="group" aria-label="작업일보 날짜 이동"><button type="button" class="btn g" id="drPrev">◀ 전날</button><button type="button" class="btn g" id="drToday">당일</button><button type="button" class="btn g" id="drNext">다음날 ▶</button></div></div>
+      <div class="f"><span class="fl">&nbsp;</span><div class="mnav" role="group" aria-label="작업일보 날짜 이동"><button type="button" class="btn g" id="drPrev">◀ 전날</button><button type="button" class="btn g" id="drToday">당일</button><button type="button" class="btn g" id="drNext">다음날 ▶</button><span class="mnav-l" id="drMon" title="⚙️ 설정의 관리 기간"></span></div></div>
       <div class="sp"></div>
       <div class="f"><span class="fl">&nbsp;</span><div class="row dr-btns" style="gap:6px;flex-wrap:nowrap">
         <button type="button" class="btn g" id="drInOpen" title="이 날짜의 작업내용(TYPE·굴진·숏크리트·락볼트·보조공법·미달 사유·특기사항)을 작업일보에서 바로 입력">📝 작업내용 입력</button>
@@ -1035,7 +1035,7 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
       <label class="f"><span class="fl">관리도 제목 연월 <span class="hint">(자동)</span></span><input type="text" id="sMonth" readonly tabindex="-1" title="관리 기간의 시작 달과 끝 달 사이(기간 가운데 날짜)의 달로 자동으로 정해집니다"></label>
       <label class="f"><span class="fl">관리 기간 시작</span><input type="date" id="pStart"></label>
       <label class="f"><span class="fl" title="마감일 다음날이 관리 기간 시작일">월 마감일</span><select id="pClose" title="마감일 다음날이 관리 기간 시작일입니다 (굴착관리도 · 사이클 타임 · 작업일보에 같이 적용)"></select></label>
-      <label class="f"><span class="fl">일수</span><input type="number" id="pDays" min="1" max="45" inputmode="numeric"></label>
+      <label class="f"><span class="fl">일수</span><input type="number" id="pDays" min="1" max="62" inputmode="numeric"></label>
       <label class="f f-appr"><span class="fl">결재란 <span class="hint">(쉼표로 구분)</span></span><input id="sAppr"></label>
     </div>
     <h3 style="margin:16px 0 6px;font-size:14px">👷 현장 직원 <span class="hint">— 사이클 타임 주간·야간 담당자 목록에 나옵니다</span></h3>
@@ -1352,9 +1352,15 @@ const lastDayOf = (y, m) => new Date(y, m + 1, 0).getDate();
 function closeDayOf(start = S.periodStart) { const p = parse(addDays(start, -1)); return p.getDate() === lastDayOf(p.getFullYear(), p.getMonth()) ? 31 : p.getDate(); }
 const closeDate = (y, m, cd) => iso(new Date(y, m, Math.min(cd, lastDayOf(y, m))));
 // 지금 관리 기간에서 n번째 다음(음수면 이전) 기간의 시작일
-function periodStartAt(n, start = S.periodStart) { const c = parse(addDays(start, -1)), cd = closeDayOf(start); return addDays(closeDate(c.getFullYear(), c.getMonth() + n, cd), 1); }
+function periodStartAt(n, start) {
+  if (start == null) { start = S.periodStart;   // 지금 관리 기간은 ⚙️ 설정의 시작일 + 일수 그대로 (30일 넘어도 됨) — 다음 기간은 그 끝 다음날부터
+    if (n >= 1 && S.periodDays > 0) { const nx = addDays(start, S.periodDays); return n === 1 ? nx : periodStartAt(n - 1, nx); } }
+  const c = parse(addDays(start, -1)), cd = closeDayOf(start); return addDays(closeDate(c.getFullYear(), c.getMonth() + n, cd), 1); }
 function periodContaining(d) { let n = 0; while (periodStartAt(n) > d) n--; while (periodStartAt(n + 1) <= d) n++;
   const start = periodStartAt(n), days = Math.round((parse(periodStartAt(n + 1)) - parse(start)) / 864e5); return { n, start, days, month: periodMonth(start, days) }; }
+// 메뉴줄 관리 기간 표시 (굴착관리도 · 사이클 타임 · 작업일보 같은 모양): '2026년 12월 (12/21~1/25)' — 지금 관리 기간이 아니면 주황
+function periodLabelFor(d, el) { if (!el || !S || !S.periodStart || !d) return; const p = periodContaining(d), fd = x => x.slice(5).replace('-', '/');
+  el.textContent = `관리 기간 ${monthLabel(p.month)} (${fd(p.start)}~${fd(addDays(p.start, p.days - 1))} · ${p.days}일)`; el.classList.toggle('off', p.n !== 0); }
 function periodDates() { const a = []; for (let i = 0; i < S.periodDays; i++) a.push(addDays(S.periodStart, i)); return a; }
 
 /* ---------------- 계산 엔진 ---------------- */
@@ -1687,12 +1693,12 @@ function copyPrevDay(k, d) {
 }
 // 관리 기간(설정 · 백업) — 바꾸면 관리도 제목 연월도 기간 기준으로 다시 정함
 document.getElementById('pStart').addEventListener('change', e => { if (e.target.value) { S.periodStart = e.target.value;   // 마감일 = 시작 전날, 일수 = 다음 마감일까지
-  S.periodDays = Math.round((parse(periodStartAt(1)) - parse(S.periodStart)) / 864e5); S.month = periodMonth(); save(); render(); } });
+  S.periodDays = Math.round((parse(periodStartAt(1, S.periodStart)) - parse(S.periodStart)) / 864e5); S.month = periodMonth(); save(); render(); } });
 document.getElementById('pClose').addEventListener('change', e => {   // 마감일을 바꾸면: 관리도 제목 달의 마감일에 끝나는 기간으로
   const cd = +e.target.value, [y, m] = (S.month || periodMonth()).split('-').map(Number), end = closeDate(y, m - 1, cd), start = addDays(closeDate(y, m - 2, cd), 1);
   S.periodStart = start; S.periodDays = Math.round((parse(end) - parse(start)) / 864e5) + 1; S.month = periodMonth(); save(); render();
   toast(`월 마감일 ${cd === 31 ? '말일' : cd + '일'} — 관리 기간 ${start} ~ ${end} (${S.periodDays}일)`); });
-document.getElementById('pDays').addEventListener('change', e => { S.periodDays = Math.max(1, Math.min(45, +e.target.value || 31)); S.month = periodMonth(); save(); render(); });
+document.getElementById('pDays').addEventListener('change', e => { S.periodDays = Math.max(1, Math.min(62, +e.target.value || 31)); S.month = periodMonth(); save(); render(); });
 function shiftMonth(n) {
   const d = parse(S.periodStart); d.setMonth(d.getMonth() + n); S.periodStart = iso(d);
   const end = new Date(d); end.setMonth(end.getMonth() + 1); S.periodDays = Math.round((end - d) / 864e5);
@@ -2703,6 +2709,7 @@ async function renderCycle() {
   if (!dirs.length) { sh.innerHTML = '<p class="hint" style="padding:20px">사용 중인 방향이 없습니다. 💰 도급금액 및 단위수량 → 방향 설정 · 기초값에서 ‘사용’을 켜세요.</p>'; return; }
   if (!CY.date) CY.date = cyDefaultDate(dirs);
   document.getElementById('cyDate').value = CY.date;
+  periodLabelFor(CY.date, document.getElementById('cyMon'));
   document.getElementById('cyToday').classList.toggle('on', CY.date === iso(new Date()));   // 오늘이면 당일 버튼 색
   try {
     await Promise.all([cyLoadJobs(), cyLoadStaff()]);
@@ -3720,6 +3727,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=103"></script>
+<script src="/static/daily.js?v=104"></script>
 </body>
 </html>

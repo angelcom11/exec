@@ -192,6 +192,7 @@
   }
 
   /* ---------- 작업일보 그리기 ---------- */
+  const tmDesc = typ => typ ? (descOf(typ) || (unitOf(typ) || groupOf(typ) ? DESC0 : '')) : '';   // TYPE → 작업내용 (단위수량 · 작업내용 표)
   const inp = (xl, key, val, txt, cls = '', ph = '') => xl ? esc(txt ?? val ?? '') : `<input class="dri ${cls}" data-dk="${key}" value="${esc(val == null || val === '' ? '' : cls === 'n' ? Qn(val) : val)}" placeholder="${esc(ph)}" autocomplete="off">`;   // 숫자 칸은 쉼표
   function buildDaily(xl) {
     // 엑셀 수식: 칸 이름(data-x) · 수식(data-f, {이름}) · 숫자 서식(data-nf) — 엑셀로 내보낼 때만
@@ -274,7 +275,7 @@
     h += `</table>`;
 
     // ---------- 왼쪽: 작업내용 (금일·명일 작업 — 엑셀 작업일보와 같은 칸) ----------
-    // 엑셀 A~L열: A 방향 · B 상/하반 · C~J TYPE + STA (한 줄) · K~L 일/굴진장(시공 굴진) / 2째 줄 C~G 작업내용 · H~L ‘N회 발파’ (시공 굴진 ÷ 계획 굴진)
+    // 엑셀 A~L열: A 방향 · B 상/하반 · C~J TYPE + STA (한 줄) · K~L 일/굴진장(시공 굴진) / 2째 줄 C~G 작업내용 · H~L ‘N회 발파’ (사이클 타임 발파 스티커 수)
     const CW = [62, 36, 40, 40, 40, 40, 40, 39, 39, 39, 60, 61];
     let L = `<table class="dr dr-work"><colgroup>${CW.map(w => `<col style="width:${w}px">`).join('')}</colgroup>
       <tr><td class="sec" colspan="12">1. 작 업 내 용</td></tr>
@@ -289,26 +290,29 @@
     const multi = dirsOn().length > 1;
     dirsOn().forEach(k => { const D = S.dirs[k], has = !!D.days[d], c = has ? dayCalc(k, d) : null;
       const sides = has && sideUsed(D.days[d].f) ? ['u', 'l', 'f'] : ['u', 'l'];
+      // 발파 횟수 = 사이클 타임의 발파 스티커 수 (방향·날짜마다 하나) → 그날 쓴 첫 굴착면(상반·하반·전단면) 줄에 표시
+      const blN = DR.cyc[`${k}|${d}`] || 0, blSd = has ? ['u', 'l', 'f'].find(x => sides.includes(x) && sideUsed(D.days[d][x])) : null;
       sides.forEach((sd, i) => { const x = c ? c[sd] : null, a = x ? (+x.act || 0) : 0, used = has && sideUsed(D.days[d][sd]);
         const desc = x && x.type ? (descOf(x.type) || (unitOf(x.type) || groupOf(x.type) ? DESC0 : '')) : '';
         const aux = x && x.aux ? ` · 보조공법 ${esc(x.aux)}` : '';
-        const n = x && x.plan > 0 ? a / x.plan : 0;
+        const n = sd === blSd ? blN : 0;
         L += `<tr>${i === 0 ? `<td class="lb" rowspan="${sides.length * 2}">-${esc(dirTitle(k))}</td>` : ''}<td class="lb" rowspan="2">${SDN[sd]}</td>
           <td class="au ty bx1" colspan="8">${used ? `${esc(x.type || '')}${st[k] && a ? ` &nbsp; &nbsp; ${staLine(st[k][sd][0], st[k][sd][1])}` : ''}` : ''}</td><td class="au b bx2" colspan="2" title="일/굴진장 = 시공 굴진">${used && a ? `일/굴진장(L=${Q(a, 2)}m)` : ''}</td></tr>
-          <tr><td class="au wk bx3" colspan="8">${used ? esc(desc) + aux : ''}</td><td class="au b bx4" colspan="2" title="시공 굴진 ÷ 계획 굴진">${used ? blTx(n) : ''}</td></tr>`; }); });
-    dirsOn().forEach(k => { L += `<tr><td class="lb memo" colspan="2">-미달사유${multi ? `<br><small>${esc(dirTitle(k))}</small>` : ''}</td><td class="ip memo" colspan="10">${recIn(k, 'reason', '작업내용 입력의 미달 사유')}</td></tr>`; });
+          <tr><td class="au wk bx3" colspan="8">${used ? esc(desc) + aux : ''}</td><td class="au b bx4" colspan="2" title="사이클 타임의 발파 스티커 수">${used ? blTx(n) : ''}</td></tr>`; }); });
+    dirsOn().forEach(k => { L += `<tr><td class="lb memo" colspan="2">-미달사유${multi ? `<br><small>${esc(dirTitle(k))}</small>` : ''}</td><td class="ip memo rsn" colspan="10">${recIn(k, 'reason', '작업내용 입력의 미달 사유')}</td></tr>`; });
     L += `<tr><td class="hd wh" colspan="12">명 &nbsp; 일 &nbsp; 작 &nbsp; 업</td></tr>`;
     const tl = [...new Set([...(S.ptypes || []).map(x => x.key), ...S.units.map(u => u.type), ...(S.etcTypes || [])])];
     dirsOn().forEach(k => { const D = S.dirs[k], c = D.days[d] ? dayCalc(k, d) : null;
       ['u', 'l'].forEach((sd, i) => { const key = `${k}|${sd}`, t = rep.tm[key] || {}, ty = t.type ?? '', ph = c && c[sd].type ? c[sd].type : '';
         const typ = ty || '', un = unitOf(typ), adv = un ? nv(un.adv[SIDE_IDX[sd]]) : null, m = nv(t.m) ?? adv;
         const s0 = staLast(k, sd, d), s1 = s0 != null && m ? s0 + staSign(k) * m : null;
-        const desc = typ ? (descOf(typ) || (un || groupOf(typ) ? DESC0 : '')) : '';
+        const desc = tmDesc(typ);
         const staT = typ && s1 != null ? staLine(s0, s1) : '';
+        const blA = typ && adv && m ? m / adv : null, blv = nv(t.bl) ?? blA;   // 명일 발파 횟수: 입력값, 비우면 자동(굴진장 ÷ 단위 굴진장)
         L += `<tr>${i === 0 ? `<td class="lb" rowspan="4">-${esc(dirTitle(k))}</td>` : ''}<td class="lb" rowspan="2">${SDN[sd]}</td>
           <td class="ip sp bx1" colspan="8">${xl ? `${esc(ty)}${staT ? ` &nbsp; &nbsp; ${staT}` : ''}` : `<input class="dri" list="drTypes" data-dk="tm|${key}|type" value="${esc(ty)}" placeholder="${esc(ph ? '오늘: ' + ph : '시공 TYPE')}" autocomplete="off"><span class="stx">${staT}</span>`}</td>
           <td class="ip bx2 lm" colspan="2">${xl ? (m ? `일/굴진장(L=${Q(m, 2)}m)` : '') : `<span>일/굴진장(L=</span>${inp(xl, `tm|${key}|m`, t.m ?? '', m ? Q(m, 2) : '', 'n', adv ? Q(adv, 2) : 'm')}<span>m)</span>`}</td></tr>
-          <tr><td class="ip bx3" colspan="8">${inp(xl, `tm|${key}|work`, t.work, t.work || desc, '', desc || '작업내용')}</td><td class="ip b bx4 bl" colspan="2">${typ && adv && m ? blTx(m / adv) : ''}</td></tr>`; }); });
+          <tr><td class="ip bx3" colspan="8" title="TYPE을 고르면 단위수량 · 작업내용 표의 작업내용이 들어갑니다 (고쳐 쓸 수 있음)">${inp(xl, `tm|${key}|work`, t.work || desc, t.work || desc, '', '작업내용')}</td><td class="ip b bx4 bl lm" colspan="2" title="명일 발파 횟수 — 비워 두면 굴진장 ÷ 단위 굴진장(회색), 입력하면 그 값">${xl ? (blv ? blTx(blv) : '') : `${inp(xl, `tm|${key}|bl`, t.bl ?? '', '', blA ? 'n au-ph' : 'n nil', blA ? String(+blA.toFixed(2)) : '-')}<span>회 발파</span>`}</td></tr>`; }); });
     dirsOn().forEach(k => { L += `<tr><td class="lb memo" colspan="2">-특기사항${multi ? `<br><small>${esc(dirTitle(k))}</small>` : ''}</td><td class="ip memo" colspan="10">${recIn(k, 'note', '작업내용 입력의 특기사항')}</td></tr>`; });
     L += `</table>`;
     if (!xl) L += `<datalist id="drTypes">${tl.map(t => `<option value="${esc(t)}">`).join('')}</datalist>`;
@@ -349,8 +353,10 @@
         <td class="ip td n"${XA(en + 't', '', NQ, today)}>${inp(xl, `etc|${e.id}`, today || '', Qn(today), 'n')}</td><td class="n"${XA(en + 'c', `={${en}p}+{${en}m}+{${en}t}`, NQ)}>${Qn(cum)}</td><td class="n b"${XA(en + 'a', `={${en}u}*{${en}t}`, NW)}>${W(u * today)}</td><td class="n"${XA(en + 'b', `={${en}u}*{${en}c}`, NW)}>${W(u * cum)}</td></tr>`; });
     const rInd = nv(C.rates.ind) || 0;
     L += `<tr class="sub"><td colspan="8">보조공법 및 기타 소계</td><td class="n"${XA('esa', sumF(EN.map(x => x + 'a')), NW, EN.length ? null : 0)}>${Wz(T.g.etcAmt)}</td><td class="n"${XA('esb', sumF(EN.map(x => x + 'b')), NW, EN.length ? null : 0)}>${Wz(A.gi.etcAmt)}</td></tr>
-      <tr class="sub"><td colspan="8">합 &nbsp; &nbsp; 계 (TYPE별 + 보조공법 및 기타)</td><td class="n"${XA('gda', '={gsa}+{esa}', NW)}>${Wz(T.g.direct)}</td><td class="n"${XA('gdb', '={gsb}+{esb}', NW)}>${Wz(A.gi.direct)}</td></tr>
-      <tr class="sec2"><td colspan="10">간접공사비 ( ${rInd}% )</td></tr>
+      <tr class="sub"><td colspan="8">합 &nbsp; &nbsp; 계</td><td class="n"${XA('gda', '={gsa}+{esa}', NW)}>${Wz(T.g.direct)}</td><td class="n"${XA('gdb', '={gsb}+{esb}', NW)}>${Wz(A.gi.direct)}</td></tr>
+</table>
+      <table class="dr dr-gi dr-ind"><colgroup><col style="width:56px"><col style="width:40px"><col style="width:30px"><col style="width:66px"><col style="width:52px"><col style="width:42px"><col style="width:42px"><col style="width:42px"><col style="width:76px"><col style="width:90px"></colgroup>
+      <tr><td class="sec" colspan="10">3. 간 접 공 사 비 ( ${rInd}% )</td></tr>
       <tr class="sub"><td colspan="8">소 &nbsp; &nbsp; 계</td><td class="n"${XA('gia', `=ROUND({gda}*${rInd}/100,0)`, NW)}>${Wz(T.g.ind)}</td><td class="n"${XA('gib', '', NW, A.gi.ind)}>${Wz(A.gi.ind)}</td></tr>
       <tr class="tot"><td colspan="8">ⓐ 기 성 금 액 &nbsp; 합 계</td><td class="n"${XA('gta', '={gda}+{gia}', NW)}>${Wz(T.g.total)}</td><td class="n"${XA('gtb', '={gdb}+{gib}', NW)}>${Wz(A.gi.total)}</td></tr></table>`;
 
@@ -364,7 +370,7 @@
     const wSpec = Math.min(72, Math.max(34, ...C.items.map(it => tw(it.spec, 0) + 12))); sp.remove();
     const wX = master ? 26 : 0, wFix = 34 + wX + wName + wSpec + 26 + 60 + 38 * 3, wAmt = Math.max(64, Math.floor((634 - wFix) / 3));
     let Rt = `<table class="dr dr-tu"><colgroup><col style="width:34px">${master ? `<col class="xcol" style="width:${wX}px">` : ''}<col class="ncol" style="width:${wName}px;--w:${wName}px"><col class="scol" style="width:${wSpec}px;--w:${wSpec}px"><col style="width:26px"><col style="width:60px">${'<col style="width:38px">'.repeat(3)}${`<col style="width:${wAmt}px">`.repeat(3)}</colgroup>
-      <tr><td class="sec" colspan="${master ? 12 : 11}">3. 투 &nbsp; 입 &nbsp; 비 <span class="xh">— 규격·수량·단가는 💰 도급금액의 투입 단가와 연결</span></td></tr>
+      <tr><td class="sec" colspan="${master ? 12 : 11}">4. 투 &nbsp; 입 &nbsp; 비 <span class="xh">— 규격·수량·단가는 💰 도급금액의 투입 단가와 연결</span></td></tr>
       <tr><td class="hd" rowspan="2">구분</td><td class="hd" rowspan="2"${master ? ' colspan="2"' : ''}>항 목</td><td class="hd" rowspan="2">규 격</td><td class="hd" rowspan="2">수량</td><td class="hd" rowspan="2">단 가</td><td class="hd" colspan="3">투 입 수 량</td><td class="hd" colspan="3">투 입 금 액</td></tr>
       <tr><td class="hd">전일</td><td class="hd td">금일</td><td class="hd">누계</td><td class="hd">전 일</td><td class="hd td">금 일</td><td class="hd">누 계</td></tr>`;
     const TN = [];   // 엑셀 수식용 투입 줄 이름
@@ -413,6 +419,7 @@
     if (!canMaster()) { host.innerHTML = '<div class="card">🔒 작업일보는 관리자만 볼 수 있습니다.</div>'; return; }
     if (!DR.loaded) { host.innerHTML = '<div class="hint" style="padding:20px">불러오는 중…</div>'; try { await load(); } catch (e) { host.innerHTML = `<div class="card">⚠️ ${esc(e.message)}</div>`; return; } }
     if (!DR.date) DR.date = iso(new Date());
+    Object.keys(DR.cyc).forEach(x => { if (x.endsWith('|' + DR.date)) delete DR.cyc[x]; });   // 사이클 타임에서 스티커를 고쳤을 수 있으니 이 날짜는 다시 읽음
     await loadCycle([DR.date]);
     const dEl = document.getElementById('drDate'); dEl.value = DR.date;
     document.getElementById('drToday').classList.toggle('on', DR.date === iso(new Date()));
@@ -443,7 +450,10 @@
     if (a === 'weather') r.weather = String(raw).slice(0, 20);
     else if (['note', 'note2', 'ex1', 'ex2'].includes(a)) r[a] = String(raw).slice(0, 500);
     else if (a === 'bl') { r.bl = r.bl || {}; const v = P(raw); if (v == null) delete r.bl[`${b}|${c}`]; else r.bl[`${b}|${c}`] = v; }
-    else if (a === 'tm') { const k = `${b}|${c}`, f2 = key.split('|')[3]; r.tm[k] = r.tm[k] || {}; r.tm[k][f2] = (f2 === 'm' || f2 === 'bl') ? P(raw) : String(raw); }
+    else if (a === 'tm') { const k = `${b}|${c}`, f2 = key.split('|')[3], o = r.tm[k] = r.tm[k] || {};
+      if (f2 === 'type' && (!o.work || o.work === tmDesc(o.type))) delete o.work;   // TYPE을 바꾸면 자동으로 들어간 작업내용도 새 TYPE 것으로
+      if (f2 === 'work' && String(raw).trim() === tmDesc(o.type)) { delete o.work; }   // TYPE 작업내용과 같으면 자동 값으로 둠
+      else o[f2] = (f2 === 'm' || f2 === 'bl') ? P(raw) : String(raw); }
     else if (a === 'site') r.site = P(raw);
     else { const v = P(raw), o = a === 'etc' ? r.etc : a === 'q' ? r.q : r.amt; if (v == null) delete o[b]; else o[b] = v; }
     saveReport(d); renderDaily();

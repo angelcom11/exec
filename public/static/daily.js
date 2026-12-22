@@ -562,18 +562,6 @@
   function priceCsv(host) {
     const C = DR.C, card = t => [...host.querySelectorAll('.card')].find(c => (c.querySelector('h2') || {}).textContent?.includes(t));
     const done = msg => { saveContract(); renderPrice(); return msg; };
-    csvTools(card('굴진 설계량'), { key: 'design', file: '굴진설계량', head: ['방향', '설명', '상부(m)', '하부(m)', '전단면(m)'], hint: '방향 이름이 없으면 새 방향으로 추가',
-      rows: () => dirsOn().map(k => [dirTitle(k), S.dirs[k].name || '', ...SD.map(sd => ((C.design || {})[k] || {})[sd] ?? '')]),
-      apply: rows => {
-        const plan = rows.map((r, i) => { if (!r[0]) throw new Error(`${i + 2}행: 방향 이름이 비어 있습니다.`); return { r, v: [2, 3, 4].map(j => csvNum(r[j], `${i + 2}행 ${['상부', '하부', '전단면'][j - 2]}`)) }; });
-        const keys = Object.keys(DIRS), free = keys.filter(k => !S.dirs[k].enabled && !plan.some(p => dirTitle(k) === p.r[0]));
-        const need = plan.filter(p => !keys.some(k => dirTitle(k) === p.r[0])).length; if (need > free.length) throw new Error(`방향은 최대 ${keys.length}개까지입니다.`);
-        if (!confirm(`굴진 설계량을 CSV의 ${plan.length}개 방향으로 바꿀까요?\nCSV에 없는 방향은 사용을 끕니다 (기록은 남음).`)) return '취소되었습니다.';
-        const on = new Set();
-        plan.forEach(p => { let k = keys.find(x => dirTitle(x) === p.r[0]); if (!k) { k = free.shift(); S.dirs[k].title = p.r[0].slice(0, 20); }
-          S.dirs[k].enabled = true; S.dirs[k].name = p.r[1] || S.dirs[k].name; on.add(k); C.design[k] = { u: p.v[0], l: p.v[1], f: p.v[2] }; });
-        keys.forEach(k => { if (!on.has(k)) S.dirs[k].enabled = false; }); save();
-        return done(`굴진 설계량 ${plan.length}개 방향을 불러왔습니다.`); } });
     const G_HEAD = [...GF.map(([, n]) => n), '총연장 (m)', '굴착단면', ...WK.map(([, n]) => n + ' (원/m)'), 'm당 합계', '비고'];
     csvTools(card('단가 묶음'), { key: 'groups', file: '단가묶음_패턴별연장', head: G_HEAD, hint: '패턴별 연장 엑셀과 같은 열 · 한 묶음 = 상반·하반·전단면 세 줄 (패턴 칸은 첫 줄에만)',
       rows: () => C.groups.flatMap(g => SD.map((sd, si) => [...GF.map(([f]) => si === 0 ? gF(g)[f] || (f === 'sp' && !gF(g).sp ? (g.types || []).join('; ') : '') : ''), si === 0 ? nv(g.len) ?? '' : '', SDN[sd],
@@ -628,12 +616,8 @@
     const types = S.units.map(u => u.type).filter(Boolean), free = types.filter(t => !groupOf(t));
     let h = '';
     if (DR.fresh) h += `<div class="card warnc">🆕 아직 저장된 도급금액이 없습니다 — 기본 항목 이름만 넣어 두었습니다. 단가를 넣으면 바로 저장됩니다.</div>`;
-    // 굴진 설계량: 방향 추가·이름 변경·사용 끄기 (⚙️ 설정의 방향과 같은 값)
-    const offDirs = Object.keys(DIRS).filter(k => S.dirs[k] && !S.dirs[k].enabled), onDirs = dirsOn();
-    h += `<div class="card"><h2>📏 굴진 설계량 (연장, m) <span class="hint">작업일보 굴진 현황의 설계량 · 설계 대비율 · 잔여 · 방향은 ⚙️ 설정의 굴진방향과 같음</span></h2><table class="in pr-t"><tr><th>방향 이름</th><th>설명</th><th>상부</th><th>하부</th><th>전단면</th>${onDirs.length > 1 ? '<th></th>' : ''}</tr>
-      ${onDirs.map(k => `<tr><td><input class="pri" data-dsk="${k}|title" value="${esc(S.dirs[k].title || '')}" style="width:110px;text-align:left" placeholder="${esc(DIRS[k])}" autocomplete="off"></td><td><input class="pri" data-dsk="${k}|name" value="${esc(S.dirs[k].name || '')}" style="width:190px;text-align:left" placeholder="예) 작업구#3 시점방향" autocomplete="off"></td>${SD.map(sd => `<td>${LK(sd !== 'f' && nv(((C.design || {})[k] || {}).f) != null, I(`design|${k}|${sd}`, ((C.design || {})[k] || {})[sd], 80))}</td>`).join('')}
-        ${onDirs.length > 1 ? `<td><button class="btn g s" data-pdoff="${k}" title="이 방향 사용 끄기 (기록은 남음)">✕</button></td>` : ''}</tr>`).join('')}</table>
-      ${offDirs.length ? `<div class="row" style="margin-top:8px"><button class="btn g" data-pdadd="${offDirs[0]}">+ 방향 추가</button><span class="hint">최대 ${Object.keys(DIRS).length}개 방향 — 추가하면 굴착관리도 · 작업내용 입력 · 사이클 타임 · 작업일보에 같이 나옵니다</span></div>` : `<p class="hint">방향은 최대 ${Object.keys(DIRS).length}개까지입니다.</p>`}</div>`;
+    // 굴진 설계량(연장, m)은 📏 방향 설정 · 굴진 설계량 · 기초값 표(app.html renderSettings)의 공종 옆 칸에서 입력
+    const onDirs = dirsOn();
     // 단가 묶음 (패턴별 연장 엑셀과 같은 칸)
     const gTypes = [...new Set(C.groups.map(gKey).filter(Boolean))];
     h += `<div class="card"><h2>💰 단가 묶음 — 패턴별 연장 · m당 기성 단가 <span class="hint">지보 패턴 · 단면 · 발파 패턴 · 굴진방향 · 구분 · 선형 TYPE을 '_'로 이은 이름이 TYPE이 됩니다 · 작업내용 입력의 시공 TYPE이 이 이름(또는 지보 패턴)과 같으면 굴진 m × 단가가 기성금액 · 전단면 단가를 넣으면 상반·하반은 잠깁니다</span></h2>
@@ -673,7 +657,7 @@
     const cardOf = t => [...host.querySelectorAll('.card')].find(c => (c.querySelector('h2') || {}).textContent?.includes(t));
     const setN = (t, n) => { const c = cardOf(t); if (c && n) c.dataset.note = n; };
     const noDesign = onDirs.filter(k => !SD.some(sd => nv(((C.design || {})[k] || {})[sd])));
-    setN('굴진 설계량', noDesign.length ? `설계량 없는 방향: ${noDesign.map(dirTitle).join(', ')}` : '');
+    setN('방향 설정', noDesign.length ? `설계량 없는 방향: ${noDesign.map(dirTitle).join(', ')}` : '');
     const noSp = C.groups.filter(g => !gF(g).sp).length;
     setN('단가 묶음', [`${C.groups.length}줄`, free.length ? `⚠️ 단가 묶음에 없는 단위수량 TYPE ${free.length}개` : '', noSp ? `지보 패턴 빈 줄 ${noSp}개` : ''].filter(Boolean).join(' · '));
     const noP = C.items.filter(it => it.mode !== 'lump' && nv(it.price) == null);
@@ -683,8 +667,9 @@
     // 📐 단위수량 · 작업내용 카드를 💰 단가 묶음 바로 밑으로
     const uc = document.querySelector('[data-ucard]'), gc = [...host.querySelectorAll(':scope > .card')].find(c => /단가 묶음/.test(c.querySelector('h2')?.textContent || ''));
     if (uc && gc) gc.after(uc);
-    const dc = document.querySelector('[data-dcard]'), lc = [...host.querySelectorAll(':scope > .card')].find(c => /굴진 설계량/.test(c.querySelector('h2')?.textContent || ''));   // 방향 설정 · 기초값은 굴진 설계량 바로 밑
-    if (dc && lc) lc.after(dc);
+    const dc = document.querySelector('[data-dcard]');   // 📏 방향 설정 · 굴진 설계량 · 기초값은 맨 위 (단가 묶음 바로 앞)
+    if (dc && gc) gc.before(dc);
+    if (typeof renderSettings === 'function') renderSettings();   // 공종 옆 굴진 설계량 칸 (도급금액을 불러온 뒤)
     prCards();   // 단위수량 표의 작업내용 칸은 도급금액을 불러온 뒤에 나옴
   }
   function setPrice(key, raw) {

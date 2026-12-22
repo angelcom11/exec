@@ -132,6 +132,7 @@ body.ro .bkbar{grid-template-columns:repeat(2,170px)}
 #unitTable td.ut{white-space:nowrap;padding:0 8px;text-align:left}#unitTable tr.ug td.ut b{color:#13294b}
 #unitTable td.ud input{width:340px;text-align:left}
 #btnUnitMove[hidden]{display:none!important}
+#baseTable td.dz input{width:76px;text-align:right}#baseTable th.dz{background:#eef4ff}
 #unitTable tr.usep td{background:#f3f6fa;font-weight:700;font-size:12.5px;color:#33507a;padding:6px 8px;text-align:left}
 #unitTable input::placeholder{color:#a3adbb}
 #auxTable{table-layout:fixed}
@@ -945,7 +946,8 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
 <!-- ================= 도급금액 (관리자) ================= -->
 <section id="tab-price" hidden><div id="prSheet"></div>
   <div class="card" data-dcard="1">
-    <h2 id="dirs">방향 설정 · 기초값 <span class="hint">— 이 현장의 공종</span></h2>
+    <h2 id="dirs">📏 방향 설정 · 굴진 설계량 · 기초값 <span class="hint">— 이 현장의 굴진방향 · 공종 · 굴진 설계량 (연장, m)</span></h2>
+    <p class="hint">공종 옆 <b>상부 · 하부 · 전단면 (m)</b>은 굴진 설계량(연장)입니다 — 작업일보 굴진 현황의 설계량 · 설계 대비율 · 잔여에 쓰이고, 전단면을 넣으면 상부·하부는 잠깁니다 (관리자만 보임).</p>
     <p class="hint"><b>공종</b> 칸을 누르면 목록에서 고를 수 있습니다(직접 입력도 됨). ‘사용’을 켠 공종이 관리 화면의 현장 카드와 통합 현황, 관리도 왼쪽 세로 제목에 바로 반영됩니다. 굴진방향은 작업내용 입력 화면의 구역 제목입니다. ‘사용’을 끄면 작업내용 입력과 관리도에서 숨겨집니다. ‘기초 누계’는 이 웹에 입력하기 전까지의 누계입니다. 굴착관리도의 전월까지 = 기초 누계 + 최초 기록일부터 관리 기간 마지막 날까지의 일일 기록 합계 (자동, 총누계와 같은 값).</p>
     <div class="scroll"><table class="in" id="baseTable"></table></div>
     <datalist id="gjList"></datalist>
@@ -2368,14 +2370,15 @@ function parseCsv(text) {
 /* 공통 CSV 내보내기 · 불러오기 막대 — o: { key, file, head, rows(), apply(rows) → 알림 글 } (불러오기는 표 전체를 CSV 내용으로 바꿈) */
 function csvTools(host, o) {
   if (!host) return;
+  const H = () => typeof o.head === 'function' ? o.head() : o.head;
   host.querySelectorAll(`.csvbar[data-csv="${o.key}"]`).forEach(x => x.remove());
   const bar = document.createElement('div'); bar.className = 'row ubar csvbar noprint'; bar.dataset.csv = o.key;
-  bar.innerHTML = `<button type="button" class="btn g ucsv csv-out">⬇️ CSV 내보내기</button><label class="btn g ucsv ro-hide" style="cursor:pointer">📂 CSV 불러오기<input type="file" accept=".csv,text/csv" hidden></label><span class="hint">열: ${esc(o.head.join(' · '))}${o.hint ? ' — ' + esc(o.hint) : ''}</span>`;
-  bar.querySelector('.csv-out').onclick = () => { download(`${o.file}_${safeName(S.siteName)}_${iso(new Date())}.csv`, '\ufeff' + [o.head, ...o.rows()].map(csvLine).join('\r\n'), 'text/csv'); toast(`${o.file} CSV를 내보냈습니다.`); };
+  bar.innerHTML = `<button type="button" class="btn g ucsv csv-out">⬇️ CSV 내보내기</button><label class="btn g ucsv ro-hide" style="cursor:pointer">📂 CSV 불러오기<input type="file" accept=".csv,text/csv" hidden></label><span class="hint">열: ${esc((typeof o.head === 'function' ? DIR_CSV_HEAD : o.head).join(' · '))}${o.hint ? ' — ' + esc(o.hint) : ''}</span>`;
+  bar.querySelector('.csv-out').onclick = () => { download(`${o.file}_${safeName(S.siteName)}_${iso(new Date())}.csv`, '\ufeff' + [H(), ...o.rows()].map(csvLine).join('\r\n'), 'text/csv'); toast(`${o.file} CSV를 내보냈습니다.`); };
   bar.querySelector('input').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     let rows = parseCsv(await f.text()).map(r => r.map(v => String(v ?? '').trim()));
-    if (rows.length && rows[0][0].replace(/\s/g, '') === o.head[0].replace(/\s/g, '')) rows = rows.slice(1);
+    if (rows.length && rows[0][0].replace(/\s/g, '') === H()[0].replace(/\s/g, '')) rows = rows.slice(1);
     if (!rows.length) { alert('CSV에 데이터가 없습니다.'); return; }
     try { const msg = await o.apply(rows); if (msg) toast(msg); }
     catch (err) { alert('CSV를 불러오지 못했습니다. 아무것도 바뀌지 않았습니다.\n\n' + err.message); }
@@ -2443,10 +2446,14 @@ function renderSettings() {
   document.getElementById('sAppr').value = S.approvals.map(a => a.replace(/\s+/g, ' ')).join(', ');
   const F = [['title','굴진방향','t'],['name','공종','t'],['staU','상반 시작 STA'],['staL','하반 시작 STA'],['planU','기초 계획 상부'],['planL','기초 계획 하부'],
              ['actU','기초 시공 상부'],['actL','기초 시공 하부'],['scD','기초 S/C 설계'],['scA','기초 S/C 시공']];
-  let h = `<thead><tr><th>구분</th><th>사용</th>${F.map(x => `<th>${x[1]}</th>`).join('')}</tr></thead><tbody>`;
+  // 굴진 설계량(연장, m)은 공종 옆 — 도급금액(DR.C.design)에 저장 · 관리자만 (도급금액을 불러온 뒤)
+  const DZ = canMaster() && window.DR && DR.loaded && DR.C ? DR.C : null, dzN = v => v == null || v === '' ? '' : (+v).toLocaleString('ko-KR', { maximumFractionDigits: 4 });
+  const dzTd = k => !DZ ? '' : ['u', 'l', 'f'].map(sd => { const d = (DZ.design || {})[k] || {}, lk = sd !== 'f' && d.f != null && d.f !== '';
+    return `<td class="dz"><input class="pri" data-pk="design|${k}|${sd}" value="${esc(dzN(d[sd]))}" autocomplete="off"${lk ? ' disabled data-lk="1" title="전단면 입력 중 — 상부·하부 잠김"' : ''}></td>`; }).join('');
+  let h = `<thead><tr><th>구분</th><th>사용</th>${F.map(x => `<th>${x[1]}</th>${x[0] === 'name' && DZ ? '<th class="dz" title="굴진 설계량 (연장, m) — 작업일보 굴진 현황의 설계량 · 설계 대비율 · 잔여">상부 (m)</th><th class="dz">하부 (m)</th><th class="dz">전단면 (m)</th>' : ''}`).join('')}</tr></thead><tbody>`;
   Object.keys(DIRS).forEach(k => { const D = S.dirs[k];
     const val = key => key === 'title' ? dirTitle(k) : key === 'name' ? D.name : key === 'staU' ? D.staStart.u : key === 'staL' ? D.staStart.l : D.base[key];
-    h += `<tr><td class="d">방향 ${DIR_NO[k]}</td><td><input type="checkbox" data-en="${k}" ${D.enabled ? 'checked' : ''} style="width:auto"></td>${F.map(x => `<td><input class="${x[2]||''}" data-b="${k}|${x[0]}" value="${esc(val(x[0]))}"${x[0] === 'name' ? ' list="gjList" placeholder="공종 고르기 ▾" autocomplete="off"' : ''}></td>`).join('')}</tr>`; });
+    h += `<tr><td class="d">방향 ${DIR_NO[k]}</td><td><input type="checkbox" data-en="${k}" ${D.enabled ? 'checked' : ''} style="width:auto"></td>${F.map(x => `<td><input class="${x[2]||''}" data-b="${k}|${x[0]}" value="${esc(val(x[0]))}"${x[0] === 'name' ? ' list="gjList" placeholder="공종 고르기 ▾" autocomplete="off"' : ''}></td>${x[0] === 'name' ? dzTd(k) : ''}`).join('')}</tr>`; });
   document.getElementById('baseTable').innerHTML = h + '</tbody>';
 }
 document.getElementById('baseTable').addEventListener('change', e => {
@@ -3369,18 +3376,21 @@ csvTools(document.getElementById('etcTable').closest('.card'), { key: 'etc', fil
     S.etcTypes = L; save(); renderEtc(); return `기타 작업 ${L.length}개를 불러왔습니다.`; } });
 const DIR_CSV_HEAD = ['구분', '사용(O/X)', '굴진방향', '공종', '상반 시작 STA', '하반 시작 STA', '기초 계획 상부', '기초 계획 하부', '기초 시공 상부', '기초 시공 하부', '기초 S/C 설계', '기초 S/C 시공'];
 const DIR_BASE = ['planU', 'planL', 'actU', 'actL', 'scD', 'scA'];
-csvTools(document.getElementById('baseTable').closest('.card'), { key: 'dirs', file: '굴진방향', head: DIR_CSV_HEAD, hint: '방향 1~4 네 줄, 사용은 O 또는 X',
-  rows: () => Object.keys(DIRS).map(k => { const D = S.dirs[k]; return [`방향 ${DIR_NO[k]}`, D.enabled ? 'O' : 'X', dirTitle(k), D.name || '', D.staStart.u ?? '', D.staStart.l ?? '', ...DIR_BASE.map(b => D.base[b] ?? '')]; }),
+const DZ_HEAD = ['굴진 설계량 상부(m)', '굴진 설계량 하부(m)', '굴진 설계량 전단면(m)'], dzC = () => canMaster() && window.DR && DR.loaded && DR.C ? DR.C : null;
+csvTools(document.getElementById('baseTable').closest('.card'), { key: 'dirs', file: '굴진방향', hint: '방향 1~4 네 줄, 사용은 O 또는 X · 관리자는 맨 뒤에 굴진 설계량 상부·하부·전단면(m) 3열',
+  head: () => [...DIR_CSV_HEAD, ...(dzC() ? DZ_HEAD : [])],
+  rows: () => Object.keys(DIRS).map(k => { const D = S.dirs[k], d = ((dzC() || {}).design || {})[k] || {}; return [`방향 ${DIR_NO[k]}`, D.enabled ? 'O' : 'X', dirTitle(k), D.name || '', D.staStart.u ?? '', D.staStart.l ?? '', ...DIR_BASE.map(b => D.base[b] ?? ''), ...(dzC() ? ['u', 'l', 'f'].map(sd => d[sd] ?? '') : [])]; }),
   apply: rows => {
     const keys = Object.keys(DIRS), up = {};
     rows.forEach((r, i) => { const m = String(r[0]).match(/(\d)/), k = m ? keys.find(x => String(DIR_NO[x]) === m[1]) : keys[i];
       if (!k) throw new Error(`${i + 2}행: 구분 '${r[0]}'을 알 수 없습니다 (방향 1~${keys.length}).`);
-      DIR_BASE.forEach((b, j) => csvNum(r[6 + j], `${i + 2}행 ${DIR_CSV_HEAD[6 + j]}`));
+      DIR_BASE.forEach((b, j) => csvNum(r[6 + j], `${i + 2}행 ${DIR_CSV_HEAD[6 + j]}`)); [0, 1, 2].forEach(j => csvNum(r[12 + j], `${i + 2}행 ${DZ_HEAD[j]}`));
       up[k] = r; });
     if (!keys.some(k => up[k] ? csvOX(up[k][1]) : S.dirs[k].enabled)) throw new Error('사용(O)인 방향이 하나는 있어야 합니다.');
     if (!confirm(`굴진방향 ${Object.keys(up).length}줄을 CSV 내용으로 바꿀까요?`)) return '취소되었습니다.';
     Object.entries(up).forEach(([k, r]) => { const D = S.dirs[k]; D.enabled = csvOX(r[1]); D.title = (r[2] || DIRS[k]).slice(0, 20); D.name = r[3] || '';
       D.staStart.u = r[4] || ''; D.staStart.l = r[5] || ''; DIR_BASE.forEach((b, j) => { D.base[b] = r[6 + j] || ''; }); });
+    const C = dzC(); if (C && Object.values(up).some(r => r.length > 12)) { Object.entries(up).forEach(([k, r]) => { C.design[k] = { u: csvNum(r[12], '') ?? null, l: csvNum(r[13], '') ?? null, f: csvNum(r[14], '') ?? null }; }); DR.saveContract(); }
     save(); render(); return `굴진방향 ${Object.keys(up).length}줄을 불러왔습니다.`; } });
 csvTools(document.getElementById('cyJobs').closest('.modal'), { key: 'cyjobs', file: '사이클타임_작업항목', head: ['순서', '작업명', '특이사항 기본값'], hint: '칸 안 줄바꿈은 \\n',
   rows: () => (CY.jobs || []).map((j, i) => [i + 1, j.name.replace(/\n/g, '\\n'), j.memo || '']),
@@ -3631,6 +3641,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=85"></script>
+<script src="/static/daily.js?v=86"></script>
 </body>
 </html>

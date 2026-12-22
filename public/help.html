@@ -622,7 +622,7 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
 <!-- ============================== 6 ============================== -->
 <section id="units">
   <h2>💰 7. 도급금액 및 단위수량 <span style="font-size:13px;font-weight:400;color:var(--mute)">(현장 관리자 편집)</span></h2>
-  <p>한 화면에 굴진 설계량, 단가 묶음, 투입 단가(도급금액 — 관리자만 보임)와 <b>📐 단위수량 · 작업내용</b>, 기타 작업, 보조공법 및 기타가 차례로 나옵니다. 표마다 <span class="btnx">⬇️ CSV 내보내기</span> · <span class="btnx">📂 CSV 불러오기</span>가 있어 엑셀에서 고쳐 한 번에 바꿀 수 있습니다.</p>
+  <p>한 화면에 <b>📏 방향 설정 · 굴진 설계량 · 기초값</b>, 단가 묶음, 투입 단가(도급금액 — 관리자만 보임)와 <b>📐 단위수량 · 작업내용</b>, 기타 작업, 보조공법 및 기타가 차례로 나옵니다. 표마다 <span class="btnx">⬇️ CSV 내보내기</span> · <span class="btnx">📂 CSV 불러오기</span>가 있어 엑셀에서 고쳐 한 번에 바꿀 수 있습니다.</p>
   <h3 id="price-groups">💰 단가 묶음 (패턴별 연장)</h3>
   <div class="guide">
     <figure class="shot"><a href="/static/help/price.webp?v=120" target="_blank" rel="noopener"><img src="/static/help/price.webp?v=120" alt="단가 묶음 화면 예제" width="1400" height="879" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
@@ -641,7 +641,7 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
     <li>긴 TYPE 이름을 고른 날의 계획 굴진·숏크리트 설계는 <b>지보 패턴과 이름이 같은 단위수량 TYPE</b>의 값을 씁니다. 예) <code>PD-4-1_…</code> → 단위수량 <code>PD-4-1</code>.</li>
     <li>TYPE 이름이 같은 줄이 둘 이상이면 기성 단가는 첫 줄을 씁니다(표에 안내가 나옴).</li>
     <li><b>🧾 투입 단가</b> — 장비·노무비·자재비·경비 항목. 계산 방식: 일대·월대(노무비는 일급·월급, 월 금액 ÷ 일수)·금액 직접·식대(장비+노무 인원 × 1인 식대). 같은 이름(예: 유류 — 경유·휘발유)은 한 칸으로 묶어 보입니다. 작업일보 투입비와 서로 연결됩니다.</li>
-    <li><b>📏 굴진 설계량</b> — 방향별 상부·하부·전단면 설계 연장(m). 작업일보 굴진현황의 설계량·설계대비율·잔여에 쓰입니다. <span class="btnx">+ 방향 추가</span>로 방향을 늘립니다.</li>
+    <li><b>📏 방향 설정 · 굴진 설계량 · 기초값</b> — 굴진방향 · 공종 바로 옆의 <b>상부 · 하부 · 전단면 (m)</b>이 굴진 설계 연장입니다(예전 ‘굴진 설계량’ 표를 합침). 작업일보 굴진현황의 설계량·설계대비율·잔여에 쓰이고, 전단면을 넣으면 상부·하부는 잠깁니다. 방향을 늘리거나 끄려면 ‘사용’을 켜고 끕니다. CSV는 맨 뒤에 굴진 설계량 3열이 붙습니다(관리자).</li>
   </ul>
   <div class="warn"><b>⚠️</b>CSV 불러오기는 그 표 <b>전체</b>를 CSV 내용으로 바꿉니다. 바꾸기 전에 확인을 묻고, 잘못된 값이 있으면 몇 번째 줄인지 알려 주고 아무것도 바꾸지 않습니다. 투입 단가에서 CSV에 없는 항목은 지난 작업일보 투입금액에서도 빠집니다.</div>
   <h3>단위수량</h3>
@@ -800,7 +800,7 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
     <tr><th>단계</th><th>예</th><th>어디서 정하나</th></tr>
     <tr><td><b>🏢 공사명</b></td><td>GTX-B 2-2공구</td><td>전체 관리자 — 이 화면의 🏢 공사명</td></tr>
     <tr><td><b>🏗️ 현장</b></td><td>작업구 #5, 환기구 #6</td><td>전체 관리자 — 이 화면의 🏗️ 현장 (현장명은 현장 관리자도 ⚙️ 설정에서 수정)</td></tr>
-    <tr><td><b>공종</b></td><td>본선터널 시점방향, 연결통로</td><td>그 현장의 💰 도급금액 및 단위수량 → 방향 설정 · 기초값 (최대 4개, 굴진 설계량 바로 밑). 공종마다 상반·하반·전단면을 입력합니다.</td></tr>
+    <tr><td><b>공종</b></td><td>본선터널 시점방향, 연결통로</td><td>그 현장의 💰 도급금액 및 단위수량 → 📏 방향 설정 · 굴진 설계량 · 기초값 (최대 4개, 맨 위). 공종마다 상반·하반·전단면을 입력합니다.</td></tr>
   </table></div>
   <p>관리도 위쪽 “공사명 : …” 줄에는 <b>공사명 + 현장명</b>(예: GTX-B 2-2공구 작업구 #5)이 자동으로 들어갑니다.</p>
 

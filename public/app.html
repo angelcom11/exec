@@ -131,6 +131,7 @@ body.ro .bkbar{grid-template-columns:repeat(2,170px)}
 #unitTable input.t{width:170px}
 #unitTable td.ut{white-space:nowrap;padding:0 8px;text-align:left}#unitTable tr.ug td.ut b{color:#13294b}
 #unitTable td.ud input{width:340px;text-align:left}
+#btnUnitMove[hidden]{display:none!important}
 #unitTable tr.usep td{background:#f3f6fa;font-weight:700;font-size:12.5px;color:#33507a;padding:6px 8px;text-align:left}
 #unitTable input::placeholder{color:#a3adbb}
 #auxTable{table-layout:fixed}
@@ -941,12 +942,13 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
 
 <!-- ================= 도급금액 (관리자) ================= -->
 <section id="tab-price" hidden><div id="prSheet"></div>
-  <div class="card">
+  <div class="card" data-ucard="1">
     <h2>📐 단위수량 · 작업내용 <span class="hint">TYPE별 1회 굴진 기준 · 작업내용은 작업일보 ‘금일 작업’ TYPE 아래 줄에 나오는 글</span></h2>
     <p class="hint">지보패턴 (TYPE) = 단가 묶음의 지보 패턴_단면_발파 패턴_굴진방향_구분_선형 TYPE. 계획 굴진량 = 굴진장, 숏크리트 설계량 = 숏크리트 단위수량 × 계획 굴진량, 락볼트 = 1일 시공 개수. 비워 둔 칸은 같은 지보 패턴의 단위수량(회색 글씨)을 씁니다. TYPE에 없는 작업명(굴착준비·Shutdown 등)은 0으로 계산됩니다.</p>
     <div class="scroll"><table class="in" id="unitTable"></table></div>
     <div class="row ubar" style="margin-top:10px">
       <button class="btn g" id="btnAddUnit">+ TYPE 추가</button>
+      <button class="btn g" id="btnUnitMove" hidden title="예전 TYPE(PHT-3,B 등)의 단위수량·작업내용을 이름이 같은 단가 묶음 TYPE(PHT-3_B) 줄로 옮기고 예전 줄을 지웁니다. 작업내용 입력 기록의 TYPE 이름도 함께 바꿉니다.">⇄ 예전 TYPE을 단가 묶음 TYPE으로 옮기기</button>
       <button class="btn g ucsv" id="btnUnitCsv">⬇️ CSV 내보내기</button>
       <label class="btn g ucsv ro-hide" style="cursor:pointer">📂 CSV 불러오기<input type="file" id="fileUnitCsv" accept=".csv,text/csv" hidden></label>
     </div>
@@ -2258,7 +2260,7 @@ function renderUnits() {
     <tr>${'<th>상반</th><th>하반</th><th>전단면</th>'.repeat(3)}</tr></thead><tbody>`;
   let sep = false;
   rows.forEach(r => {
-    if (!r.g && !sep && rows.some(x => x.g)) { sep = true; h += `<tr class="usep"><td colspan="${C ? 12 : 11}">예전 · 직접 추가 TYPE <span class="hint">— 단가 묶음에 없는 이름 (작업내용 입력 기록이 이 이름을 쓰면 그대로 둠). 비워 둔 단가 묶음 TYPE은 이름이 같은 예전 TYPE(‘_’ → ‘,’)의 값을 씁니다</span></td></tr>`; }
+    if (!r.g && !sep && rows.some(x => x.g)) { sep = true; h += `<tr class="usep"><td colspan="${C ? 12 : 11}">예전 · 직접 추가 TYPE <span class="hint">— 단가 묶음에 없는 이름 (작업내용 입력 기록이 이 이름을 쓰면 그대로 둠). 비워 둔 단가 묶음 TYPE은 이름이 같은 예전 TYPE(‘_’ → ‘,’)의 값을 씁니다 · 아래 ‘⇄ 옮기기’로 한 번에 옮길 수 있음</span></td></tr>`; }
     const u = r.ui >= 0 ? S.units[r.ui] : null, fb = !u && r.g ? unitOf(r.key) : null;   // 비어 있으면 지보 패턴의 단위수량을 회색으로
     const inp = (k, j) => `<td${j === 2 ? ' class="fx"' : ''}><input ${u ? `data-u="${r.ui}|${k}|${j}"` : `data-un="${esc(r.key)}|${k}|${j}"`} value="${esc(u ? u[k][j] : '')}"${fb && fb[k][j] !== '' && fb[k][j] != null ? ` placeholder="${esc(fb[k][j])}" title="‘${esc(fb.type)}’ 단위수량을 씀 — 값을 넣으면 이 TYPE 값으로"` : ''}></td>`;
     const tCell = r.g ? `<td class="ut"><b>${esc(r.key)}</b></td>`
@@ -2269,11 +2271,34 @@ function renderUnits() {
     h += `<tr${r.g ? ' class="ug"' : ''}>${tCell}${['adv', 'sc', 'rb'].map(k => inp(k, 0) + inp(k, 1) + inp(k, 2)).join('')}${dCell}<td>${del}</td></tr>`;
   });
   document.getElementById('unitTable').innerHTML = h + '</tbody>';
+  const mv = document.getElementById('btnUnitMove'), nM = canMaster() ? unitMoves().length : 0; mv.hidden = !nM; if (nM) mv.textContent = `⇄ 예전 TYPE ${nM}개를 단가 묶음 TYPE으로 옮기기`;
   if (window.DR && DR.renderAux) DR.renderAux();   // 보조공법 및 기타 (daily.js)
   renderEtc();
   lockFull();
 }
 const blankUnit = type => ({ type, adv: ['', '', ''], sc: ['', '', ''], rb: ['', '', ''] });
+// 예전 TYPE → 단가 묶음 TYPE: 이름의 ‘,’를 ‘_’로 바꾼 것이 단가 묶음 TYPE이면 짝 (PHT-3,B → PHT-3_B)
+function unitMoves() {
+  const nm = x => String(x || '').trim(), keys = new Set((S.ptypes || []).map(p => nm(p.key)));
+  return S.units.map((u, i) => ({ i, from: nm(u.type), to: nm(u.type).replace(/\s*,\s*/g, '_') })).filter(m => m.from && !keys.has(m.from) && keys.has(m.to) && m.from !== m.to);
+}
+function moveUnits() {
+  const M = unitMoves(); if (!M.length) { toast('옮길 예전 TYPE이 없습니다.'); return; }
+  const recN = {}; Object.values(S.dirs).forEach(D => Object.values(D.days).forEach(r => ['u', 'l', 'f'].forEach(sd => { const x = r[sd]; if (!x) return;
+    M.forEach(m => { if (x.type === m.from || x.design === m.from) recN[m.from] = (recN[m.from] || 0) + 1; }); })));
+  if (!confirm(`예전 TYPE의 단위수량·작업내용을 단가 묶음 TYPE 줄로 옮기고 예전 줄을 지웁니다.\n\n${M.map(m => `• ${m.from} → ${m.to}${recN[m.from] ? ` (작업내용 입력 기록 ${recN[m.from]}칸의 TYPE 이름도 바꿈)` : ''}`).join('\n')}\n\n단가 묶음 TYPE 줄에 이미 넣은 값은 그대로 두고, 빈 칸만 예전 값으로 채웁니다. 계속할까요?`)) return;
+  const C = unitDesc(); let descMoved = false;
+  M.forEach(m => {
+    const old = S.units.find(u => String(u.type).trim() === m.from); if (!old) return;
+    let cur = S.units.find(u => String(u.type).trim() === m.to);
+    if (!cur) { old.type = m.to; cur = old; }
+    else { ['adv', 'sc', 'rb'].forEach(k => [0, 1, 2].forEach(j => { if ((cur[k][j] === '' || cur[k][j] == null) && old[k][j] !== '' && old[k][j] != null) cur[k][j] = old[k][j]; })); S.units.splice(S.units.indexOf(old), 1); }
+    Object.values(S.dirs).forEach(D => Object.values(D.days).forEach(r => ['u', 'l', 'f'].forEach(sd => { const x = r[sd]; if (!x) return; if (x.type === m.from) x.type = m.to; if (x.design === m.from) x.design = m.to; })));
+    if (C && C.typeDesc[m.from] != null) { if (C.typeDesc[m.to] == null) C.typeDesc[m.to] = C.typeDesc[m.from]; delete C.typeDesc[m.from]; descMoved = true; }
+  });
+  save(); if (descMoved) DR.saveContract(); renderUnits();
+  toast(`예전 TYPE ${M.length}개를 단가 묶음 TYPE으로 옮겼습니다.`);
+}
 function setUnitDesc(key, v) { const C = unitDesc(); if (!C) return; v = String(v || '').trim().slice(0, 200); if (v) C.typeDesc[key] = v; else delete C.typeDesc[key]; DR.saveContract(); }
 
 /* 단위수량: 전단면에 값이 있으면 같은 항목의 상반·하반 칸 잠금 (작업내용 입력은 원래 있는 상반·하반↔전단면 잠금을 씀) */
@@ -2397,6 +2422,7 @@ document.getElementById('fileUnitCsv').onchange = e => {
   };
   rd.readAsText(f, 'utf-8');
 };
+document.getElementById('btnUnitMove').onclick = moveUnits;
 document.getElementById('btnAddUnit').onclick = () => { S.units.push({ type: '새 TYPE', adv: ['','',''], sc: ['','',''], rb: ['','',''] }); save(); renderUnits(); };
 document.getElementById('auxTable').addEventListener('change', e => { const k = e.target.dataset.a; if (!k) return; const [i, j] = k.split('|'); S.aux[i][j] = e.target.value.trim(); save(); });
 document.getElementById('auxTable').addEventListener('click', e => { const i = e.target.dataset.adel; if (i != null) { S.aux.splice(i, 1); save(); renderUnits(); } });
@@ -3592,6 +3618,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=81"></script>
+<script src="/static/daily.js?v=84"></script>
 </body>
 </html>

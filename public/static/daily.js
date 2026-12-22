@@ -619,6 +619,7 @@
   }
   function renderPrice() {
     const host = document.getElementById('prSheet');
+    { const uc = document.querySelector('[data-ucard]'); if (uc && host.contains(uc)) host.after(uc); }   // 다시 그리기 전에 단위수량 카드를 꺼내 둠 (innerHTML로 지워지지 않게)
     if (!canMaster()) { host.innerHTML = ''; prCards(); return; }   // 작업자: 단위수량만 보임
     if (!DR.loaded) { host.innerHTML = '<div class="hint" style="padding:20px">불러오는 중…</div>'; load().then(renderPrice).catch(e => { host.innerHTML = `<div class="card">⚠️ ${esc(e.message)}</div>`; }); return; }
     const C = DR.C, I = (key, v, w = 90, ph = '') => `<input class="pri" data-pk="${key}" value="${esc(v == null ? '' : (typeof v === 'number' ? v.toLocaleString('ko-KR', { maximumFractionDigits: 4 }) : v))}" style="width:${w}px" placeholder="${esc(ph)}" autocomplete="off">`;
@@ -678,7 +679,11 @@
     const noP = C.items.filter(it => it.mode !== 'lump' && nv(it.price) == null);
     setN('투입 단가', noP.length ? `단가 없는 항목 ${noP.length}개` : '');
     const noE = C.etc.filter(e => nv(e.price) == null);
-    priceCsv(host); renderRates(); if (typeof renderUnits === 'function') renderUnits(); prCards();   // 단위수량 표의 작업내용 칸은 도급금액을 불러온 뒤에 나옴
+    priceCsv(host); renderRates(); if (typeof renderUnits === 'function') renderUnits();
+    // 📐 단위수량 · 작업내용 카드를 💰 단가 묶음 바로 밑으로
+    const uc = document.querySelector('[data-ucard]'), gc = [...host.querySelectorAll(':scope > .card')].find(c => /단가 묶음/.test(c.querySelector('h2')?.textContent || ''));
+    if (uc && gc) gc.after(uc);
+    prCards();   // 단위수량 표의 작업내용 칸은 도급금액을 불러온 뒤에 나옴
   }
   function setPrice(key, raw) {
     const C = DR.C, k = key.split('|'), num = P(raw), txt = String(raw ?? '').trim();

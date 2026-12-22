@@ -169,7 +169,7 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
   <ol class="road">
     <li><small>모든 사람</small><b>로그인</b>계정이 없으면 👷 직원 등록<br><a href="#start-login">따라 하기 →</a></li>
     <li><small>현장 관리자 · 처음 한 번</small><b>초기 설정</b>현장명·공종·단위수량·기간<br><a href="#wizard">따라 하기 →</a></li>
-    <li><small>매일</small><b>작업내용 입력</b>오늘 굴진·숏크리트·락볼트<br><a href="#daily">따라 하기 →</a></li>
+    <li><small>매일</small><b>작업내용 입력</b>오늘 굴진·숏크리트·락볼트 (관리자는 작업일보 → 📝 버튼)<br><a href="#daily">따라 하기 →</a></li>
     <li><small>관리자 · 매일</small><b>작업일보</b>투입 수량 → 인쇄 · 엑셀<br><a href="#dailyrep">따라 하기 →</a></li>
     <li><small>매일</small><b>사이클 타임</b>작업별 시작·종료 시간<br><a href="#cycle">따라 하기 →</a></li>
     <li><small>월말 · 보고</small><b>굴착관리도</b>확인 → 인쇄 · 엑셀<br><a href="#report">따라 하기 →</a></li>
@@ -199,7 +199,7 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
   <div class="tw"><table>
     <tr><th>계정 종류</th><th>할 수 있는 일</th></tr>
     <tr><td><b>작업자</b></td><td>소속 현장의 <b>작업내용 입력</b>만 저장할 수 있습니다. 굴착관리도는 보기·인쇄 가능, 단위수량·설정은 보기만 됩니다.</td></tr>
-    <tr><td><b>현장 관리자</b></td><td>소속 현장의 작업내용 입력·단위수량·설정을 모두 편집합니다. <b>📋 작업일보</b>와 <b>💰 도급금액</b>(단가·투입금액)은 관리자(현장·공사·전체)만 봅니다. 처음 로그인하면 초기 설정 마법사가 열립니다.</td></tr>
+    <tr><td><b>현장 관리자</b></td><td>소속 현장의 작업내용 입력·단위수량·설정을 모두 편집합니다. <b>📋 작업일보</b>와 <b>💰 도급금액</b>(단가·투입금액)은 관리자(현장·공사·전체)만 봅니다. 처음 로그인하면 초기 설정 마법사가 열립니다. 작업내용 입력은 📋 작업일보의 <span class="btnx">📝 작업내용 입력</span> 버튼으로 합니다(위쪽 메뉴에는 없음).</td></tr>
     <tr><td><b>공사 관리자</b></td><td>소속 <b>공사</b>의 모든 현장을 관리합니다. 통합 현황(자기 공사만), 현장 열기·편집, 그 현장들의 현장 관리자·작업자 추가·승인·비밀번호 (<a href="#pmanager">자세히</a>).</td></tr>
     <tr><td><b>전체 관리자</b></td><td>모든 권한. 모든 공사·현장의 데이터 보기·편집, 공사명·현장·사용자 추가, 아이디·비밀번호 변경, 통합 현황 보기, 공사·현장·사용자 관리(전체 데이터·작업 이력·텔레그램 포함).</td></tr>
   </table></div>
@@ -233,9 +233,9 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
   <p>맨 위 남색 줄에는 현장 이름, 저장 상태, 내 계정, <span class="btnx">❓ 사용법</span> <span class="btnx">비밀번호 변경</span> <span class="btnx">로그아웃</span>이 있습니다. 그 아래 탭으로 화면을 바꿉니다.</p>
   <div class="guide">
     <p class="gt">화면 위쪽</p>
-    <figure class="shot"><a href="/static/help/screen.webp?v=120" target="_blank" rel="noopener"><img src="/static/help/screen.webp?v=120" alt="화면 위쪽 머리글과 탭 예제" width="1280" height="200" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
+    <figure class="shot"><a href="/static/help/screen.webp?v=122" target="_blank" rel="noopener"><img src="/static/help/screen.webp?v=122" alt="화면 위쪽 머리글과 탭 예제" width="1280" height="200" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
     <ol class="nsteps">
-      <li><i>1</i><span><b>탭</b> — 눌러서 화면을 바꿉니다: 📋 작업일보 · 📝 작업내용 입력 · 📊 굴착관리도 · ⏱️ 사이클 타임 · 💰 도급금액 및 단위수량 · ⚙️ 설정 · 백업. 관리자는 작업일보가 첫 화면, 작업자는 작업내용 입력이 첫 화면입니다.</span></li>
+      <li><i>1</i><span><b>탭</b> — 눌러서 화면을 바꿉니다. 관리자: 📋 작업일보 · 📊 굴착관리도 · ⏱️ 사이클 타임 · 💰 도급금액 및 단위수량 · ⚙️ 설정 · 백업(작업내용 입력은 작업일보의 📝 버튼). 작업자: 📝 작업내용 입력 · 📊 굴착관리도 · ⏱️ 사이클 타임 · 💰 단위수량 · ⚙️ 설정(보기). 관리자는 작업일보, 작업자는 작업내용 입력이 첫 화면입니다.</span></li>
       <li><i>2</i><span><b>저장 상태</b> — 입력하면 자동으로 저장되고 여기에 ✅ 표시가 나옵니다. 저장 버튼은 따로 없습니다.</span></li>
       <li><i>3</i><span><b>현장 · 내 계정</b> — 지금 보고 있는 현장과 로그인한 사람(역할)입니다.</span></li>
       <li><i>4</i><span><span class="btnx">비밀번호 변경</span> · <span class="btnx">로그아웃</span> (폰에서는 🔑 · ⏻ 아이콘)</span></li>
@@ -243,12 +243,12 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
     </ol>
   </div>
   <div class="cards">
-    <div><b>📋 작업일보</b><span>하루 작업내용·직접공사비(기성)·투입비. 인쇄·엑셀(수식 포함) (관리자)</span></div>
-    <div><b>📝 작업내용 입력</b><span>날짜별 굴진·숏크리트·락볼트 입력</span></div>
+    <div><b>📋 작업일보</b><span>하루 작업내용·직접공사비(기성)·투입비. 인쇄·엑셀(수식 포함). 📝 버튼으로 작업내용 입력 (관리자)</span></div>
+    <div><b>📝 작업내용 입력</b><span>하루치 입력 · 📋 전체 작업내용(기간 표) 두 탭 — 작업자는 메뉴, 관리자는 작업일보 창</span></div>
     <div><b>📊 굴착관리도</b><span>월간 관리도(보고서). 인쇄·엑셀 내보내기</span></div>
     <div><b>⏱️ 사이클 타임</b><span>작업별 1~4회 시작·종료 시간표, 발파 스티커</span></div>
-    <div><b>💰 도급금액 및 단위수량</b><span>단가 묶음(패턴별 연장)·투입 단가·TYPE별 기준 수량·보조공법</span></div>
-    <div><b>⚙️ 설정 · 백업</b><span>현장 정보, 월 마감일, 요율, 결재란, 방향 설정, 백업</span></div>
+    <div><b>💰 도급금액 및 단위수량</b><span>💹 기성(방향·설계량·단가 묶음·단위수량·작업내용·기타 작업·보조공법) · 🧾 투입(투입 단가)</span></div>
+    <div><b>⚙️ 설정 · 백업</b><span>요율, 현장 정보, 월 마감일, 결재란, 현장 직원, 백업</span></div>
   </div>
   <h3>저장 상태 표시</h3>
   <p>입력하면 <b>자동으로 서버에 저장</b>됩니다. 저장 버튼은 따로 없습니다. 머리글의 표시를 확인하세요.</p>
@@ -305,7 +305,7 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
   <p>현장 엑셀 작업일보와 같은 양식을 날짜마다 자동으로 만듭니다. <b>작업내용 입력</b>의 굴진 기록과 <b>💰 도급금액</b>의 단가가 그대로 들어오고, 관리자는 투입 수량·명일 작업만 채우면 됩니다. 모든 칸은 자동 저장됩니다.</p>
   <div class="guide">
     <p class="gt">작업일보 (작업구 #3 · 12/18 예)</p>
-    <figure class="shot"><a href="/static/help/dailyrep.webp?v=121" target="_blank" rel="noopener"><img src="/static/help/dailyrep.webp?v=121" alt="작업일보 화면 예제" width="1400" height="1408" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
+    <figure class="shot"><a href="/static/help/dailyrep.webp?v=122" target="_blank" rel="noopener"><img src="/static/help/dailyrep.webp?v=122" alt="작업일보 화면 예제" width="1400" height="1398" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
     <ol class="nsteps">
       <li><i>1</i><span><b>날짜</b>를 고릅니다. <span class="btnx">◀ 전날</span> · <span class="btnx">당일</span> · <span class="btnx">다음날 ▶</span>로 하루씩 옮깁니다.</span></li>
       <li><i>2</i><span><span class="btnx">📥 엑셀 내보내기</span> — 창이 뜨면 <b>당일</b> · <b>월분</b>(이 날짜의 관리 기간) · <b>선택월분</b>(목록에서 고른 달) 중 하나를 내보냅니다. 계산 칸은 <b>수식</b>으로 들어가고, <b>파일 이름</b> 칸에 이름을 쓰면 그 이름으로 저장됩니다.</span></li>
@@ -318,10 +318,22 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
       <li><i>9</i><span><b>3. 투입비 · 금일 수량</b> — 장비·노무비·자재비·경비의 그날 수량. 전날 수량을 이어받아 미리 채워 두니 바뀐 것만 고칩니다. 규격·수량·단가는 💰 투입 단가와 서로 연결됩니다.</span></li>
       <li><i>10</i><span><b>+ 새 항목</b> — 이름을 쓰고 Enter를 누르면 투입 단가에도 함께 추가됩니다. ⠿ 손잡이로 같은 분류 안에서 순서를 옮깁니다.</span></li>
       <li><i>11</i><span><b>ⓑ 투입금액 합계</b> = 직접공사비 계 + 현장관리비 + 본사관리비(금일 기성 × 요율 %).</span></li>
+      <li><i>12</i><span><span class="btnx">📝 작업내용 입력</span> — 이 날짜의 작업내용 입력 창을 엽니다 (<a href="#dailyrep-input">아래</a>).</span></li>
     </ol>
-    <p><span class="btnx">📝 작업내용 입력</span> — 작업일보 툴바의 이 버튼을 누르면 <b>보고 있는 날짜</b>로 작업내용 입력 창이 작업일보 위에 뜹니다. 창 위쪽 <b>📝 작업내용 입력</b>(하루치: 시공·설계 TYPE, 계획·시공 굴진, S/C·R/B 시공, 보조공법, 미달 사유, 특기사항) · <b>📋 전체 작업내용</b>(관리 기간 표) 두 탭을 오가며 입력·수정하고, 입력하면 바로 저장됩니다. <span class="btnx">✕ 닫기</span>(또는 바깥 · Esc)를 누르면 마지막으로 입력한 날짜의 작업일보가 새 값으로 다시 그려집니다. <b>관리자 화면의 위쪽 메뉴에는 ‘📝 작업내용 입력’이 없고 이 버튼으로 들어갑니다</b>(작업자 계정은 작업일보가 없으므로 메뉴에 그대로 있음).</p>
-
   </div>
+  <h3 id="dailyrep-input">📝 작업일보에서 작업내용 입력</h3>
+  <div class="guide">
+    <p class="gt">📝 작업내용 입력 창 (작업구 #3 · 12/18 예)</p>
+    <figure class="shot"><a href="/static/help/daily_input.webp?v=122" target="_blank" rel="noopener"><img src="/static/help/daily_input.webp?v=122" alt="작업일보 위에 뜬 작업내용 입력 창 — 두 탭, 날짜 이동, CSV·엑셀, 입력칸, 닫기" width="1400" height="695" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
+    <ol class="nsteps">
+      <li><i>1</i><span>작업일보 툴바의 <span class="btnx">📝 작업내용 입력</span>을 누르면 <b>보고 있는 날짜</b>로 창이 뜹니다. 위쪽 <b>📝 작업내용 입력</b>(하루치) · <b>📋 전체 작업내용</b>(관리 기간 표) 두 탭을 오갑니다(마지막 탭을 기억).</span></li>
+      <li><i>2</i><span>날짜 — <span class="btnx">◀ 전날</span> · <span class="btnx">당일</span> · <span class="btnx">다음날 ▶</span>로 옮깁니다.</span></li>
+      <li><i>3</i><span><span class="btnx">⬇️ CSV 내보내기</span> · <span class="btnx">📂 CSV 가져오기</span> · <span class="btnx">📥 엑셀 내보내기</span></span></li>
+      <li><i>4</i><span>방향마다 상반·하반·전단면을 입력합니다(<a href="#daily">5. 작업내용 입력</a>과 같은 화면). 입력하면 바로 저장됩니다.</span></li>
+      <li><i>5</i><span><span class="btnx">✕ 닫기</span>(또는 바깥 · Esc) — 마지막으로 입력한 날짜의 작업일보가 새 값으로 다시 그려집니다.</span></li>
+    </ol>
+  </div>
+  <div class="note"><b>ℹ️</b>관리자 화면 위쪽 메뉴에는 ‘📝 작업내용 입력’이 없고 이 버튼으로 들어갑니다. 작업자 계정은 작업일보가 없으므로 메뉴에 그대로 있습니다.</div>
   <h3>입력 요령</h3>
   <ul>
     <li><b>여러 줄 메모</b> — <b>미달사유</b>·<b>특기사항</b>은 Enter로 줄을 바꿔 쓸 수 있습니다(최대 2,000자). 입력할 때 칸이 내용에 맞춰 늘어나고, 많이 길면 안에서 스크롤합니다. 인쇄와 엑셀에도 그대로 들어갑니다.</li>
@@ -353,13 +365,13 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
 
 <section id="daily">
   <h2>📝 5. 작업내용 입력</h2>
-  <p>매일 작업이 끝나면 방향별로 실적을 입력합니다. 하루는 <b>상반·하반 중 한쪽</b>이거나 <b>전단면</b>입니다. 입력한 값은 굴착관리도에 바로 반영됩니다.</p>
+  <p>매일 작업이 끝나면 방향별로 실적을 입력합니다. 하루는 <b>상반·하반 중 한쪽</b>이거나 <b>전단면</b>입니다. 입력한 값은 굴착관리도·작업일보에 바로 반영됩니다. <b>작업자</b>는 위쪽 메뉴의 📝 작업내용 입력, <b>관리자</b>는 📋 작업일보의 <span class="btnx">📝 작업내용 입력</span> 버튼(<a href="#dailyrep-input">창</a>)으로 들어가며, 어느 쪽이든 위쪽에 <b>📝 작업내용 입력</b> · <b>📋 전체 작업내용</b> 두 탭이 있습니다.</p>
   <div class="guide">
-    <p class="gt">오늘 작업내용 입력 (예: 12/18 상반 PHT-3,B 1.2m)</p>
-    <figure class="shot"><a href="/static/help/input_day.webp?v=121" target="_blank" rel="noopener"><img src="/static/help/input_day.webp?v=121" alt="작업내용 입력(하루치) 예제 — 날짜 이동·CSV·엑셀 버튼, 상반 입력, 미달 사유·특기사항" width="1280" height="650" decoding="async"></a><figcaption>예제 화면 · 입력하면 바로 저장됩니다 · 그림을 누르면 크게 보입니다</figcaption></figure>
+    <p class="gt">오늘 작업내용 입력 (예: 12/18 상반 PHT-3_B 1.2m · 작업일보 창 안)</p>
+    <figure class="shot"><a href="/static/help/input_day.webp?v=122" target="_blank" rel="noopener"><img src="/static/help/input_day.webp?v=122" alt="작업내용 입력(하루치) 예제 — 날짜 이동, 상반 입력, 미달 사유·특기사항, 전체 작업내용 탭, CSV·엑셀 버튼" width="1280" height="635" decoding="async"></a><figcaption>예제 화면 · 입력하면 바로 저장됩니다 · 그림을 누르면 크게 보입니다</figcaption></figure>
     <ol class="nsteps">
       <li><i>1</i><span><b>날짜</b>를 확인합니다. 탭을 열면 <b>오늘</b>이 나옵니다. <span class="btnx">◀ 전날</span> · <span class="btnx">당일</span> · <span class="btnx">다음날 ▶</span>으로 하루씩 옮기거나 날짜를 직접 바꿉니다.</span></li>
-      <li><i>2</i><span>굴진한 쪽(예: <b>상반</b>)의 <b>시공 TYPE</b>을 고릅니다. 예) PHT-3,B — 계획 굴진(1.2m)·설계 수량이 자동으로 채워집니다(회색 글씨).</span></li>
+      <li><i>2</i><span>굴진한 쪽(예: <b>상반</b>)의 <b>시공 TYPE</b>을 고릅니다. 예) PHT-3_B — 계획 굴진(1.2m)·설계 수량이 자동으로 채워집니다(회색 글씨).</span></li>
       <li><i>3</i><span><b>시공 굴진</b> — 계획대로 나갔으면 <b>비워 둡니다</b>. 덜 나갔으면 실제 값(예: 0.9), 못 나갔으면 0을 입력합니다(주황색 칸).</span></li>
       <li><i>4</i><span><b>S/C 시공</b>(숏크리트 m³)과 <b>R/B 시공</b>(락볼트 개)을 입력합니다. 예) 7 / 10</span></li>
       <li><i>5</i><span>보조공법을 했으면 고릅니다. 예) F · 포오플링</span></li>
@@ -387,7 +399,7 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
   <div class="tw"><table>
     <tr><th>항목</th><th>설명</th></tr>
     <tr><td>방향</td><td>누르면 해당 방향 입력표로 이동합니다.</td></tr>
-    <tr><td>관리 기간</td><td>관리도에 표시할 기간(시작~끝 날짜)입니다. 시작일·일수는 ⚙️ 설정 · 백업 → 현장 정보에서 바꿉니다. 예) 11/21부터 30일 → 11/21~12/20.</td></tr>
+    <tr><td>관리 기간</td><td>관리도에 표시할 기간(시작~끝 날짜)입니다. 시작일·월 마감일·일수는 ⚙️ 설정 · 백업 → 현장 정보에서 바꿉니다. 예) 11/21부터 30일 → 11/21~12/20.</td></tr>
     <tr><td>입력 화면</td><td><b>자동</b>(화면 크기에 맞춤) · <b>📱 카드</b> · <b>📋 표</b> 중 선택. 기기마다 기억합니다.</td></tr>
     <tr><td>◀ 이전 기간 / 다음 기간 ▶</td><td>기간을 한 달씩 옮깁니다. 관리도 제목 연월도 같이 바뀝니다.</td></tr>
   </table></div>
@@ -442,7 +454,7 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
   <div class="tip"><b>💡</b>폰에서도 표로 보고 싶으면 ‘입력 화면’에서 <b>📋 표</b>를 고르세요. 표는 옆으로 밀어서 봅니다.</div>
 
   <h3 id="daily-csv">CSV 내보내기 · 불러오기</h3>
-  <p>입력표 위 안내문 오른쪽(폰은 안내문 위)에 있는 버튼으로 일일 기록을 엑셀과 주고받습니다. 작업자 계정도 쓸 수 있습니다.</p>
+  <p>📝 작업내용 입력 탭 오른쪽 위, 또는 📋 전체 작업내용 탭 도구 줄의 버튼으로 일일 기록을 엑셀과 주고받습니다. 작업자 계정도 쓸 수 있습니다.</p>
   <ul>
     <li><span class="btnx">⬇️ CSV 내보내기</span> — 모든 방향의 일일 기록을 날짜·상반/하반/전단면 순서로 받습니다. <b>입력한 값 그대로</b> 나가므로, 비워 둔(자동 계산) 계획·시공 굴진은 빈칸입니다.</li>
     <li><span class="btnx">📂 CSV 불러오기</span> — CSV에 있는 <b>날짜·구분 행만</b> 바뀌고, CSV에 없는 날짜는 그대로 둡니다.</li>
@@ -468,23 +480,23 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
   <div class="tip"><b>💡</b>엑셀에서 고친 뒤 저장할 때는 <b>‘CSV UTF-8(쉼표로 분리)’</b> 형식을 고르세요. 그래야 한글이 깨지지 않습니다.</div>
     <h3 id="daily-today">📝 작업내용 입력 · 📋 전체 작업내용 (위쪽 두 탭)</h3>
   <p>📝 작업내용 입력 화면 위쪽에 <b>📝 작업내용 입력</b>(하루치) · <b>📋 전체 작업내용</b>(관리 기간 표) 두 탭이 있고, 마지막으로 본 탭을 기억합니다. <b>📝 작업내용 입력</b> 탭은 <b>오늘 날짜</b> 하나만 입력하는 화면이 바로 나옵니다. 사용 중인 방향마다 상반·하반·전단면(시공 TYPE, 설계 TYPE, 계획·시공 굴진, S/C·R/B 시공, 보조공법)과 미달 사유를 입력합니다. 입력하면 바로 저장되고, STA·S/C 설계·R/B 설계 자동값도 그 자리에서 바뀝니다. 위쪽 날짜 칸에서 다른 날을 고를 수 있고, <b>⧉ 전날 TYPE/공법 복사</b>도 쓸 수 있습니다.</p>
-  <p>관리 기간 전체를 날짜별로 보거나 고치려면 위쪽 <b>📋 전체 작업내용</b> 탭을 누르세요. 관리 기간·이전/다음 기간, 카드/표 보기, <b>CSV 내보내기·불러오기</b>와 기간 전체 입력표가 나옵니다. 긴 안내는 <b>ℹ️ 설명</b>에 접혀 있습니다. 이 탭에는 <b>작업이 입력된 날짜만</b> 나오고, 처음에는 보기 전용입니다. 고칠 날짜의 <b>⧉ 전날 복사</b> 아래 <b>✏️ 작업내용 수정</b>(표에서는 ✏️ 수정)을 누르면 그 날짜만 입력칸이 열리고(노란 배경), 고친 값은 바로 저장되어 하루치 입력에도 반영됩니다. 다 고쳤으면 <b>✅ 완료</b>를 누르세요. 표 보기에서는 화면 높이에 맞춰 표가 꽉 차고 <b>표 안쪽 스크롤 하나</b>로 날짜를 넘겨 보며, 굴진방향이 여러 개면 위쪽 <b>방향</b> 버튼으로 하나씩 바꿔 봅니다(폰 카드 보기는 화면 전체를 스크롤).</p>
+  <p>관리 기간 전체를 날짜별로 보거나 고치려면 위쪽 <b>📋 전체 작업내용</b> 탭을 누르세요. 관리 기간·이전/다음 기간, 카드/표 보기, CSV와 기간 전체 입력표가 나옵니다. 이 탭에는 <b>작업이 입력된 날짜만</b> 나오고 처음에는 <b>보기 전용</b>이며, 입력이 없는 칸은 회색 <b>-</b>로 보입니다(미달 사유·특기사항은 ‘미달 사유 : -’). 고칠 날짜의 <b>✏️ 수정</b>을 누르면 그 날짜만 입력칸이 열리고(노란 배경), 고친 값은 바로 저장되어 하루치 입력에도 반영됩니다. 다 고쳤으면 <b>✅ 완료</b>. 표 보기는 화면(창) 높이에 맞춰 표가 꽉 차고 <b>표 안쪽 스크롤 하나</b>로 날짜를 넘겨 보며, 굴진방향이 여러 개면 위쪽 <b>방향</b> 버튼으로 하나씩 바꿔 봅니다.</p>
   <div class="guide">
     <p class="gt">📋 전체 작업내용 — 지난 날짜 고치기</p>
-    <figure class="shot"><a href="/static/help/input_full.webp?v=1111" target="_blank" rel="noopener"><img src="/static/help/input_full.webp?v=1111" alt="전체 작업내용 창 예제" width="1280" height="760" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
+    <figure class="shot"><a href="/static/help/input_full.webp?v=122" target="_blank" rel="noopener"><img src="/static/help/input_full.webp?v=122" alt="전체 작업내용 탭 예제 — 관리 기간, 카드/표, CSV, 이전·다음 기간, 빈 칸 -, 수정" width="1400" height="638" decoding="async"></a><figcaption>예제 화면(작업일보 창 안) · 그림을 누르면 크게 보입니다</figcaption></figure>
     <ol class="nsteps">
-      <li><i>1</i><span><b>관리 기간</b> — 지금 보고 있는 기간입니다(예: 11/21~12/21, 31일).</span></li>
-      <li><i>2</i><span><b>입력 화면</b> — 자동 · 📱 카드 · 📋 표 중에서 고릅니다. PC는 표가 보기 좋습니다.</span></li>
-      <li><i>3</i><span><span class="btnx">⬇️ CSV 내보내기</span> · <span class="btnx">📂 CSV 불러오기</span> — 엑셀과 주고받습니다 (<a href="#daily-csv">아래</a>).</span></li>
-      <li><i>4</i><span><span class="btnx">◀ 이전 기간</span> · <span class="btnx">다음 기간 ▶</span> — 한 달씩 옮겨 봅니다.</span></li>
-      <li><i>5</i><span><b>요약</b> — 기간 합계(월계)와 총누계입니다. 숏크리트가 설계의 130%를 넘으면 <b style="color:var(--bad)">⚠️ 과다</b>.</span></li>
-      <li><i>6</i><span>고칠 날짜(예: 12/17)의 <span class="btnx">✏️ 수정</span>을 누르면 그 날짜만 입력칸이 열립니다(노란 배경). 예) 시공 0.9m, 미달 사유 입력</span></li>
-      <li><i>7</i><span>다 고쳤으면 <span class="btnx">✅ 완료</span>. 고친 값은 바로 저장됩니다.</span></li>
-      <li><i>8</i><span><span class="btnx">✕ 닫기</span> (또는 Esc, 창 바깥 누르기)</span></li>
+      <li><i>1</i><span><b>📋 전체 작업내용</b> 탭을 누릅니다.</span></li>
+      <li><i>2</i><span><b>관리 기간</b> — 지금 보고 있는 기간과 일수.</span></li>
+      <li><i>3</i><span><b>입력 화면</b> — 자동 · 📱 카드 · 📋 표. PC는 표가 보기 좋습니다.</span></li>
+      <li><i>4</i><span><span class="btnx">⬇️ CSV 내보내기</span> · <span class="btnx">📂 CSV 불러오기</span> (<a href="#daily-csv">양식</a>)</span></li>
+      <li><i>5</i><span><span class="btnx">◀ 이전 기간</span> · <span class="btnx">다음 기간 ▶</span> — 한 기간씩 옮겨 봅니다.</span></li>
+      <li><i>6</i><span><b>ℹ️ 설명</b> — 자동 계산·CSV 안내를 펼쳐 봅니다.</span></li>
+      <li><i>7</i><span>입력이 없는 칸은 <b>-</b>로 표시됩니다.</span></li>
+      <li><i>8</i><span><span class="btnx">✏️ 수정</span> — 그 날짜만 입력칸이 열립니다(노란 배경). 다 고치면 <span class="btnx">✅ 완료</span>.</span></li>
     </ol>
   </div>
 <h3 id="cycle">⏱️ 사이클 타임</h3>
-  <p>현장관리의 <b>⏱️ 사이클 타임</b> 탭에서 엑셀 「Tunnel Cycle Time」과 같은 양식으로 하루 작업 시간표를 입력합니다. 방향과 날짜마다 저장되며, 굴착관리도처럼 ⚙️ 설정 · 백업 → <b>방향 설정 · 기초값</b>에서 ‘사용’을 켠 방향이 모두 한 장에 차례로 나옵니다(방향마다 표 하나).</p>
+  <p>현장관리의 <b>⏱️ 사이클 타임</b> 탭에서 엑셀 「Tunnel Cycle Time」과 같은 양식으로 하루 작업 시간표를 입력합니다. 방향과 날짜마다 저장되며, 굴착관리도처럼 💰 도급금액 및 단위수량 › 💹 기성 → <b>📏 방향 설정 · 굴진 설계량 · 기초값</b>에서 ‘사용’을 켠 방향이 모두 한 장에 차례로 나옵니다(방향마다 표 하나).</p>
   <div class="guide">
     <p class="gt">하루 시간표 입력 (예: 12/18, 2회 굴진)</p>
     <figure class="shot"><a href="/static/help/cycle.webp?v=1112" target="_blank" rel="noopener"><img src="/static/help/cycle.webp?v=1112" alt="사이클 타임 예제" width="1600" height="800" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
@@ -624,109 +636,112 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
 <!-- ============================== 6 ============================== -->
 <section id="units">
   <h2>💰 7. 도급금액 및 단위수량 <span style="font-size:13px;font-weight:400;color:var(--mute)">(현장 관리자 편집)</span></h2>
-  <p>위쪽 <b>💹 기성 · 🧾 투입</b> 탭으로 나뉩니다. <b>💹 기성</b>에는 📏 방향 설정 · 굴진 설계량 · 기초값, 💰 단가 묶음, 📐 단위수량 · 작업내용, 기타 작업 (TYPE 외 선택 항목), ➕ 보조공법 및 기타가, <b>🧾 투입</b>에는 투입 단가(작업일보 투입금액의 항목)가 있습니다. 금액 표는 관리자만 보이고, 작업자에게는 기성 탭(단위수량 · 기타 작업 · 보조공법)만 나옵니다. 마지막으로 본 탭을 기억합니다. 표마다 <span class="btnx">⬇️ CSV 내보내기</span> · <span class="btnx">📂 CSV 불러오기</span>가 있어 엑셀에서 고쳐 한 번에 바꿀 수 있습니다.</p>
-  <h3 id="price-groups">💰 단가 묶음 (패턴별 연장)</h3>
+  <p>위쪽 <b>💹 기성 · 🧾 투입</b> 두 탭으로 나뉩니다(마지막 탭을 기억). 금액 표는 관리자만 보이고, 작업자에게는 기성 탭의 단위수량 · 기타 작업 · 보조공법만 나옵니다. 카드마다 제목 옆에는 짧은 부제만 두고, 자세한 안내는 <b>ℹ️ 설명</b>을 누르면 펼쳐집니다. 표마다 <span class="btnx">⬇️ CSV 내보내기</span> · <span class="btnx">📂 CSV 불러오기</span>가 있습니다(열 순서는 버튼 줄에 마우스를 올리면 보임).</p>
+  <div class="tw"><table>
+    <tr><th>탭</th><th>카드 (위에서부터)</th></tr>
+    <tr><td><b>💹 기성</b></td><td>📏 방향 설정 · 굴진 설계량 · 기초값 → 💰 단가 묶음 → 📐 단위수량 · 작업내용 → 기타 작업 (TYPE 외 선택 항목) → ➕ 보조공법 및 기타</td></tr>
+    <tr><td><b>🧾 투입</b></td><td>🧾 투입 단가 (장비 · 노무비 · 자재비 · 경비 — 작업일보 투입금액의 항목)</td></tr>
+  </table></div>
+
+  <h3 id="price-groups">💹 기성 — 방향 설정 · 단가 묶음</h3>
   <div class="guide">
-    <figure class="shot"><a href="/static/help/price.webp?v=120" target="_blank" rel="noopener"><img src="/static/help/price.webp?v=120" alt="단가 묶음 화면 예제" width="1400" height="879" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
+    <p class="gt">💹 기성 탭 위쪽 (작업구 #3 예)</p>
+    <figure class="shot"><a href="/static/help/price.webp?v=122" target="_blank" rel="noopener"><img src="/static/help/price.webp?v=122" alt="도급금액 및 단위수량 기성 탭 — 방향 설정·굴진 설계량, 단가 묶음" width="1400" height="1170" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
     <ol class="nsteps">
-      <li><i>1</i><span><b>지보 패턴 · 단면 · 발파 패턴 · 굴진방향 · 구분 · 선형 TYPE</b> — ‘패턴별 연장’ 엑셀과 같은 칸입니다. 예) PD-4-1 · 도심/곡선 · B · 일방향 · 본선-1 · TYPE-2</span></li>
-      <li><i>2</i><span><b>총연장 (m)</b> — 그 패턴의 연장. 표 아래에 합계가 나옵니다.</span></li>
-      <li><i>3</i><span><b>m당 단가</b> — 굴착단면(상반·하반·전단면)마다 굴착·버력처리·강지보·S/C·R/B 원/m. 전단면 단가를 넣으면 같은 열의 상반·하반은 잠깁니다.</span></li>
-      <li><i>4</i><span><b>TYPE 이름</b> — 여섯 칸을 ‘_’로 이은 이름. 예) <code>PD-4-1_도심/곡선_B_일방향_본선-1_TYPE-2</code>. 작업내용 입력의 시공 TYPE 목록 맨 위에 나옵니다.</span></li>
-      <li><i>5</i><span><span class="btnx">+ 단가 묶음 추가</span> — 새 줄은 위 줄의 단면·발파 패턴 등을 이어받습니다. ⠿로 순서를 옮깁니다.</span></li>
-      <li><i>6</i><span><b>CSV</b> — 열이 ‘패턴별 연장’ 엑셀과 같습니다. 엑셀을 CSV로 저장해 그대로 불러오면 됩니다.</span></li>
-      <li><i>7</i><span><b>📝 작업내용</b> — 이제 <a href="#units-desc">📐 단위수량 · 작업내용</a> 표의 맨 오른쪽(삭제 버튼 앞) 칸에서 TYPE마다 넣습니다. 작업일보 ‘금일 작업’ 아래 줄에 나오는 글이고, 비우면 “측량, 굴착, 발파, 버력처리및운반, S/C, R/B”.</span></li>
+      <li><i>1</i><span><b>💹 기성 · 🧾 투입</b> 탭.</span></li>
+      <li><i>2</i><span><b>목차</b> — 누르면 그 카드로 이동합니다. 주황 글씨는 확인할 점(예: 단가 묶음에 없는 단위수량 TYPE).</span></li>
+      <li><i>3</i><span><b>굴진방향 · 공종</b> — 방향 1~4. ‘사용’을 켠 방향이 작업내용 입력·굴착관리도·사이클 타임·작업일보에 나옵니다.</span></li>
+      <li><i>4</i><span><b>상부 · 하부 · 전단면 (m)</b> — 굴진 설계 연장(관리자만). 작업일보 굴진현황의 설계량·설계 대비율·잔여에 쓰이고, 전단면을 넣으면 상부·하부는 잠깁니다.</span></li>
+      <li><i>5</i><span><b>ℹ️ 설명</b> — 카드의 자세한 안내를 펼칩니다.</span></li>
+      <li><i>6</i><span><b>지보 패턴 · 단면 · 발파 패턴 · 굴진방향 · 구분 · 선형 TYPE</b> — ‘패턴별 연장’ 엑셀과 같은 칸.</span></li>
+      <li><i>7</i><span><b>총연장 (m)</b> — 그 패턴의 연장.</span></li>
+      <li><i>8</i><span><b>m당 단가</b> — 상반·하반·전단면마다 굴착·버력처리·강지보·S/C·R/B 원/m. 전단면 단가를 넣으면 상반·하반은 잠깁니다.</span></li>
+      <li><i>9</i><span><b>TYPE 이름</b> — 여섯 칸을 ‘_’로 이은 이름(예: <code>PHT-3_B</code>). 작업내용 입력의 시공 TYPE 목록 맨 위에 나오고, 📐 단위수량 · 작업내용 표의 줄이 됩니다.</span></li>
+      <li><i>10</i><span><span class="btnx">+ 단가 묶음 추가</span> — 새 줄은 위 줄의 단면·발파 패턴 등을 이어받습니다. ⠿로 순서를 옮깁니다.</span></li>
+      <li><i>11</i><span><b>CSV</b> — 단가 묶음 열은 ‘패턴별 연장’ 엑셀과 같습니다. 방향 설정 CSV는 맨 뒤에 굴진 설계량 3열이 붙습니다(관리자).</span></li>
+    </ol>
+  </div>
+  <div class="tw"><table>
+    <tr><th>방향 설정 항목</th><th>설명</th></tr>
+    <tr><td>사용</td><td>끄면 작업내용 입력과 관리도에서 숨깁니다. 최대 4개 방향.</td></tr>
+    <tr><td>굴진방향</td><td>작업내용 입력 구역 제목. <b>‘시점방향’</b>이면 STA를 시작 STA에서 <b>빼면서</b> 계산합니다(띄어쓰기 무시). 다른 제목은 더합니다.</td></tr>
+    <tr><td>공종</td><td>칸을 누르면 목록(같은 공사의 다른 현장 공종 + 자주 쓰는 공종)에서 고르거나 직접 입력합니다. 관리도 왼쪽 세로 제목, 통합 현황, 관리 화면 현장 카드에 반영되고, 현장 카드의 <span class="btnx">⚙️ 공종 설정</span>을 누르면 여기로 바로 옵니다.</td></tr>
+    <tr><td>상부 · 하부 · 전단면 (m)</td><td>굴진 설계 연장 (관리자만 보임)</td></tr>
+    <tr><td>상반·하반 시작 STA</td><td>STA 자동 계산의 출발점</td></tr>
+    <tr><td>기초 계획·시공·S/C</td><td>이 프로그램을 쓰기 <b>전</b>까지의 누계. 관리도의 ‘전월까지’·‘총누계’에 더해집니다.</td></tr>
+  </table></div>
+  <ul>
+    <li>작업내용 입력에서 시공 TYPE을 <b>TYPE 이름</b>(또는 지보 패턴)으로 고르면, 그날 시공 굴진 m × 단가가 작업일보 직접공사비(기성)가 됩니다. TYPE 이름이 같은 줄이 둘 이상이면 첫 줄 단가를 씁니다.</li>
+  </ul>
+
+  <h3 id="units-desc">📐 단위수량 · 작업내용 (TYPE별 1회 굴진 기준)</h3>
+  <div class="guide">
+    <p class="gt">📐 단위수량 · 작업내용</p>
+    <figure class="shot"><a href="/static/help/units.webp?v=122" target="_blank" rel="noopener"><img src="/static/help/units.webp?v=122" alt="단위수량 · 작업내용 표 — 단가 묶음 TYPE 줄, 수량, 작업내용, 비우기, 예전 TYPE" width="1400" height="405" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
+    <ol class="nsteps">
+      <li><i>1</i><span><b>지보패턴 (TYPE)</b> — 단가 묶음 TYPE 이름(굵은 글씨)이 자동으로 한 줄씩 생깁니다. 이름은 단가 묶음에서 고칩니다.</span></li>
+      <li><i>2</i><span><b>굴진장(m) · 숏크리트(m³/m) · 락볼트(개/일)</b> — 상반·하반·전단면. 비워 둔 칸에는 이름이 같은 예전 TYPE(예: PHT-3_B → PHT-3,B)이나 같은 지보 패턴의 값이 회색으로 보이고 그 값으로 계산합니다.</span></li>
+      <li><i>3</i><span><b>작업내용</b> — 작업일보 ‘금일 작업’·‘명일 작업’ TYPE 아래 줄에 나오는 글(관리자만). 비우면 “측량, 굴착, 발파, 버력처리및운반, S/C, R/B”.</span></li>
+      <li><i>4</i><span><span class="btnx">비우기</span> — 이 줄의 수량·작업내용만 지웁니다(TYPE은 단가 묶음에서 지움).</span></li>
+      <li><i>5</i><span><b>예전 · 직접 추가 TYPE</b> — 단가 묶음에 없는 이름(기계굴착 등). 이름을 고치거나 <span class="btnx">삭제</span>합니다.</span></li>
+      <li><i>6</i><span><span class="btnx">+ TYPE 추가</span> · CSV — CSV 열: 지보패턴 (TYPE), 굴진장·숏크리트·락볼트 상반·하반·전단면, 작업내용.</span></li>
     </ol>
   </div>
   <ul>
-    <li>작업내용 입력에서 시공 TYPE을 <b>TYPE 이름</b>(또는 지보 패턴)으로 고르면, 그날 시공 굴진 m × 단가가 작업일보 직접공사비(기성)가 됩니다.</li>
-    <li>긴 TYPE 이름을 고른 날의 계획 굴진·숏크리트 설계는 <b>지보 패턴과 이름이 같은 단위수량 TYPE</b>의 값을 씁니다. 예) <code>PD-4-1_…</code> → 단위수량 <code>PD-4-1</code>.</li>
-    <li>TYPE 이름이 같은 줄이 둘 이상이면 기성 단가는 첫 줄을 씁니다(표에 안내가 나옴).</li>
-    <li><b>🧾 투입 단가</b> — 장비·노무비·자재비·경비 항목. 계산 방식: 일대·월대(노무비는 일급·월급, 월 금액 ÷ 일수)·금액 직접·식대(장비+노무 인원 × 1인 식대). 같은 이름(예: 유류 — 경유·휘발유)은 한 칸으로 묶어 보입니다. 작업일보 투입비와 서로 연결됩니다.</li>
-    <li><b>📏 방향 설정 · 굴진 설계량 · 기초값</b> — 굴진방향 · 공종 바로 옆의 <b>상부 · 하부 · 전단면 (m)</b>이 굴진 설계 연장입니다(예전 ‘굴진 설계량’ 표를 합침). 작업일보 굴진현황의 설계량·설계대비율·잔여에 쓰이고, 전단면을 넣으면 상부·하부는 잠깁니다. 방향을 늘리거나 끄려면 ‘사용’을 켜고 끕니다. CSV는 맨 뒤에 굴진 설계량 3열이 붙습니다(관리자).</li>
+    <li><span class="btnx">⇄ 예전 TYPE ○개를 단가 묶음 TYPE으로 옮기기</span> — 이름의 ‘,’를 ‘_’로 바꾸면 단가 묶음 TYPE이 되는 예전 줄(PHT-3,B → PHT-3_B)이 있을 때만 표 아래에 나옵니다(관리자). 바뀔 목록과 영향받는 작업내용 입력 기록 수를 보여 준 뒤, 단위수량·작업내용을 단가 묶음 TYPE 줄로 옮기고 예전 줄을 지웁니다. <b>작업내용 입력 기록의 TYPE 이름도 함께 바뀌어</b> 계획 굴진·설계량은 그대로입니다.</li>
+    <li><b>상반·하반</b>은 반씩 나눠서, <b>전단면</b>은 전체 면을 한 번에 굴진할 때의 1회 기준값입니다. 계획 굴진 = 굴진장, S/C 설계 = 숏크리트 × 계획 굴진, R/B 설계 = 1일 시공 개수(굴진이 있는 날만).</li>
+  </ul>
+  <div class="note"><b>ℹ️</b>CSV에서 TYPE이 비었거나 중복이거나 숫자가 아닌 값이 있으면 줄 번호를 알려 주고 아무것도 바꾸지 않습니다. 작업내용 입력에서 쓰는 TYPE이 CSV에 없으면 그 날짜의 설계량이 0이 된다는 경고가 나옵니다.</div>
+
+  <h3>기타 작업 · 보조공법 및 기타</h3>
+  <ul>
+    <li><b>기타 작업 (TYPE 외 선택 항목)</b> — 연결통로 굴착준비, 발파준비, Shutdown, 암판정처럼 굴진이 없는 작업. 작업내용 입력의 시공 TYPE 목록에 함께 나오고 굴진량은 0으로 계산됩니다.</li>
+    <li><b>➕ 보조공법 및 기타</b> — 공법명·약어(작업내용 입력의 보조공법 목록에 <code>약어 · 공법명</code>, 관리도에는 약어)와 기성 단위·단가(작업일보 직접공사비). ‘작업내용 입력 목록’에 체크한 항목만 작업일보에 나오고 기성 합계에 들어갑니다.</li>
+  </ul>
+
+  <h3 id="price-tp">🧾 투입 — 투입 단가</h3>
+  <div class="guide">
+    <p class="gt">🧾 투입 탭</p>
+    <figure class="shot"><a href="/static/help/price_tp.webp?v=122" target="_blank" rel="noopener"><img src="/static/help/price_tp.webp?v=122" alt="도급금액 및 단위수량 투입 탭 — 투입 단가 장비·노무비" width="1400" height="1050" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
+    <ol class="nsteps">
+      <li><i>1</i><span><b>🧾 투입</b> 탭을 누릅니다.</span></li>
+      <li><i>2</i><span><b>ℹ️ 설명</b> — 계산 방식·연결 안내.</span></li>
+      <li><i>3</i><span><b>장비 · 노무비 · 자재비 · 경비</b> 항목 — 항목 이름·규격·수량·계산 방식(일대·월대, 노무비는 일급·월급, 금액 직접, 식대)·단가/월 금액·일수 → 1일 단가. ▲▼·⠿로 순서, ×로 삭제.</span></li>
+    </ol>
+  </div>
+  <ul>
+    <li>같은 이름(예: 유류 — 경유·휘발유)은 한 칸으로 묶어 보입니다. 작업일보 3. 투입비와 서로 연결되어, 작업일보에서 규격·수량·단가를 고쳐도 여기에 함께 바뀝니다.</li>
   </ul>
   <div class="warn"><b>⚠️</b>CSV 불러오기는 그 표 <b>전체</b>를 CSV 내용으로 바꿉니다. 바꾸기 전에 확인을 묻고, 잘못된 값이 있으면 몇 번째 줄인지 알려 주고 아무것도 바꾸지 않습니다. 투입 단가에서 CSV에 없는 항목은 지난 작업일보 투입금액에서도 빠집니다.</div>
-  <h3>단위수량</h3>
-  <div class="guide">
-    <p class="gt">TYPE별 기준 수량</p>
-    <figure class="shot"><a href="/static/help/units.webp?v=1111" target="_blank" rel="noopener"><img src="/static/help/units.webp?v=1111" alt="단위수량 화면 예제" width="1280" height="665" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
-    <ol class="nsteps">
-      <li><i>1</i><span><b>TYPE별 1회 굴진 기준</b>을 입력합니다. 예) PHT-3,B — 굴진장 상반 1.2m, 숏크리트 상반 3.622 m³/m, 락볼트 상반 10.417개</span></li>
-      <li><i>2</i><span><span class="btnx">+ TYPE 추가</span> — 새 TYPE 줄을 넣습니다. 필요 없으면 <span class="btnx">삭제</span>.</span></li>
-      <li><i>3</i><span><span class="btnx">⬇️ CSV 내보내기</span> · <span class="btnx">📂 CSV 불러오기</span> — 엑셀에서 고쳐 한 번에 바꿉니다.</span></li>
-      <li><i>4</i><span><b>기타 작업</b> — 굴진이 없는 작업(발파준비, Shutdown 등). 작업내용 입력의 TYPE 목록에 함께 나옵니다.</span></li>
-      <li><i>5</i><span><span class="btnx">+ 기타 작업 추가</span>. 아래쪽에는 <b>보조공법</b>(공법명·약어) 표가 있습니다.</span></li>
-    </ol>
-  </div>
-  <p class="hint">📐 단위수량 · 작업내용 표는 관리자 화면에서 💰 단가 묶음 바로 밑에 나옵니다.</p>
-  <h3 id="units-desc">📐 단위수량 · 작업내용 (TYPE별 1회 굴진 기준)</h3>
-  <p>예전의 ‘TYPE별 작업내용’ 표와 ‘단위수량’ 표를 하나로 합쳤습니다. 줄마다 <b>지보패턴 (TYPE)</b> = 단가 묶음의 지보 패턴_단면_발파 패턴_굴진방향_구분_선형 TYPE이고, 굴진장·숏크리트·락볼트 다음, 삭제 버튼 앞에 <b>작업내용</b> 칸이 있습니다(작업내용 칸은 관리자만 보임).</p>
-  <ul>
-    <li><b>단가 묶음 TYPE 줄</b>(굵은 글씨) — 단가 묶음을 만들면 자동으로 생깁니다. 이름은 단가 묶음에서 고치고, 여기서는 수량·작업내용만 넣습니다. 비워 둔 칸에는 이름이 같은 예전 TYPE(‘_’를 ‘,’로 바꾼 이름, 예: PHT-3_B → PHT-3,B)이나 같은 지보 패턴의 값이 <b>회색 글씨</b>로 보이고 그 값으로 계산합니다. <span class="btnx">비우기</span>는 이 줄의 수량·작업내용만 지웁니다.</li>
-    <li><b>예전 · 직접 추가 TYPE</b> — 단가 묶음에 없는 이름(예전에 쓰던 PHT-3,B, 기계굴착 등)은 구분 줄 아래에 나오고, 이름을 고치거나 <span class="btnx">삭제</span>할 수 있습니다.</li>
-    <li><span class="btnx">⇄ 예전 TYPE ○개를 단가 묶음 TYPE으로 옮기기</span> — 이름의 ‘,’를 ‘_’로 바꾸면 단가 묶음 TYPE이 되는 예전 줄(PHT-3,B → PHT-3_B)이 있을 때만 나옵니다(관리자). 누르면 바뀔 목록과 작업내용 입력 기록 수를 보여 준 뒤, 예전 줄의 단위수량·작업내용을 단가 묶음 TYPE 줄로 옮기고 예전 줄을 지웁니다. <b>작업내용 입력 기록의 시공·설계 TYPE 이름도 새 이름으로 바뀌어</b> 계획 굴진·설계량은 그대로입니다. 단가 묶음 TYPE 줄에 이미 넣은 값은 그대로 두고 빈 칸만 채웁니다.</li>
-  </ul>
-  <div class="tw"><table>
-    <tr><th>항목</th><th>단위</th><th>쓰이는 곳</th></tr>
-    <tr><td>굴진장 상반·하반·전단면</td><td>m</td><td>작업내용 입력의 계획 굴진 자동값</td></tr>
-    <tr><td>숏크리트 상반·하반·전단면</td><td>m³/m</td><td>S/C 설계 = 이 값 × 계획 굴진</td></tr>
-    <tr><td>락볼트 상반·하반·전단면</td><td>개/일</td><td>R/B 설계 (굴진이 있는 날만)</td></tr>
-    <tr><td>작업내용</td><td>글</td><td>작업일보 ‘금일 작업’·‘명일 작업’ TYPE 아래 줄</td></tr>
-  </table></div>
-  <p><b>상반·하반</b>은 반씩 나눠서 굴진할 때, <b>전단면</b>은 전체 면을 한 번에 굴진할 때 쓰는 1회 굴진 기준값입니다. 같은 TYPE에서 상반·하반과 전단면을 모두 쓸 수도 있습니다.</p>
-  <p><span class="btnx">+ TYPE 추가</span>로 줄을 늘리고 <span class="btnx">삭제</span>로 지웁니다. TYPE 이름을 바꾸면 <b>기존 일일 기록의 TYPE도 함께 바꿀지</b> 묻습니다.</p>
-  <h3>CSV 내보내기 · 불러오기</h3>
-  <ul>
-    <li><span class="btnx">⬇️ CSV 내보내기</span> — TYPE 표를 CSV로 받습니다. 작업자도 받을 수 있습니다.</li>
-    <li><span class="btnx">📂 CSV 불러오기</span> — CSV 내용으로 <b>표 전체를 바꿉니다</b>. 열 순서: 지보패턴 (TYPE), 굴진장 상반·하반·전단면, 숏크리트 상반·하반·전단면, 락볼트 상반·하반·전단면, 작업내용 (첫 줄은 제목 · 작업내용 열은 관리자만). 단가 묶음 TYPE에 작업내용만 넣은 줄도 됩니다. 기존 2열 CSV도 그대로 불러올 수 있고, 비어 있는 전단면 칸은 입력하지 않은 것으로 봅니다.</li>
-  </ul>
-  <div class="note"><b>ℹ️</b>TYPE이 비었거나 중복이거나 숫자가 아닌 값이 있으면 줄 번호를 알려 주고 아무것도 바꾸지 않습니다. 작업내용 입력에서 쓰고 있는 TYPE이 CSV에 없으면, 그 날짜의 설계량이 0이 된다는 경고가 나옵니다.</div>
-  <h3>기타 작업 (굴진 0)</h3>
-  <p>연결통로 굴착준비, 발파준비, Shutdown, 암판정처럼 굴진이 없는 작업입니다. 작업내용 입력의 시공 TYPE 목록에 함께 나오고 굴진량은 0으로 계산됩니다.</p>
-  <h3>보조공법</h3>
-  <p>공법명과 약어를 입력합니다. 작업내용 입력의 보조공법 목록에 <code>약어 · 공법명</code>으로 나오고, 관리도에는 약어로 표시됩니다.</p>
   <a class="top" href="#">▲ 맨 위로</a>
 </section>
 
 <!-- ============================== 7 ============================== -->
 <section id="settings">
   <h2>⚙️ 8. 설정 · 백업 <span style="font-size:13px;font-weight:400;color:var(--mute)">(현장 관리자 편집)</span></h2>
+  <p>요율 · 현장 정보 · 현장 직원 · 백업만 있습니다. 방향 설정 · 기초값은 <a href="#price-groups">💰 도급금액 및 단위수량 › 💹 기성</a>으로, 사이클 타임 작업 항목은 <a href="#cycle">⏱️ 사이클 타임</a>의 <span class="btnx">⚙️ 작업항목 설정</span> 창으로 옮겼습니다.</p>
   <div class="guide">
-    <p class="gt">현장 정보 · 직원 · 방향</p>
-    <figure class="shot"><a href="/static/help/settings.webp?v=1111" target="_blank" rel="noopener"><img src="/static/help/settings.webp?v=1111" alt="설정 화면 예제" width="1280" height="800" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
+    <p class="gt">요율 · 현장 정보 · 직원 · 백업</p>
+    <figure class="shot"><a href="/static/help/settings.webp?v=122" target="_blank" rel="noopener"><img src="/static/help/settings.webp?v=122" alt="설정 · 백업 화면 예제" width="1280" height="975" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
     <ol class="nsteps">
-      <li><i>1</i><span><b>공사명</b> — 보기만 됩니다. 전체 관리자가 공사·현장·사용자 관리에서 정합니다.</span></li>
-      <li><i>2</i><span><b>현장명</b> — 고치면 관리도 위쪽 “공사명 : GTX-B 2-2공구 작업구 #5”가 함께 바뀝니다.</span></li>
-      <li><i>3</i><span><b>관리 기간 시작 · 일수</b> — 관리도 기간입니다. 예) 2026-11-21부터 31일 → 11/21~12/21</span></li>
-      <li><i>4</i><span><b>관리도 제목 연월</b> — 기간에 맞춰 자동으로 정해집니다. 예) 2026년 12월</span></li>
-      <li><i>5</i><span><b>결재란</b> — 쉼표로 구분. 예) 담 당, 공 사, 공 무, 관 리, 소 장</span></li>
-      <li><i>6</i><span><b>👷 현장 직원</b> — 성명·직위·직책·연락처. 사이클 타임 주간·야간 담당자 목록에 나옵니다.</span></li>
-      <li><i>7</i><span><span class="btnx">+ 직원 추가</span> · CSV 내보내기 · 불러오기</span></li>
-      <li><i>8</i><span><b>방향 설정 · 기초값</b> — 이 현장의 <b>공종</b>(최대 4개)과 굴진방향, 시작 STA, 이 프로그램 쓰기 전까지의 기초 누계.</span></li>
+      <li><i>1</i><span><b>⚙️ 요율 · 기본값</b> (관리자) — 간접공사비 %, 본사관리비 %, 현장관리비(1일), 앱 사용 전 기성·투입 누계. 작업일보 계산에 쓰입니다.</span></li>
+      <li><i>2</i><span><b>공사명</b> — 보기만 됩니다. 전체 관리자가 공사·현장·사용자 관리에서 정합니다.</span></li>
+      <li><i>3</i><span><b>현장명</b> — 고치면 관리도 위쪽 “공사명 : …” 줄이 함께 바뀝니다.</span></li>
+      <li><i>4</i><span><b>관리도 제목 연월</b> — 관리 기간에 맞춰 자동.</span></li>
+      <li><i>5</i><span><b>관리 기간 시작 · 월 마감일 · 일수</b> — 굴착관리도·사이클 타임·작업일보·전체 작업내용이 모두 이 기간을 씁니다.</span></li>
+      <li><i>6</i><span><b>결재란</b> — 쉼표로 구분. 예) 담 당, 공 사, 공 무, 관 리, 소 장</span></li>
+      <li><i>7</i><span><b>👷 현장 직원</b> — 성명·직위·직책·연락처·E-mail. 사이클 타임 주간·야간 담당자 목록에 나옵니다.</span></li>
+      <li><i>8</i><span><span class="btnx">+ 직원 추가</span> · CSV 내보내기 · 불러오기</span></li>
+      <li><i>9</i><span><b>백업 · 복원</b> (<a href="#settings-backup">아래</a>)</span></li>
     </ol>
   </div>
   <h3>현장 정보</h3>
   <ul>
     <li><b>공사명 · 현장명</b> — 관리도 상단 “공사명 : …” 줄에 <b>공사명 + 현장명</b>으로 표시됩니다. 공사명은 전체 관리자만, 현장명은 현장 관리자도 고칠 수 있습니다.</li>
-    <li><b>관리 기간 시작 · 일수</b> — 굴착관리도·전체 작업내용에 쓰는 기간입니다. 예) 11/21부터 30일 → 11/21~12/20.</li>
-    <li><b>관리도 제목 연월 (자동)</b> — 관리도 제목의 ‘○○○○년 ○○월’. 관리 기간의 시작 달과 끝 달 사이, 곧 기간 가운데 날짜의 달로 자동으로 정해집니다. 예) 11/21~12/20 → 12월, 12/1~12/31 → 12월, 12/26~1/25 → 1월.</li>
-    <li><b>월 마감일</b> — 관리 기간 시작과 일수 사이에 넣습니다. <b>마감일 다음날</b>이 관리 기간 시작일이 되고, 굴착관리도·사이클 타임·작업일보가 모두 이 기간을 씁니다. 예) 마감일 20일 → 21일부터 다음 달 20일까지.</li>
-    <li><b>결재란</b> — 쉼표로 구분해 입력합니다. 예) <code>담 당, 공 사, 공 무, 관 리, 소 장</code></li>
-    <li><b>요율 및 기본값</b> (관리자) — 간접공사비 %, 본사관리비 %, 현장관리비(1일), 기성·투입 기초 누계. 작업일보 계산에 쓰입니다.</li>
+    <li><b>관리도 제목 연월 (자동)</b> — 관리 기간의 가운데 날짜의 달. 예) 11/21~12/20 → 12월, 12/26~1/25 → 1월.</li>
+    <li><b>월 마감일</b> — <b>마감일 다음날</b>이 관리 기간 시작일입니다. 예) 마감일 20일 → 21일부터 다음 달 20일까지.</li>
   </ul>
-  <h3>CSV 내보내기 · 불러오기</h3>
-  <p><b>방향 설정 · 기초값</b>(💰 도급금액 및 단위수량 탭 · 방향 1~4: 사용 O/X, 굴진방향, 공종, 시작 STA, 기초값) 표 아래와 <b>⚙️ 작업항목 설정</b> 창(사이클 타임 · 순서, 작업명, 특이사항 기본값) 아래에도 CSV 버튼이 있습니다. 사이클 작업 항목은 이름이 같으면 입력한 시간이 그대로 이어집니다.</p>
-  <h3>방향 설정 · 기초값</h3>
-  <div class="tw"><table>
-    <tr><th>항목</th><th>설명</th></tr>
-    <tr><td>사용</td><td>끄면 작업내용 입력과 관리도에서 숨깁니다.</td></tr>
-    <tr><td>굴진방향</td><td>작업내용 입력 구역 제목. <b>‘시점방향’</b>으로 적으면 STA를 시작 STA에서 <b>빼면서</b> 계산합니다 (띄어쓰기는 무시). 다른 제목은 더합니다.</td></tr>
-    <tr><td>공종</td><td>이 현장의 공종 이름. 칸을 누르면 목록(같은 공사의 다른 현장 공종 + 자주 쓰는 공종)에서 고를 수 있고, 직접 입력도 됩니다. ‘사용’을 켠 공종이 관리도 왼쪽 세로 제목, 통합 현황, 관리 화면 현장 카드에 바로 반영됩니다. 관리 화면 현장 카드의 <span class="btnx">⚙️ 공종 설정</span>을 누르면 여기로 바로 옵니다.</td></tr>
-    <tr><td>상반·하반 시작 STA</td><td>STA 자동 계산의 출발점</td></tr>
-    <tr><td>기초 계획·시공·S/C</td><td>이 프로그램을 쓰기 <b>전</b>까지의 누계입니다. 관리도의 ‘전월까지’·‘총누계’에 더해집니다.</td></tr>
-    <tr><td><b>방향 1 ~ 방향 4</b></td><td>최대 4개 방향을 쓸 수 있습니다. 방향 1은 기본 사용, 방향 2~4는 필요할 때 ‘사용’을 켭니다. 켠 방향은 작업내용 입력·굴착관리도·통합 현황·전체 데이터·CSV에 모두 나옵니다.</td></tr>
-  </table></div>
-  <h3>백업 · 복원</h3>
+  <h3 id="settings-backup">백업 · 복원</h3>
   <div class="guide">
     <figure class="shot"><a href="/static/help/settings_backup.webp?v=1111" target="_blank" rel="noopener"><img src="/static/help/settings_backup.webp?v=1111" alt="백업 · 복원 버튼" width="1280" height="110" decoding="async"></a><figcaption>예제 화면 · 그림을 누르면 크게 보입니다</figcaption></figure>
     <ol class="nsteps">
@@ -935,7 +950,7 @@ body>.wrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
   <p>버전마다 달라진 점입니다. 지금 쓰는 버전은 <code>/healthz</code>에서 확인합니다. 자세한 이야기는 <a href="/about#history">소개 페이지의 개발 과정</a>에 있습니다.</p>
   <div class="tw"><table>
     <tr><th style="width:110px">버전</th><th>바뀐 점</th></tr>
-    <tr><td><b>v1.2.1</b><br><small>2026-12-22</small></td><td>📝 작업내용 입력 — ◀ 전날 · 당일 · 다음날 ▶, CSV 내보내기·가져오기, 엑셀 내보내기(당일·월분·선택월분, 대비·합계 수식) · 📊 굴착관리도 — 전월까지 = 관리 기간 시작 전까지의 누계, 총누계 = 전월까지 + 월계 (엑셀도 수식) · 📋 작업일보 — 엑셀 내보내기 창 하나(당일·월분·선택월분), 미달사유·특기사항 여러 줄 메모 칸(다른 입력 칸과 같은 모양, Enter 줄바꿈), 보조공법 및 기타는 작업내용 목록에 체크한 항목만, 모바일 툴바 정리 · 📥 모든 엑셀 내보내기 창에 파일 이름 칸 (굴착관리도·사이클 타임·작업일보·작업내용) · 💰 단가 묶음 마지막 줄 아래 파란 선 끝까지 · 📋 작업일보 날씨 칸(배경·테두리 없이, 입력할 때만 테두리) · 투입률(기성 0원이면 ‘-’와 안내) · 💰 도급금액 및 단위수량 — 💹 기성 · 🧾 투입 탭, 방향 설정 + 굴진 설계량 한 표(공종 옆 상부·하부·전단면), 단위수량 + TYPE별 작업내용 한 표(⇄ 예전 TYPE 옮기기), 카드 설명 접기 · ⏱️ 사이클 타임 ⚙️ 작업항목 설정 창</td></tr>
+    <tr><td><b>v1.2.1</b><br><small>2026-12-22</small></td><td>📝 작업내용 입력 — ◀ 전날 · 당일 · 다음날 ▶, CSV 내보내기·가져오기, 엑셀 내보내기(당일·월분·선택월분, 대비·합계 수식) · 📊 굴착관리도 — 전월까지 = 관리 기간 시작 전까지의 누계, 총누계 = 전월까지 + 월계 (엑셀도 수식) · 📋 작업일보 — 엑셀 내보내기 창 하나(당일·월분·선택월분), 미달사유·특기사항 여러 줄 메모 칸(다른 입력 칸과 같은 모양, Enter 줄바꿈), 보조공법 및 기타는 작업내용 목록에 체크한 항목만, 모바일 툴바 정리 · 📥 모든 엑셀 내보내기 창에 파일 이름 칸 (굴착관리도·사이클 타임·작업일보·작업내용) · 💰 단가 묶음 마지막 줄 아래 파란 선 끝까지 · 📋 작업일보 날씨 칸(배경·테두리 없이, 입력할 때만 테두리) · 투입률(기성 0원이면 ‘-’와 안내) · 💰 도급금액 및 단위수량 — 💹 기성 · 🧾 투입 탭, 방향 설정 + 굴진 설계량 한 표(공종 옆 상부·하부·전단면), 단위수량 + TYPE별 작업내용 한 표(⇄ 예전 TYPE 옮기기), 카드 설명 접기 · ⏱️ 사이클 타임 ⚙️ 작업항목 설정 창 · 📋 작업일보 📝 작업내용 입력 창(📝 작업내용 입력 · 📋 전체 작업내용 두 탭, 관리자 메뉴에서 작업내용 입력 정리) · 📋 전체 작업내용은 탭으로, 입력 없는 칸은 ‘-’</td></tr>
     <tr><td><b>v1.2.0</b><br><small>2026-12-21</small></td><td><b>📋 작업일보</b> — 엑셀 작업일보 양식 그대로 하루 한 장(기성·투입 요약, 결재란, 굴진현황 m·숏크리트 대비 m³·100% 넘으면 빨강, 1. 작업내용 금일·명일, 2. 직접공사비, 3. 투입비), 관리자만 · <b>💰 도급금액 및 단위수량</b> — 단가 묶음을 ‘패턴별 연장’ 양식으로, TYPE 이름 = 지보 패턴_단면_발파 패턴_굴진방향_구분_선형 TYPE, 작업내용 입력에서 바로 고르기, TYPE별 작업내용, 투입 단가(일급·월급·식대, 같은 이름 묶기, ⠿ 옮기기)와 작업일보 투입비 서로 연결 · <b>엑셀 수식</b> — 작업일보 계산 칸 160여 곳 · <b>A3 인쇄</b> 테두리 모두 표시 · <b>방향키 입력</b> · <b>CSV</b> — 단가 묶음·투입 단가·TYPE별 작업내용·보조공법·굴진방향·사이클 작업 항목 · <b>설정</b> 월 마감일·요율 · <b>메뉴 순서</b> 작업일보 → 작업내용 입력 → 굴착관리도 → 사이클 타임 → 도급금액 및 단위수량 → 설정 · <b>통합 현황</b> ‘열기’, 요약 표 가로 스크롤 없음</td></tr>
     <tr><td><b>v1.1.1</b><br><small>2026-12-19</small></td><td><b>관리 화면 카드</b> — 공사명·현장·사용자를 깔끔한 카드로. 공사명 카드는 작게 접혀 있다가 공사명을 누르면 현장·공종이 펼쳐지고, 한 줄(옆으로 밀기)·✏️로 수정, 공사명·현장 추가 칸을 위로. 현장 카드는 접혀 있다가 누르면 펼쳐져 수정·열기·⚙️ 공종 설정(방향 설정으로 바로 이동). 사용자는 전체 관리자만 표, 나머지는 공사별 카드 → 누르면 수정 창(공사 → 현장·공사 관리자 → 역할). 방향 설정의 공종 칸은 목록에서 고르기 · <b>화면 폭 맞춤</b> — 굴착관리도·작업내용 입력·사이클 타임을 줄이지 않고 화면 폭에 맞춰 크게(길면 아래로 스크롤) · <b>📝 입력상자</b> — 사이클 타임 그래프 위에 붙이는 메모(끌어 옮기기, 가로·세로 크기 조절, 인쇄·엑셀 반영) · <b>📥 엑셀 계산 수식</b> — 관리도 월계·대비·숏크리트 대비·미달 합계, 사이클 타임 확인시간·합계 · <b>사이클 타임 엑셀</b> — 막대 색 자동(조건부 서식), 1회~4회 열 접기, 구분 10pt 두 줄, 화면과 같은 글자 색 · <b>사이클 타임</b> — ◀ 전날 · 당일 · 다음날 ▶(오늘이면 당일에 색), 설계·시공 초록색 · <b>굴착관리도 줄 색</b> — 계획 회색, 시공 초록(빨간 테두리), 대비 주황, 보조공법 보라, 숏크리트 하늘</td></tr>
     <tr><td><b>v1.1.0</b><br><small>2026-12-19</small></td><td><b>공사명 → 현장 → 공종 3단계와 공사 관리자</b> — 공사명 하나에 현장 여러 개, 현장 하나에 공종 여러 개로 나눔(기존 현장 이름은 ‘…공구’ 앞뒤로 공사명/현장명 자동 분리). 🏢 <b>공사 관리자</b> 역할 추가 — 같은 공사의 모든 현장 관리. 사용자 추가는 공사 → 현장·공사 관리자 → 역할 순서, 직원 등록은 공사명 → 현장명 순서로 고름. 통합 현황은 공사명별로 묶어 표시</td></tr>

@@ -950,7 +950,7 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
         <label class="btn g" id="cyCsvIn" title="CSV의 날짜·방향 시간표를 사이클 타임에 반영"><span>📂 CSV 불러오기</span><input type="file" id="cyCsvFile" accept=".csv,text/csv" hidden></label>
         <button class="btn" id="cyPrint"><span>🖨️ 인쇄<span class="m-hide"> (A3 가로)</span></span></button></div></div>
     </div>
-    <details class="hint cy-help" id="cyHint"><summary>ℹ️ 입력 방법</summary>시간은 <b>0730</b> · <b>7:30</b> · <b>1835</b>처럼 1분 단위로 입력하고 <b>Enter</b>를 누르면 다음 칸으로 넘어갑니다. 07:00보다 이른 시각은 다음날로 봅니다. 굴진장·STA·지보패턴은 같은 날짜의 작업내용 입력에서 자동으로 가져옵니다. 굴착관리도처럼 ⚙️ 설정 · 백업 → 방향 설정 · 기초값에서 ‘사용’을 켠 방향이 모두 한 장에 차례로 나옵니다. 작업 항목도 설정에서 바꿀 수 있습니다.</details>
+    <details class="hint cy-help" id="cyHint"><summary>ℹ️ 입력 방법</summary>시간은 <b>0730</b> · <b>7:30</b> · <b>1835</b>처럼 1분 단위로 입력하고 <b>Enter</b>를 누르면 다음 칸으로 넘어갑니다. 07:00보다 이른 시각은 다음날로 봅니다. 굴진장·STA·지보패턴은 같은 날짜의 작업내용 입력에서 자동으로 가져옵니다. 굴착관리도처럼 💰 도급금액 및 단위수량 › 💹 기성 → 방향 설정에서 ‘사용’을 켠 방향이 모두 한 장에 차례로 나옵니다. 작업 항목은 위 ⚙️ 작업항목 설정에서 바꿉니다.</details>
   </div>
   <div class="cy-wrap" id="cyWrap"><div class="cy-sheet" id="cySheet"></div></div>
 </section>
@@ -1452,7 +1452,7 @@ function renderInput() {
   document.getElementById('auxList').innerHTML = S.aux.map(a => `<option value="${esc(a[1])}">${esc(a[0])}</option>`).join('');
   document.getElementById('dirCards').innerHTML = dirs.length
     ? dirs.map(k => dirCard(k, dates)).join('')
-    : `<div class="card">사용 중인 방향이 없습니다. ⚙️ 설정 → 방향 설정에서 ‘사용’을 체크하세요.</div>`;
+    : `<div class="card">사용 중인 방향이 없습니다. 💰 도급금액 및 단위수량 › 💹 기성 → 방향 설정에서 ‘사용’을 체크하세요.</div>`;
   // 표 보기: 창 높이에 맞춰 표 안쪽 스크롤 하나만 — 방향이 여러 개면 위 방향 버튼으로 하나씩 봄
   const fit = lastMode !== 'card' && dirs.length > 0;
   document.getElementById('fvBody').classList.toggle('fit', fit); requestAnimationFrame(fitFullView);
@@ -1741,7 +1741,7 @@ function renderDayModal() {
       ${mSide(d, 'u', rec.u, c.u, st, lk.u)}${mSide(d, 'l', rec.l, c.l, st, lk.l)}${mSide(d, 'f', rec.f, c.f, st, lk.f)}
       <label class="fld"><span>미달 사유${short ? ' <b style="color:var(--bad)">⚠ 계획 미달</b>' : ''}</span><textarea data-k="${d}|u|reason" rows="2">${esc(rec.u.reason)}</textarea></label>
         <label class="fld"><span>특기사항 <span class="hint">작업일보에 표시</span></span><textarea data-k="${d}|u|note" rows="2">${esc(rec.u.note || '')}</textarea></label></section>`;
-  }).join('') : '<p class="hint">사용 중인 방향이 없습니다. ⚙️ 설정 → 방향 설정에서 ‘사용’을 체크하세요.</p>';
+  }).join('') : '<p class="hint">사용 중인 방향이 없습니다. 💰 도급금액 및 단위수량 › 💹 기성 → 방향 설정에서 ‘사용’을 체크하세요.</p>';
 }
 // 작업일보에서 작업내용 입력: 작업내용 입력 패널(.day-panel)을 창으로 옮겨 그 날짜로 열고, 닫으면 제자리로 + 작업일보 다시 그림
 // 작업내용 입력 탭(📝 작업내용 입력 · 📋 전체 작업내용 하위 탭)을 통째로 창에 옮겨 씀 — 닫으면 제자리로
@@ -2641,7 +2641,7 @@ document.getElementById('fileDayCsv').onchange = e => {
     let msg = `CSV ${L.length}행 (${dates[0]} ~ ${dates[dates.length - 1]})을 작업내용 입력에 반영합니다.\n새로 입력 ${L.length - over}행 · 기존 값 덮어쓰기 ${over}행`;
     if (dupKeys) msg += `\n\n🔁 같은 날짜·구분 중복 ${dupRows}행 → ${dupKeys}행으로 합침 (시공TYPE은 첫 행, 계획·시공 굴진·숏크리트·락볼트는 합계)`;
     if (unk.length) msg += `\n\n⚠️ 단위수량·기타 작업에 없는 TYPE: ${unk.slice(0, 8).join(', ')}${unk.length > 8 ? ' …' : ''} (설계량 0으로 계산)`;
-    if (off.length) msg += `\n⚠️ 사용 안 함으로 설정된 방향: ${off.join(', ')} (⚙️ 설정에서 켜야 보입니다)`;
+    if (off.length) msg += `\n⚠️ 사용 안 함으로 설정된 방향: ${off.join(', ')} (💰 도급금액 및 단위수량 › 방향 설정에서 켜야 보입니다)`;
     // 같은 날 상반·하반과 전단면이 함께 생기는지 미리 확인
     const after = new Map(); L.forEach(x => { const key = x.k + '|' + x.d; if (!after.has(key)) after.set(key, JSON.parse(JSON.stringify(S.dirs[x.k].days[x.d] || blankDay()))); after.get(key)[x.sd] = x.rec; });
     const both = [...after.entries()].filter(([, r]) => sideUsed(r.f) && (sideUsed(r.u) || sideUsed(r.l))).map(([key]) => key.split('|')[1]);

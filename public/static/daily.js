@@ -274,7 +274,7 @@
     h += `</table>`;
 
     // ---------- 왼쪽: 작업내용 (금일·명일 작업 — 엑셀 작업일보와 같은 칸) ----------
-    // 엑셀 A~L열: A 방향 · B 상/하반 · C~J TYPE + STA (한 줄) · K~L 일/굴진장(시공 굴진) / 2째 줄 C~G 작업내용 · H~L ‘N회 발파’ (시공 굴진 ÷ 계획 굴진)
+    // 엑셀 A~L열: A 방향 · B 상/하반 · C~J TYPE + STA (한 줄) · K~L 일/굴진장(시공 굴진) / 2째 줄 C~G 작업내용 · H~L ‘N회 발파’ (사이클 타임 발파 스티커 수)
     const CW = [62, 36, 40, 40, 40, 40, 40, 39, 39, 39, 60, 61];
     let L = `<table class="dr dr-work"><colgroup>${CW.map(w => `<col style="width:${w}px">`).join('')}</colgroup>
       <tr><td class="sec" colspan="12">1. 작 업 내 용</td></tr>
@@ -289,13 +289,15 @@
     const multi = dirsOn().length > 1;
     dirsOn().forEach(k => { const D = S.dirs[k], has = !!D.days[d], c = has ? dayCalc(k, d) : null;
       const sides = has && sideUsed(D.days[d].f) ? ['u', 'l', 'f'] : ['u', 'l'];
+      // 발파 횟수 = 사이클 타임의 발파 스티커 수 (방향·날짜마다 하나) → 그날 쓴 첫 굴착면(상반·하반·전단면) 줄에 표시
+      const blN = DR.cyc[`${k}|${d}`] || 0, blSd = has ? ['u', 'l', 'f'].find(x => sides.includes(x) && sideUsed(D.days[d][x])) : null;
       sides.forEach((sd, i) => { const x = c ? c[sd] : null, a = x ? (+x.act || 0) : 0, used = has && sideUsed(D.days[d][sd]);
         const desc = x && x.type ? (descOf(x.type) || (unitOf(x.type) || groupOf(x.type) ? DESC0 : '')) : '';
         const aux = x && x.aux ? ` · 보조공법 ${esc(x.aux)}` : '';
-        const n = x && x.plan > 0 ? a / x.plan : 0;
+        const n = sd === blSd ? blN : 0;
         L += `<tr>${i === 0 ? `<td class="lb" rowspan="${sides.length * 2}">-${esc(dirTitle(k))}</td>` : ''}<td class="lb" rowspan="2">${SDN[sd]}</td>
           <td class="au ty bx1" colspan="8">${used ? `${esc(x.type || '')}${st[k] && a ? ` &nbsp; &nbsp; ${staLine(st[k][sd][0], st[k][sd][1])}` : ''}` : ''}</td><td class="au b bx2" colspan="2" title="일/굴진장 = 시공 굴진">${used && a ? `일/굴진장(L=${Q(a, 2)}m)` : ''}</td></tr>
-          <tr><td class="au wk bx3" colspan="8">${used ? esc(desc) + aux : ''}</td><td class="au b bx4" colspan="2" title="시공 굴진 ÷ 계획 굴진">${used ? blTx(n) : ''}</td></tr>`; }); });
+          <tr><td class="au wk bx3" colspan="8">${used ? esc(desc) + aux : ''}</td><td class="au b bx4" colspan="2" title="사이클 타임의 발파 스티커 수">${used ? blTx(n) : ''}</td></tr>`; }); });
     dirsOn().forEach(k => { L += `<tr><td class="lb memo" colspan="2">-미달사유${multi ? `<br><small>${esc(dirTitle(k))}</small>` : ''}</td><td class="ip memo" colspan="10">${recIn(k, 'reason', '작업내용 입력의 미달 사유')}</td></tr>`; });
     L += `<tr><td class="hd wh" colspan="12">명 &nbsp; 일 &nbsp; 작 &nbsp; 업</td></tr>`;
     const tl = [...new Set([...(S.ptypes || []).map(x => x.key), ...S.units.map(u => u.type), ...(S.etcTypes || [])])];
@@ -413,6 +415,7 @@
     if (!canMaster()) { host.innerHTML = '<div class="card">🔒 작업일보는 관리자만 볼 수 있습니다.</div>'; return; }
     if (!DR.loaded) { host.innerHTML = '<div class="hint" style="padding:20px">불러오는 중…</div>'; try { await load(); } catch (e) { host.innerHTML = `<div class="card">⚠️ ${esc(e.message)}</div>`; return; } }
     if (!DR.date) DR.date = iso(new Date());
+    Object.keys(DR.cyc).forEach(x => { if (x.endsWith('|' + DR.date)) delete DR.cyc[x]; });   // 사이클 타임에서 스티커를 고쳤을 수 있으니 이 날짜는 다시 읽음
     await loadCycle([DR.date]);
     const dEl = document.getElementById('drDate'); dEl.value = DR.date;
     document.getElementById('drToday').classList.toggle('on', DR.date === iso(new Date()));

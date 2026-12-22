@@ -86,6 +86,7 @@ table.in.fit.stack tr.day-first td{border-top:2px solid #b8c2d0}
 table.in.fit td.calc{font-size:.92em;overflow:hidden;text-overflow:ellipsis}
 table.in.fit .btn.s{padding:3px 4px;width:100%}
 /* 전체 작업내용: 보기 전용 칸은 글자만, 수정 중인 날짜는 노란 배경 */
+#dirCards .ro.nil,#dirCards .ro.nil::placeholder{color:#9aa5b4!important;-webkit-text-fill-color:#9aa5b4}#dirCards table .ro.nil,#dirCards table .ro.nil::placeholder{text-align:center}#dirCards .ro.nil.tl::placeholder{text-align:left}#dirCards td.calc.nil{color:#9aa5b4;text-align:center}
 #dirCards .ro{background:transparent!important;border-color:transparent!important;color:var(--ink,#1b2430)!important;-webkit-text-fill-color:var(--ink,#1b2430);opacity:1;cursor:default;appearance:none;-webkit-appearance:none;resize:none}
 #dirCards .ro::placeholder{color:transparent}
 #dirCards button.ro{opacity:.35}
@@ -132,6 +133,16 @@ body.ro .bkbar{grid-template-columns:repeat(2,170px)}
 #unitTable td.ut{white-space:nowrap;padding:0 8px;text-align:left}#unitTable tr.ug td.ut b{color:#13294b}
 #unitTable td.ud input{width:280px;text-align:left}
 #btnUnitMove[hidden]{display:none!important}
+/* 작업일보 › 📝 작업내용 입력 창 (작업내용 입력 패널을 그대로 옮겨 씀) */
+.modal.xm.drin{width:min(1600px,97vw);max-height:94vh;overflow:auto;box-sizing:border-box;padding:10px 14px 12px}
+.drin .xm-head{margin-bottom:6px}.drin .day-panel{margin:0;box-shadow:none;border:0;padding:0}
+/* 작업내용 입력 › 하위 탭 */
+#tab-input[data-sub=full] > .day-panel{display:none}
+#tab-input .in-sub{margin-bottom:10px}
+#tab-input > .day-panel #dmTitle{display:none}   /* 하위 탭 이름과 겹침 — 작업일보 창에서는 보임 */
+.fv-help{margin:2px 0 8px;font-size:12.5px}.fv-help>summary{cursor:pointer;display:inline-block;font-size:12px;color:#7a8799;padding:2px 8px;border:1px solid #e1e7ef;border-radius:12px;background:#f8fafc;list-style:none}
+.fv-help>summary::-webkit-details-marker{display:none}.fv-help ul{margin:6px 0 0;padding:8px 12px 8px 26px;background:#f8fafc;border-left:3px solid #c9d8ef;border-radius:4px;line-height:1.6}
+.fv-inline .fv-body{overflow:visible}.fv-inline .fv-body.fit{overflow:hidden}
 /* 기성 · 투입 카드 정리: 짧은 부제 + 접힌 설명 */
 #tab-price .pr-sec h2 .pr-st{font-size:12px;font-weight:400;color:#7a8799}
 #tab-price details.pr-more{margin:-4px 0 10px;font-size:12.5px;color:#5b6b82}
@@ -459,7 +470,6 @@ body.pr-cycle section#tab-report{display:none!important}
 @media (max-width:560px){.xm-opt{flex-direction:column;align-items:stretch}.xm-opt>.btn{width:100%}.ydrop{max-width:none}}
 /* 작업내용 입력: 하루치 입력 패널 + 전체 작업내용(기간 표) 펼치기 */
 .day-panel{margin-bottom:12px}
-.day-panel #btnFull{margin-left:auto;font-weight:700}
 /* 전체 작업내용: 띄운 창 (폰은 전체 화면) */
 .fv-bg{z-index:90}
 .modal.fv{width:min(1600px,97vw);height:94vh;max-height:94vh;display:flex;flex-direction:column;text-align:left;padding:12px 14px;background:var(--bg,#f4f6f9)}
@@ -477,16 +487,14 @@ body.pr-cycle section#tab-report{display:none!important}
 .fv-body.fit .dir-card.sel>.scroll{flex:1 1 auto;min-height:120px;max-height:none!important}
 .fv-body.fit .dcsv-h{margin-bottom:6px}
 @media (max-width:560px){.modal.fv{width:100vw;height:100vh;max-height:100vh;border-radius:0;padding:10px}}
-body.fv-open{overflow:hidden}
 /* 작업내용 입력(PC): 상반·하반·전단면 세 줄 — 줄마다 입력칸을 한 줄로 (시공TYPE·설계TYPE·계획·시공·S/C·R/B·보조공법) */
 @media (min-width:900px){.day-panel .mgrid{grid-template-columns:repeat(10,minmax(0,1fr))}}
-@media (max-width:560px){.day-panel #btnFull{margin-left:0;flex:1 1 100%}.day-panel .dm-head input[type=date]{flex:1 1 auto}}
+@media (max-width:560px){.day-panel .dm-head input[type=date]{flex:1 1 auto}}
 .dm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .dm-head h2{margin:0;font-size:17px}
 .dm-head .mnav .btn,.dm-btns .btn{height:34px;box-sizing:border-box;margin:0;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-size:13px}
 .mnav #dmToday.on{background:var(--pri);color:#fff;border-color:var(--pri)}.mnav #dmNext{border-radius:0 5px 5px 0}
 .dm-btns{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
-.day-panel .dm-btns #btnFull{margin-left:0}
 @media (max-width:760px){
   .dm-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
   .dm-head h2{grid-column:1/-1}
@@ -872,7 +880,7 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
 <div class="ro-banner" id="roBanner" hidden>🔒 작업자 계정입니다. 작업내용 입력만 저장되며 단위수량·설정은 보기만 할 수 있습니다.</div>
 <nav id="nav">
   <button data-tab="daily" class="mgr-only on">📋 작업일보</button>
-  <button data-tab="input">📝 작업내용 입력</button>
+  <button data-tab="input" class="wk-only">📝 작업내용 입력</button>
   <button data-tab="report">📊 굴착관리도</button>
   <button data-tab="cycle">⏱️ 사이클 타임</button>
   <button data-tab="price" id="navPrice">💰 도급금액 및 단위수량</button>
@@ -882,7 +890,11 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
 <main>
 
 <!-- ================= 일일 입력 ================= -->
-<section id="tab-input" hidden>
+<section id="tab-input" hidden data-sub="day">
+  <div class="pr-sub in-sub noprint" id="inSub" role="tablist">
+    <button type="button" data-insub="day" role="tab" class="on">📝 작업내용 입력 <span class="hint">하루치 입력</span></button>
+    <button type="button" data-insub="full" role="tab">📋 전체 작업내용 <span class="hint">관리 기간 전체 표 · 방향별</span></button>
+  </div>
   <div class="card noprint day-panel">
     <div class="dm-head"><h2 id="dmTitle">📝 작업내용 입력</h2>
       <input type="date" id="dmDate" title="날짜 (기본: 오늘)"><span class="hint" id="dmWd"></span>
@@ -890,14 +902,11 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
       <div class="dm-btns">
         <button type="button" class="btn g" id="dmCsvOut" title="입력한 일일 기록 전체를 CSV로 저장">⬇️ CSV 내보내기</button>
         <button type="button" class="btn g" id="dmCsvIn" title="CSV의 날짜·구분 행을 작업내용 입력에 반영">📂 CSV 가져오기</button>
-        <button type="button" class="btn g" id="dmXlsOpen" title="당일 · 월분 · 선택월분 엑셀 내보내기">📥 엑셀 내보내기</button>
-        <button type="button" class="btn g" id="btnFull" aria-expanded="false" aria-controls="fullView">📋 전체 작업내용 보기</button></div></div>
+        <button type="button" class="btn g" id="dmXlsOpen" title="당일 · 월분 · 선택월분 엑셀 내보내기">📥 엑셀 내보내기</button></div></div>
     <div class="dm-body" id="dmBody"></div>
     <div class="dm-foot"><span class="hint" id="dmState">입력하면 바로 저장됩니다. 다른 날짜는 위 날짜를 바꿔 입력하세요.</span></div>
   </div>
-  <div class="modal-bg fv-bg" id="fullView" hidden>
-  <div class="modal fv" role="dialog" aria-modal="true" aria-labelledby="fvTitle">
-  <div class="fv-head"><h2 id="fvTitle">📋 전체 작업내용</h2><button type="button" class="btn g s" id="fvClose">✕ 닫기</button></div>
+  <div class="fv-inline" id="fullView" hidden>
   <div class="fv-body" id="fvBody">
   <div class="card noprint">
     <div class="toolbar">
@@ -914,12 +923,9 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
         <button class="btn g" id="btnNextMonth">다음 기간 ▶</button></div></div>
     </div>
   </div>
-  <div class="dbar noprint">
-    <p class="hint">계획/시공 굴진량은 비워두면 단위수량 기준으로 자동 계산(회색 글씨)되고, 직접 입력하면 주황색으로 표시됩니다. 굴진방향·사용 여부는 ⚙️ 설정에서 바꿀 수 있습니다.</p>
-  </div>
-  <p class="hint dcsv-h noprint">같은 날짜·구분이 여러 행이면 시공TYPE은 첫 행, 굴진·숏크리트·락볼트는 합계로 합쳐집니다 · CSV 열 순서: 방향, 날짜(YYYY-MM-DD), 구분(상반/하반/전단면), 시공TYPE, 설계TYPE, 계획굴진(m), 시공굴진(m), 숏크리트 시공(m³), 락볼트 시공(개), 보조공법, 미달사유 · 불러오면 CSV에 있는 날짜·구분만 바뀌고 나머지 날짜는 그대로입니다 · 엑셀은 ‘CSV UTF-8’로 저장</p>
+  <details class="hint fv-help noprint"><summary>ℹ️ 설명</summary><ul><li>계획/시공 굴진량은 비워두면 단위수량 기준으로 자동 계산(회색 글씨)되고, 직접 입력하면 주황색으로 표시됩니다. 굴진방향·사용 여부는 💰 도급금액 및 단위수량 › 방향 설정에서 바꿉니다.</li><li>CSV — 같은 날짜·구분이 여러 행이면 시공TYPE은 첫 행, 굴진·숏크리트·락볼트는 합계로 합쳐집니다 · CSV 열 순서: 방향, 날짜(YYYY-MM-DD), 구분(상반/하반/전단면), 시공TYPE, 설계TYPE, 계획굴진(m), 시공굴진(m), 숏크리트 시공(m³), 락볼트 시공(개), 보조공법, 미달사유 · 불러오면 CSV에 있는 날짜·구분만 바뀌고 나머지 날짜는 그대로입니다 · 엑셀은 ‘CSV UTF-8’로 저장</li></ul></details>
   <div id="dirCards"></div>
-  </div></div></div>
+  </div></div>
   <datalist id="typeList"></datalist>
   <datalist id="auxList"></datalist>
 </section>
@@ -944,7 +950,7 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
         <label class="btn g" id="cyCsvIn" title="CSV의 날짜·방향 시간표를 사이클 타임에 반영"><span>📂 CSV 불러오기</span><input type="file" id="cyCsvFile" accept=".csv,text/csv" hidden></label>
         <button class="btn" id="cyPrint"><span>🖨️ 인쇄<span class="m-hide"> (A3 가로)</span></span></button></div></div>
     </div>
-    <details class="hint cy-help" id="cyHint"><summary>ℹ️ 입력 방법</summary>시간은 <b>0730</b> · <b>7:30</b> · <b>1835</b>처럼 1분 단위로 입력하고 <b>Enter</b>를 누르면 다음 칸으로 넘어갑니다. 07:00보다 이른 시각은 다음날로 봅니다. 굴진장·STA·지보패턴은 같은 날짜의 작업내용 입력에서 자동으로 가져옵니다. 굴착관리도처럼 ⚙️ 설정 · 백업 → 방향 설정 · 기초값에서 ‘사용’을 켠 방향이 모두 한 장에 차례로 나옵니다. 작업 항목도 설정에서 바꿀 수 있습니다.</details>
+    <details class="hint cy-help" id="cyHint"><summary>ℹ️ 입력 방법</summary>시간은 <b>0730</b> · <b>7:30</b> · <b>1835</b>처럼 1분 단위로 입력하고 <b>Enter</b>를 누르면 다음 칸으로 넘어갑니다. 07:00보다 이른 시각은 다음날로 봅니다. 굴진장·STA·지보패턴은 같은 날짜의 작업내용 입력에서 자동으로 가져옵니다. 굴착관리도처럼 💰 도급금액 및 단위수량 › 💹 기성 → 방향 설정에서 ‘사용’을 켠 방향이 모두 한 장에 차례로 나옵니다. 작업 항목은 위 ⚙️ 작업항목 설정에서 바꿉니다.</details>
   </div>
   <div class="cy-wrap" id="cyWrap"><div class="cy-sheet" id="cySheet"></div></div>
 </section>
@@ -957,6 +963,7 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
       <div class="f"><span class="fl">&nbsp;</span><div class="mnav" role="group" aria-label="작업일보 날짜 이동"><button type="button" class="btn g" id="drPrev">◀ 전날</button><button type="button" class="btn g" id="drToday">당일</button><button type="button" class="btn g" id="drNext">다음날 ▶</button></div></div>
       <div class="sp"></div>
       <div class="f"><span class="fl">&nbsp;</span><div class="row dr-btns" style="gap:6px;flex-wrap:nowrap">
+        <button type="button" class="btn g" id="drInOpen" title="이 날짜의 작업내용(TYPE·굴진·숏크리트·락볼트·보조공법·미달 사유·특기사항)을 작업일보에서 바로 입력">📝 작업내용 입력</button>
         <button type="button" class="btn g" id="drXlsOpen" title="당일 · 월분 · 선택월분 엑셀 내보내기">📥 엑셀 내보내기</button>
         <button type="button" class="btn" id="drPrint">🖨️ 인쇄 (A3 세로)</button>
         <button type="button" class="btn g" id="drDel" hidden>🗑 이 날 지우기</button></div></div>
@@ -1130,6 +1137,12 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
       <li>항목을 지우면 그 항목의 시간은 표에 나오지 않습니다.</li>
     </ul>
     </div>
+</div>
+<div class="modal-bg" id="drInModal" hidden>
+  <div class="modal xm drin" role="dialog" aria-modal="true" aria-label="작업내용 입력">
+    <div class="xm-head"><b style="font-size:16px">📝 작업내용 입력</b><span class="hint">입력하면 바로 저장되고, 닫으면 작업일보에 반영됩니다</span><button type="button" class="btn g s" id="drInClose">✕ 닫기</button></div>
+    <div id="drInBody"></div>
+  </div>
 </div>
 <div class="modal-bg" id="wkXlsModal" hidden>
   <div class="modal xm" role="dialog" aria-modal="true" aria-labelledby="wxTitle">
@@ -1439,17 +1452,23 @@ function renderInput() {
   document.getElementById('auxList').innerHTML = S.aux.map(a => `<option value="${esc(a[1])}">${esc(a[0])}</option>`).join('');
   document.getElementById('dirCards').innerHTML = dirs.length
     ? dirs.map(k => dirCard(k, dates)).join('')
-    : `<div class="card">사용 중인 방향이 없습니다. ⚙️ 설정 → 방향 설정에서 ‘사용’을 체크하세요.</div>`;
+    : `<div class="card">사용 중인 방향이 없습니다. 💰 도급금액 및 단위수량 › 💹 기성 → 방향 설정에서 ‘사용’을 체크하세요.</div>`;
   // 표 보기: 창 높이에 맞춰 표 안쪽 스크롤 하나만 — 방향이 여러 개면 위 방향 버튼으로 하나씩 봄
   const fit = lastMode !== 'card' && dirs.length > 0;
-  document.getElementById('fvBody').classList.toggle('fit', fit);
+  document.getElementById('fvBody').classList.toggle('fit', fit); requestAnimationFrame(fitFullView);
   if (!dirs.includes(curDir)) curDir = dirs[0];
   document.querySelectorAll('#dirCards .dir-card').forEach(c => c.classList.toggle('sel', c.dataset.dir === curDir));
   document.querySelectorAll('#dirSeg button[data-d]').forEach(b => b.classList.toggle('on', fit && b.dataset.d === curDir));
   // 보기 전용: ‘✏️ 수정’을 누른 날짜만 입력칸·전날 복사를 풀어 줌
   document.querySelectorAll('#dirCards [data-k], #dirCards [data-copy]').forEach(el => {
     const k = cardDir(el), d = el.dataset.copy || el.dataset.k.split('|')[0];
-    if (!editDays.has(k + '|' + d)) { el.disabled = true; el.classList.add('ro'); }
+    if (!editDays.has(k + '|' + d)) { el.disabled = true; el.classList.add('ro');
+      el.closest('tr')?.querySelectorAll('td.calc').forEach(td => { if (!td.textContent.trim() && !td.children.length) { td.textContent = '-'; td.classList.add('nil'); } });   // 자동 계산 칸도 값이 없으면 ‘-’
+      // 보기 전용 칸에 입력이 없으면 ‘-’ (자동 계산값이 회색으로 보이는 칸은 그대로)
+      if (el.tagName === 'SELECT') { if (!el.value) { const o = el.selectedOptions[0] || el.options[0]; if (o) { o.textContent = '-'; el.classList.add('nil'); } } }
+      else if (el.tagName === 'TEXTAREA' && !String(el.value).trim()) { el.placeholder = (el.placeholder ? el.placeholder.replace(/\s*[:：].*$/, '') + ' : ' : '') + '-'; el.classList.add('nil', 'tl'); }
+      else if (el.tagName === 'INPUT' && el.type !== 'checkbox' && !String(el.value).trim() && !el.placeholder) { el.placeholder = '-'; el.classList.add('nil'); }
+    }
   });
 }
 // 전체 작업내용: 작업이 입력된 날짜만 보여 줌
@@ -1685,16 +1704,23 @@ document.getElementById('btnNextMonth').onclick = () => shiftMonth(1);
 
 /* ---------------- 작업내용 입력 (하루치 패널) ---------------- */
 const DM = { date: iso(new Date()) };
+// 작업내용 입력 탭 안의 하위 탭: 📝 작업내용 입력(하루치) · 📋 전체 작업내용(기간 표)
 function setFullView(on) {
+  const t = document.getElementById('tab-input'); t.dataset.sub = on ? 'full' : 'day';
   document.getElementById('fullView').hidden = !on;
-  document.getElementById('btnFull').setAttribute('aria-expanded', on);
-  document.body.classList.toggle('fv-open', on);
-  if (on) { renderInput(); document.getElementById('fvBody').scrollTop = 0; } else renderDayModal();
+  document.querySelectorAll('#inSub [data-insub]').forEach(b => { const a = (b.dataset.insub === 'full') === on; b.classList.toggle('on', a); b.setAttribute('aria-selected', a); });
+  try { localStorage.setItem('gtx.inSub', on ? 'full' : 'day'); } catch (_) {}
+  if (on) { renderInput(); fitFullView(); document.querySelector('main').scrollTop = 0; } else renderDayModal();
 }
-document.getElementById('btnFull').onclick = () => setFullView(true);
-document.getElementById('fvClose').onclick = () => setFullView(false);
-document.getElementById('fullView').addEventListener('click', e => { if (e.target.id === 'fullView') setFullView(false); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('fullView').hidden && document.getElementById('modal').hidden) setFullView(false); });
+// 표 보기: 화면 아래 끝까지 채우고 표 안쪽 스크롤 하나만
+function fitFullView() {
+  const b = document.getElementById('fvBody'); if (document.getElementById('fullView').hidden) return;
+  const m = b.closest('.modal'), bottom = m ? m.getBoundingClientRect().top + innerHeight * .94 - 16 : innerHeight - 14;   // 작업일보 창 안이면 창 높이에 맞춤
+  b.style.height = b.classList.contains('fit') ? Math.max(360, bottom - b.getBoundingClientRect().top) + 'px' : '';
+}
+addEventListener('resize', fitFullView);
+document.getElementById('inSub').addEventListener('click', e => { const b = e.target.closest('[data-insub]'); if (b) setFullView(b.dataset.insub === 'full'); });
+try { if (localStorage.getItem('gtx.inSub') === 'full') { document.getElementById('tab-input').dataset.sub = 'full'; document.getElementById('fullView').hidden = false; document.querySelectorAll('#inSub [data-insub]').forEach(b => b.classList.toggle('on', b.dataset.insub === 'full')); } } catch (_) {}
 // 하루치 입력: 줄이지 않고 화면 폭에 맞춤 (길면 아래로 스크롤)
 function fitDayPanel() {
   const p = document.querySelector('#tab-input .day-panel'); if (p) p.style.zoom = 1;
@@ -1715,8 +1741,31 @@ function renderDayModal() {
       ${mSide(d, 'u', rec.u, c.u, st, lk.u)}${mSide(d, 'l', rec.l, c.l, st, lk.l)}${mSide(d, 'f', rec.f, c.f, st, lk.f)}
       <label class="fld"><span>미달 사유${short ? ' <b style="color:var(--bad)">⚠ 계획 미달</b>' : ''}</span><textarea data-k="${d}|u|reason" rows="2">${esc(rec.u.reason)}</textarea></label>
         <label class="fld"><span>특기사항 <span class="hint">작업일보에 표시</span></span><textarea data-k="${d}|u|note" rows="2">${esc(rec.u.note || '')}</textarea></label></section>`;
-  }).join('') : '<p class="hint">사용 중인 방향이 없습니다. ⚙️ 설정 → 방향 설정에서 ‘사용’을 체크하세요.</p>';
+  }).join('') : '<p class="hint">사용 중인 방향이 없습니다. 💰 도급금액 및 단위수량 › 💹 기성 → 방향 설정에서 ‘사용’을 체크하세요.</p>';
 }
+// 작업일보에서 작업내용 입력: 작업내용 입력 패널(.day-panel)을 창으로 옮겨 그 날짜로 열고, 닫으면 제자리로 + 작업일보 다시 그림
+// 작업내용 입력 탭(📝 작업내용 입력 · 📋 전체 작업내용 하위 탭)을 통째로 창에 옮겨 씀 — 닫으면 제자리로
+const drInMark = document.createComment('tab-input');
+function openDrInput() {
+  const sec = document.getElementById('tab-input'); if (!sec || !window.DR) return;
+  if (!drInMark.parentNode) sec.before(drInMark);
+  document.getElementById('drInBody').appendChild(sec); sec.hidden = false;
+  DM.date = DR.date || iso(new Date());
+  document.getElementById('drInModal').hidden = false;
+  setFullView(sec.dataset.sub === 'full');
+  if (sec.dataset.sub !== 'full') setTimeout(() => sec.querySelector('#dmBody input:not([disabled]), #dmBody select')?.focus({ preventScroll: true }), 60);
+}
+async function closeDrInput() {
+  const m = document.getElementById('drInModal'); if (m.hidden) return;
+  document.activeElement?.blur();   // 입력 중인 칸의 change(저장)를 먼저
+  m.hidden = true;
+  const sec = document.getElementById('tab-input'); if (drInMark.parentNode) { drInMark.after(sec); sec.hidden = activeTab() !== 'input'; }
+  if (window.DR) { DR.date = DM.date; if (!document.getElementById('tab-daily').hidden) await DR.renderDaily(); }
+}
+document.getElementById('drInOpen').onclick = openDrInput;
+document.getElementById('drInClose').onclick = closeDrInput;
+document.getElementById('drInModal').addEventListener('mousedown', e => { if (e.target.id === 'drInModal') closeDrInput(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('drInModal').hidden && document.getElementById('modal').hidden && document.getElementById('wkXlsModal').hidden) closeDrInput(); });
 document.getElementById('dmDate').addEventListener('change', e => { if (e.target.value) { DM.date = e.target.value; renderDayModal(); } });
 // 작업내용 입력: 날짜 이동 · CSV · 엑셀 (작업일보·사이클 타임과 같은 모양)
 const dmGo = n => { DM.date = n === 0 ? iso(new Date()) : addDays(DM.date, n); renderDayModal(); };
@@ -2592,7 +2641,7 @@ document.getElementById('fileDayCsv').onchange = e => {
     let msg = `CSV ${L.length}행 (${dates[0]} ~ ${dates[dates.length - 1]})을 작업내용 입력에 반영합니다.\n새로 입력 ${L.length - over}행 · 기존 값 덮어쓰기 ${over}행`;
     if (dupKeys) msg += `\n\n🔁 같은 날짜·구분 중복 ${dupRows}행 → ${dupKeys}행으로 합침 (시공TYPE은 첫 행, 계획·시공 굴진·숏크리트·락볼트는 합계)`;
     if (unk.length) msg += `\n\n⚠️ 단위수량·기타 작업에 없는 TYPE: ${unk.slice(0, 8).join(', ')}${unk.length > 8 ? ' …' : ''} (설계량 0으로 계산)`;
-    if (off.length) msg += `\n⚠️ 사용 안 함으로 설정된 방향: ${off.join(', ')} (⚙️ 설정에서 켜야 보입니다)`;
+    if (off.length) msg += `\n⚠️ 사용 안 함으로 설정된 방향: ${off.join(', ')} (💰 도급금액 및 단위수량 › 방향 설정에서 켜야 보입니다)`;
     // 같은 날 상반·하반과 전단면이 함께 생기는지 미리 확인
     const after = new Map(); L.forEach(x => { const key = x.k + '|' + x.d; if (!after.has(key)) after.set(key, JSON.parse(JSON.stringify(S.dirs[x.k].days[x.d] || blankDay()))); after.get(key)[x.sd] = x.rec; });
     const both = [...after.entries()].filter(([, r]) => sideUsed(r.f) && (sideUsed(r.u) || sideUsed(r.l))).map(([key]) => key.split('|')[1]);
@@ -3468,7 +3517,8 @@ async function boot() {
     if (ROLE === 'admin' || ROLE === 'pmanager') { GTX.mountAdminTabs(document.querySelector('body > header'), SITE, ROLE); document.getElementById('navHelp').hidden = true; }   // 전체 관리자 공통 탭 (사용법 포함)
     document.body.classList.toggle('ro', !canMaster());
     document.getElementById('roBanner').hidden = canMaster();
-    document.querySelectorAll('nav#nav .mgr-only').forEach(b => { b.hidden = !canMaster(); });   // 작업일보·도급금액(금액 정보)은 관리자만
+    document.querySelectorAll('nav#nav .mgr-only').forEach(b => { b.hidden = !canMaster(); });
+    document.querySelectorAll('nav#nav .wk-only').forEach(b => { b.hidden = canMaster(); });   // 관리자는 작업일보의 ‘📝 작업내용 입력’ 창으로 입력 (메뉴 중복 제거) · 작업자는 메뉴 그대로   // 작업일보·도급금액(금액 정보)은 관리자만
     if (!canMaster() && activeTab() === 'daily') { document.querySelector('nav#nav button[data-tab=daily]').classList.remove('on'); document.querySelector('nav#nav button[data-tab=input]').classList.add('on');
       document.querySelectorAll('main > section').forEach(x => x.hidden = x.id !== 'tab-input'); }   // 작업자는 작업내용 입력부터
     document.getElementById('navPrice').textContent = canMaster() ? '💰 도급금액 및 단위수량' : '📐 단위수량';   // 작업자는 단위수량만
@@ -3632,7 +3682,7 @@ async function wzFinish() {
     document.getElementById('setupBanner').hidden = true;
     closeWizard(); render();
     toast('✅ 초기 설정이 완료되었습니다. 이제 작업내용 입력을 시작하세요.');
-    document.querySelector('nav#nav button[data-tab=input]')?.click();
+    if (canMaster()) { document.querySelector('nav#nav button[data-tab=daily]')?.click(); setTimeout(openDrInput, 400); } else document.querySelector('nav#nav button[data-tab=input]')?.click();
   } catch (e) {
     document.getElementById('wzErr').textContent = '⚠️ ' + e.message;
   } finally { btn.disabled = false; if (!document.getElementById('wizard').hidden) btn.textContent = '✅ 설정 완료'; }
@@ -3670,6 +3720,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=88"></script>
+<script src="/static/daily.js?v=92"></script>
 </body>
 </html>

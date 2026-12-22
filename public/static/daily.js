@@ -192,6 +192,7 @@
   }
 
   /* ---------- 작업일보 그리기 ---------- */
+  const tmDesc = typ => typ ? (descOf(typ) || (unitOf(typ) || groupOf(typ) ? DESC0 : '')) : '';   // TYPE → 작업내용 (단위수량 · 작업내용 표)
   const inp = (xl, key, val, txt, cls = '', ph = '') => xl ? esc(txt ?? val ?? '') : `<input class="dri ${cls}" data-dk="${key}" value="${esc(val == null || val === '' ? '' : cls === 'n' ? Qn(val) : val)}" placeholder="${esc(ph)}" autocomplete="off">`;   // 숫자 칸은 쉼표
   function buildDaily(xl) {
     // 엑셀 수식: 칸 이름(data-x) · 수식(data-f, {이름}) · 숫자 서식(data-nf) — 엑셀로 내보낼 때만
@@ -298,20 +299,20 @@
         L += `<tr>${i === 0 ? `<td class="lb" rowspan="${sides.length * 2}">-${esc(dirTitle(k))}</td>` : ''}<td class="lb" rowspan="2">${SDN[sd]}</td>
           <td class="au ty bx1" colspan="8">${used ? `${esc(x.type || '')}${st[k] && a ? ` &nbsp; &nbsp; ${staLine(st[k][sd][0], st[k][sd][1])}` : ''}` : ''}</td><td class="au b bx2" colspan="2" title="일/굴진장 = 시공 굴진">${used && a ? `일/굴진장(L=${Q(a, 2)}m)` : ''}</td></tr>
           <tr><td class="au wk bx3" colspan="8">${used ? esc(desc) + aux : ''}</td><td class="au b bx4" colspan="2" title="사이클 타임의 발파 스티커 수">${used ? blTx(n) : ''}</td></tr>`; }); });
-    dirsOn().forEach(k => { L += `<tr><td class="lb memo" colspan="2">-미달사유${multi ? `<br><small>${esc(dirTitle(k))}</small>` : ''}</td><td class="ip memo" colspan="10">${recIn(k, 'reason', '작업내용 입력의 미달 사유')}</td></tr>`; });
+    dirsOn().forEach(k => { L += `<tr><td class="lb memo" colspan="2">-미달사유${multi ? `<br><small>${esc(dirTitle(k))}</small>` : ''}</td><td class="ip memo rsn" colspan="10">${recIn(k, 'reason', '작업내용 입력의 미달 사유')}</td></tr>`; });
     L += `<tr><td class="hd wh" colspan="12">명 &nbsp; 일 &nbsp; 작 &nbsp; 업</td></tr>`;
     const tl = [...new Set([...(S.ptypes || []).map(x => x.key), ...S.units.map(u => u.type), ...(S.etcTypes || [])])];
     dirsOn().forEach(k => { const D = S.dirs[k], c = D.days[d] ? dayCalc(k, d) : null;
       ['u', 'l'].forEach((sd, i) => { const key = `${k}|${sd}`, t = rep.tm[key] || {}, ty = t.type ?? '', ph = c && c[sd].type ? c[sd].type : '';
         const typ = ty || '', un = unitOf(typ), adv = un ? nv(un.adv[SIDE_IDX[sd]]) : null, m = nv(t.m) ?? adv;
         const s0 = staLast(k, sd, d), s1 = s0 != null && m ? s0 + staSign(k) * m : null;
-        const desc = typ ? (descOf(typ) || (un || groupOf(typ) ? DESC0 : '')) : '';
+        const desc = tmDesc(typ);
         const staT = typ && s1 != null ? staLine(s0, s1) : '';
         const blA = typ && adv && m ? m / adv : null, blv = nv(t.bl) ?? blA;   // 명일 발파 횟수: 입력값, 비우면 자동(굴진장 ÷ 단위 굴진장)
         L += `<tr>${i === 0 ? `<td class="lb" rowspan="4">-${esc(dirTitle(k))}</td>` : ''}<td class="lb" rowspan="2">${SDN[sd]}</td>
           <td class="ip sp bx1" colspan="8">${xl ? `${esc(ty)}${staT ? ` &nbsp; &nbsp; ${staT}` : ''}` : `<input class="dri" list="drTypes" data-dk="tm|${key}|type" value="${esc(ty)}" placeholder="${esc(ph ? '오늘: ' + ph : '시공 TYPE')}" autocomplete="off"><span class="stx">${staT}</span>`}</td>
           <td class="ip bx2 lm" colspan="2">${xl ? (m ? `일/굴진장(L=${Q(m, 2)}m)` : '') : `<span>일/굴진장(L=</span>${inp(xl, `tm|${key}|m`, t.m ?? '', m ? Q(m, 2) : '', 'n', adv ? Q(adv, 2) : 'm')}<span>m)</span>`}</td></tr>
-          <tr><td class="ip bx3" colspan="8">${inp(xl, `tm|${key}|work`, t.work, t.work || desc, '', desc || '작업내용')}</td><td class="ip b bx4 bl lm" colspan="2" title="명일 발파 횟수 — 비워 두면 굴진장 ÷ 단위 굴진장(회색), 입력하면 그 값">${xl ? (blv ? blTx(blv) : '') : `${inp(xl, `tm|${key}|bl`, t.bl ?? '', '', blA ? 'n au-ph' : 'n nil', blA ? String(+blA.toFixed(2)) : '-')}<span>회 발파</span>`}</td></tr>`; }); });
+          <tr><td class="ip bx3" colspan="8" title="TYPE을 고르면 단위수량 · 작업내용 표의 작업내용이 들어갑니다 (고쳐 쓸 수 있음)">${inp(xl, `tm|${key}|work`, t.work || desc, t.work || desc, '', '작업내용')}</td><td class="ip b bx4 bl lm" colspan="2" title="명일 발파 횟수 — 비워 두면 굴진장 ÷ 단위 굴진장(회색), 입력하면 그 값">${xl ? (blv ? blTx(blv) : '') : `${inp(xl, `tm|${key}|bl`, t.bl ?? '', '', blA ? 'n au-ph' : 'n nil', blA ? String(+blA.toFixed(2)) : '-')}<span>회 발파</span>`}</td></tr>`; }); });
     dirsOn().forEach(k => { L += `<tr><td class="lb memo" colspan="2">-특기사항${multi ? `<br><small>${esc(dirTitle(k))}</small>` : ''}</td><td class="ip memo" colspan="10">${recIn(k, 'note', '작업내용 입력의 특기사항')}</td></tr>`; });
     L += `</table>`;
     if (!xl) L += `<datalist id="drTypes">${tl.map(t => `<option value="${esc(t)}">`).join('')}</datalist>`;
@@ -447,7 +448,10 @@
     if (a === 'weather') r.weather = String(raw).slice(0, 20);
     else if (['note', 'note2', 'ex1', 'ex2'].includes(a)) r[a] = String(raw).slice(0, 500);
     else if (a === 'bl') { r.bl = r.bl || {}; const v = P(raw); if (v == null) delete r.bl[`${b}|${c}`]; else r.bl[`${b}|${c}`] = v; }
-    else if (a === 'tm') { const k = `${b}|${c}`, f2 = key.split('|')[3]; r.tm[k] = r.tm[k] || {}; r.tm[k][f2] = (f2 === 'm' || f2 === 'bl') ? P(raw) : String(raw); }
+    else if (a === 'tm') { const k = `${b}|${c}`, f2 = key.split('|')[3], o = r.tm[k] = r.tm[k] || {};
+      if (f2 === 'type' && (!o.work || o.work === tmDesc(o.type))) delete o.work;   // TYPE을 바꾸면 자동으로 들어간 작업내용도 새 TYPE 것으로
+      if (f2 === 'work' && String(raw).trim() === tmDesc(o.type)) { delete o.work; }   // TYPE 작업내용과 같으면 자동 값으로 둠
+      else o[f2] = (f2 === 'm' || f2 === 'bl') ? P(raw) : String(raw); }
     else if (a === 'site') r.site = P(raw);
     else { const v = P(raw), o = a === 'etc' ? r.etc : a === 'q' ? r.q : r.amt; if (v == null) delete o[b]; else o[b] = v; }
     saveReport(d); renderDaily();

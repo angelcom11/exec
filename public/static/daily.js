@@ -307,10 +307,11 @@
         const s0 = staLast(k, sd, d), s1 = s0 != null && m ? s0 + staSign(k) * m : null;
         const desc = typ ? (descOf(typ) || (un || groupOf(typ) ? DESC0 : '')) : '';
         const staT = typ && s1 != null ? staLine(s0, s1) : '';
+        const blA = typ && adv && m ? m / adv : null, blv = nv(t.bl) ?? blA;   // 명일 발파 횟수: 입력값, 비우면 자동(굴진장 ÷ 단위 굴진장)
         L += `<tr>${i === 0 ? `<td class="lb" rowspan="4">-${esc(dirTitle(k))}</td>` : ''}<td class="lb" rowspan="2">${SDN[sd]}</td>
           <td class="ip sp bx1" colspan="8">${xl ? `${esc(ty)}${staT ? ` &nbsp; &nbsp; ${staT}` : ''}` : `<input class="dri" list="drTypes" data-dk="tm|${key}|type" value="${esc(ty)}" placeholder="${esc(ph ? '오늘: ' + ph : '시공 TYPE')}" autocomplete="off"><span class="stx">${staT}</span>`}</td>
           <td class="ip bx2 lm" colspan="2">${xl ? (m ? `일/굴진장(L=${Q(m, 2)}m)` : '') : `<span>일/굴진장(L=</span>${inp(xl, `tm|${key}|m`, t.m ?? '', m ? Q(m, 2) : '', 'n', adv ? Q(adv, 2) : 'm')}<span>m)</span>`}</td></tr>
-          <tr><td class="ip bx3" colspan="8">${inp(xl, `tm|${key}|work`, t.work, t.work || desc, '', desc || '작업내용')}</td><td class="ip b bx4 bl lm" colspan="2" title="명일 발파 횟수 — 직접 입력">${xl ? (nv(t.bl) ? blTx(nv(t.bl)) : '') : `${inp(xl, `tm|${key}|bl`, t.bl ?? '', '', 'n nil', '-')}<span>회 발파</span>`}</td></tr>`; }); });
+          <tr><td class="ip bx3" colspan="8">${inp(xl, `tm|${key}|work`, t.work, t.work || desc, '', desc || '작업내용')}</td><td class="ip b bx4 bl lm" colspan="2" title="명일 발파 횟수 — 비워 두면 굴진장 ÷ 단위 굴진장(회색), 입력하면 그 값">${xl ? (blv ? blTx(blv) : '') : `${inp(xl, `tm|${key}|bl`, t.bl ?? '', '', blA ? 'n au-ph' : 'n nil', blA ? String(+blA.toFixed(2)) : '-')}<span>회 발파</span>`}</td></tr>`; }); });
     dirsOn().forEach(k => { L += `<tr><td class="lb memo" colspan="2">-특기사항${multi ? `<br><small>${esc(dirTitle(k))}</small>` : ''}</td><td class="ip memo" colspan="10">${recIn(k, 'note', '작업내용 입력의 특기사항')}</td></tr>`; });
     L += `</table>`;
     if (!xl) L += `<datalist id="drTypes">${tl.map(t => `<option value="${esc(t)}">`).join('')}</datalist>`;

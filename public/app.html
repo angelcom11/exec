@@ -114,13 +114,21 @@ table.in td.calc{color:var(--mute);font-size:12px}
 .toolbar.pbar input[type=date]{height:34px;box-sizing:border-box;margin:0}
 .toolbar.pbar .mnav-l{margin-left:2px}
 .mnav>button:last-of-type{border-radius:0 5px 5px 0}.mnav .btn.on{background:var(--pri);color:#fff;border-color:var(--pri)}
-.pb-hint{margin-top:6px}.toolbar.pbar .btn.chk input{height:15px!important;width:15px!important;min-width:0!important;padding:0!important;margin:0!important;flex:0 0 15px!important}
+.pb-hint{margin-top:6px}
+.toolbar.pbar .pb-date{display:grid;gap:4px;align-content:start}.toolbar.pbar .pb-date .mnav-l{height:34px;display:flex;align-items:center;margin:0}
+.toolbar.pbar .pb-navs{display:grid;gap:4px}.toolbar.pbar .pb-navs .mnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.pmenu{position:relative}.pmenu>summary{list-style:none;cursor:pointer;user-select:none}.pmenu>summary::-webkit-details-marker{display:none}
+.pmenu[open]>summary{background:var(--pri2);border-color:#8fb3e8}
+.pmenu .pm-list{position:absolute;right:0;top:calc(100% + 4px);z-index:40;display:flex;flex-direction:column;gap:4px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(20,40,80,.16);min-width:100%}
+.pmenu .pm-list .btn{justify-content:flex-start;width:100%}
+@media (max-width:760px){.pmenu>summary{width:100%}.pmenu .pm-list{left:0;right:auto;min-width:100%}}
+.toolbar.pbar .btn.chk input{height:15px!important;width:15px!important;min-width:0!important;padding:0!important;margin:0!important;flex:0 0 15px!important}
 @media (max-width:760px){
   .toolbar.pbar{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
   .toolbar.pbar .pb-nav{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
   .toolbar.pbar input[type=date]{width:100%;height:40px}
   .toolbar.pbar .mnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
-  .toolbar.pbar .mnav-l{text-align:center;margin:0;white-space:normal}
+  .toolbar.pbar .mnav-l{text-align:center;justify-content:center;margin:0;white-space:normal;height:auto}
   .toolbar.pbar .pb-act{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
   .toolbar.pbar .btn{width:100%;min-width:0;height:40px;padding:0 6px;font-size:14px;overflow:hidden;text-overflow:ellipsis}
   .toolbar.pbar .pb-act>:last-child{grid-column:1/-1}
@@ -930,21 +938,24 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
   <div class="card noprint">
     <div class="toolbar pbar cy-bar">
       <div class="pb-nav">
-        <input type="date" id="cyDate" title="날짜">
-        <div class="mnav" role="group" aria-label="사이클 타임 날짜 이동"><button type="button" class="btn g" id="cyPrev" title="전날 시간표 보기">◀ 전날</button><button type="button" class="btn g" id="cyToday" title="오늘 날짜로 이동">당일</button><button type="button" class="btn g" id="cyNext" title="다음날 시간표 보기">다음날 ▶</button></div>
-        <div class="mnav" role="group" aria-label="사이클 타임 관리 기간 이동"><button type="button" class="btn g" id="cyPM" title="전월 관리 기간으로 (같은 순번의 날)">◀ 전월</button><button type="button" class="btn g" id="cyPC" title="지금 관리 기간으로">당월</button><button type="button" class="btn g" id="cyPN" title="다음월 관리 기간으로">다음월 ▶</button></div>
-        <span class="mnav-l" id="cyMon" title="⚙️ 설정의 관리 기간"></span>
+        <div class="pb-date"><input type="date" id="cyDate" title="날짜"><span class="mnav-l" id="cyMon" title="⚙️ 설정의 관리 기간"></span></div>
+        <div class="pb-navs">
+          <div class="mnav" role="group" aria-label="사이클 타임 날짜 이동"><button type="button" class="btn g" id="cyPrev" title="전날 시간표 보기">◀ 전날</button><button type="button" class="btn g" id="cyToday" title="오늘 날짜로 이동">당일</button><button type="button" class="btn g" id="cyNext" title="다음날 시간표 보기">다음날 ▶</button></div>
+          <div class="mnav" role="group" aria-label="사이클 타임 관리 기간 이동"><button type="button" class="btn g" id="cyPM" title="전월 관리 기간으로 (같은 순번의 날)">◀ 전월</button><button type="button" class="btn g" id="cyPC" title="지금 관리 기간으로">당월</button><button type="button" class="btn g" id="cyPN" title="다음월 관리 기간으로">다음월 ▶</button></div>
+        </div>
       </div>
       <div class="pb-act">
         <button class="btn g" id="cyJobSet" title="사이클 타임 표의 작업 항목(줄 순서·이름·특이사항 기본값)을 관리합니다">⚙️ 작업항목 설정</button>
         <button class="btn g" id="cyHideT" title="1회~4회 시작시간·종료시간 칸을 숨기거나 다시 보이게 함 (인쇄·엑셀도 같게)">🙈 시작·종료 숨기기</button>
-        <button class="btn g" id="cyBlast" title="발파 스티커 넣기 — 끌어서 옮기고, 아래 칸에 발파시간을 입력">💥 발파</button>
-        <button class="btn g" id="cyMemo" title="그래프 위에 붙이는 입력상자 — 위쪽 막대를 끌어서 옮기고, 안에 글을 씀">📝 입력상자</button>
-        <button class="btn g" id="cyCopy" title="바로 전에 입력한 날의 시간표를 이 날짜로 복사">⧉ 전날 시간 복사</button>
+        <details class="pmenu"><summary class="btn g" title="발파 스티커 · 입력상자 넣기">💥 발파 · 입력상자 ▾</summary><div class="pm-list">
+          <button class="btn g" id="cyBlast" title="발파 스티커 넣기 — 끌어서 옮기고, 아래 칸에 발파시간을 입력">💥 발파 스티커</button>
+          <button class="btn g" id="cyMemo" title="그래프 위에 붙이는 입력상자 — 위쪽 막대를 끌어서 옮기고, 안에 글을 씀">📝 입력상자</button></div></details>
+        <button class="btn g" id="cyCopy" title="바로 전에 입력한 날의 시간표를 이 날짜로 복사">⧉ 전날 복사</button>
         <button class="btn g" id="cyClear" title="이 날짜의 시간을 모두 지움">시간 지우기</button>
         <button class="btn g" id="cyXls" title="당일분 · 월분(전월) · 전체분 중에서 골라 엑셀 파일(.xlsx)로 내보냅니다"><span>📥 엑셀 내보내기</span></button>
-        <button class="btn g" id="cyCsv" title="시간표가 있는 모든 날짜를 CSV로 저장 (날짜·방향·작업별 1~4회 시작·종료)"><span>⬇️ CSV 내보내기</span></button>
-        <label class="btn g" id="cyCsvIn" title="CSV의 날짜·방향 시간표를 사이클 타임에 반영"><span>📂 CSV 불러오기</span><input type="file" id="cyCsvFile" accept=".csv,text/csv" hidden></label>
+        <details class="pmenu"><summary class="btn g" title="CSV 내보내기 · 불러오기">📄 CSV ▾</summary><div class="pm-list">
+          <button class="btn g" id="cyCsv" title="시간표가 있는 모든 날짜를 CSV로 저장 (날짜·방향·작업별 1~4회 시작·종료)"><span>⬇️ CSV 내보내기</span></button>
+          <label class="btn g" id="cyCsvIn" title="CSV의 날짜·방향 시간표를 사이클 타임에 반영"><span>📂 CSV 불러오기</span><input type="file" id="cyCsvFile" accept=".csv,text/csv" hidden></label></div></details>
         <button class="btn" id="cyPrint"><span>🖨️ 인쇄 (A3 가로)</span></button>
       </div>
     </div>
@@ -958,10 +969,11 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
   <div class="card noprint">
     <div class="toolbar pbar dr-bar">
       <div class="pb-nav">
-        <input type="date" id="drDate" title="날짜">
-        <div class="mnav" role="group" aria-label="작업일보 날짜 이동"><button type="button" class="btn g" id="drPrev">◀ 전날</button><button type="button" class="btn g" id="drToday">당일</button><button type="button" class="btn g" id="drNext">다음날 ▶</button></div>
-        <div class="mnav" role="group" aria-label="작업일보 관리 기간 이동"><button type="button" class="btn g" id="drPM" title="전월 관리 기간으로 (같은 순번의 날)">◀ 전월</button><button type="button" class="btn g" id="drPC" title="지금 관리 기간으로">당월</button><button type="button" class="btn g" id="drPN" title="다음월 관리 기간으로">다음월 ▶</button></div>
-        <span class="mnav-l" id="drMon" title="⚙️ 설정의 관리 기간"></span>
+        <div class="pb-date"><input type="date" id="drDate" title="날짜"><span class="mnav-l" id="drMon" title="⚙️ 설정의 관리 기간"></span></div>
+        <div class="pb-navs">
+          <div class="mnav" role="group" aria-label="작업일보 날짜 이동"><button type="button" class="btn g" id="drPrev">◀ 전날</button><button type="button" class="btn g" id="drToday">당일</button><button type="button" class="btn g" id="drNext">다음날 ▶</button></div>
+          <div class="mnav" role="group" aria-label="작업일보 관리 기간 이동"><button type="button" class="btn g" id="drPM" title="전월 관리 기간으로 (같은 순번의 날)">◀ 전월</button><button type="button" class="btn g" id="drPC" title="지금 관리 기간으로">당월</button><button type="button" class="btn g" id="drPN" title="다음월 관리 기간으로">다음월 ▶</button></div>
+        </div>
       </div>
       <div class="pb-act">
         <button type="button" class="btn g" id="drInOpen" title="이 날짜의 작업내용(TYPE·굴진·숏크리트·락볼트·보조공법·미달 사유·특기사항)을 작업일보에서 바로 입력">📝 작업내용 입력</button>
@@ -1015,7 +1027,9 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
   <div class="card noprint">
     <div class="toolbar pbar rbar">
       <div class="pb-nav">
-        <div class="mnav" role="group" aria-label="관리도 달 이동"><button type="button" class="btn g" id="rPrev" title="전월 관리도 보기">◀ 전월</button><button type="button" class="btn g" id="rCur" title="지금 관리 기간으로 돌아가기">당월</button><button type="button" class="btn g" id="rNext" title="다음월 관리도 보기">다음월 ▶</button></div>
+        <div class="pb-navs">
+          <div class="mnav" role="group" aria-label="관리도 달 이동"><button type="button" class="btn g" id="rPrev" title="전월 관리도 보기">◀ 전월</button><button type="button" class="btn g" id="rCur" title="지금 관리 기간으로 돌아가기">당월</button><button type="button" class="btn g" id="rNext" title="다음월 관리도 보기">다음월 ▶</button></div>
+        </div>
         <span class="mnav-l" id="rMon" title="⚙️ 설정의 관리 기간"></span>
       </div>
       <div class="pb-act">
@@ -1373,6 +1387,7 @@ function periodLabelFor(d, el, curBtn) { if (!el || !S || !S.periodStart || !d) 
 function periodJump(d, dir) { const p = periodContaining(d), off = Math.round((parse(d) - parse(p.start)) / 864e5);
   const q = periodContaining(dir < 0 ? addDays(p.start, -1) : addDays(p.start, p.days)); return addDays(q.start, Math.min(off, q.days - 1)); }
 function periodNowDate() { const p = periodContaining(S.periodStart), e = addDays(p.start, p.days - 1), td = iso(new Date()); return td < p.start ? p.start : td > e ? e : td; }
+document.addEventListener('click', e => { document.querySelectorAll('details.pmenu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; else if (e.target.closest('.pm-list')) setTimeout(() => { d.open = false; }, 0); }); });
 function periodDates() { const a = []; for (let i = 0; i < S.periodDays; i++) a.push(addDays(S.periodStart, i)); return a; }
 
 /* ---------------- 계산 엔진 ---------------- */
@@ -3742,6 +3757,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=105"></script>
+<script src="/static/daily.js?v=106"></script>
 </body>
 </html>

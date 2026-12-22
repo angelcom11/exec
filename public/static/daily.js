@@ -145,7 +145,7 @@
         if (!g) { const t = c[sd].type || '(TYPE 없음)'; miss[t] = (miss[t] || 0) + a; return; }
         len[`${g.id}|${sd}`] = (len[`${g.id}|${sd}`] || 0) + a;
         if (sd !== 'l' && c[sd].plan > 0) bl[`${g.id}|${k}`] = (bl[`${g.id}|${k}`] || 0) + a / c[sd].plan;
-        WK.forEach(([w]) => { const u = nv(g.p[w][SD.indexOf(sd)]); if (u == null) return; const key = `${g.id}|${w}|${sd}`; m[key] = (m[key] || 0) + a; direct += u * a; }); }); });
+        WK.forEach(([w]) => { const u = nv(g.p[w][SD.indexOf(sd)]), key = `${g.id}|${w}|${sd}`; m[key] = (m[key] || 0) + a; if (u != null) direct += u * a; }); }); });   // 단가가 비어도 수량 누계는 관리
     const etc = {}; if (rep) DR.C.etc.filter(etcOn).forEach(e => { const q = nv(rep.etc[e.id]); if (q) { etc[e.id] = q; const v = (nv(e.price) || 0) * q; direct += v; etcAmt += v; } });
     const ind = Math.round(direct * (nv(DR.C.rates.ind) || 0) / 100);
     return { m, miss, len, bl, etc, etcAmt, direct, ind, total: direct + ind };
@@ -327,7 +327,8 @@
     const active = C.groups.filter(g => gLen(g, A.gi.len) > 0), idle = C.groups.filter(g => !active.includes(g));   // 하루라도 굴진한 굴진 구분은 모두 (누계 확인)
     const gAmt = (g, o) => Object.entries(o).filter(([k]) => k.startsWith(g.id + '|')).reduce((t, [k, v]) => { const [, w, sd] = k.split('|'); return t + (nv(g.p[w][SD.indexOf(sd)]) || 0) * v; }, 0);
     active.forEach(g => {
-      const lines = []; WK.forEach(([w, wn]) => SD.forEach((sd, si) => { const u = nv(g.p[w][si]); if (u != null) lines.push({ w, wn, sd, u }); }));
+      const anyP = SD.map((sd, si) => WK.some(([w]) => nv(g.p[w][si]) != null));   // 그 굴착면에 단가가 하나도 없으면(단가 미입력) 모든 공종 줄로 수량 누계를 보여 줌 (금액은 -)
+      const lines = []; WK.forEach(([w, wn]) => SD.forEach((sd, si) => { const u = nv(g.p[w][si]); if (u != null || !anyP[si]) lines.push({ w, wn, sd, u }); }));
       // 엑셀처럼: 묶음 이름, 굴진장 ○M (연장 ○M) 방향-○회발파 — TYPE·굴진·발파는 작업내용 입력에서
       const useT = [...new Set(dirsOn().flatMap(k => Object.keys(S.dirs[k].days).filter(x => x <= d).flatMap(x => { const c = dayCalc(k, x); return SD.filter(sd => (+c[sd].act || 0) > 0 && groupOf(c[sd].type) === g).map(sd => c[sd].type); })))];
       const un = unitOf(useT[0]), advM = un ? (nv(un.adv[0]) ?? nv(un.adv[2])) : null, lenU = (A.gi.len[`${g.id}|u`] || 0) + (A.gi.len[`${g.id}|f`] || 0);
@@ -336,7 +337,7 @@
       WK.forEach(([w, wn]) => { const ls = lines.filter(x => x.w === w && ((A.gi.m[`${g.id}|${w}|${x.sd}`] || 0) > 0 || (T.g.m[`${g.id}|${w}|${x.sd}`] || 0) > 0));   // 굴진량이 없는 줄(빈 칸)은 숨김
         ls.forEach((x, i) => { const key = `${g.id}|${w}|${x.sd}`, today = T.g.m[key] || 0, cum = A.gi.m[key] || 0, mp = A.gi.mp[key] || 0, mm = A.gi.mm[key] || 0, gn = `g${GN.length}`; GN.push(gn);
           L += `<tr>${i === 0 ? `<td class="lb" rowspan="${ls.length}">${wn}</td>` : ''}<td class="c">${SDN[x.sd]}</td><td class="c">m</td><td class="n"${XA(gn + 'u', '', NW, x.u)}>${Wz(x.u)}</td>
-            <td class="n"${XA(gn + 'p', '', '#,##0.0;-#,##0.0;', mp)}>${Q(mp)}</td><td class="n"${XA(gn + 'm', '', '#,##0.0;-#,##0.0;', mm)}>${Q(mm)}</td><td class="n au td"${XA(gn + 't', '', '#,##0.0;-#,##0.0;', today)}>${Q(today)}</td><td class="n"${XA(gn + 'c', `={${gn}p}+{${gn}m}+{${gn}t}`, '#,##0.0;-#,##0.0;')}>${Q(cum)}</td><td class="n b"${XA(gn + 'a', `={${gn}u}*{${gn}t}`, NW)}>${W(x.u * today)}</td><td class="n"${XA(gn + 'b', `={${gn}u}*{${gn}c}`, NW)}>${W(x.u * cum)}</td></tr>`; }); });
+            <td class="n"${XA(gn + 'p', '', '#,##0.0;-#,##0.0;', mp)}>${Q(mp)}</td><td class="n"${XA(gn + 'm', '', '#,##0.0;-#,##0.0;', mm)}>${Q(mm)}</td><td class="n au td"${XA(gn + 't', '', '#,##0.0;-#,##0.0;', today)}>${Q(today)}</td><td class="n"${XA(gn + 'c', `={${gn}p}+{${gn}m}+{${gn}t}`, '#,##0.0;-#,##0.0;')}>${Q(cum)}</td><td class="n b"${XA(gn + 'a', `={${gn}u}*{${gn}t}`, NW)}>${W((x.u || 0) * today)}</td><td class="n"${XA(gn + 'b', `={${gn}u}*{${gn}c}`, NW)}>${W((x.u || 0) * cum)}</td></tr>`; }); });
     });
     if (!active.length && C.groups.length) L += `<tr><td colspan="10" class="c hint">아직 굴진한 지보패턴이 없습니다 (작업내용 입력 기준)</td></tr>`;
     const idleAmt = idle.reduce((t, g) => t + gAmt(g, A.gi.m), 0);

@@ -353,8 +353,10 @@
         <td class="ip td n"${XA(en + 't', '', NQ, today)}>${inp(xl, `etc|${e.id}`, today || '', Qn(today), 'n')}</td><td class="n"${XA(en + 'c', `={${en}p}+{${en}m}+{${en}t}`, NQ)}>${Qn(cum)}</td><td class="n b"${XA(en + 'a', `={${en}u}*{${en}t}`, NW)}>${W(u * today)}</td><td class="n"${XA(en + 'b', `={${en}u}*{${en}c}`, NW)}>${W(u * cum)}</td></tr>`; });
     const rInd = nv(C.rates.ind) || 0;
     L += `<tr class="sub"><td colspan="8">보조공법 및 기타 소계</td><td class="n"${XA('esa', sumF(EN.map(x => x + 'a')), NW, EN.length ? null : 0)}>${Wz(T.g.etcAmt)}</td><td class="n"${XA('esb', sumF(EN.map(x => x + 'b')), NW, EN.length ? null : 0)}>${Wz(A.gi.etcAmt)}</td></tr>
-      <tr class="sub"><td colspan="8">합 &nbsp; &nbsp; 계 (TYPE별 + 보조공법 및 기타)</td><td class="n"${XA('gda', '={gsa}+{esa}', NW)}>${Wz(T.g.direct)}</td><td class="n"${XA('gdb', '={gsb}+{esb}', NW)}>${Wz(A.gi.direct)}</td></tr>
-      <tr class="sec2"><td colspan="10">간접공사비 ( ${rInd}% )</td></tr>
+      <tr class="sub"><td colspan="8">합 &nbsp; &nbsp; 계</td><td class="n"${XA('gda', '={gsa}+{esa}', NW)}>${Wz(T.g.direct)}</td><td class="n"${XA('gdb', '={gsb}+{esb}', NW)}>${Wz(A.gi.direct)}</td></tr>
+</table>
+      <table class="dr dr-gi dr-ind"><colgroup><col style="width:56px"><col style="width:40px"><col style="width:30px"><col style="width:66px"><col style="width:52px"><col style="width:42px"><col style="width:42px"><col style="width:42px"><col style="width:76px"><col style="width:90px"></colgroup>
+      <tr><td class="sec" colspan="10">3. 간 접 공 사 비 ( ${rInd}% )</td></tr>
       <tr class="sub"><td colspan="8">소 &nbsp; &nbsp; 계</td><td class="n"${XA('gia', `=ROUND({gda}*${rInd}/100,0)`, NW)}>${Wz(T.g.ind)}</td><td class="n"${XA('gib', '', NW, A.gi.ind)}>${Wz(A.gi.ind)}</td></tr>
       <tr class="tot"><td colspan="8">ⓐ 기 성 금 액 &nbsp; 합 계</td><td class="n"${XA('gta', '={gda}+{gia}', NW)}>${Wz(T.g.total)}</td><td class="n"${XA('gtb', '={gdb}+{gib}', NW)}>${Wz(A.gi.total)}</td></tr></table>`;
 
@@ -368,7 +370,7 @@
     const wSpec = Math.min(72, Math.max(34, ...C.items.map(it => tw(it.spec, 0) + 12))); sp.remove();
     const wX = master ? 26 : 0, wFix = 34 + wX + wName + wSpec + 26 + 60 + 38 * 3, wAmt = Math.max(64, Math.floor((634 - wFix) / 3));
     let Rt = `<table class="dr dr-tu"><colgroup><col style="width:34px">${master ? `<col class="xcol" style="width:${wX}px">` : ''}<col class="ncol" style="width:${wName}px;--w:${wName}px"><col class="scol" style="width:${wSpec}px;--w:${wSpec}px"><col style="width:26px"><col style="width:60px">${'<col style="width:38px">'.repeat(3)}${`<col style="width:${wAmt}px">`.repeat(3)}</colgroup>
-      <tr><td class="sec" colspan="${master ? 12 : 11}">3. 투 &nbsp; 입 &nbsp; 비 <span class="xh">— 규격·수량·단가는 💰 도급금액의 투입 단가와 연결</span></td></tr>
+      <tr><td class="sec" colspan="${master ? 12 : 11}">4. 투 &nbsp; 입 &nbsp; 비 <span class="xh">— 규격·수량·단가는 💰 도급금액의 투입 단가와 연결</span></td></tr>
       <tr><td class="hd" rowspan="2">구분</td><td class="hd" rowspan="2"${master ? ' colspan="2"' : ''}>항 목</td><td class="hd" rowspan="2">규 격</td><td class="hd" rowspan="2">수량</td><td class="hd" rowspan="2">단 가</td><td class="hd" colspan="3">투 입 수 량</td><td class="hd" colspan="3">투 입 금 액</td></tr>
       <tr><td class="hd">전일</td><td class="hd td">금일</td><td class="hd">누계</td><td class="hd">전 일</td><td class="hd td">금 일</td><td class="hd">누 계</td></tr>`;
     const TN = [];   // 엑셀 수식용 투입 줄 이름

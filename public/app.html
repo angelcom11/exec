@@ -824,7 +824,7 @@ table.dr td.hd{white-space:nowrap;padding-left:1px;padding-right:1px}table.dr td
 table.dr .drm{border:0;background:none;color:#1f5fbf;cursor:pointer;font-size:8px;padding:0 1px;line-height:1}table.dr .drx{border:0;background:none;color:#c62828;cursor:pointer;font-size:11px;padding:0;line-height:1}
 table.dr tr.add td{border-top:0;padding:1px 4px;height:18px}
 table.dr .drAdd{border:1px dashed #9aa5b4;background:#fff;border-radius:4px;font:inherit;font-size:11px;color:#1f5fbf;cursor:pointer;padding:0 8px}
-.dr-cols{display:grid;grid-template-columns:536px 1fr;gap:10px;align-items:start}
+.dr-cols{display:grid;grid-template-columns:536px 1fr;gap:10px;align-items:stretch}.dr-l{display:flex;flex-direction:column}.dr-l>table.dr-ind{margin-top:auto}table.dr-ind td.sec{height:auto;padding-top:0;padding-bottom:0;line-height:27px;vertical-align:bottom}/* 3. 간접공사비 표는 왼쪽 맨 아래 — ⓐ 기성금액 합계가 오른쪽 ⓑ 투입금액 합계와 같은 줄 */
 .dr-foot{font-size:11px;color:#555;margin-top:4px}
 .xh{font-weight:400;color:#6b7685;font-size:10.5px}
 .dr-host .xh{display:none}
@@ -3720,6 +3720,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=100"></script>
+<script src="/static/daily.js?v=102"></script>
 </body>
 </html>

@@ -496,16 +496,28 @@
   function prCards() {
     const tab = document.getElementById('tab-price'); if (!tab) return;
     const cards = [...document.querySelectorAll('#prSheet > .card:not(.warnc), #prSheet .two-c > .card'), ...tab.querySelectorAll(':scope > .card')];
-    tab.querySelectorAll('.pr-index').forEach(x => x.remove());
+    tab.querySelectorAll('.pr-index, .pr-sub').forEach(x => x.remove());
     const nav = document.createElement('div'); nav.className = 'pr-index';
+    // 기성 · 투입 하위 탭: 투입 단가(작업일보 투입금액)는 투입, 나머지는 기성
+    const pgOf = c => c.closest('.two-c') || /^\s*🧾/.test((c.querySelector('h2') || {}).textContent || '') ? 'tp' : 'gs';
+    cards.forEach(c => { c.dataset.pg = pgOf(c); });
+    document.querySelectorAll('#prSheet .two-c').forEach(w => { w.dataset.pg = [...w.children].every(c => c.dataset.pg === 'tp') ? 'tp' : ''; });
+    const hasTp = canMaster() && cards.some(c => c.dataset.pg === 'tp');
+    let sub = hasTp ? (DR.prSub || localStorage.getItem('gtx.prSub') || 'gs') : 'gs'; if (sub !== 'tp') sub = 'gs';
+    tab.dataset.sub = sub;
+    const sb = document.createElement('div'); sb.className = 'pr-sub noprint'; sb.setAttribute('role', 'tablist');
+    sb.innerHTML = `<button type="button" data-prsub="gs" role="tab" class="${sub === 'gs' ? 'on' : ''}">💹 기성 <span class="hint">방향 · 설계량 · 단가 묶음 · 단위수량 · 기타 작업 · 보조공법</span></button>${hasTp ? `<button type="button" data-prsub="tp" role="tab" class="${sub === 'tp' ? 'on' : ''}">🧾 투입 <span class="hint">투입 단가 · 작업일보 투입금액</span></button>` : ''}`;
     cards.forEach((c, i) => { const key = c.dataset.prk || (c.dataset.prk = `s${i}`), h2 = c.querySelector('h2');
       c.classList.add('pr-sec'); c.id = `pr-${key}`;
       const title = h2 ? [...h2.childNodes].filter(n => !(n.classList && (n.classList.contains('hint') || n.classList.contains('prn')))).map(n => n.textContent).join('').split(' — ')[0].trim() : key;
       const note = c.dataset.note || '';
       if (h2) { h2.querySelector('.prn')?.remove(); if (note) h2.insertAdjacentHTML('beforeend', `<span class="prn">${esc(note)}</span>`); }
-      nav.insertAdjacentHTML('beforeend', `<a href="#pr-${key}" data-prgo="${key}"${note ? ' class="has"' : ''}>${esc(title)}${note ? `<i>${esc(note)}</i>` : ''}</a>`); });
-    tab.prepend(nav);
+      nav.insertAdjacentHTML('beforeend', `<a href="#pr-${key}" data-prgo="${key}" data-pg="${c.dataset.pg}"${note ? ' class="has"' : ''}>${esc(title)}${note ? `<i>${esc(note)}</i>` : ''}</a>`); });
+    tab.prepend(nav); tab.prepend(sb);
   }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-prsub]'); if (!b) return;
+    DR.prSub = b.dataset.prsub; try { localStorage.setItem('gtx.prSub', DR.prSub); } catch (_) {}
+    prCards(); document.querySelector('main')?.scrollTo({ top: 0 }); });
   document.addEventListener('click', e => { const a = e.target.closest('[data-prgo]'); if (!a) return; e.preventDefault();
     document.getElementById(`pr-${a.dataset.prgo}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   // 작업일보에 쓰는 보조공법 및 기타 = 도급금액 및 단위수량 › 보조공법 및 기타에서 ‘작업내용 목록’에 체크한 항목만

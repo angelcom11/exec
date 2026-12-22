@@ -132,6 +132,15 @@ body.ro .bkbar{grid-template-columns:repeat(2,170px)}
 #unitTable td.ut{white-space:nowrap;padding:0 8px;text-align:left}#unitTable tr.ug td.ut b{color:#13294b}
 #unitTable td.ud input{width:340px;text-align:left}
 #btnUnitMove[hidden]{display:none!important}
+/* 도급금액 및 단위수량 › 기성 · 투입 하위 탭 */
+.pr-sub{display:flex;gap:0;margin:0 0 10px;border-bottom:2px solid #d5deea}
+.pr-sub button{border:0;background:none;padding:9px 18px 8px;font:inherit;font-size:14.5px;font-weight:700;color:#5b6b82;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;display:flex;align-items:baseline;gap:8px}
+.pr-sub button .hint{font-size:11.5px;font-weight:400}
+.pr-sub button.on{color:var(--pri);border-bottom-color:var(--pri)}
+.pr-sub button:hover{color:var(--pri)}
+#tab-price[data-sub=gs] [data-pg=tp],#tab-price[data-sub=tp] [data-pg=gs]{display:none!important}
+#tab-price[data-sub=tp] .two-c{grid-template-columns:1fr}
+@media(max-width:720px){.pr-sub button .hint{display:none}.pr-sub button{flex:1;justify-content:center}}
 #baseTable td.dz input{width:76px;text-align:right}#baseTable th.dz{background:#eef4ff}
 #unitTable tr.usep td{background:#f3f6fa;font-weight:700;font-size:12.5px;color:#33507a;padding:6px 8px;text-align:left}
 #unitTable input::placeholder{color:#a3adbb}
@@ -413,7 +422,13 @@ body.pr-cycle section#tab-report{display:none!important}
 @media print{.modal-bg{display:none!important}}
 /* 엑셀로 내보내기 창 (당월분 · 연도별 · 전체) */
 .modal.xm{width:min(560px,96vw);text-align:left;padding:16px 18px 12px}
-.modal.xm.cyjm{width:min(900px,96vw);max-height:90vh;overflow:auto}.cyjm .scroll{max-height:60vh;overflow:auto}
+.modal.xm.cyjm{width:min(680px,96vw);max-height:92vh;overflow:auto;box-sizing:border-box}
+.cyjm .xm-head{align-items:flex-start}.cyjm .xm-head h2{margin:0;line-height:1.35}.cyjm .xm-head h2 .hint{display:block;font-size:12px;font-weight:400;margin-top:2px}
+.cyjm .scroll{max-height:56vh;overflow:auto}
+.cyjm table.cyjobs{width:100%}.cyjm table.cyjobs input.t{width:100%;box-sizing:border-box;min-width:0}
+.cyjm table.cyjobs th:nth-child(2){width:46%}.cyjm table.cyjobs th:nth-child(4){width:120px}
+.cyjm .cyj-help{margin:10px 0 4px;padding-left:18px;line-height:1.55}.cyjm .cyj-help li{margin:1px 0}
+.cyjm .csvbar{flex-wrap:wrap}.cyjm .csvbar>.hint{flex-basis:100%}
 .xm-head{display:flex;align-items:center;gap:10px}.xm-head h2{margin:0;font-size:17px}.xm-head .btn{margin-left:auto}
 .xm-lead{margin:6px 0 10px;font-size:12px}
 .xm-opt{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;background:#fbfcfe}
@@ -1093,14 +1108,18 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
 </div>
 <div class="modal-bg" id="cyJobModal" hidden>
   <div class="modal xm cyjm" role="dialog" aria-modal="true" aria-labelledby="cjTitle">
-    <div class="xm-head"><h2 id="cjTitle">⚙️ 사이클 타임 작업 항목 설정 <span class="hint">— 이 현장의 사이클 타임 표 줄 순서·이름</span></h2><button type="button" class="btn g s" id="cjClose">✕ 닫기</button></div>
+    <div class="xm-head"><h2 id="cjTitle">⚙️ 사이클 타임 작업 항목 설정<span class="hint">이 현장의 사이클 타임 표 줄 순서 · 이름 · 특이사항 기본값</span></h2><button type="button" class="btn g s" id="cjClose">✕ 닫기</button></div>
     <div class="scroll"><table class="in cyjobs" id="cyJobs"></table></div>
     <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
       <button class="btn g ro-hide" id="cyJobAdd">+ 항목 추가</button>
       <button class="btn g ro-hide" id="cyJobReset">기본 항목으로 되돌리기</button>
       <span class="hint" id="cyJobState"></span>
     </div>
-    <p class="hint">같은 작업명이 이어지면 사이클 타임 표에서 한 칸으로 합쳐집니다 (예: ‘장비 인양 및 하역’ 3줄 — 특이사항 기본값에 장비명). 항목 이름을 바꿔도 이미 입력한 시간은 그대로 남습니다. 항목을 지우면 그 항목의 시간은 표에 나오지 않습니다.</p>
+    <ul class="hint cyj-help">
+      <li>같은 작업명이 이어지면 사이클 타임 표에서 한 칸으로 합쳐집니다 (예: ‘장비 인양 및 하역’ 3줄 — 특이사항 기본값에 장비명).</li>
+      <li>항목 이름을 바꿔도 이미 입력한 시간은 그대로 남습니다.</li>
+      <li>항목을 지우면 그 항목의 시간은 표에 나오지 않습니다.</li>
+    </ul>
     </div>
 </div>
 <div class="modal-bg" id="wkXlsModal" hidden>
@@ -3641,6 +3660,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=86"></script>
+<script src="/static/daily.js?v=87"></script>
 </body>
 </html>

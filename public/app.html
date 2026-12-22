@@ -129,6 +129,30 @@ body.ro .bkbar{grid-template-columns:repeat(2,170px)}
 #unitTable td:first-child,#etcTable td:first-child,#auxTable td:first-child{width:180px}
 #unitTable input,#etcTable input,#auxTable input{height:30px;box-sizing:border-box}
 #unitTable input.t{width:170px}
+#unitTable td.ut{white-space:nowrap;padding:0 8px;text-align:left}#unitTable tr.ug td.ut b{color:#13294b}
+#unitTable td.ud input{width:280px;text-align:left}
+#btnUnitMove[hidden]{display:none!important}
+/* 기성 · 투입 카드 정리: 짧은 부제 + 접힌 설명 */
+#tab-price .pr-sec h2 .pr-st{font-size:12px;font-weight:400;color:#7a8799}
+#tab-price details.pr-more{margin:-4px 0 10px;font-size:12.5px;color:#5b6b82}
+#tab-price details.pr-more>summary{cursor:pointer;display:inline-block;font-size:12px;color:#7a8799;padding:2px 8px;border:1px solid #e1e7ef;border-radius:12px;background:#f8fafc;list-style:none}
+#tab-price details.pr-more>summary::-webkit-details-marker{display:none}
+#tab-price details.pr-more[open]>summary{color:var(--pri);border-color:#c9d8ef}
+#tab-price details.pr-more>div{margin-top:6px;padding:8px 12px;background:#f8fafc;border-left:3px solid #c9d8ef;border-radius:4px;max-width:980px;line-height:1.6}
+#tab-price details.pr-more p{margin:0 0 4px}#tab-price details.pr-more p:last-child{margin:0}
+#tab-price .csvbar{margin-top:8px}
+/* 도급금액 및 단위수량 › 기성 · 투입 하위 탭 */
+.pr-sub{display:flex;gap:0;margin:0 0 10px;border-bottom:2px solid #d5deea}
+.pr-sub button{border:0;background:none;padding:9px 18px 8px;font:inherit;font-size:14.5px;font-weight:700;color:#5b6b82;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;display:flex;align-items:baseline;gap:8px}
+.pr-sub button .hint{font-size:11.5px;font-weight:400}
+.pr-sub button.on{color:var(--pri);border-bottom-color:var(--pri)}
+.pr-sub button:hover{color:var(--pri)}
+#tab-price[data-sub=gs] [data-pg=tp],#tab-price[data-sub=tp] [data-pg=gs]{display:none!important}
+#tab-price[data-sub=tp] .two-c{grid-template-columns:1fr}
+@media(max-width:720px){.pr-sub button .hint{display:none}.pr-sub button{flex:1;justify-content:center}}
+#baseTable td.dz input{width:76px;text-align:right}#baseTable th.dz{background:#eef4ff}
+#unitTable tr.usep td{background:#f3f6fa;font-weight:700;font-size:12.5px;color:#33507a;padding:6px 8px;text-align:left}
+#unitTable input::placeholder{color:#a3adbb}
 #auxTable{table-layout:fixed}
 #auxTable td:first-child,#auxTable th:first-child{width:64px}#auxTable td:nth-child(2){width:auto}#auxTable td.ck input{width:18px;height:18px;margin:0;vertical-align:middle;cursor:pointer}
 #auxTable input.t{width:100%;text-align:left}
@@ -407,6 +431,13 @@ body.pr-cycle section#tab-report{display:none!important}
 @media print{.modal-bg{display:none!important}}
 /* 엑셀로 내보내기 창 (당월분 · 연도별 · 전체) */
 .modal.xm{width:min(560px,96vw);text-align:left;padding:16px 18px 12px}
+.modal.xm.cyjm{width:min(680px,96vw);max-height:92vh;overflow:auto;box-sizing:border-box}
+.cyjm .xm-head{align-items:flex-start}.cyjm .xm-head h2{margin:0;line-height:1.35}.cyjm .xm-head h2 .hint{display:block;font-size:12px;font-weight:400;margin-top:2px}
+.cyjm .scroll{max-height:56vh;overflow:auto}
+.cyjm table.cyjobs{width:100%}.cyjm table.cyjobs input.t{width:100%;box-sizing:border-box;min-width:0}
+.cyjm table.cyjobs th:nth-child(2){width:46%}.cyjm table.cyjobs th:nth-child(4){width:120px}
+.cyjm .cyj-help{margin:10px 0 4px;padding-left:18px;line-height:1.55}.cyjm .cyj-help li{margin:1px 0}
+.cyjm .csvbar{flex-wrap:wrap}.cyjm .csvbar>.hint{flex-basis:100%}
 .xm-head{display:flex;align-items:center;gap:10px}.xm-head h2{margin:0;font-size:17px}.xm-head .btn{margin-left:auto}
 .xm-lead{margin:6px 0 10px;font-size:12px}
 .xm-opt{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;background:#fbfcfe}
@@ -701,6 +732,13 @@ table.dr td.ip input{width:100%;height:20px;border:0;background:transparent;padd
 table.dr td.ip input.n{text-align:right}
 table.dr td.ip input:focus{outline:2px solid var(--pri);outline-offset:-2px;background:#fff}
 table.dr td.ip input::placeholder{color:#7f97c2;font-weight:400}
+/* 날씨: 배경·테두리 없이 글자 크기에 맞춘 작은 칸, 입력할 때만 테두리 */
+table.dr tr.meta td.wx{border:0;background:transparent;padding:0 0 0 4px;text-align:left}
+table.dr tr.meta td.wx input.dri{width:7.5em;max-width:100%;height:22px;border:0;border-radius:3px;background:transparent;padding:0 4px;text-align:left;font-size:12.5px;font-weight:700;color:#111}
+table.dr tr.meta td.wx input.dri:focus{outline:1.5px solid var(--pri);outline-offset:0;background:#fff}
+table.dr tr.meta td.wx input.dri::placeholder{color:#9aa5b4;font-weight:400}
+table.dr td.na{text-align:center;color:#b26a00;font-weight:700}
+.dr-warn{color:#b45309;font-weight:700}
 /* 미달사유 · 특기사항: 다른 입력 칸과 같은 모양의 여러 줄 칸 (테두리·둥근 모서리 없이 칸을 꽉 채움) */
 table.dr td.ip.memo{white-space:normal;vertical-align:top;height:auto}
 table.dr td.ip textarea.drec{display:block;width:100%;min-height:21px;height:21px;margin:0;border:0;border-radius:0;background:transparent;padding:2px 4px;font:inherit;font-weight:700;color:#173f86;line-height:1.4;resize:none;overflow:hidden;white-space:pre-wrap;box-shadow:none}
@@ -812,7 +850,7 @@ body.pr-daily section#tab-report{display:none!important}
   body.pr-daily .dr-sheet{zoom:1!important;transform:scale(.912);transform-origin:0 0;margin:0}body.pr-daily .dr-wrap{width:1077px;height:auto}
   body.pr-daily table.dr td{border-color:#222}body.pr-daily table.dr td.td{border-left-color:#d32f2f;border-right-color:#d32f2f}body.pr-daily table.dr td.tdt{border-top-color:#d32f2f}body.pr-daily table.dr td.tdb{border-bottom-color:#d32f2f}
   body.pr-daily table.dr td.x.noprint{display:table-cell!important;padding:0!important;border-left:0!important;border-right:0!important}body.pr-daily table.dr col.xcol{width:0!important}body.pr-daily table.dr col.ncol{width:calc(var(--w) + 16px)!important}body.pr-daily table.dr col.scol{width:calc(var(--w) + 10px)!important}body.pr-daily table.dr tr.add{display:table-row!important}body.pr-daily table.dr tr.add td{height:0!important;padding:0!important;border-top:0!important;border-bottom:0!important;line-height:0;font-size:0}body.pr-daily table.dr tr.add input{display:none}body.pr-daily table.dr td.x>*{visibility:hidden}body.pr-daily *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body.pr-daily table.dr td.ip input::placeholder,body.pr-daily table.dr td.ip textarea::placeholder{color:transparent}
+  body.pr-daily table.dr td.wx input::placeholder,body.pr-daily table.dr td.ip input::placeholder,body.pr-daily table.dr td.ip textarea::placeholder{color:transparent}
 body.pr-daily textarea.drec{border:0!important;padding:0!important;background:transparent!important;overflow:hidden!important;box-shadow:none!important}body.pr-daily .noprint{display:none!important}}
 </style>
 </head>
@@ -893,6 +931,7 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
       <label class="f"><span class="fl">날짜</span><input type="date" id="cyDate"></label>
       <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
         <div class="mnav" role="group" aria-label="사이클 타임 날짜 이동"><button type="button" class="btn g" id="cyPrev" title="전날 시간표 보기">◀ 전날</button><button type="button" class="btn g" id="cyToday" title="오늘 날짜로 이동">당일</button><button type="button" class="btn g" id="cyNext" title="다음날 시간표 보기">다음날 ▶</button></div>
+        <button class="btn g" id="cyJobSet" title="사이클 타임 표의 작업 항목(줄 순서·이름·특이사항 기본값)을 관리합니다">⚙️ 작업항목 설정</button>
         <button class="btn g" id="cyHideT" title="1회~4회 시작시간·종료시간 칸을 숨기거나 다시 보이게 함 (인쇄·엑셀도 같게)">🙈 시작·종료 숨기기</button></div></div>
       <div class="sp"></div>
       <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
@@ -930,18 +969,24 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
 
 <!-- ================= 도급금액 (관리자) ================= -->
 <section id="tab-price" hidden><div id="prSheet"></div>
-  <!-- 단위수량 (도급금액과 한 탭) -->
-  <div class="pr-split mgr-only"><span>📐 단위수량</span></div>
-  <div class="card">
-    <h2>단위수량 (TYPE별 1회 굴진 기준)</h2>
-    <p class="hint">계획 굴진량 = 굴진장, 숏크리트 설계량 = 숏크리트 단위수량 × 계획 굴진량, 락볼트 = 1일 시공 개수. TYPE에 없는 작업명(굴착준비·Shutdown 등)은 0으로 계산됩니다.</p>
+  <div class="card" data-dcard="1">
+    <h2 id="dirs">📏 방향 설정 · 굴진 설계량 · 기초값 <span class="hint">— 이 현장의 굴진방향 · 공종 · 굴진 설계량 (연장, m)</span></h2>
+    <p class="hint">공종 옆 <b>상부 · 하부 · 전단면 (m)</b>은 굴진 설계량(연장)입니다 — 작업일보 굴진 현황의 설계량 · 설계 대비율 · 잔여에 쓰이고, 전단면을 넣으면 상부·하부는 잠깁니다 (관리자만 보임).</p>
+    <p class="hint"><b>공종</b> 칸을 누르면 목록에서 고를 수 있습니다(직접 입력도 됨). ‘사용’을 켠 공종이 관리 화면의 현장 카드와 통합 현황, 관리도 왼쪽 세로 제목에 바로 반영됩니다. 굴진방향은 작업내용 입력 화면의 구역 제목입니다. ‘사용’을 끄면 작업내용 입력과 관리도에서 숨겨집니다. ‘기초 누계’는 이 웹에 입력하기 전까지의 누계입니다. 굴착관리도의 전월까지 = 기초 누계 + 최초 기록일부터 관리 기간 마지막 날까지의 일일 기록 합계 (자동, 총누계와 같은 값).</p>
+    <div class="scroll"><table class="in" id="baseTable"></table></div>
+    <datalist id="gjList"></datalist>
+  </div>
+  <div class="card" data-ucard="1">
+    <h2>📐 단위수량 · 작업내용 <span class="hint">TYPE별 1회 굴진 기준 · 작업내용은 작업일보 ‘금일 작업’ TYPE 아래 줄에 나오는 글</span></h2>
+    <p class="hint">지보패턴 (TYPE) = 단가 묶음의 지보 패턴_단면_발파 패턴_굴진방향_구분_선형 TYPE. 계획 굴진량 = 굴진장, 숏크리트 설계량 = 숏크리트 단위수량 × 계획 굴진량, 락볼트 = 1일 시공 개수. 비워 둔 칸은 같은 지보 패턴의 단위수량(회색 글씨)을 씁니다. TYPE에 없는 작업명(굴착준비·Shutdown 등)은 0으로 계산됩니다.</p>
     <div class="scroll"><table class="in" id="unitTable"></table></div>
     <div class="row ubar" style="margin-top:10px">
       <button class="btn g" id="btnAddUnit">+ TYPE 추가</button>
+      <button class="btn g" id="btnUnitMove" hidden title="예전 TYPE(PHT-3,B 등)의 단위수량·작업내용을 이름이 같은 단가 묶음 TYPE(PHT-3_B) 줄로 옮기고 예전 줄을 지웁니다. 작업내용 입력 기록의 TYPE 이름도 함께 바꿉니다.">⇄ 예전 TYPE을 단가 묶음 TYPE으로 옮기기</button>
       <button class="btn g ucsv" id="btnUnitCsv">⬇️ CSV 내보내기</button>
       <label class="btn g ucsv ro-hide" style="cursor:pointer">📂 CSV 불러오기<input type="file" id="fileUnitCsv" accept=".csv,text/csv" hidden></label>
     </div>
-    <p class="hint" style="margin:8px 0 0">CSV 열 순서: TYPE, 굴진장 상반, 굴진장 하반, 숏크리트 상반, 숏크리트 하반, 락볼트 상반, 락볼트 하반 (첫 줄 제목). 엑셀에서 고친 뒤 ‘CSV UTF-8’로 저장해 불러오면 표 전체가 바뀝니다.</p>
+    <p class="hint" style="margin:8px 0 0">CSV 열 순서: 지보패턴 (TYPE), 굴진장 상반·하반·전단면, 숏크리트 상반·하반·전단면, 락볼트 상반·하반·전단면, 작업내용 (첫 줄 제목). 엑셀에서 고친 뒤 ‘CSV UTF-8’로 저장해 불러오면 표 전체가 바뀝니다.</p>
   </div>
   <div class="card">
     <h2>기타 작업 (TYPE 외 선택 항목)</h2>
@@ -993,22 +1038,6 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
       <label class="btn g ucsv ro-hide" style="cursor:pointer">📂 CSV 불러오기<input type="file" id="fileStaffCsv" accept=".csv,text/csv" hidden></label>
       <span class="hint" id="staffState"></span></div>
     <p class="hint" style="margin:6px 0 0">CSV 열 순서: 성명, 직위, 직책, 연락처, E-mail (첫 줄 제목). 불러오면 직원 목록 전체가 CSV 내용으로 바뀝니다 · 엑셀은 ‘CSV UTF-8’로 저장</p>
-  </div>
-  <div class="card">
-    <h2 id="dirs">방향 설정 · 기초값 <span class="hint">— 이 현장의 공종</span></h2>
-    <p class="hint"><b>공종</b> 칸을 누르면 목록에서 고를 수 있습니다(직접 입력도 됨). ‘사용’을 켠 공종이 관리 화면의 현장 카드와 통합 현황, 관리도 왼쪽 세로 제목에 바로 반영됩니다. 굴진방향은 작업내용 입력 화면의 구역 제목입니다. ‘사용’을 끄면 작업내용 입력과 관리도에서 숨겨집니다. ‘기초 누계’는 이 웹에 입력하기 전까지의 누계입니다. 굴착관리도의 전월까지 = 기초 누계 + 최초 기록일부터 관리 기간 마지막 날까지의 일일 기록 합계 (자동, 총누계와 같은 값).</p>
-    <div class="scroll"><table class="in" id="baseTable"></table></div>
-    <datalist id="gjList"></datalist>
-  </div>
-  <div class="card">
-    <h2>⏱️ 사이클 타임 작업 항목 <span class="hint">— 이 현장의 사이클 타임 표 줄 순서·이름</span></h2>
-    <div class="scroll"><table class="in cyjobs" id="cyJobs"></table></div>
-    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
-      <button class="btn g ro-hide" id="cyJobAdd">+ 항목 추가</button>
-      <button class="btn g ro-hide" id="cyJobReset">기본 항목으로 되돌리기</button>
-      <span class="hint" id="cyJobState"></span>
-    </div>
-    <p class="hint">같은 작업명이 이어지면 사이클 타임 표에서 한 칸으로 합쳐집니다 (예: ‘장비 인양 및 하역’ 3줄 — 특이사항 기본값에 장비명). 항목 이름을 바꿔도 이미 입력한 시간은 그대로 남습니다. 항목을 지우면 그 항목의 시간은 표에 나오지 않습니다.</p>
   </div>
   <div class="card">
     <h2>백업 · 복원</h2>
@@ -1085,6 +1114,22 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
       <button type="button" class="btn" id="drXlsSel">내보내기</button></div>
     <p class="hint" id="dxState"></p>
   </div>
+</div>
+<div class="modal-bg" id="cyJobModal" hidden>
+  <div class="modal xm cyjm" role="dialog" aria-modal="true" aria-labelledby="cjTitle">
+    <div class="xm-head"><h2 id="cjTitle">⚙️ 사이클 타임 작업 항목 설정<span class="hint">이 현장의 사이클 타임 표 줄 순서 · 이름 · 특이사항 기본값</span></h2><button type="button" class="btn g s" id="cjClose">✕ 닫기</button></div>
+    <div class="scroll"><table class="in cyjobs" id="cyJobs"></table></div>
+    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
+      <button class="btn g ro-hide" id="cyJobAdd">+ 항목 추가</button>
+      <button class="btn g ro-hide" id="cyJobReset">기본 항목으로 되돌리기</button>
+      <span class="hint" id="cyJobState"></span>
+    </div>
+    <ul class="hint cyj-help">
+      <li>같은 작업명이 이어지면 사이클 타임 표에서 한 칸으로 합쳐집니다 (예: ‘장비 인양 및 하역’ 3줄 — 특이사항 기본값에 장비명).</li>
+      <li>항목 이름을 바꿔도 이미 입력한 시간은 그대로 남습니다.</li>
+      <li>항목을 지우면 그 항목의 시간은 표에 나오지 않습니다.</li>
+    </ul>
+    </div>
 </div>
 <div class="modal-bg" id="wkXlsModal" hidden>
   <div class="modal xm" role="dialog" aria-modal="true" aria-labelledby="wxTitle">
@@ -1302,7 +1347,9 @@ function periodDates() { const a = []; for (let i = 0; i < S.periodDays; i++) a.
 /* ---------------- 계산 엔진 ---------------- */
 const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
 const ptypeOf = t => (S.ptypes || []).find(x => x.key === String(t || '').trim());   // 단가 묶음 TYPE (지보 패턴_단면_…)
-const unitOf = t => { t = String(t || '').trim(); const f = s => S.units.find(u => u.type.trim() === s); const p = ptypeOf(t); return f(t) || (p && p.sp ? f(p.sp) : undefined); };   // 긴 TYPE 이름은 지보 패턴의 단위수량을 씀
+// 단위수량 찾기: TYPE 이름 그대로 → (단가 묶음 TYPE이면) ‘_’를 ‘,’로 바꾼 예전 이름(PHT-3_B → PHT-3,B) → 지보 패턴(PHT-3)
+const unitOf = t => { t = String(t || '').trim(); const f = s => S.units.find(u => u.type.trim() === s); const p = ptypeOf(t);
+  return f(t) || (p ? f(t.replace(/_/g, ',')) || (p.sp ? f(p.sp) : undefined) : undefined); };
 function calcSide(side, rec) {
   const r = rec || blankSide();
   const u = unitOf(r.type);
@@ -2229,20 +2276,64 @@ document.getElementById('btnXlsYear').onclick = exportXlsxYears;
 document.getElementById('btnXlsAll').onclick = exportXlsxAll;
 
 /* ---------------- 단위수량 ---------------- */
+// 단위수량 · 작업내용: 단가 묶음 TYPE(지보 패턴_단면_…)마다 한 줄 + 단가 묶음에 없는 예전/직접 TYPE
+//  단위수량은 S.units(현장 설정), 작업내용은 도급금액의 typeDesc(관리자만 · 도급금액을 불러온 뒤 보임)
+const unitDesc = () => (canMaster() && window.DR && DR.loaded && DR.C) ? DR.C : null;
+function unitRows() {
+  const C = unitDesc(), nm = x => String(x || '').trim(), rows = [];
+  const gT = [...new Set((S.ptypes || []).map(x => nm(x.key)).filter(Boolean))];
+  gT.forEach(k => rows.push({ key: k, ui: S.units.findIndex(u => nm(u.type) === k), g: true }));
+  S.units.forEach((u, i) => { if (!gT.includes(nm(u.type))) rows.push({ key: u.type, ui: i, g: false }); });
+  if (C) Object.keys(C.typeDesc).forEach(k => { if (!rows.some(r => nm(r.key) === nm(k))) rows.push({ key: k, ui: -1, g: false, d: true }); });
+  return rows;
+}
 function renderUnits() {
   requestAnimationFrame(fitEtc);
-  let h = `<thead><tr><th rowspan="2">TYPE</th><th colspan="3">굴진장(m)</th><th colspan="3">숏크리트(m³/m)</th><th colspan="3">락볼트(개/일)</th><th rowspan="2"></th></tr>
+  const C = unitDesc(), rows = unitRows(), D0 = (window.DR && DR.DESC0) || '';
+  let h = `<thead><tr><th rowspan="2">지보패턴 (TYPE)</th><th colspan="3">굴진장(m)</th><th colspan="3">숏크리트(m³/m)</th><th colspan="3">락볼트(개/일)</th>${C ? '<th rowspan="2">작업내용</th>' : ''}<th rowspan="2"></th></tr>
     <tr>${'<th>상반</th><th>하반</th><th>전단면</th>'.repeat(3)}</tr></thead><tbody>`;
-  S.units.forEach((u, i) => {
-    const inp = (k, j) => `<td${j === 2 ? ' class="fx"' : ''}><input data-u="${i}|${k}|${j}" value="${esc(u[k][j])}"></td>`;
-    h += `<tr><td><input class="t" data-u="${i}|type" value="${esc(u.type)}"></td>${['adv', 'sc', 'rb'].map(k => inp(k, 0) + inp(k, 1) + inp(k, 2)).join('')}
-      <td><button class="btn g s" data-del="${i}">삭제</button></td></tr>`;
+  let sep = false;
+  rows.forEach(r => {
+    if (!r.g && !sep && rows.some(x => x.g)) { sep = true; h += `<tr class="usep"><td colspan="${C ? 12 : 11}">예전 · 직접 추가 TYPE <span class="hint" title="작업내용 입력 기록이 이 이름을 쓰면 그대로 둡니다. 비워 둔 단가 묶음 TYPE은 이름이 같은 예전 TYPE(‘_’ → ‘,’)의 값을 씁니다. 아래 ‘⇄ 옮기기’로 한 번에 옮길 수 있습니다.">— 단가 묶음에 없는 이름</span></td></tr>`; }
+    const u = r.ui >= 0 ? S.units[r.ui] : null, fb = !u && r.g ? unitOf(r.key) : null;   // 비어 있으면 지보 패턴의 단위수량을 회색으로
+    const inp = (k, j) => `<td${j === 2 ? ' class="fx"' : ''}><input ${u ? `data-u="${r.ui}|${k}|${j}"` : `data-un="${esc(r.key)}|${k}|${j}"`} value="${esc(u ? u[k][j] : '')}"${fb && fb[k][j] !== '' && fb[k][j] != null ? ` placeholder="${esc(fb[k][j])}" title="‘${esc(fb.type)}’ 단위수량을 씀 — 값을 넣으면 이 TYPE 값으로"` : ''}></td>`;
+    const tCell = r.g ? `<td class="ut"><b>${esc(r.key)}</b></td>`
+      : u ? `<td><input class="t" data-u="${r.ui}|type" value="${esc(u.type)}"></td>` : `<td class="ut"><b>${esc(r.key)}</b> <span class="hint">작업내용만</span></td>`;
+    const dCell = C ? `<td class="ud"><input data-ud="${esc(r.key)}" value="${esc(C.typeDesc[r.key] || '')}" placeholder="${esc(D0)}"></td>` : '';
+    const del = r.g ? (u || (C && C.typeDesc[r.key] != null) ? `<button class="btn g s" data-uclr="${esc(r.key)}" title="이 TYPE의 단위수량·작업내용을 비움 (TYPE은 단가 묶음에서 지움)">비우기</button>` : '')
+      : u ? `<button class="btn g s" data-del="${r.ui}">삭제</button>` : `<button class="btn g s" data-uclr="${esc(r.key)}">삭제</button>`;
+    h += `<tr${r.g ? ' class="ug"' : ''}>${tCell}${['adv', 'sc', 'rb'].map(k => inp(k, 0) + inp(k, 1) + inp(k, 2)).join('')}${dCell}<td>${del}</td></tr>`;
   });
   document.getElementById('unitTable').innerHTML = h + '</tbody>';
+  const mv = document.getElementById('btnUnitMove'), nM = canMaster() ? unitMoves().length : 0; mv.hidden = !nM; if (nM) mv.textContent = `⇄ 예전 TYPE ${nM}개를 단가 묶음 TYPE으로 옮기기`;
   if (window.DR && DR.renderAux) DR.renderAux();   // 보조공법 및 기타 (daily.js)
   renderEtc();
   lockFull();
 }
+const blankUnit = type => ({ type, adv: ['', '', ''], sc: ['', '', ''], rb: ['', '', ''] });
+// 예전 TYPE → 단가 묶음 TYPE: 이름의 ‘,’를 ‘_’로 바꾼 것이 단가 묶음 TYPE이면 짝 (PHT-3,B → PHT-3_B)
+function unitMoves() {
+  const nm = x => String(x || '').trim(), keys = new Set((S.ptypes || []).map(p => nm(p.key)));
+  return S.units.map((u, i) => ({ i, from: nm(u.type), to: nm(u.type).replace(/\s*,\s*/g, '_') })).filter(m => m.from && !keys.has(m.from) && keys.has(m.to) && m.from !== m.to);
+}
+function moveUnits() {
+  const M = unitMoves(); if (!M.length) { toast('옮길 예전 TYPE이 없습니다.'); return; }
+  const recN = {}; Object.values(S.dirs).forEach(D => Object.values(D.days).forEach(r => ['u', 'l', 'f'].forEach(sd => { const x = r[sd]; if (!x) return;
+    M.forEach(m => { if (x.type === m.from || x.design === m.from) recN[m.from] = (recN[m.from] || 0) + 1; }); })));
+  if (!confirm(`예전 TYPE의 단위수량·작업내용을 단가 묶음 TYPE 줄로 옮기고 예전 줄을 지웁니다.\n\n${M.map(m => `• ${m.from} → ${m.to}${recN[m.from] ? ` (작업내용 입력 기록 ${recN[m.from]}칸의 TYPE 이름도 바꿈)` : ''}`).join('\n')}\n\n단가 묶음 TYPE 줄에 이미 넣은 값은 그대로 두고, 빈 칸만 예전 값으로 채웁니다. 계속할까요?`)) return;
+  const C = unitDesc(); let descMoved = false;
+  M.forEach(m => {
+    const old = S.units.find(u => String(u.type).trim() === m.from); if (!old) return;
+    let cur = S.units.find(u => String(u.type).trim() === m.to);
+    if (!cur) { old.type = m.to; cur = old; }
+    else { ['adv', 'sc', 'rb'].forEach(k => [0, 1, 2].forEach(j => { if ((cur[k][j] === '' || cur[k][j] == null) && old[k][j] !== '' && old[k][j] != null) cur[k][j] = old[k][j]; })); S.units.splice(S.units.indexOf(old), 1); }
+    Object.values(S.dirs).forEach(D => Object.values(D.days).forEach(r => ['u', 'l', 'f'].forEach(sd => { const x = r[sd]; if (!x) return; if (x.type === m.from) x.type = m.to; if (x.design === m.from) x.design = m.to; })));
+    if (C && C.typeDesc[m.from] != null) { if (C.typeDesc[m.to] == null) C.typeDesc[m.to] = C.typeDesc[m.from]; delete C.typeDesc[m.from]; descMoved = true; }
+  });
+  save(); if (descMoved) DR.saveContract(); renderUnits();
+  toast(`예전 TYPE ${M.length}개를 단가 묶음 TYPE으로 옮겼습니다.`);
+}
+function setUnitDesc(key, v) { const C = unitDesc(); if (!C) return; v = String(v || '').trim().slice(0, 200); if (v) C.typeDesc[key] = v; else delete C.typeDesc[key]; DR.saveContract(); }
 
 /* 단위수량: 전단면에 값이 있으면 같은 항목의 상반·하반 칸 잠금 (작업내용 입력은 원래 있는 상반·하반↔전단면 잠금을 씀) */
 function lockFull() {
@@ -2262,7 +2353,8 @@ function renderEtc() {
 function fitEtc() {
   const u = document.getElementById('unitTable');
   if (!u.offsetWidth) return;
-  ['etcTable', 'auxTable'].forEach(id => { const e = document.getElementById(id); e.style.width = Math.min(u.offsetWidth, e.parentElement.clientWidth) + 'px'; });
+  { const e = document.getElementById('etcTable'); e.style.width = Math.min(560, e.parentElement.clientWidth) + 'px'; }   // 작업명 한 칸이라 좁게
+  { const e = document.getElementById('auxTable'); e.style.width = ''; }
 }
 window.addEventListener('resize', fitEtc);
 document.getElementById('etcTable').addEventListener('change', e => { const i = e.target.dataset.e; if (i == null) return; S.etcTypes[i] = e.target.value.trim(); save(); });
@@ -2270,15 +2362,26 @@ document.getElementById('etcTable').addEventListener('click', e => { const i = e
 document.getElementById('btnAddEtc').onclick = () => { S.etcTypes.push(''); save(); renderEtc(); };
 document.getElementById('btnEditSite').onclick = () => { document.querySelector('nav button[data-tab=settings]').click(); const i = document.getElementById('sSite'); i.focus(); i.select(); };
 document.getElementById('unitTable').addEventListener('change', e => {
-  const k = e.target.dataset.u; if (!k) return; const [i, f, j] = k.split('|');
+  const t = e.target;
+  if (t.dataset.ud != null) { setUnitDesc(t.dataset.ud, t.value); return; }
+  if (t.dataset.un) { const [key, f, j] = [t.dataset.un.split('|').slice(0, -2).join('|'), ...t.dataset.un.split('|').slice(-2)]; const v = t.value.trim(); if (!v) return;
+    const u = blankUnit(key); u[f][j] = v; S.units.push(u); save(); renderUnits(); return; }
+  const k = t.dataset.u; if (!k) return; const [i, f, j] = k.split('|');
   if (f === 'type') { const old = S.units[i].type, nv = e.target.value.trim(); S.units[i].type = nv;
+    const C = unitDesc(); if (C && old && nv && old !== nv && C.typeDesc[old] != null && C.typeDesc[nv] == null) { C.typeDesc[nv] = C.typeDesc[old]; delete C.typeDesc[old]; DR.saveContract(); }   // 이름이 바뀌면 작업내용도 따라감
     if (old && nv && old !== nv && confirm(`기존 일일 기록의 '${old}'도 '${nv}'(으)로 바꿀까요?`))
       Object.values(S.dirs).forEach(D => Object.values(D.days).forEach(r => ['u','l','f'].forEach(s => { if (!r[s]) return; if (r[s].type === old) r[s].type = nv; if (r[s].design === old) r[s].design = nv; }))); } else S.units[i][f][j] = e.target.value.trim();
   save();
 });
-document.getElementById('unitTable').addEventListener('click', e => { const i = e.target.dataset.del; if (i != null && confirm('삭제할까요?')) { S.units.splice(i, 1); save(); renderUnits(); } });
+document.getElementById('unitTable').addEventListener('click', e => {
+  const C = unitDesc(), i = e.target.dataset.del, ck = e.target.dataset.uclr;
+  if (i != null && confirm('삭제할까요?')) { const t = S.units[i].type; S.units.splice(i, 1); save(); if (C && C.typeDesc[t] != null) { delete C.typeDesc[t]; DR.saveContract(); } renderUnits(); }
+  if (ck != null && confirm(`‘${ck}’의 단위수량·작업내용을 ${e.target.textContent.trim() === '삭제' ? '삭제' : '비울'}까요?`)) {
+    const ui = S.units.findIndex(u => String(u.type).trim() === ck); if (ui >= 0) { S.units.splice(ui, 1); save(); }
+    if (C && C.typeDesc[ck] != null) { delete C.typeDesc[ck]; DR.saveContract(); } renderUnits(); }
+});
 /* 단위수량 CSV 내보내기 / 불러오기 */
-const UNIT_CSV_HEAD = ['TYPE', '굴진장 상반(m)', '굴진장 하반(m)', '굴진장 전단면(m)', '숏크리트 상반(m³/m)', '숏크리트 하반(m³/m)', '숏크리트 전단면(m³/m)', '락볼트 상반(개/일)', '락볼트 하반(개/일)', '락볼트 전단면(개/일)'];
+const UNIT_CSV_HEAD = ['지보패턴 (TYPE)', '굴진장 상반(m)', '굴진장 하반(m)', '굴진장 전단면(m)', '숏크리트 상반(m³/m)', '숏크리트 하반(m³/m)', '숏크리트 전단면(m³/m)', '락볼트 상반(개/일)', '락볼트 하반(개/일)', '락볼트 전단면(개/일)'];
 function parseCsv(text) {
   const rows = []; let row = [], cur = '', q = false;
   text = text.replace(/^\ufeff/, '');
@@ -2296,14 +2399,15 @@ function parseCsv(text) {
 /* 공통 CSV 내보내기 · 불러오기 막대 — o: { key, file, head, rows(), apply(rows) → 알림 글 } (불러오기는 표 전체를 CSV 내용으로 바꿈) */
 function csvTools(host, o) {
   if (!host) return;
+  const H = () => typeof o.head === 'function' ? o.head() : o.head;
   host.querySelectorAll(`.csvbar[data-csv="${o.key}"]`).forEach(x => x.remove());
   const bar = document.createElement('div'); bar.className = 'row ubar csvbar noprint'; bar.dataset.csv = o.key;
-  bar.innerHTML = `<button type="button" class="btn g ucsv csv-out">⬇️ CSV 내보내기</button><label class="btn g ucsv ro-hide" style="cursor:pointer">📂 CSV 불러오기<input type="file" accept=".csv,text/csv" hidden></label><span class="hint">열: ${esc(o.head.join(' · '))}${o.hint ? ' — ' + esc(o.hint) : ''}</span>`;
-  bar.querySelector('.csv-out').onclick = () => { download(`${o.file}_${safeName(S.siteName)}_${iso(new Date())}.csv`, '\ufeff' + [o.head, ...o.rows()].map(csvLine).join('\r\n'), 'text/csv'); toast(`${o.file} CSV를 내보냈습니다.`); };
+  bar.innerHTML = `<button type="button" class="btn g ucsv csv-out">⬇️ CSV 내보내기</button><label class="btn g ucsv ro-hide" style="cursor:pointer">📂 CSV 불러오기<input type="file" accept=".csv,text/csv" hidden></label><span class="hint">열: ${esc((typeof o.head === 'function' ? DIR_CSV_HEAD : o.head).join(' · '))}${o.hint ? ' — ' + esc(o.hint) : ''}</span>`;
+  bar.querySelector('.csv-out').onclick = () => { download(`${o.file}_${safeName(S.siteName)}_${iso(new Date())}.csv`, '\ufeff' + [H(), ...o.rows()].map(csvLine).join('\r\n'), 'text/csv'); toast(`${o.file} CSV를 내보냈습니다.`); };
   bar.querySelector('input').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     let rows = parseCsv(await f.text()).map(r => r.map(v => String(v ?? '').trim()));
-    if (rows.length && rows[0][0].replace(/\s/g, '') === o.head[0].replace(/\s/g, '')) rows = rows.slice(1);
+    if (rows.length && rows[0][0].replace(/\s/g, '') === H()[0].replace(/\s/g, '')) rows = rows.slice(1);
     if (!rows.length) { alert('CSV에 데이터가 없습니다.'); return; }
     try { const msg = await o.apply(rows); if (msg) toast(msg); }
     catch (err) { alert('CSV를 불러오지 못했습니다. 아무것도 바뀌지 않았습니다.\n\n' + err.message); }
@@ -2313,7 +2417,9 @@ function csvTools(host, o) {
 const csvNum = (v, what) => { const t = String(v ?? '').replace(/,/g, '').trim(); if (t === '') return null; if (!isFinite(+t)) throw new Error(`${what}: '${v}'은 숫자가 아닙니다.`); return +t; };
 const csvOX = v => /^(o|y|yes|true|1|사용|예|✓|☑)$/i.test(String(v || '').trim());
 document.getElementById('btnUnitCsv').onclick = () => {
-  const rows = [UNIT_CSV_HEAD, ...S.units.map(u => [u.type, ...['adv', 'sc', 'rb'].flatMap(g => [0, 1, 2].map(j => u[g][j] ?? ''))])];
+  const C = unitDesc(), ur = unitRows().filter(r => r.ui >= 0 || (C && C.typeDesc[r.key] != null));
+  const rows = [[...UNIT_CSV_HEAD, ...(C ? ['작업내용'] : [])], ...ur.map(r => { const u = r.ui >= 0 ? S.units[r.ui] : blankUnit(r.key);
+    return [r.key, ...['adv', 'sc', 'rb'].flatMap(g => [0, 1, 2].map(j => u[g][j] ?? '')), ...(C ? [C.typeDesc[r.key] || ''] : [])]; })];
   const name = (S.siteName || '현장').replace(/[\\/:*?"<>|]/g, '_');
   download(`단위수량_${name}_${iso(new Date())}.csv`, '\ufeff' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n'), 'text/csv');
 };
@@ -2325,7 +2431,7 @@ document.getElementById('fileUnitCsv').onchange = e => {
     // 열 수로 형식 판단: 10열 = 상반·하반·전단면, 7열 = 예전 형식(상반·하반만 — 전단면 값은 지금 값 유지)
     const wide = rows.length && rows[0].length >= 10, head = wide ? UNIT_CSV_HEAD : UNIT_CSV_HEAD.filter((_, i) => ![3, 6, 9].includes(i));
     if (rows.length && /type/i.test(rows[0][0] || '') ) rows = rows.slice(1);
-    const errs = [], units = [], seen = new Set();
+    const errs = [], units = [], seen = new Set(), descs = {};
     rows.forEach((r, n) => {
       const line = n + 2, type = (r[0] || '').trim();
       if (!type) { errs.push(`${line}행: TYPE이 비어 있음`); return; }
@@ -2334,20 +2440,25 @@ document.getElementById('fileUnitCsv').onchange = e => {
       const bad = v.findIndex(x => x !== '' && !(isFinite(+x) && +x >= 0));
       if (bad >= 0) { errs.push(`${line}행 '${type}': ${head[bad + 1]} 값 '${v[bad]}'이 숫자가 아님`); return; }
       const old = S.units.find(u => u.type === type) || { adv: [], sc: [], rb: [] };
-      seen.add(type); units.push(wide ? { type, adv: v.slice(0, 3), sc: v.slice(3, 6), rb: v.slice(6, 9) }
+      if (wide && r.length > 10) descs[type] = String(r[10] || '').trim().slice(0, 200);
+      seen.add(type); if (wide && v.every(x => x === '') && (S.ptypes || []).some(p => p.key === type)) return;   // 단가 묶음 TYPE에 작업내용만 있는 줄
+      units.push(wide ? { type, adv: v.slice(0, 3), sc: v.slice(3, 6), rb: v.slice(6, 9) }
         : { type, adv: [v[0], v[1], old.adv[2] ?? ''], sc: [v[2], v[3], old.sc[2] ?? ''], rb: [v[4], v[5], old.rb[2] ?? ''] });
     });
     if (errs.length) { alert('CSV를 불러오지 못했습니다.\n\n' + errs.slice(0, 10).join('\n') + (errs.length > 10 ? `\n… 외 ${errs.length - 10}건` : '')); return; }
-    if (!units.length) { alert('CSV에 TYPE 데이터가 없습니다.'); return; }
+    if (!units.length && !Object.keys(descs).length) { alert('CSV에 TYPE 데이터가 없습니다.'); return; }
     const used = new Set(); Object.values(S.dirs).forEach(D => Object.values(D.days).forEach(r => ['u', 'l', 'f'].forEach(sd => { if (r[sd] && r[sd].type) used.add(r[sd].type); })));
     const missing = S.units.map(u => u.type).filter(t => used.has(t) && !seen.has(t));
     let msg = `단위수량을 CSV의 ${units.length}개 TYPE(${units.map(u => u.type).join(', ')})으로 바꿉니다.`;
     if (missing.length) msg += `\n\n⚠️ 작업내용 입력에서 쓰고 있는 TYPE '${missing.join(', ')}'이 CSV에 없습니다. 해당 날짜는 설계량이 0으로 계산됩니다.`;
     if (!confirm(msg + '\n\n계속할까요?')) { toast('취소되었습니다.'); return; }
-    S.units = units; save(); renderUnits(); toast(`단위수량 ${units.length}개 TYPE을 불러왔습니다.`);
+    S.units = units; save();
+    const C = unitDesc(); if (C && Object.keys(descs).length) { Object.entries(descs).forEach(([k, v]) => { if (v) C.typeDesc[k] = v; else delete C.typeDesc[k]; }); DR.saveContract(); }
+    renderUnits(); toast(`단위수량 ${units.length}개 TYPE${Object.keys(descs).length ? ` · 작업내용 ${Object.values(descs).filter(Boolean).length}개` : ''}를 불러왔습니다.`);
   };
   rd.readAsText(f, 'utf-8');
 };
+document.getElementById('btnUnitMove').onclick = moveUnits;
 document.getElementById('btnAddUnit').onclick = () => { S.units.push({ type: '새 TYPE', adv: ['','',''], sc: ['','',''], rb: ['','',''] }); save(); renderUnits(); };
 document.getElementById('auxTable').addEventListener('change', e => { const k = e.target.dataset.a; if (!k) return; const [i, j] = k.split('|'); S.aux[i][j] = e.target.value.trim(); save(); });
 document.getElementById('auxTable').addEventListener('click', e => { const i = e.target.dataset.adel; if (i != null) { S.aux.splice(i, 1); save(); renderUnits(); } });
@@ -2364,10 +2475,14 @@ function renderSettings() {
   document.getElementById('sAppr').value = S.approvals.map(a => a.replace(/\s+/g, ' ')).join(', ');
   const F = [['title','굴진방향','t'],['name','공종','t'],['staU','상반 시작 STA'],['staL','하반 시작 STA'],['planU','기초 계획 상부'],['planL','기초 계획 하부'],
              ['actU','기초 시공 상부'],['actL','기초 시공 하부'],['scD','기초 S/C 설계'],['scA','기초 S/C 시공']];
-  let h = `<thead><tr><th>구분</th><th>사용</th>${F.map(x => `<th>${x[1]}</th>`).join('')}</tr></thead><tbody>`;
+  // 굴진 설계량(연장, m)은 공종 옆 — 도급금액(DR.C.design)에 저장 · 관리자만 (도급금액을 불러온 뒤)
+  const DZ = canMaster() && window.DR && DR.loaded && DR.C ? DR.C : null, dzN = v => v == null || v === '' ? '' : (+v).toLocaleString('ko-KR', { maximumFractionDigits: 4 });
+  const dzTd = k => !DZ ? '' : ['u', 'l', 'f'].map(sd => { const d = (DZ.design || {})[k] || {}, lk = sd !== 'f' && d.f != null && d.f !== '';
+    return `<td class="dz"><input class="pri" data-pk="design|${k}|${sd}" value="${esc(dzN(d[sd]))}" autocomplete="off"${lk ? ' disabled data-lk="1" title="전단면 입력 중 — 상부·하부 잠김"' : ''}></td>`; }).join('');
+  let h = `<thead><tr><th>구분</th><th>사용</th>${F.map(x => `<th>${x[1]}</th>${x[0] === 'name' && DZ ? '<th class="dz" title="굴진 설계량 (연장, m) — 작업일보 굴진 현황의 설계량 · 설계 대비율 · 잔여">상부 (m)</th><th class="dz">하부 (m)</th><th class="dz">전단면 (m)</th>' : ''}`).join('')}</tr></thead><tbody>`;
   Object.keys(DIRS).forEach(k => { const D = S.dirs[k];
     const val = key => key === 'title' ? dirTitle(k) : key === 'name' ? D.name : key === 'staU' ? D.staStart.u : key === 'staL' ? D.staStart.l : D.base[key];
-    h += `<tr><td class="d">방향 ${DIR_NO[k]}</td><td><input type="checkbox" data-en="${k}" ${D.enabled ? 'checked' : ''} style="width:auto"></td>${F.map(x => `<td><input class="${x[2]||''}" data-b="${k}|${x[0]}" value="${esc(val(x[0]))}"${x[0] === 'name' ? ' list="gjList" placeholder="공종 고르기 ▾" autocomplete="off"' : ''}></td>`).join('')}</tr>`; });
+    h += `<tr><td class="d">방향 ${DIR_NO[k]}</td><td><input type="checkbox" data-en="${k}" ${D.enabled ? 'checked' : ''} style="width:auto"></td>${F.map(x => `<td><input class="${x[2]||''}" data-b="${k}|${x[0]}" value="${esc(val(x[0]))}"${x[0] === 'name' ? ' list="gjList" placeholder="공종 고르기 ▾" autocomplete="off"' : ''}></td>${x[0] === 'name' ? dzTd(k) : ''}`).join('')}</tr>`; });
   document.getElementById('baseTable').innerHTML = h + '</tbody>';
 }
 document.getElementById('baseTable').addEventListener('change', e => {
@@ -2536,7 +2651,7 @@ function cyCrew() {   // 주간·야간은 한 장에 한 번 — 방향마다 �
 }
 async function renderCycle() {
   const dirs = cyDirs(), sh = document.getElementById('cySheet');
-  if (!dirs.length) { sh.innerHTML = '<p class="hint" style="padding:20px">사용 중인 방향이 없습니다. ⚙️ 설정 · 백업 → 방향 설정 · 기초값에서 ‘사용’을 켜세요.</p>'; return; }
+  if (!dirs.length) { sh.innerHTML = '<p class="hint" style="padding:20px">사용 중인 방향이 없습니다. 💰 도급금액 및 단위수량 → 방향 설정 · 기초값에서 ‘사용’을 켜세요.</p>'; return; }
   if (!CY.date) CY.date = cyDefaultDate(dirs);
   document.getElementById('cyDate').value = CY.date;
   document.getElementById('cyToday').classList.toggle('on', CY.date === iso(new Date()));   // 오늘이면 당일 버튼 색
@@ -3262,6 +3377,15 @@ document.getElementById('cyJobs').addEventListener('click', async e => {
   else return;
   renderCycleJobs(); cySaveJobs();
 });
+async function openCyJobs() {
+  document.getElementById('cyJobModal').hidden = false; await renderCycleJobs();
+  if (!canMaster()) document.querySelectorAll('#cyJobModal input, #cyJobModal button, #cyJobModal label.btn').forEach(el => { if (el.id !== 'cjClose' && !el.classList.contains('csv-out')) { el.disabled = true; if (el.tagName === 'LABEL') el.hidden = true; } });
+}
+function closeCyJobs() { document.getElementById('cyJobModal').hidden = true; CY.loadedKey = ''; if (!document.getElementById('tab-cycle').hidden) renderCycle(); }   // 바뀐 항목으로 표 다시 그림
+document.getElementById('cyJobSet').onclick = openCyJobs;
+document.getElementById('cjClose').onclick = closeCyJobs;
+document.getElementById('cyJobModal').addEventListener('click', e => { if (e.target.id === 'cyJobModal') closeCyJobs(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('cyJobModal').hidden && document.getElementById('modal').hidden) closeCyJobs(); });
 document.getElementById('cyJobAdd').onclick = () => {
   let n = 1; while (CY.jobs.some(j => j.id === 'u' + n)) n++;
   CY.jobs.push({ id: 'u' + n, name: '새 작업', memo: '' }); renderCycleJobs(); cySaveJobs();
@@ -3281,20 +3405,23 @@ csvTools(document.getElementById('etcTable').closest('.card'), { key: 'etc', fil
     S.etcTypes = L; save(); renderEtc(); return `기타 작업 ${L.length}개를 불러왔습니다.`; } });
 const DIR_CSV_HEAD = ['구분', '사용(O/X)', '굴진방향', '공종', '상반 시작 STA', '하반 시작 STA', '기초 계획 상부', '기초 계획 하부', '기초 시공 상부', '기초 시공 하부', '기초 S/C 설계', '기초 S/C 시공'];
 const DIR_BASE = ['planU', 'planL', 'actU', 'actL', 'scD', 'scA'];
-csvTools(document.getElementById('baseTable').closest('.card'), { key: 'dirs', file: '굴진방향', head: DIR_CSV_HEAD, hint: '방향 1~4 네 줄, 사용은 O 또는 X',
-  rows: () => Object.keys(DIRS).map(k => { const D = S.dirs[k]; return [`방향 ${DIR_NO[k]}`, D.enabled ? 'O' : 'X', dirTitle(k), D.name || '', D.staStart.u ?? '', D.staStart.l ?? '', ...DIR_BASE.map(b => D.base[b] ?? '')]; }),
+const DZ_HEAD = ['굴진 설계량 상부(m)', '굴진 설계량 하부(m)', '굴진 설계량 전단면(m)'], dzC = () => canMaster() && window.DR && DR.loaded && DR.C ? DR.C : null;
+csvTools(document.getElementById('baseTable').closest('.card'), { key: 'dirs', file: '굴진방향', hint: '방향 1~4 네 줄, 사용은 O 또는 X · 관리자는 맨 뒤에 굴진 설계량 상부·하부·전단면(m) 3열',
+  head: () => [...DIR_CSV_HEAD, ...(dzC() ? DZ_HEAD : [])],
+  rows: () => Object.keys(DIRS).map(k => { const D = S.dirs[k], d = ((dzC() || {}).design || {})[k] || {}; return [`방향 ${DIR_NO[k]}`, D.enabled ? 'O' : 'X', dirTitle(k), D.name || '', D.staStart.u ?? '', D.staStart.l ?? '', ...DIR_BASE.map(b => D.base[b] ?? ''), ...(dzC() ? ['u', 'l', 'f'].map(sd => d[sd] ?? '') : [])]; }),
   apply: rows => {
     const keys = Object.keys(DIRS), up = {};
     rows.forEach((r, i) => { const m = String(r[0]).match(/(\d)/), k = m ? keys.find(x => String(DIR_NO[x]) === m[1]) : keys[i];
       if (!k) throw new Error(`${i + 2}행: 구분 '${r[0]}'을 알 수 없습니다 (방향 1~${keys.length}).`);
-      DIR_BASE.forEach((b, j) => csvNum(r[6 + j], `${i + 2}행 ${DIR_CSV_HEAD[6 + j]}`));
+      DIR_BASE.forEach((b, j) => csvNum(r[6 + j], `${i + 2}행 ${DIR_CSV_HEAD[6 + j]}`)); [0, 1, 2].forEach(j => csvNum(r[12 + j], `${i + 2}행 ${DZ_HEAD[j]}`));
       up[k] = r; });
     if (!keys.some(k => up[k] ? csvOX(up[k][1]) : S.dirs[k].enabled)) throw new Error('사용(O)인 방향이 하나는 있어야 합니다.');
     if (!confirm(`굴진방향 ${Object.keys(up).length}줄을 CSV 내용으로 바꿀까요?`)) return '취소되었습니다.';
     Object.entries(up).forEach(([k, r]) => { const D = S.dirs[k]; D.enabled = csvOX(r[1]); D.title = (r[2] || DIRS[k]).slice(0, 20); D.name = r[3] || '';
       D.staStart.u = r[4] || ''; D.staStart.l = r[5] || ''; DIR_BASE.forEach((b, j) => { D.base[b] = r[6 + j] || ''; }); });
+    const C = dzC(); if (C && Object.values(up).some(r => r.length > 12)) { Object.entries(up).forEach(([k, r]) => { C.design[k] = { u: csvNum(r[12], '') ?? null, l: csvNum(r[13], '') ?? null, f: csvNum(r[14], '') ?? null }; }); DR.saveContract(); }
     save(); render(); return `굴진방향 ${Object.keys(up).length}줄을 불러왔습니다.`; } });
-csvTools(document.getElementById('cyJobs').closest('.card'), { key: 'cyjobs', file: '사이클타임_작업항목', head: ['순서', '작업명', '특이사항 기본값'], hint: '칸 안 줄바꿈은 \\n',
+csvTools(document.getElementById('cyJobs').closest('.modal'), { key: 'cyjobs', file: '사이클타임_작업항목', head: ['순서', '작업명', '특이사항 기본값'], hint: '칸 안 줄바꿈은 \\n',
   rows: () => (CY.jobs || []).map((j, i) => [i + 1, j.name.replace(/\n/g, '\\n'), j.memo || '']),
   apply: async rows => {
     await cyLoadJobs();
@@ -3317,13 +3444,13 @@ function render() {
   if (!S) return;
   renderHeader();
   const t = activeTab();
-  if (t === 'input') renderInput(); else if (t === 'report') renderReport(); else if (t === 'cycle') renderCycle(); else if (t === 'daily') { if (window.DR) DR.renderDaily(); else setTimeout(render, 60); } else if (t === 'price') { renderUnits(); if (window.DR) DR.renderPrice(); else setTimeout(render, 60); } else { if (window.DR) DR.renderRates(); renderSettings(); renderCycleJobs(); renderStaff(); }
+  if (t === 'input') renderInput(); else if (t === 'report') renderReport(); else if (t === 'cycle') renderCycle(); else if (t === 'daily') { if (window.DR) DR.renderDaily(); else setTimeout(render, 60); } else if (t === 'price') { renderSettings(); applyReadOnly(); renderUnits(); if (window.DR) DR.renderPrice(); else setTimeout(render, 60); } else { if (window.DR) DR.renderRates(); renderSettings(); renderStaff(); }
   applyReadOnly();
 }
 // 작업자: 단위수량·설정 화면은 보기 전용 (서버에서도 저장 거부)
 function applyReadOnly() {
   if (canMaster()) return;
-  document.querySelectorAll('#tab-price > .card input, #tab-price > .card select, #tab-price > .card button, #tab-settings input, #tab-settings select, #tab-settings button')
+  document.querySelectorAll('#tab-price > .card input, #tab-price > .card select, #tab-price > .card button, [data-dcard] input, [data-dcard] select, [data-dcard] button, #tab-settings input, #tab-settings select, #tab-settings button')
     .forEach(el => { if (!['btnExport', 'btnCsv', 'btnUnitCsv', 'btnStaffCsv'].includes(el.id) && !el.classList.contains('csv-out')) el.disabled = true; });
 }
 async function boot() {
@@ -3352,7 +3479,7 @@ async function boot() {
     if (!st.state && canMaster()) save();          // 새 현장: 초기 데이터를 서버에 기록
     GTX.api('GET', '/api/state/gongjong').then(r => { document.getElementById('gjList').innerHTML = r.names.map(n => `<option value="${esc(n)}">`).join(''); }).catch(() => {});
     if (location.hash === '#dirs') {   // 관리 화면 ‘⚙️ 공종 설정’ → 설정 · 백업의 방향 설정으로 바로
-      document.querySelector('nav button[data-tab=settings]')?.click();
+      document.querySelector('nav button[data-tab=price]')?.click();
       setTimeout(() => { document.getElementById('dirs')?.scrollIntoView({ block: 'start' }); document.querySelector('#baseTable input[data-b$="|name"]')?.focus({ preventScroll: true }); }, 700);
       history.replaceState(null, '', location.pathname);
     }
@@ -3543,6 +3670,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=77"></script>
+<script src="/static/daily.js?v=88"></script>
 </body>
 </html>

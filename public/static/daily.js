@@ -89,7 +89,8 @@
   function saveContract() {
     clearTimeout(cT); setSaveState('저장 중…');
     cT = setTimeout(async () => {
-      try { const r = await GTX.api('PUT', '/api/daily/contract', { contract: DR.C }); DR.fresh = false; syncPtypes(); setSaveState('✅ 도급금액 저장됨 ' + new Date().toLocaleTimeString('ko-KR')); }
+      try { const r = await GTX.api('PUT', '/api/daily/contract', { contract: DR.C }); DR.fresh = false; const pk0 = JSON.stringify(S.ptypes || []); syncPtypes(); if (JSON.stringify(S.ptypes) !== pk0 && typeof renderUnits === 'function') renderUnits();   // 단가 묶음 TYPE이 바뀌면 단위수량 표 줄도
+        setSaveState('✅ 도급금액 저장됨 ' + new Date().toLocaleTimeString('ko-KR')); }
       catch (e) { setSaveState('⚠️ 도급금액 저장 실패 — ' + e.message, true); }
     }, 500);
   }
@@ -206,13 +207,13 @@
     const SF = { p: ['={ycg}-{ytg}', '={yct}-{ytt}'], t: ['={gta}', '={tta}'], c: [`={gtb}${baseGi ? '+' + baseGi : ''}`, `={tty}${baseTu ? '+' + baseTu : ''}`] };
     const sumRow = (lab, a, b, cls = '', k = 'p') => { const y = { p: 'yp', t: 'yt', c: 'yc' }[k];
       return `<tr class="${cls}"><td class="lb">${lab}</td><td class="n b" colspan="3"${XA(y + 'g', SF[k][0], NW)}>${Wz(a)}</td><td class="n b" colspan="3"${XA(y + 't', SF[k][1], NW)}>${Wz(b)}</td>
-      <td class="n b ${a - b < 0 ? 'neg' : ''}" colspan="3"${XA(y + 'd', `={${y}g}-{${y}t}`, NW)}>${Wz(a - b)}</td><td class="n" colspan="2"${XA(y + 'r', `=IFERROR({${y}t}/{${y}g},"")`, NP)}>${a ? PC(b / a) : ''}</td></tr>`; };
+      <td class="n b ${a - b < 0 ? 'neg' : ''}" colspan="3"${XA(y + 'd', `={${y}g}-{${y}t}`, NW)}>${Wz(a - b)}</td><td class="n${a ? '' : ' na'}" colspan="2"${a || !b ? '' : ' title="기성금액이 0원이라 투입률을 계산할 수 없습니다 — 💰 도급금액의 단가 묶음 단가를 넣어 주세요"'}${XA(y + 'r', `=IF(N({${y}g})=0,IF(N({${y}t})=0,"","-"),{${y}t}/{${y}g})`, NP)}>${a ? PC(b / a) : b ? '-' : ''}</td></tr>`; };
     // 결재란이 늘면 요약 칸을 줄여 전체 폭(1180px)에 맞춤
     const apW = appr.length <= 5 ? 70 : Math.max(48, Math.floor(420 / appr.length)), sumW = 1180 - 34 - apW * appr.length, labW = Math.max(56, Math.round(sumW * 0.07)), cW = (sumW - labW) / 11;
     let h = `<div class="dr-sheet">
     <table class="dr dr-top"><colgroup><col style="width:${labW}px">${`<col style="width:${cW.toFixed(2)}px">`.repeat(11)}<col style="width:34px">${`<col style="width:${apW}px">`.repeat(appr.length)}</colgroup>
       <tr><td class="dr-title" colspan="${13 + appr.length}">작 &nbsp; &nbsp; 업 &nbsp; &nbsp; 일 &nbsp; &nbsp; 보</td></tr>
-      <tr class="meta"><td class="l" colspan="8">현장명 : ${esc(S.siteName || '')}</td><td class="r" colspan="2">날씨 :</td><td colspan="2" class="c">${inp(xl, 'weather', rep.weather)}</td><td class="r" colspan="${1 + appr.length}">${dLab}</td></tr>
+      <tr class="meta"><td class="l" colspan="8">현장명 : ${esc(S.siteName || '')}</td><td class="r" colspan="2">날씨 :</td><td colspan="2" class="wx">${inp(xl, 'weather', rep.weather, null, 'c', '날씨')}</td><td class="r" colspan="${1 + appr.length}">${dLab}</td></tr>
       <tr><td class="hd">구 분</td><td class="hd" colspan="3">ⓐ 기 성 금 액</td><td class="hd" colspan="3">ⓑ 투 입 금 액</td><td class="hd" colspan="3">기성 대 투입 ( ⓐ − ⓑ )</td><td class="hd" colspan="2">투입률 ( ⓑ ÷ ⓐ )</td>
         <td class="hd ap" rowspan="4">결<br><br>재</td>${appr.map(a => `<td class="hd">${esc(a)}</td>`).join('')}</tr>
       ${sumRow('전 일', giP, tuP, '', 'p').replace('</tr>', appr.map(() => '<td class="sign" rowspan="3"></td>').join('') + '</tr>')}${sumRow('금 일', giT, tuT, 'today', 't')}${sumRow('누 계', giC, tuC, 'cum', 'c')}
@@ -420,6 +421,8 @@
     document.getElementById('drState').innerHTML = saved ? '✅ 저장된 작업일보' : `📝 아직 저장 안 된 날짜 — 장비·노무·경비 수량은 <b>${prevRepDate(DR.date) ? '전날 작업일보' : '도급금액의 기본 수량'}</b>에서 미리 채워 보여줍니다. 아무 칸이나 고치면 저장됩니다.`;
     document.getElementById('drDel').hidden = !saved;
     host.innerHTML = html;
+    if ([...host.querySelectorAll('.dr-top td.na')].some(t => t.textContent.trim() === '-'))   // 투입은 있는데 기성이 0원
+      document.getElementById('drState').insertAdjacentHTML('beforeend', ' <span class="dr-warn">⚠️ 기성금액이 0원이라 투입률을 계산할 수 없습니다 — 💰 도급금액 및 단위수량의 <b>단가 묶음</b>에 m당 단가를 넣어 주세요.</span>');
     host.querySelectorAll('textarea.drec').forEach(t => { if (t.__autoH) return; t.__autoH = 1;
       t.addEventListener('input', () => fitMemo(t)); });
     fitSheet(host); fitNums(host); outlineToday(host); autoHeights(host);
@@ -493,17 +496,48 @@
   function prCards() {
     const tab = document.getElementById('tab-price'); if (!tab) return;
     const cards = [...document.querySelectorAll('#prSheet > .card:not(.warnc), #prSheet .two-c > .card'), ...tab.querySelectorAll(':scope > .card')];
-    tab.querySelectorAll('.pr-index').forEach(x => x.remove());
+    tab.querySelectorAll('.pr-index, .pr-sub').forEach(x => x.remove());
     const nav = document.createElement('div'); nav.className = 'pr-index';
+    // 기성 · 투입 하위 탭: 투입 단가(작업일보 투입금액)는 투입, 나머지는 기성
+    const pgOf = c => c.closest('.two-c') || /^\s*🧾/.test((c.querySelector('h2') || {}).textContent || '') ? 'tp' : 'gs';
+    cards.forEach(c => { c.dataset.pg = pgOf(c); });
+    document.querySelectorAll('#prSheet .two-c').forEach(w => { w.dataset.pg = [...w.children].every(c => c.dataset.pg === 'tp') ? 'tp' : ''; });
+    const hasTp = canMaster() && cards.some(c => c.dataset.pg === 'tp');
+    let sub = hasTp ? (DR.prSub || localStorage.getItem('gtx.prSub') || 'gs') : 'gs'; if (sub !== 'tp') sub = 'gs';
+    tab.dataset.sub = sub;
+    const sb = document.createElement('div'); sb.className = 'pr-sub noprint'; sb.setAttribute('role', 'tablist');
+    sb.innerHTML = `<button type="button" data-prsub="gs" role="tab" class="${sub === 'gs' ? 'on' : ''}">💹 기성 <span class="hint">방향 · 설계량 · 단가 묶음 · 단위수량 · 기타 작업 · 보조공법</span></button>${hasTp ? `<button type="button" data-prsub="tp" role="tab" class="${sub === 'tp' ? 'on' : ''}">🧾 투입 <span class="hint">투입 단가 · 작업일보 투입금액</span></button>` : ''}`;
     cards.forEach((c, i) => { const key = c.dataset.prk || (c.dataset.prk = `s${i}`), h2 = c.querySelector('h2');
       c.classList.add('pr-sec'); c.id = `pr-${key}`;
       const title = h2 ? [...h2.childNodes].filter(n => !(n.classList && (n.classList.contains('hint') || n.classList.contains('prn')))).map(n => n.textContent).join('').split(' — ')[0].trim() : key;
       const note = c.dataset.note || '';
       if (h2) { h2.querySelector('.prn')?.remove(); if (note) h2.insertAdjacentHTML('beforeend', `<span class="prn">${esc(note)}</span>`); }
-      const isU = !c.closest('#prSheet');
-      nav.insertAdjacentHTML('beforeend', `${isU && !nav.querySelector('.u') ? '<span class="sep u">📐 단위수량</span>' : ''}<a href="#pr-${key}" data-prgo="${key}"${note ? ' class="has"' : ''}>${esc(title)}${note ? `<i>${esc(note)}</i>` : ''}</a>`); });
-    tab.prepend(nav);
+      nav.insertAdjacentHTML('beforeend', `<a href="#pr-${key}" data-prgo="${key}" data-pg="${c.dataset.pg}"${note ? ' class="has"' : ''}>${esc(title)}${note ? `<i>${esc(note)}</i>` : ''}</a>`); });
+    tab.prepend(nav); tab.prepend(sb);
+    cards.forEach(tidyCard);
   }
+  // 카드 정리: 제목 옆엔 짧은 부제만, 긴 설명은 ‘ℹ️ 설명’(접힘)으로, CSV 열 안내는 마우스를 올리면 보이게
+  const SUBT = [[/방향 설정/, '굴진방향 · 공종 · 설계 연장 · 기초값'], [/단가 묶음/, 'TYPE별 연장 · m당 기성 단가'], [/단위수량/, 'TYPE별 1회 굴진 기준'],
+    [/기타 작업/, '작업내용 입력의 TYPE 목록에 추가'], [/보조공법/, '작업내용 입력 목록 · 기성 단가'], [/투입 단가/, '작업일보 투입금액 항목']];
+  function tidyCard(c) {
+    const h2 = c.querySelector(':scope > h2'); if (!h2) return;
+    let more = c.querySelector(':scope > details.pr-more');
+    const add = html => { if (!html || !html.trim()) return; if (!more) { more = document.createElement('details'); more.className = 'pr-more noprint'; more.innerHTML = '<summary>ℹ️ 설명</summary><div></div>'; h2.after(more); } more.lastElementChild.insertAdjacentHTML('beforeend', `<p>${html}</p>`); };
+    if (!h2.dataset.tidy) { h2.dataset.tidy = 1;
+      // 제목 글 중 ‘ — ’ 뒤 설명과 .hint 를 접힌 설명으로
+      const tn = [...h2.childNodes].find(n => n.nodeType === 3 && n.textContent.includes(' — '));
+      if (tn) { const [a0, ...b] = tn.textContent.split(' — '); tn.textContent = a0 + ' '; add(esc(b.join(' — '))); }
+      h2.querySelectorAll(':scope > .hint').forEach(x => { add(x.innerHTML.replace(/^\s*[—-]\s*/, '')); x.remove(); });
+      const tt = h2.textContent, st = (SUBT.find(([re]) => re.test(tt)) || [])[1];
+      if (st) h2.querySelector('.prn') ? h2.querySelector('.prn').insertAdjacentHTML('beforebegin', `<span class="hint pr-st">${st}</span>`) : h2.insertAdjacentHTML('beforeend', `<span class="hint pr-st">${st}</span>`);
+    }
+    // 카드 안 긴 안내문(표 밖)도 접힌 설명으로
+    c.querySelectorAll('p.hint, .row > span.hint, .row > .hint').forEach(x => { if (x.closest('table, details, .csvbar') || x.id || x.textContent.trim().length < 36) return; add(x.innerHTML); x.remove(); });
+    c.querySelectorAll('.csvbar > .hint').forEach(x => { x.closest('.csvbar').title = x.textContent.trim(); x.remove(); });
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-prsub]'); if (!b) return;
+    DR.prSub = b.dataset.prsub; try { localStorage.setItem('gtx.prSub', DR.prSub); } catch (_) {}
+    prCards(); document.querySelector('main')?.scrollTo({ top: 0 }); });
   document.addEventListener('click', e => { const a = e.target.closest('[data-prgo]'); if (!a) return; e.preventDefault();
     document.getElementById(`pr-${a.dataset.prgo}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   // 작업일보에 쓰는 보조공법 및 기타 = 도급금액 및 단위수량 › 보조공법 및 기타에서 ‘작업내용 목록’에 체크한 항목만
@@ -560,18 +594,6 @@
   function priceCsv(host) {
     const C = DR.C, card = t => [...host.querySelectorAll('.card')].find(c => (c.querySelector('h2') || {}).textContent?.includes(t));
     const done = msg => { saveContract(); renderPrice(); return msg; };
-    csvTools(card('굴진 설계량'), { key: 'design', file: '굴진설계량', head: ['방향', '설명', '상부(m)', '하부(m)', '전단면(m)'], hint: '방향 이름이 없으면 새 방향으로 추가',
-      rows: () => dirsOn().map(k => [dirTitle(k), S.dirs[k].name || '', ...SD.map(sd => ((C.design || {})[k] || {})[sd] ?? '')]),
-      apply: rows => {
-        const plan = rows.map((r, i) => { if (!r[0]) throw new Error(`${i + 2}행: 방향 이름이 비어 있습니다.`); return { r, v: [2, 3, 4].map(j => csvNum(r[j], `${i + 2}행 ${['상부', '하부', '전단면'][j - 2]}`)) }; });
-        const keys = Object.keys(DIRS), free = keys.filter(k => !S.dirs[k].enabled && !plan.some(p => dirTitle(k) === p.r[0]));
-        const need = plan.filter(p => !keys.some(k => dirTitle(k) === p.r[0])).length; if (need > free.length) throw new Error(`방향은 최대 ${keys.length}개까지입니다.`);
-        if (!confirm(`굴진 설계량을 CSV의 ${plan.length}개 방향으로 바꿀까요?\nCSV에 없는 방향은 사용을 끕니다 (기록은 남음).`)) return '취소되었습니다.';
-        const on = new Set();
-        plan.forEach(p => { let k = keys.find(x => dirTitle(x) === p.r[0]); if (!k) { k = free.shift(); S.dirs[k].title = p.r[0].slice(0, 20); }
-          S.dirs[k].enabled = true; S.dirs[k].name = p.r[1] || S.dirs[k].name; on.add(k); C.design[k] = { u: p.v[0], l: p.v[1], f: p.v[2] }; });
-        keys.forEach(k => { if (!on.has(k)) S.dirs[k].enabled = false; }); save();
-        return done(`굴진 설계량 ${plan.length}개 방향을 불러왔습니다.`); } });
     const G_HEAD = [...GF.map(([, n]) => n), '총연장 (m)', '굴착단면', ...WK.map(([, n]) => n + ' (원/m)'), 'm당 합계', '비고'];
     csvTools(card('단가 묶음'), { key: 'groups', file: '단가묶음_패턴별연장', head: G_HEAD, hint: '패턴별 연장 엑셀과 같은 열 · 한 묶음 = 상반·하반·전단면 세 줄 (패턴 칸은 첫 줄에만)',
       rows: () => C.groups.flatMap(g => SD.map((sd, si) => [...GF.map(([f]) => si === 0 ? gF(g)[f] || (f === 'sp' && !gF(g).sp ? (g.types || []).join('; ') : '') : ''), si === 0 ? nv(g.len) ?? '' : '', SDN[sd],
@@ -591,11 +613,6 @@
           return { id, name: g.name, types: o ? o.types || [] : [], f: g.f, len: g.len, p: g.p }; });
         C.groups.forEach(g => { const k = gKey(g); if (k && C.typeDesc[k] == null) C.typeDesc[k] = DESC0; });   // 새 TYPE의 작업내용은 기본 글
         return done(`단가 묶음 ${out.length}줄을 불러왔습니다.`); } });
-    csvTools(card('TYPE별 작업내용'), { key: 'desc', file: 'TYPE별작업내용', head: ['지보패턴 (TYPE)', '작업내용'],
-      rows: () => { const t = [...new Set(C.groups.map(gKey).filter(Boolean))]; return [...t, ...Object.keys(C.typeDesc).filter(x => !t.includes(x))].map(x => [x, C.typeDesc[x] || '']); },
-      apply: rows => { const m = {}; rows.forEach((r, i) => { if (!r[0]) throw new Error(`${i + 2}행: 지보패턴이 비어 있습니다.`); if (r[1]) m[r[0].slice(0, 100)] = r[1].slice(0, 200); });
-        if (!confirm(`TYPE별 작업내용을 CSV의 ${Object.keys(m).length}개로 바꿀까요?`)) return '취소되었습니다.';
-        C.typeDesc = m; return done(`작업내용 ${Object.keys(m).length}개를 불러왔습니다.`); } });
     csvTools(card('투입 단가'), { key: 'items', file: '투입단가', head: ['구분', '항목 이름', '규격', '수량', '계산 방식', '단가 / 월 금액 (원)', '일수'], hint: '계산 방식: 일대·월대(노무비는 일급·월급)·금액 직접·식대',
       rows: () => C.items.map(it => [CATS.find(c => c[0] === it.cat)[1], it.name, it.spec || '', it.qty ?? '', it.cat === 'lab' && (it.mode === 'day' || it.mode === 'month') ? MODE_CSV[it.mode].replace('대', '급') : MODE_CSV[it.mode], it.price ?? '', it.mode === 'month' ? it.days ?? '' : '']),
       apply: rows => {
@@ -622,6 +639,7 @@
   }
   function renderPrice() {
     const host = document.getElementById('prSheet');
+    { const uc = document.querySelector('[data-ucard]'), dc = document.querySelector('[data-dcard]'); if (uc && host.contains(uc)) host.after(uc); if (dc && host.contains(dc)) host.before(dc); }   // 다시 그리기 전에 단위수량 카드를 꺼내 둠 (innerHTML로 지워지지 않게)
     if (!canMaster()) { host.innerHTML = ''; prCards(); return; }   // 작업자: 단위수량만 보임
     if (!DR.loaded) { host.innerHTML = '<div class="hint" style="padding:20px">불러오는 중…</div>'; load().then(renderPrice).catch(e => { host.innerHTML = `<div class="card">⚠️ ${esc(e.message)}</div>`; }); return; }
     const C = DR.C, I = (key, v, w = 90, ph = '') => `<input class="pri" data-pk="${key}" value="${esc(v == null ? '' : (typeof v === 'number' ? v.toLocaleString('ko-KR', { maximumFractionDigits: 4 }) : v))}" style="width:${w}px" placeholder="${esc(ph)}" autocomplete="off">`;
@@ -630,12 +648,8 @@
     const types = S.units.map(u => u.type).filter(Boolean), free = types.filter(t => !groupOf(t));
     let h = '';
     if (DR.fresh) h += `<div class="card warnc">🆕 아직 저장된 도급금액이 없습니다 — 기본 항목 이름만 넣어 두었습니다. 단가를 넣으면 바로 저장됩니다.</div>`;
-    // 굴진 설계량: 방향 추가·이름 변경·사용 끄기 (⚙️ 설정의 방향과 같은 값)
-    const offDirs = Object.keys(DIRS).filter(k => S.dirs[k] && !S.dirs[k].enabled), onDirs = dirsOn();
-    h += `<div class="card"><h2>📏 굴진 설계량 (연장, m) <span class="hint">작업일보 굴진 현황의 설계량 · 설계 대비율 · 잔여 · 방향은 ⚙️ 설정의 굴진방향과 같음</span></h2><table class="in pr-t"><tr><th>방향 이름</th><th>설명</th><th>상부</th><th>하부</th><th>전단면</th>${onDirs.length > 1 ? '<th></th>' : ''}</tr>
-      ${onDirs.map(k => `<tr><td><input class="pri" data-dsk="${k}|title" value="${esc(S.dirs[k].title || '')}" style="width:110px;text-align:left" placeholder="${esc(DIRS[k])}" autocomplete="off"></td><td><input class="pri" data-dsk="${k}|name" value="${esc(S.dirs[k].name || '')}" style="width:190px;text-align:left" placeholder="예) 작업구#3 시점방향" autocomplete="off"></td>${SD.map(sd => `<td>${LK(sd !== 'f' && nv(((C.design || {})[k] || {}).f) != null, I(`design|${k}|${sd}`, ((C.design || {})[k] || {})[sd], 80))}</td>`).join('')}
-        ${onDirs.length > 1 ? `<td><button class="btn g s" data-pdoff="${k}" title="이 방향 사용 끄기 (기록은 남음)">✕</button></td>` : ''}</tr>`).join('')}</table>
-      ${offDirs.length ? `<div class="row" style="margin-top:8px"><button class="btn g" data-pdadd="${offDirs[0]}">+ 방향 추가</button><span class="hint">최대 ${Object.keys(DIRS).length}개 방향 — 추가하면 굴착관리도 · 작업내용 입력 · 사이클 타임 · 작업일보에 같이 나옵니다</span></div>` : `<p class="hint">방향은 최대 ${Object.keys(DIRS).length}개까지입니다.</p>`}</div>`;
+    // 굴진 설계량(연장, m)은 📏 방향 설정 · 굴진 설계량 · 기초값 표(app.html renderSettings)의 공종 옆 칸에서 입력
+    const onDirs = dirsOn();
     // 단가 묶음 (패턴별 연장 엑셀과 같은 칸)
     const gTypes = [...new Set(C.groups.map(gKey).filter(Boolean))];
     h += `<div class="card"><h2>💰 단가 묶음 — 패턴별 연장 · m당 기성 단가 <span class="hint">지보 패턴 · 단면 · 발파 패턴 · 굴진방향 · 구분 · 선형 TYPE을 '_'로 이은 이름이 TYPE이 됩니다 · 작업내용 입력의 시공 TYPE이 이 이름(또는 지보 패턴)과 같으면 굴진 m × 단가가 기성금액 · 전단면 단가를 넣으면 상반·하반은 잠깁니다</span></h2>
@@ -655,11 +669,7 @@
       h += `<tr class="pg gkey ${gi % 2 ? 'pg-b' : 'pg-a'}" data-dl="grp|${g.id}"><td></td><td colspan="${GF.length + 5 + WK.length}" class="gk">TYPE: <b>${key ? esc(key) : '<span class="hint">지보 패턴을 넣어 주세요</span>'}</b>${key && C.groups.filter(x => gKey(x) === key).length > 1 ? ` <span class="hint">· 같은 TYPE ${C.groups.filter(x => gKey(x) === key).length}줄 — 기성 단가는 첫 줄을 씁니다</span>` : ''}</td></tr>`; });
     const totLen = C.groups.reduce((s, g) => s + (nv(g.len) || 0), 0);
     h += `</table></div><div class="row" style="margin-top:8px"><button class="btn g" id="prAddG">+ 단가 묶음 추가</button><span class="hint">총연장 합계 ${Q(totLen, 1)} m · 상반·하반·전단면 중 쓰지 않는 칸은 비워 두세요 (강지보는 상반만 넣는 식) · 새 줄은 위 줄의 단면·발파 패턴 등을 이어받습니다</span></div></div>`;
-    // TYPE 작업내용
-    const extraT = Object.keys(C.typeDesc).filter(t => !gTypes.includes(t));   // 단가 묶음에 없는 TYPE (직접 추가 · 예전 TYPE)
-    h += `<div class="card"><h2>📝 TYPE별 작업내용 <span class="hint">작업일보 ‘금일 작업’ TYPE 아래 줄에 나오는 글 (비우면 “${DESC0}”)</span></h2><table class="in pr-t"><tr><th>지보패턴 (TYPE) <span class="hint">= 단가 묶음의 지보 패턴_단면_발파 패턴_굴진방향_구분_선형 TYPE</span></th><th>작업내용</th><th></th></tr>${gTypes.map(t => `<tr><td><b>${esc(t)}</b></td><td>${I(`desc|${t}`, C.typeDesc[t] || '', 420, DESC0)}</td><td></td></tr>`).join('')}
-      ${extraT.map(t => `<tr><td><b>${esc(t)}</b> <span class="hint">${groupOf(t) || unitOf(t) ? '예전 TYPE' : '직접 추가'}</span></td><td>${I(`desc|${t}`, C.typeDesc[t] || '', 420, DESC0)}</td><td><button class="btn g s" data-ddesc="${esc(t)}" title="삭제">✕</button></td></tr>`).join('')}
-      <tr class="addr"><td><input class="pri" id="prNewDT" list="prDTl" style="width:170px;text-align:left" placeholder="+ TYPE 이름" autocomplete="off"><datalist id="prDTl">${(S.etcTypes || []).filter(t => t && !(t in C.typeDesc)).map(t => `<option value="${esc(t)}">`).join('')}</datalist></td><td><input class="pri" id="prNewDD" style="width:420px;text-align:left" placeholder="작업내용 (예: ${esc(DESC0)})" autocomplete="off"></td><td><button class="btn g s" id="prAddDesc">+ 추가</button></td></tr></table></div>`;
+    // TYPE별 작업내용은 단위수량 표(📐 단위수량 · 작업내용)에서 함께 입력 — app.html renderUnits
     h += `<div class="two-c">`;
     // 투입 단가
     h += `<div class="card"><h2>🧾 투입 단가 <span class="hint">작업일보 투입금액의 항목 — 여기서 추가·삭제하면 작업일보에도 바로 반영</span></h2>`;
@@ -679,13 +689,20 @@
     const cardOf = t => [...host.querySelectorAll('.card')].find(c => (c.querySelector('h2') || {}).textContent?.includes(t));
     const setN = (t, n) => { const c = cardOf(t); if (c && n) c.dataset.note = n; };
     const noDesign = onDirs.filter(k => !SD.some(sd => nv(((C.design || {})[k] || {})[sd])));
-    setN('굴진 설계량', noDesign.length ? `설계량 없는 방향: ${noDesign.map(dirTitle).join(', ')}` : '');
+    setN('방향 설정', noDesign.length ? `설계량 없는 방향: ${noDesign.map(dirTitle).join(', ')}` : '');
     const noSp = C.groups.filter(g => !gF(g).sp).length;
     setN('단가 묶음', [`${C.groups.length}줄`, free.length ? `⚠️ 단가 묶음에 없는 단위수량 TYPE ${free.length}개` : '', noSp ? `지보 패턴 빈 줄 ${noSp}개` : ''].filter(Boolean).join(' · '));
     const noP = C.items.filter(it => it.mode !== 'lump' && nv(it.price) == null);
     setN('투입 단가', noP.length ? `단가 없는 항목 ${noP.length}개` : '');
     const noE = C.etc.filter(e => nv(e.price) == null);
-    priceCsv(host); renderRates(); prCards();
+    priceCsv(host); renderRates(); if (typeof renderUnits === 'function') renderUnits();
+    // 📐 단위수량 · 작업내용 카드를 💰 단가 묶음 바로 밑으로
+    const uc = document.querySelector('[data-ucard]'), gc = [...host.querySelectorAll(':scope > .card')].find(c => /단가 묶음/.test(c.querySelector('h2')?.textContent || ''));
+    if (uc && gc) gc.after(uc);
+    const dc = document.querySelector('[data-dcard]');   // 📏 방향 설정 · 굴진 설계량 · 기초값은 맨 위 (단가 묶음 바로 앞)
+    if (dc && gc) gc.before(dc);
+    if (typeof renderSettings === 'function') renderSettings();   // 공종 옆 굴진 설계량 칸 (도급금액을 불러온 뒤)
+    prCards();   // 단위수량 표의 작업내용 칸은 도급금액을 불러온 뒤에 나옴
   }
   function setPrice(key, raw) {
     const C = DR.C, k = key.split('|'), num = P(raw), txt = String(raw ?? '').trim();
@@ -877,5 +894,5 @@
       file: `작업일보_${safeName(S.siteName)}_${dates[0]}~${dates[dates.length - 1]}.xlsx` });
   }
 
-  DR.renderDaily = renderDaily; DR.renderPrice = renderPrice; DR.renderRates = renderRates; DR.renderAux = renderAux; DR.prCards = prCards; DR.calcAll = calcAll; DR.load = load;
+  DR.DESC0 = DESC0; DR.saveContract = saveContract; DR.renderDaily = renderDaily; DR.renderPrice = renderPrice; DR.renderRates = renderRates; DR.renderAux = renderAux; DR.prCards = prCards; DR.calcAll = calcAll; DR.load = load;
 })();

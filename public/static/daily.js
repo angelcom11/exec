@@ -212,7 +212,7 @@
     let h = `<div class="dr-sheet">
     <table class="dr dr-top"><colgroup><col style="width:${labW}px">${`<col style="width:${cW.toFixed(2)}px">`.repeat(11)}<col style="width:34px">${`<col style="width:${apW}px">`.repeat(appr.length)}</colgroup>
       <tr><td class="dr-title" colspan="${13 + appr.length}">작 &nbsp; &nbsp; 업 &nbsp; &nbsp; 일 &nbsp; &nbsp; 보</td></tr>
-      <tr class="meta"><td class="l" colspan="8">현장명 : ${esc(S.siteName || '')}</td><td class="r" colspan="2">날씨 :</td><td colspan="2" class="c ip wx">${inp(xl, 'weather', rep.weather, null, 'c', '날씨')}</td><td class="r" colspan="${1 + appr.length}">${dLab}</td></tr>
+      <tr class="meta"><td class="l" colspan="8">현장명 : ${esc(S.siteName || '')}</td><td class="r" colspan="2">날씨 :</td><td colspan="2" class="wx">${inp(xl, 'weather', rep.weather, null, 'c', '날씨')}</td><td class="r" colspan="${1 + appr.length}">${dLab}</td></tr>
       <tr><td class="hd">구 분</td><td class="hd" colspan="3">ⓐ 기 성 금 액</td><td class="hd" colspan="3">ⓑ 투 입 금 액</td><td class="hd" colspan="3">기성 대 투입 ( ⓐ − ⓑ )</td><td class="hd" colspan="2">투입률 ( ⓑ ÷ ⓐ )</td>
         <td class="hd ap" rowspan="4">결<br><br>재</td>${appr.map(a => `<td class="hd">${esc(a)}</td>`).join('')}</tr>
       ${sumRow('전 일', giP, tuP, '', 'p').replace('</tr>', appr.map(() => '<td class="sign" rowspan="3"></td>').join('') + '</tr>')}${sumRow('금 일', giT, tuT, 'today', 't')}${sumRow('누 계', giC, tuC, 'cum', 'c')}

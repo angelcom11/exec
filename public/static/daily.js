@@ -420,7 +420,7 @@
     if (!DR.date) DR.date = iso(new Date());
     Object.keys(DR.cyc).forEach(x => { if (x.endsWith('|' + DR.date)) delete DR.cyc[x]; });   // 사이클 타임에서 스티커를 고쳤을 수 있으니 이 날짜는 다시 읽음
     await loadCycle([DR.date]);
-    const dEl = document.getElementById('drDate'); dEl.value = DR.date; periodLabelFor(DR.date, document.getElementById('drMon'));
+    const dEl = document.getElementById('drDate'); dEl.value = DR.date; periodLabelFor(DR.date, document.getElementById('drMon'), document.getElementById('drPC'));
     document.getElementById('drToday').classList.toggle('on', DR.date === iso(new Date()));
     const _ae = document.activeElement, keep = (_ae && _ae.dataset) ? (_ae.dataset.dk || _ae.dataset.rk || null) : null;
     const { html, saved } = buildDaily(false);
@@ -779,6 +779,8 @@
     if (t.id === 'drPrev') return moveDate(-1);
     if (t.id === 'drNext') return moveDate(1);
     if (t.id === 'drToday') return moveDate(0);
+    if (t.id === 'drPM' || t.id === 'drPN') { DR.date = periodJump(DR.date, t.id === 'drPM' ? -1 : 1); return renderDaily(); }
+    if (t.id === 'drPC') { DR.date = periodNowDate(); return renderDaily(); }
     if (t.id === 'drPrint') { document.body.classList.add('pr-daily'); window.print(); return; }
     if (t.id === 'drXlsOpen') return openXls();
     if (t.id === 'dxClose') return closeXls();

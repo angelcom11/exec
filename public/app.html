@@ -134,9 +134,8 @@ body.ro .bkbar{grid-template-columns:repeat(2,170px)}
 #unitTable td.ud input{width:280px;text-align:left}
 #btnUnitMove[hidden]{display:none!important}
 /* 작업일보 › 📝 작업내용 입력 창 (작업내용 입력 패널을 그대로 옮겨 씀) */
-.modal.xm.drin{width:min(1180px,97vw);max-height:94vh;overflow:auto;box-sizing:border-box;padding:10px 14px 12px}
+.modal.xm.drin{width:min(1600px,97vw);max-height:94vh;overflow:auto;box-sizing:border-box;padding:10px 14px 12px}
 .drin .xm-head{margin-bottom:6px}.drin .day-panel{margin:0;box-shadow:none;border:0;padding:0}
-.drin .day-panel{display:block!important}
 /* 작업내용 입력 › 하위 탭 */
 #tab-input[data-sub=full] > .day-panel{display:none}
 #tab-input .in-sub{margin-bottom:10px}
@@ -881,7 +880,7 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
 <div class="ro-banner" id="roBanner" hidden>🔒 작업자 계정입니다. 작업내용 입력만 저장되며 단위수량·설정은 보기만 할 수 있습니다.</div>
 <nav id="nav">
   <button data-tab="daily" class="mgr-only on">📋 작업일보</button>
-  <button data-tab="input">📝 작업내용 입력</button>
+  <button data-tab="input" class="wk-only">📝 작업내용 입력</button>
   <button data-tab="report">📊 굴착관리도</button>
   <button data-tab="cycle">⏱️ 사이클 타임</button>
   <button data-tab="price" id="navPrice">💰 도급금액 및 단위수량</button>
@@ -1141,7 +1140,7 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
 </div>
 <div class="modal-bg" id="drInModal" hidden>
   <div class="modal xm drin" role="dialog" aria-modal="true" aria-label="작업내용 입력">
-    <div class="xm-head"><span class="hint">작업일보 · 입력하면 바로 저장되고, 닫으면 작업일보에 반영됩니다</span><button type="button" class="btn g s" id="drInClose">✕ 닫기</button></div>
+    <div class="xm-head"><b style="font-size:16px">📝 작업내용 입력</b><span class="hint">입력하면 바로 저장되고, 닫으면 작업일보에 반영됩니다</span><button type="button" class="btn g s" id="drInClose">✕ 닫기</button></div>
     <div id="drInBody"></div>
   </div>
 </div>
@@ -1716,7 +1715,8 @@ function setFullView(on) {
 // 표 보기: 화면 아래 끝까지 채우고 표 안쪽 스크롤 하나만
 function fitFullView() {
   const b = document.getElementById('fvBody'); if (document.getElementById('fullView').hidden) return;
-  b.style.height = b.classList.contains('fit') ? Math.max(360, innerHeight - b.getBoundingClientRect().top - 14) + 'px' : '';
+  const m = b.closest('.modal'), bottom = m ? m.getBoundingClientRect().top + innerHeight * .94 - 16 : innerHeight - 14;   // 작업일보 창 안이면 창 높이에 맞춤
+  b.style.height = b.classList.contains('fit') ? Math.max(360, bottom - b.getBoundingClientRect().top) + 'px' : '';
 }
 addEventListener('resize', fitFullView);
 document.getElementById('inSub').addEventListener('click', e => { const b = e.target.closest('[data-insub]'); if (b) setFullView(b.dataset.insub === 'full'); });
@@ -1744,18 +1744,22 @@ function renderDayModal() {
   }).join('') : '<p class="hint">사용 중인 방향이 없습니다. ⚙️ 설정 → 방향 설정에서 ‘사용’을 체크하세요.</p>';
 }
 // 작업일보에서 작업내용 입력: 작업내용 입력 패널(.day-panel)을 창으로 옮겨 그 날짜로 열고, 닫으면 제자리로 + 작업일보 다시 그림
+// 작업내용 입력 탭(📝 작업내용 입력 · 📋 전체 작업내용 하위 탭)을 통째로 창에 옮겨 씀 — 닫으면 제자리로
+const drInMark = document.createComment('tab-input');
 function openDrInput() {
-  const pn = document.querySelector('.day-panel'); if (!pn || !window.DR) return;
-  document.getElementById('drInBody').appendChild(pn);
-  DM.date = DR.date || iso(new Date()); renderDayModal();
+  const sec = document.getElementById('tab-input'); if (!sec || !window.DR) return;
+  if (!drInMark.parentNode) sec.before(drInMark);
+  document.getElementById('drInBody').appendChild(sec); sec.hidden = false;
+  DM.date = DR.date || iso(new Date());
   document.getElementById('drInModal').hidden = false;
-  setTimeout(() => pn.querySelector('#dmBody input:not([disabled]), #dmBody select')?.focus({ preventScroll: true }), 60);
+  setFullView(sec.dataset.sub === 'full');
+  if (sec.dataset.sub !== 'full') setTimeout(() => sec.querySelector('#dmBody input:not([disabled]), #dmBody select')?.focus({ preventScroll: true }), 60);
 }
 async function closeDrInput() {
   const m = document.getElementById('drInModal'); if (m.hidden) return;
   document.activeElement?.blur();   // 입력 중인 칸의 change(저장)를 먼저
   m.hidden = true;
-  const pn = document.querySelector('#drInBody .day-panel'); if (pn) document.getElementById('inSub').after(pn);
+  const sec = document.getElementById('tab-input'); if (drInMark.parentNode) { drInMark.after(sec); sec.hidden = activeTab() !== 'input'; }
   if (window.DR) { DR.date = DM.date; if (!document.getElementById('tab-daily').hidden) await DR.renderDaily(); }
 }
 document.getElementById('drInOpen').onclick = openDrInput;
@@ -3513,7 +3517,8 @@ async function boot() {
     if (ROLE === 'admin' || ROLE === 'pmanager') { GTX.mountAdminTabs(document.querySelector('body > header'), SITE, ROLE); document.getElementById('navHelp').hidden = true; }   // 전체 관리자 공통 탭 (사용법 포함)
     document.body.classList.toggle('ro', !canMaster());
     document.getElementById('roBanner').hidden = canMaster();
-    document.querySelectorAll('nav#nav .mgr-only').forEach(b => { b.hidden = !canMaster(); });   // 작업일보·도급금액(금액 정보)은 관리자만
+    document.querySelectorAll('nav#nav .mgr-only').forEach(b => { b.hidden = !canMaster(); });
+    document.querySelectorAll('nav#nav .wk-only').forEach(b => { b.hidden = canMaster(); });   // 관리자는 작업일보의 ‘📝 작업내용 입력’ 창으로 입력 (메뉴 중복 제거) · 작업자는 메뉴 그대로   // 작업일보·도급금액(금액 정보)은 관리자만
     if (!canMaster() && activeTab() === 'daily') { document.querySelector('nav#nav button[data-tab=daily]').classList.remove('on'); document.querySelector('nav#nav button[data-tab=input]').classList.add('on');
       document.querySelectorAll('main > section').forEach(x => x.hidden = x.id !== 'tab-input'); }   // 작업자는 작업내용 입력부터
     document.getElementById('navPrice').textContent = canMaster() ? '💰 도급금액 및 단위수량' : '📐 단위수량';   // 작업자는 단위수량만
@@ -3677,7 +3682,7 @@ async function wzFinish() {
     document.getElementById('setupBanner').hidden = true;
     closeWizard(); render();
     toast('✅ 초기 설정이 완료되었습니다. 이제 작업내용 입력을 시작하세요.');
-    document.querySelector('nav#nav button[data-tab=input]')?.click();
+    if (canMaster()) { document.querySelector('nav#nav button[data-tab=daily]')?.click(); setTimeout(openDrInput, 400); } else document.querySelector('nav#nav button[data-tab=input]')?.click();
   } catch (e) {
     document.getElementById('wzErr').textContent = '⚠️ ' + e.message;
   } finally { btn.disabled = false; if (!document.getElementById('wizard').hidden) btn.textContent = '✅ 설정 완료'; }
@@ -3715,6 +3720,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=91"></script>
+<script src="/static/daily.js?v=92"></script>
 </body>
 </html>

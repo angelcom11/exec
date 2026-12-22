@@ -701,6 +701,9 @@ table.dr td.ip input{width:100%;height:20px;border:0;background:transparent;padd
 table.dr td.ip input.n{text-align:right}
 table.dr td.ip input:focus{outline:2px solid var(--pri);outline-offset:-2px;background:#fff}
 table.dr td.ip input::placeholder{color:#7f97c2;font-weight:400}
+table.dr tr.meta td.wx{border:1px solid #9aa5b4;padding:0;height:24px}table.dr td.wx input.dri{height:22px;text-align:center;padding:0 4px}
+table.dr td.na{text-align:center;color:#b26a00;font-weight:700}
+.dr-warn{color:#b45309;font-weight:700}
 /* 미달사유 · 특기사항: 다른 입력 칸과 같은 모양의 여러 줄 칸 (테두리·둥근 모서리 없이 칸을 꽉 채움) */
 table.dr td.ip.memo{white-space:normal;vertical-align:top;height:auto}
 table.dr td.ip textarea.drec{display:block;width:100%;min-height:21px;height:21px;margin:0;border:0;border-radius:0;background:transparent;padding:2px 4px;font:inherit;font-weight:700;color:#173f86;line-height:1.4;resize:none;overflow:hidden;white-space:pre-wrap;box-shadow:none}
@@ -812,7 +815,7 @@ body.pr-daily section#tab-report{display:none!important}
   body.pr-daily .dr-sheet{zoom:1!important;transform:scale(.912);transform-origin:0 0;margin:0}body.pr-daily .dr-wrap{width:1077px;height:auto}
   body.pr-daily table.dr td{border-color:#222}body.pr-daily table.dr td.td{border-left-color:#d32f2f;border-right-color:#d32f2f}body.pr-daily table.dr td.tdt{border-top-color:#d32f2f}body.pr-daily table.dr td.tdb{border-bottom-color:#d32f2f}
   body.pr-daily table.dr td.x.noprint{display:table-cell!important;padding:0!important;border-left:0!important;border-right:0!important}body.pr-daily table.dr col.xcol{width:0!important}body.pr-daily table.dr col.ncol{width:calc(var(--w) + 16px)!important}body.pr-daily table.dr col.scol{width:calc(var(--w) + 10px)!important}body.pr-daily table.dr tr.add{display:table-row!important}body.pr-daily table.dr tr.add td{height:0!important;padding:0!important;border-top:0!important;border-bottom:0!important;line-height:0;font-size:0}body.pr-daily table.dr tr.add input{display:none}body.pr-daily table.dr td.x>*{visibility:hidden}body.pr-daily *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body.pr-daily table.dr td.ip input::placeholder,body.pr-daily table.dr td.ip textarea::placeholder{color:transparent}
+  body.pr-daily table.dr tr.meta td.wx{background:#fff!important;border-color:#222}body.pr-daily table.dr td.ip input::placeholder,body.pr-daily table.dr td.ip textarea::placeholder{color:transparent}
 body.pr-daily textarea.drec{border:0!important;padding:0!important;background:transparent!important;overflow:hidden!important;box-shadow:none!important}body.pr-daily .noprint{display:none!important}}
 </style>
 </head>
@@ -3543,6 +3546,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=77"></script>
+<script src="/static/daily.js?v=78"></script>
 </body>
 </html>

@@ -206,13 +206,13 @@
     const SF = { p: ['={ycg}-{ytg}', '={yct}-{ytt}'], t: ['={gta}', '={tta}'], c: [`={gtb}${baseGi ? '+' + baseGi : ''}`, `={tty}${baseTu ? '+' + baseTu : ''}`] };
     const sumRow = (lab, a, b, cls = '', k = 'p') => { const y = { p: 'yp', t: 'yt', c: 'yc' }[k];
       return `<tr class="${cls}"><td class="lb">${lab}</td><td class="n b" colspan="3"${XA(y + 'g', SF[k][0], NW)}>${Wz(a)}</td><td class="n b" colspan="3"${XA(y + 't', SF[k][1], NW)}>${Wz(b)}</td>
-      <td class="n b ${a - b < 0 ? 'neg' : ''}" colspan="3"${XA(y + 'd', `={${y}g}-{${y}t}`, NW)}>${Wz(a - b)}</td><td class="n" colspan="2"${XA(y + 'r', `=IFERROR({${y}t}/{${y}g},"")`, NP)}>${a ? PC(b / a) : ''}</td></tr>`; };
+      <td class="n b ${a - b < 0 ? 'neg' : ''}" colspan="3"${XA(y + 'd', `={${y}g}-{${y}t}`, NW)}>${Wz(a - b)}</td><td class="n${a ? '' : ' na'}" colspan="2"${a || !b ? '' : ' title="기성금액이 0원이라 투입률을 계산할 수 없습니다 — 💰 도급금액의 단가 묶음 단가를 넣어 주세요"'}${XA(y + 'r', `=IF(N({${y}g})=0,IF(N({${y}t})=0,"","-"),{${y}t}/{${y}g})`, NP)}>${a ? PC(b / a) : b ? '-' : ''}</td></tr>`; };
     // 결재란이 늘면 요약 칸을 줄여 전체 폭(1180px)에 맞춤
     const apW = appr.length <= 5 ? 70 : Math.max(48, Math.floor(420 / appr.length)), sumW = 1180 - 34 - apW * appr.length, labW = Math.max(56, Math.round(sumW * 0.07)), cW = (sumW - labW) / 11;
     let h = `<div class="dr-sheet">
     <table class="dr dr-top"><colgroup><col style="width:${labW}px">${`<col style="width:${cW.toFixed(2)}px">`.repeat(11)}<col style="width:34px">${`<col style="width:${apW}px">`.repeat(appr.length)}</colgroup>
       <tr><td class="dr-title" colspan="${13 + appr.length}">작 &nbsp; &nbsp; 업 &nbsp; &nbsp; 일 &nbsp; &nbsp; 보</td></tr>
-      <tr class="meta"><td class="l" colspan="8">현장명 : ${esc(S.siteName || '')}</td><td class="r" colspan="2">날씨 :</td><td colspan="2" class="c">${inp(xl, 'weather', rep.weather)}</td><td class="r" colspan="${1 + appr.length}">${dLab}</td></tr>
+      <tr class="meta"><td class="l" colspan="8">현장명 : ${esc(S.siteName || '')}</td><td class="r" colspan="2">날씨 :</td><td colspan="2" class="c ip wx">${inp(xl, 'weather', rep.weather, null, 'c', '날씨')}</td><td class="r" colspan="${1 + appr.length}">${dLab}</td></tr>
       <tr><td class="hd">구 분</td><td class="hd" colspan="3">ⓐ 기 성 금 액</td><td class="hd" colspan="3">ⓑ 투 입 금 액</td><td class="hd" colspan="3">기성 대 투입 ( ⓐ − ⓑ )</td><td class="hd" colspan="2">투입률 ( ⓑ ÷ ⓐ )</td>
         <td class="hd ap" rowspan="4">결<br><br>재</td>${appr.map(a => `<td class="hd">${esc(a)}</td>`).join('')}</tr>
       ${sumRow('전 일', giP, tuP, '', 'p').replace('</tr>', appr.map(() => '<td class="sign" rowspan="3"></td>').join('') + '</tr>')}${sumRow('금 일', giT, tuT, 'today', 't')}${sumRow('누 계', giC, tuC, 'cum', 'c')}
@@ -420,6 +420,8 @@
     document.getElementById('drState').innerHTML = saved ? '✅ 저장된 작업일보' : `📝 아직 저장 안 된 날짜 — 장비·노무·경비 수량은 <b>${prevRepDate(DR.date) ? '전날 작업일보' : '도급금액의 기본 수량'}</b>에서 미리 채워 보여줍니다. 아무 칸이나 고치면 저장됩니다.`;
     document.getElementById('drDel').hidden = !saved;
     host.innerHTML = html;
+    if ([...host.querySelectorAll('.dr-top td.na')].some(t => t.textContent.trim() === '-'))   // 투입은 있는데 기성이 0원
+      document.getElementById('drState').insertAdjacentHTML('beforeend', ' <span class="dr-warn">⚠️ 기성금액이 0원이라 투입률을 계산할 수 없습니다 — 💰 도급금액 및 단위수량의 <b>단가 묶음</b>에 m당 단가를 넣어 주세요.</span>');
     host.querySelectorAll('textarea.drec').forEach(t => { if (t.__autoH) return; t.__autoH = 1;
       t.addEventListener('input', () => fitMemo(t)); });
     fitSheet(host); fitNums(host); outlineToday(host); autoHeights(host);

@@ -885,6 +885,12 @@ async function bootstrap() {
   }
 }
 
+// 작업 기록(audit_log)은 1년만 보관 — 시작할 때와 하루에 한 번 1년 지난 기록을 지움
+async function pruneAudit() {
+  try { const [r] = await pool.query('DELETE FROM audit_log WHERE created_at < NOW() - INTERVAL 1 YEAR'); if (r.affectedRows) console.log(`작업 기록 정리: 1년 지난 ${r.affectedRows}건 삭제`); }
+  catch (e) { console.error('작업 기록 정리 실패', e.message); }
+}
 migrate().then(bootstrap).then(() => {
+  pruneAudit(); setInterval(pruneAudit, 24 * 3600e3).unref();
   app.listen(PORT, () => console.log(`굴착관리도 서비스 v${APP_VERSION} 시작: :${PORT}`));
 }).catch(e => { console.error('시작 실패', e); process.exit(1); });

@@ -130,8 +130,17 @@ body.ro .bkbar{grid-template-columns:repeat(2,170px)}
 #unitTable input,#etcTable input,#auxTable input{height:30px;box-sizing:border-box}
 #unitTable input.t{width:170px}
 #unitTable td.ut{white-space:nowrap;padding:0 8px;text-align:left}#unitTable tr.ug td.ut b{color:#13294b}
-#unitTable td.ud input{width:340px;text-align:left}
+#unitTable td.ud input{width:280px;text-align:left}
 #btnUnitMove[hidden]{display:none!important}
+/* 기성 · 투입 카드 정리: 짧은 부제 + 접힌 설명 */
+#tab-price .pr-sec h2 .pr-st{font-size:12px;font-weight:400;color:#7a8799}
+#tab-price details.pr-more{margin:-4px 0 10px;font-size:12.5px;color:#5b6b82}
+#tab-price details.pr-more>summary{cursor:pointer;display:inline-block;font-size:12px;color:#7a8799;padding:2px 8px;border:1px solid #e1e7ef;border-radius:12px;background:#f8fafc;list-style:none}
+#tab-price details.pr-more>summary::-webkit-details-marker{display:none}
+#tab-price details.pr-more[open]>summary{color:var(--pri);border-color:#c9d8ef}
+#tab-price details.pr-more>div{margin-top:6px;padding:8px 12px;background:#f8fafc;border-left:3px solid #c9d8ef;border-radius:4px;max-width:980px;line-height:1.6}
+#tab-price details.pr-more p{margin:0 0 4px}#tab-price details.pr-more p:last-child{margin:0}
+#tab-price .csvbar{margin-top:8px}
 /* 도급금액 및 단위수량 › 기성 · 투입 하위 탭 */
 .pr-sub{display:flex;gap:0;margin:0 0 10px;border-bottom:2px solid #d5deea}
 .pr-sub button{border:0;background:none;padding:9px 18px 8px;font:inherit;font-size:14.5px;font-weight:700;color:#5b6b82;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;display:flex;align-items:baseline;gap:8px}
@@ -2285,7 +2294,7 @@ function renderUnits() {
     <tr>${'<th>상반</th><th>하반</th><th>전단면</th>'.repeat(3)}</tr></thead><tbody>`;
   let sep = false;
   rows.forEach(r => {
-    if (!r.g && !sep && rows.some(x => x.g)) { sep = true; h += `<tr class="usep"><td colspan="${C ? 12 : 11}">예전 · 직접 추가 TYPE <span class="hint">— 단가 묶음에 없는 이름 (작업내용 입력 기록이 이 이름을 쓰면 그대로 둠). 비워 둔 단가 묶음 TYPE은 이름이 같은 예전 TYPE(‘_’ → ‘,’)의 값을 씁니다 · 아래 ‘⇄ 옮기기’로 한 번에 옮길 수 있음</span></td></tr>`; }
+    if (!r.g && !sep && rows.some(x => x.g)) { sep = true; h += `<tr class="usep"><td colspan="${C ? 12 : 11}">예전 · 직접 추가 TYPE <span class="hint" title="작업내용 입력 기록이 이 이름을 쓰면 그대로 둡니다. 비워 둔 단가 묶음 TYPE은 이름이 같은 예전 TYPE(‘_’ → ‘,’)의 값을 씁니다. 아래 ‘⇄ 옮기기’로 한 번에 옮길 수 있습니다.">— 단가 묶음에 없는 이름</span></td></tr>`; }
     const u = r.ui >= 0 ? S.units[r.ui] : null, fb = !u && r.g ? unitOf(r.key) : null;   // 비어 있으면 지보 패턴의 단위수량을 회색으로
     const inp = (k, j) => `<td${j === 2 ? ' class="fx"' : ''}><input ${u ? `data-u="${r.ui}|${k}|${j}"` : `data-un="${esc(r.key)}|${k}|${j}"`} value="${esc(u ? u[k][j] : '')}"${fb && fb[k][j] !== '' && fb[k][j] != null ? ` placeholder="${esc(fb[k][j])}" title="‘${esc(fb.type)}’ 단위수량을 씀 — 값을 넣으면 이 TYPE 값으로"` : ''}></td>`;
     const tCell = r.g ? `<td class="ut"><b>${esc(r.key)}</b></td>`
@@ -2344,7 +2353,8 @@ function renderEtc() {
 function fitEtc() {
   const u = document.getElementById('unitTable');
   if (!u.offsetWidth) return;
-  ['etcTable', 'auxTable'].forEach(id => { const e = document.getElementById(id); e.style.width = Math.min(u.offsetWidth, e.parentElement.clientWidth) + 'px'; });
+  { const e = document.getElementById('etcTable'); e.style.width = Math.min(560, e.parentElement.clientWidth) + 'px'; }   // 작업명 한 칸이라 좁게
+  { const e = document.getElementById('auxTable'); e.style.width = ''; }
 }
 window.addEventListener('resize', fitEtc);
 document.getElementById('etcTable').addEventListener('change', e => { const i = e.target.dataset.e; if (i == null) return; S.etcTypes[i] = e.target.value.trim(); save(); });
@@ -3660,6 +3670,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=87"></script>
+<script src="/static/daily.js?v=88"></script>
 </body>
 </html>

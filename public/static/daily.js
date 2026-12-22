@@ -514,6 +514,26 @@
       if (h2) { h2.querySelector('.prn')?.remove(); if (note) h2.insertAdjacentHTML('beforeend', `<span class="prn">${esc(note)}</span>`); }
       nav.insertAdjacentHTML('beforeend', `<a href="#pr-${key}" data-prgo="${key}" data-pg="${c.dataset.pg}"${note ? ' class="has"' : ''}>${esc(title)}${note ? `<i>${esc(note)}</i>` : ''}</a>`); });
     tab.prepend(nav); tab.prepend(sb);
+    cards.forEach(tidyCard);
+  }
+  // 카드 정리: 제목 옆엔 짧은 부제만, 긴 설명은 ‘ℹ️ 설명’(접힘)으로, CSV 열 안내는 마우스를 올리면 보이게
+  const SUBT = [[/방향 설정/, '굴진방향 · 공종 · 설계 연장 · 기초값'], [/단가 묶음/, 'TYPE별 연장 · m당 기성 단가'], [/단위수량/, 'TYPE별 1회 굴진 기준'],
+    [/기타 작업/, '작업내용 입력의 TYPE 목록에 추가'], [/보조공법/, '작업내용 입력 목록 · 기성 단가'], [/투입 단가/, '작업일보 투입금액 항목']];
+  function tidyCard(c) {
+    const h2 = c.querySelector(':scope > h2'); if (!h2) return;
+    let more = c.querySelector(':scope > details.pr-more');
+    const add = html => { if (!html || !html.trim()) return; if (!more) { more = document.createElement('details'); more.className = 'pr-more noprint'; more.innerHTML = '<summary>ℹ️ 설명</summary><div></div>'; h2.after(more); } more.lastElementChild.insertAdjacentHTML('beforeend', `<p>${html}</p>`); };
+    if (!h2.dataset.tidy) { h2.dataset.tidy = 1;
+      // 제목 글 중 ‘ — ’ 뒤 설명과 .hint 를 접힌 설명으로
+      const tn = [...h2.childNodes].find(n => n.nodeType === 3 && n.textContent.includes(' — '));
+      if (tn) { const [a0, ...b] = tn.textContent.split(' — '); tn.textContent = a0 + ' '; add(esc(b.join(' — '))); }
+      h2.querySelectorAll(':scope > .hint').forEach(x => { add(x.innerHTML.replace(/^\s*[—-]\s*/, '')); x.remove(); });
+      const tt = h2.textContent, st = (SUBT.find(([re]) => re.test(tt)) || [])[1];
+      if (st) h2.querySelector('.prn') ? h2.querySelector('.prn').insertAdjacentHTML('beforebegin', `<span class="hint pr-st">${st}</span>`) : h2.insertAdjacentHTML('beforeend', `<span class="hint pr-st">${st}</span>`);
+    }
+    // 카드 안 긴 안내문(표 밖)도 접힌 설명으로
+    c.querySelectorAll('p.hint, .row > span.hint, .row > .hint').forEach(x => { if (x.closest('table, details, .csvbar') || x.id || x.textContent.trim().length < 36) return; add(x.innerHTML); x.remove(); });
+    c.querySelectorAll('.csvbar > .hint').forEach(x => { x.closest('.csvbar').title = x.textContent.trim(); x.remove(); });
   }
   document.addEventListener('click', e => { const b = e.target.closest('[data-prsub]'); if (!b) return;
     DR.prSub = b.dataset.prsub; try { localStorage.setItem('gtx.prSub', DR.prSub); } catch (_) {}

@@ -320,7 +320,7 @@ body>main{width:100%;max-width:none;margin:0;box-sizing:border-box;padding:18px 
   </div>
 
   <div class="card">
-    <h2 class="sh2">🏗️ 현장 <span class="hint">— 카드를 누르면 펼쳐져 수정·열기 · 공종은 ‘⚙️ 공종 설정’(그 현장의 설정 → 방향 설정 · 기초값)에서 고릅니다</span></h2>
+    <h2 class="sh2">🏗️ 현장 <span class="hint">— 카드를 누르면 펼쳐져 수정·열기 · 공종은 ‘⚙️ 공종 설정’(그 현장의 도급금액 및 단위수량 → 방향 설정 · 기초값)에서 고릅니다</span></h2>
     <form class="form admOnly" id="fSite" style="margin:0 0 12px">
       <label>공사명<select name="projectId" id="newProject" required style="width:220px"></select></label>
       <label title="공사명 뒤에 붙는 현장 이름">현장명<input name="partName" placeholder="예: 작업구 #3" required style="width:200px"></label>
@@ -443,7 +443,7 @@ function renderSites() {
         <div class="sc2-e"><label>현장명<input data-f="part" value="${esc(s.part_name)}"></label>
           <label>상태<select data-f="active"><option value="1"${s.is_active ? ' selected' : ''}>사용</option><option value="0"${s.is_active ? '' : ' selected'}>중지</option></select></label></div>
         <div class="sc2-m">현장 코드 <span class="code">${esc(s.code)}</span> · 초기 설정 ${s.setup_done ? '<span class="tag on">✅ 완료</span>' : '<span class="tag off" title="현장 관리자가 처음 로그인하면 설정 마법사가 열립니다">⏳ 대기</span>'}<br>관리도 이름: ${esc(s.name)}</div>
-        <button class="btn s" data-a="gj" title="이 현장의 ⚙️ 설정 → 방향 설정 · 기초값에서 공종을 고릅니다">⚙️ 공종 설정</button>
+        <button class="btn s" data-a="gj" title="이 현장의 💰 도급금액 및 단위수량 → 방향 설정 · 기초값에서 공종을 고릅니다">⚙️ 공종 설정</button>
         <div class="sc2-a"><button class="btn p" data-a="open">열기</button><button class="btn" data-a="save">저장</button>${adm ? '<button class="btn d" data-a="del">삭제</button>' : ''}</div>
       </div>
     </details>`;

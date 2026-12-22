@@ -412,6 +412,7 @@ body.pr-cycle section#tab-report{display:none!important}
 @media print{.modal-bg{display:none!important}}
 /* 엑셀로 내보내기 창 (당월분 · 연도별 · 전체) */
 .modal.xm{width:min(560px,96vw);text-align:left;padding:16px 18px 12px}
+.modal.xm.cyjm{width:min(900px,96vw);max-height:90vh;overflow:auto}.cyjm .scroll{max-height:60vh;overflow:auto}
 .xm-head{display:flex;align-items:center;gap:10px}.xm-head h2{margin:0;font-size:17px}.xm-head .btn{margin-left:auto}
 .xm-lead{margin:6px 0 10px;font-size:12px}
 .xm-opt{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;background:#fbfcfe}
@@ -905,6 +906,7 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
       <label class="f"><span class="fl">날짜</span><input type="date" id="cyDate"></label>
       <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
         <div class="mnav" role="group" aria-label="사이클 타임 날짜 이동"><button type="button" class="btn g" id="cyPrev" title="전날 시간표 보기">◀ 전날</button><button type="button" class="btn g" id="cyToday" title="오늘 날짜로 이동">당일</button><button type="button" class="btn g" id="cyNext" title="다음날 시간표 보기">다음날 ▶</button></div>
+        <button class="btn g" id="cyJobSet" title="사이클 타임 표의 작업 항목(줄 순서·이름·특이사항 기본값)을 관리합니다">⚙️ 작업항목 설정</button>
         <button class="btn g" id="cyHideT" title="1회~4회 시작시간·종료시간 칸을 숨기거나 다시 보이게 함 (인쇄·엑셀도 같게)">🙈 시작·종료 숨기기</button></div></div>
       <div class="sp"></div>
       <div class="f"><span class="fl">&nbsp;</span><div class="row" style="gap:6px;flex-wrap:nowrap">
@@ -942,6 +944,12 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
 
 <!-- ================= 도급금액 (관리자) ================= -->
 <section id="tab-price" hidden><div id="prSheet"></div>
+  <div class="card" data-dcard="1">
+    <h2 id="dirs">방향 설정 · 기초값 <span class="hint">— 이 현장의 공종</span></h2>
+    <p class="hint"><b>공종</b> 칸을 누르면 목록에서 고를 수 있습니다(직접 입력도 됨). ‘사용’을 켠 공종이 관리 화면의 현장 카드와 통합 현황, 관리도 왼쪽 세로 제목에 바로 반영됩니다. 굴진방향은 작업내용 입력 화면의 구역 제목입니다. ‘사용’을 끄면 작업내용 입력과 관리도에서 숨겨집니다. ‘기초 누계’는 이 웹에 입력하기 전까지의 누계입니다. 굴착관리도의 전월까지 = 기초 누계 + 최초 기록일부터 관리 기간 마지막 날까지의 일일 기록 합계 (자동, 총누계와 같은 값).</p>
+    <div class="scroll"><table class="in" id="baseTable"></table></div>
+    <datalist id="gjList"></datalist>
+  </div>
   <div class="card" data-ucard="1">
     <h2>📐 단위수량 · 작업내용 <span class="hint">TYPE별 1회 굴진 기준 · 작업내용은 작업일보 ‘금일 작업’ TYPE 아래 줄에 나오는 글</span></h2>
     <p class="hint">지보패턴 (TYPE) = 단가 묶음의 지보 패턴_단면_발파 패턴_굴진방향_구분_선형 TYPE. 계획 굴진량 = 굴진장, 숏크리트 설계량 = 숏크리트 단위수량 × 계획 굴진량, 락볼트 = 1일 시공 개수. 비워 둔 칸은 같은 지보 패턴의 단위수량(회색 글씨)을 씁니다. TYPE에 없는 작업명(굴착준비·Shutdown 등)은 0으로 계산됩니다.</p>
@@ -1004,22 +1012,6 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
       <label class="btn g ucsv ro-hide" style="cursor:pointer">📂 CSV 불러오기<input type="file" id="fileStaffCsv" accept=".csv,text/csv" hidden></label>
       <span class="hint" id="staffState"></span></div>
     <p class="hint" style="margin:6px 0 0">CSV 열 순서: 성명, 직위, 직책, 연락처, E-mail (첫 줄 제목). 불러오면 직원 목록 전체가 CSV 내용으로 바뀝니다 · 엑셀은 ‘CSV UTF-8’로 저장</p>
-  </div>
-  <div class="card">
-    <h2 id="dirs">방향 설정 · 기초값 <span class="hint">— 이 현장의 공종</span></h2>
-    <p class="hint"><b>공종</b> 칸을 누르면 목록에서 고를 수 있습니다(직접 입력도 됨). ‘사용’을 켠 공종이 관리 화면의 현장 카드와 통합 현황, 관리도 왼쪽 세로 제목에 바로 반영됩니다. 굴진방향은 작업내용 입력 화면의 구역 제목입니다. ‘사용’을 끄면 작업내용 입력과 관리도에서 숨겨집니다. ‘기초 누계’는 이 웹에 입력하기 전까지의 누계입니다. 굴착관리도의 전월까지 = 기초 누계 + 최초 기록일부터 관리 기간 마지막 날까지의 일일 기록 합계 (자동, 총누계와 같은 값).</p>
-    <div class="scroll"><table class="in" id="baseTable"></table></div>
-    <datalist id="gjList"></datalist>
-  </div>
-  <div class="card">
-    <h2>⏱️ 사이클 타임 작업 항목 <span class="hint">— 이 현장의 사이클 타임 표 줄 순서·이름</span></h2>
-    <div class="scroll"><table class="in cyjobs" id="cyJobs"></table></div>
-    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
-      <button class="btn g ro-hide" id="cyJobAdd">+ 항목 추가</button>
-      <button class="btn g ro-hide" id="cyJobReset">기본 항목으로 되돌리기</button>
-      <span class="hint" id="cyJobState"></span>
-    </div>
-    <p class="hint">같은 작업명이 이어지면 사이클 타임 표에서 한 칸으로 합쳐집니다 (예: ‘장비 인양 및 하역’ 3줄 — 특이사항 기본값에 장비명). 항목 이름을 바꿔도 이미 입력한 시간은 그대로 남습니다. 항목을 지우면 그 항목의 시간은 표에 나오지 않습니다.</p>
   </div>
   <div class="card">
     <h2>백업 · 복원</h2>
@@ -1096,6 +1088,18 @@ body.pr-daily textarea.drec{border:0!important;padding:0!important;background:tr
       <button type="button" class="btn" id="drXlsSel">내보내기</button></div>
     <p class="hint" id="dxState"></p>
   </div>
+</div>
+<div class="modal-bg" id="cyJobModal" hidden>
+  <div class="modal xm cyjm" role="dialog" aria-modal="true" aria-labelledby="cjTitle">
+    <div class="xm-head"><h2 id="cjTitle">⚙️ 사이클 타임 작업 항목 설정 <span class="hint">— 이 현장의 사이클 타임 표 줄 순서·이름</span></h2><button type="button" class="btn g s" id="cjClose">✕ 닫기</button></div>
+    <div class="scroll"><table class="in cyjobs" id="cyJobs"></table></div>
+    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
+      <button class="btn g ro-hide" id="cyJobAdd">+ 항목 추가</button>
+      <button class="btn g ro-hide" id="cyJobReset">기본 항목으로 되돌리기</button>
+      <span class="hint" id="cyJobState"></span>
+    </div>
+    <p class="hint">같은 작업명이 이어지면 사이클 타임 표에서 한 칸으로 합쳐집니다 (예: ‘장비 인양 및 하역’ 3줄 — 특이사항 기본값에 장비명). 항목 이름을 바꿔도 이미 입력한 시간은 그대로 남습니다. 항목을 지우면 그 항목의 시간은 표에 나오지 않습니다.</p>
+    </div>
 </div>
 <div class="modal-bg" id="wkXlsModal" hidden>
   <div class="modal xm" role="dialog" aria-modal="true" aria-labelledby="wxTitle">
@@ -2611,7 +2615,7 @@ function cyCrew() {   // 주간·야간은 한 장에 한 번 — 방향마다 �
 }
 async function renderCycle() {
   const dirs = cyDirs(), sh = document.getElementById('cySheet');
-  if (!dirs.length) { sh.innerHTML = '<p class="hint" style="padding:20px">사용 중인 방향이 없습니다. ⚙️ 설정 · 백업 → 방향 설정 · 기초값에서 ‘사용’을 켜세요.</p>'; return; }
+  if (!dirs.length) { sh.innerHTML = '<p class="hint" style="padding:20px">사용 중인 방향이 없습니다. 💰 도급금액 및 단위수량 → 방향 설정 · 기초값에서 ‘사용’을 켜세요.</p>'; return; }
   if (!CY.date) CY.date = cyDefaultDate(dirs);
   document.getElementById('cyDate').value = CY.date;
   document.getElementById('cyToday').classList.toggle('on', CY.date === iso(new Date()));   // 오늘이면 당일 버튼 색
@@ -3337,6 +3341,15 @@ document.getElementById('cyJobs').addEventListener('click', async e => {
   else return;
   renderCycleJobs(); cySaveJobs();
 });
+async function openCyJobs() {
+  document.getElementById('cyJobModal').hidden = false; await renderCycleJobs();
+  if (!canMaster()) document.querySelectorAll('#cyJobModal input, #cyJobModal button, #cyJobModal label.btn').forEach(el => { if (el.id !== 'cjClose' && !el.classList.contains('csv-out')) { el.disabled = true; if (el.tagName === 'LABEL') el.hidden = true; } });
+}
+function closeCyJobs() { document.getElementById('cyJobModal').hidden = true; CY.loadedKey = ''; if (!document.getElementById('tab-cycle').hidden) renderCycle(); }   // 바뀐 항목으로 표 다시 그림
+document.getElementById('cyJobSet').onclick = openCyJobs;
+document.getElementById('cjClose').onclick = closeCyJobs;
+document.getElementById('cyJobModal').addEventListener('click', e => { if (e.target.id === 'cyJobModal') closeCyJobs(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('cyJobModal').hidden && document.getElementById('modal').hidden) closeCyJobs(); });
 document.getElementById('cyJobAdd').onclick = () => {
   let n = 1; while (CY.jobs.some(j => j.id === 'u' + n)) n++;
   CY.jobs.push({ id: 'u' + n, name: '새 작업', memo: '' }); renderCycleJobs(); cySaveJobs();
@@ -3369,7 +3382,7 @@ csvTools(document.getElementById('baseTable').closest('.card'), { key: 'dirs', f
     Object.entries(up).forEach(([k, r]) => { const D = S.dirs[k]; D.enabled = csvOX(r[1]); D.title = (r[2] || DIRS[k]).slice(0, 20); D.name = r[3] || '';
       D.staStart.u = r[4] || ''; D.staStart.l = r[5] || ''; DIR_BASE.forEach((b, j) => { D.base[b] = r[6 + j] || ''; }); });
     save(); render(); return `굴진방향 ${Object.keys(up).length}줄을 불러왔습니다.`; } });
-csvTools(document.getElementById('cyJobs').closest('.card'), { key: 'cyjobs', file: '사이클타임_작업항목', head: ['순서', '작업명', '특이사항 기본값'], hint: '칸 안 줄바꿈은 \\n',
+csvTools(document.getElementById('cyJobs').closest('.modal'), { key: 'cyjobs', file: '사이클타임_작업항목', head: ['순서', '작업명', '특이사항 기본값'], hint: '칸 안 줄바꿈은 \\n',
   rows: () => (CY.jobs || []).map((j, i) => [i + 1, j.name.replace(/\n/g, '\\n'), j.memo || '']),
   apply: async rows => {
     await cyLoadJobs();
@@ -3392,13 +3405,13 @@ function render() {
   if (!S) return;
   renderHeader();
   const t = activeTab();
-  if (t === 'input') renderInput(); else if (t === 'report') renderReport(); else if (t === 'cycle') renderCycle(); else if (t === 'daily') { if (window.DR) DR.renderDaily(); else setTimeout(render, 60); } else if (t === 'price') { renderUnits(); if (window.DR) DR.renderPrice(); else setTimeout(render, 60); } else { if (window.DR) DR.renderRates(); renderSettings(); renderCycleJobs(); renderStaff(); }
+  if (t === 'input') renderInput(); else if (t === 'report') renderReport(); else if (t === 'cycle') renderCycle(); else if (t === 'daily') { if (window.DR) DR.renderDaily(); else setTimeout(render, 60); } else if (t === 'price') { renderSettings(); applyReadOnly(); renderUnits(); if (window.DR) DR.renderPrice(); else setTimeout(render, 60); } else { if (window.DR) DR.renderRates(); renderSettings(); renderStaff(); }
   applyReadOnly();
 }
 // 작업자: 단위수량·설정 화면은 보기 전용 (서버에서도 저장 거부)
 function applyReadOnly() {
   if (canMaster()) return;
-  document.querySelectorAll('#tab-price > .card input, #tab-price > .card select, #tab-price > .card button, #tab-settings input, #tab-settings select, #tab-settings button')
+  document.querySelectorAll('#tab-price > .card input, #tab-price > .card select, #tab-price > .card button, [data-dcard] input, [data-dcard] select, [data-dcard] button, #tab-settings input, #tab-settings select, #tab-settings button')
     .forEach(el => { if (!['btnExport', 'btnCsv', 'btnUnitCsv', 'btnStaffCsv'].includes(el.id) && !el.classList.contains('csv-out')) el.disabled = true; });
 }
 async function boot() {
@@ -3427,7 +3440,7 @@ async function boot() {
     if (!st.state && canMaster()) save();          // 새 현장: 초기 데이터를 서버에 기록
     GTX.api('GET', '/api/state/gongjong').then(r => { document.getElementById('gjList').innerHTML = r.names.map(n => `<option value="${esc(n)}">`).join(''); }).catch(() => {});
     if (location.hash === '#dirs') {   // 관리 화면 ‘⚙️ 공종 설정’ → 설정 · 백업의 방향 설정으로 바로
-      document.querySelector('nav button[data-tab=settings]')?.click();
+      document.querySelector('nav button[data-tab=price]')?.click();
       setTimeout(() => { document.getElementById('dirs')?.scrollIntoView({ block: 'start' }); document.querySelector('#baseTable input[data-b$="|name"]')?.focus({ preventScroll: true }); }, 700);
       history.replaceState(null, '', location.pathname);
     }
@@ -3618,6 +3631,6 @@ document.getElementById('hdrOut').onclick = async () => {
 };
 boot();
 </script>
-<script src="/static/daily.js?v=84"></script>
+<script src="/static/daily.js?v=85"></script>
 </body>
 </html>

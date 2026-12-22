@@ -619,7 +619,7 @@
   }
   function renderPrice() {
     const host = document.getElementById('prSheet');
-    { const uc = document.querySelector('[data-ucard]'); if (uc && host.contains(uc)) host.after(uc); }   // 다시 그리기 전에 단위수량 카드를 꺼내 둠 (innerHTML로 지워지지 않게)
+    { const uc = document.querySelector('[data-ucard]'), dc = document.querySelector('[data-dcard]'); if (uc && host.contains(uc)) host.after(uc); if (dc && host.contains(dc)) host.before(dc); }   // 다시 그리기 전에 단위수량 카드를 꺼내 둠 (innerHTML로 지워지지 않게)
     if (!canMaster()) { host.innerHTML = ''; prCards(); return; }   // 작업자: 단위수량만 보임
     if (!DR.loaded) { host.innerHTML = '<div class="hint" style="padding:20px">불러오는 중…</div>'; load().then(renderPrice).catch(e => { host.innerHTML = `<div class="card">⚠️ ${esc(e.message)}</div>`; }); return; }
     const C = DR.C, I = (key, v, w = 90, ph = '') => `<input class="pri" data-pk="${key}" value="${esc(v == null ? '' : (typeof v === 'number' ? v.toLocaleString('ko-KR', { maximumFractionDigits: 4 }) : v))}" style="width:${w}px" placeholder="${esc(ph)}" autocomplete="off">`;
@@ -683,6 +683,8 @@
     // 📐 단위수량 · 작업내용 카드를 💰 단가 묶음 바로 밑으로
     const uc = document.querySelector('[data-ucard]'), gc = [...host.querySelectorAll(':scope > .card')].find(c => /단가 묶음/.test(c.querySelector('h2')?.textContent || ''));
     if (uc && gc) gc.after(uc);
+    const dc = document.querySelector('[data-dcard]'), lc = [...host.querySelectorAll(':scope > .card')].find(c => /굴진 설계량/.test(c.querySelector('h2')?.textContent || ''));   // 방향 설정 · 기초값은 굴진 설계량 바로 밑
+    if (dc && lc) lc.after(dc);
     prCards();   // 단위수량 표의 작업내용 칸은 도급금액을 불러온 뒤에 나옴
   }
   function setPrice(key, raw) {

@@ -196,7 +196,7 @@
   function buildDaily(xl) {
     // 엑셀 수식: 칸 이름(data-x) · 수식(data-f, {이름}) · 숫자 서식(data-nf) — 엑셀로 내보낼 때만
     const XA = (name, f, nf, v) => xl ? ` data-x="${name}"${f ? ` data-f="${esc(f)}"` : ''}${nf ? ` data-nf="${esc(nf)}"` : ''}${v != null ? ` data-v="${v}"` : ''}` : '';
-    const NM = '#,##0.0"m";-#,##0.0"m";', NM3 = '#,##0.0"m³";-#,##0.0"m³";', NW = '#,##0;-#,##0;', NQ = '#,##0.##;-#,##0.##;', NP = '0.0%';
+    const NM = '#,##0.0"m";-#,##0.0"m";', NM3 = '#,##0.0"m³";-#,##0.0"m³";', NW = '#,##0;-#,##0;', NQ = '#,##0.##;-#,##0.##;', NP = '0.0%', NPR = '0.0%;[Red]-0.0%;[Red]0.0%';   // 투입률: 0% 이하 빨간색
     const sumF = list => list.length ? '=' + list.map(n => `{${n}}`).join('+') : '';
     const d = DR.date, C = DR.C, saved = !!DR.R[d], rep = repOf(d), { A, T, ps } = calcAll(d);
     const dt = parse(d), dLab = `${dt.getFullYear()}년 ${dt.getMonth() + 1}월 ${dt.getDate()}일 (${WD[dt.getDay()]})`;
@@ -207,7 +207,7 @@
     const SF = { p: ['={ycg}-{ytg}', '={yct}-{ytt}'], t: ['={gta}', '={tta}'], c: [`={gtb}${baseGi ? '+' + baseGi : ''}`, `={tty}${baseTu ? '+' + baseTu : ''}`] };
     const sumRow = (lab, a, b, cls = '', k = 'p') => { const y = { p: 'yp', t: 'yt', c: 'yc' }[k];
       return `<tr class="${cls}"><td class="lb">${lab}</td><td class="n b" colspan="3"${XA(y + 'g', SF[k][0], NW)}>${Wz(a)}</td><td class="n b" colspan="3"${XA(y + 't', SF[k][1], NW)}>${Wz(b)}</td>
-      <td class="n b ${a - b < 0 ? 'neg' : ''}" colspan="3"${XA(y + 'd', `={${y}g}-{${y}t}`, NW)}>${Wz(a - b)}</td><td class="n${a ? '' : ' na'}" colspan="2"${a || !b ? '' : ' title="기성금액이 0원이라 투입률을 계산할 수 없습니다 — 💰 도급금액의 단가 묶음 단가를 넣어 주세요"'}${XA(y + 'r', `=IF(N({${y}g})=0,IF(N({${y}t})=0,"","-"),{${y}t}/{${y}g})`, NP)}>${a ? PC(b / a) : b ? '-' : ''}</td></tr>`; };
+      <td class="n b ${a - b < 0 ? 'neg' : ''}" colspan="3"${XA(y + 'd', `={${y}g}-{${y}t}`, NW)}>${Wz(a - b)}</td><td class="n${a ? (b / a <= 1e-12 ? ' neg b' : '') : b ? ' na neg' : ''}" colspan="2"${a || !b ? '' : ' title="기성금액이 0원이라 투입률을 계산할 수 없습니다 — 💰 도급금액의 단가 묶음 단가를 넣어 주세요"'}${XA(y + 'r', `=IF(N({${y}g})=0,IF(N({${y}t})=0,"","-"),{${y}t}/{${y}g})`, NPR)}>${a ? PC(b / a) : b ? '-' : ''}</td></tr>`; };
     // 결재란이 늘면 요약 칸을 줄여 전체 폭(1180px)에 맞춤
     const apW = appr.length <= 5 ? 70 : Math.max(48, Math.floor(420 / appr.length)), sumW = 1180 - 34 - apW * appr.length, labW = Math.max(56, Math.round(sumW * 0.07)), cW = (sumW - labW) / 11;
     let h = `<div class="dr-sheet">

@@ -705,8 +705,8 @@ def merge_std(files):
             gp = sorted(v['T'], key=PAT_ORDER)
             last = (v['gen'].get('pats') or [None, None])[-1] if 'gen' in v else None
             gen = [p for p in gp if last and PAT_ORDER(p) <= PAT_ORDER(last) and not p.startswith('PDF')] if last in gp else v.get('genPats', [])
-            sh.update(gen={k: v['gen'][k] for k in ('ex', 'in', 'base', 'sub')} if 'gen' in v else None,
-                      inv={k: v['inv'][k] for k in ('ex', 'in', 'base', 'sub')} if 'inv' in v else None,
+            sh.update(gen={k: v['gen'].get(k) for k in ('ex', 'in', 'base', 'sub', 'pipes')} if 'gen' in v else None,
+                      inv={k: v['inv'].get(k) for k in ('ex', 'in', 'base', 'sub', 'pipes')} if 'inv' in v else None,
                       T=v['T'], genPats=gen, r1=v.get('gen', {}).get('r1'))
             src[key + '/s'] = f['name']
             sl = v['gen']['sl'] if 'gen' in v else sl; rl = v['gen']['rl'] if 'gen' in v else rl
@@ -971,6 +971,31 @@ def _ray_shape(msp, cx, cy, far, layers, skip_small=False):
     return out
 
 
+def _pipes(msp, cx, cy, sl):
+    """단면 안 배수관(CS-PIPE-MAJR 원): 맹암거(유공관)·측방배수관 등 — 지시선(LEADER) 끝 글자로 이름, 반대쪽은 좌우 대칭 짝의 이름"""
+    # 도면마다 레이어가 다름(CS-PIPE-MAJR / CS-CONC-MAJR) → 지름 120~500mm 원을 배수관으로 (강재 CS-STEL 제외)
+    P = [(e.dxf.center.x - cx, e.dxf.center.y - cy, e.dxf.radius) for e in msp.query('CIRCLE') if 60 <= e.dxf.radius <= 250 and 'STEL' not in e.dxf.layer.upper()]
+    P = [p for p in P if abs(p[0]) < 6500 and -6500 < p[1] < 0]
+    out = []
+    for a, b, r in sorted(P, key=lambda p: -p[2]):          # 같은 중심 원은 바깥 것만
+        if any(math.hypot(a - o[0], b - o[1]) < 30 for o in out): continue
+        out.append([a, b, r, ''])
+    L = [[(v[0] - cx, v[1] - cy) for v in e.vertices] for e in msp.query('LEADER')]
+    TX = [(e.dxf.insert.x - cx, e.dxf.insert.y - cy, e.dxf.text.strip()) for e in msp.query('TEXT MTEXT') if e.dxftype() == 'TEXT' and abs(e.dxf.insert.x - cx) < 12000 and abs(e.dxf.insert.y - cy) < 8000]
+    for o in out:
+        a, b, r = o[:3]
+        ld = [l for l in L if l and math.hypot(l[0][0] - a, l[0][1] - b) < r + 400]
+        if ld and TX:
+            e = min(ld, key=lambda l: math.hypot(l[0][0] - a, l[0][1] - b))[-1]
+            t = min(TX, key=lambda t: math.hypot(t[0] - e[0], t[1] - e[1]))
+            if math.hypot(t[0] - e[0], t[1] - e[1]) < 1500: o[3] = t[2]
+    for o in out:
+        if not o[3]:
+            m = [x for x in out if x[3] and abs(x[0] + o[0]) < 30 and abs(x[1] - o[1]) < 30 and abs(x[2] - o[2]) < 10]
+            o[3] = m[0][3] if m else ('측방배수관' if abs(o[0]) > 4500 else '유공관')
+    return [dict(name=o[3], u=round(o[0] / 1000, 4), v=round((o[1] + sl) / 1000, 4), r=round(o[2] / 1000, 4)) for o in sorted(out, key=lambda o: o[0])]
+
+
 def extract_sections(doc, T, log):
     """표준단면도: 장마다 일반단면·인버트단면 굴착선/내공 (360점, m, FL=0) + 지보패턴별 치수표(T, ts)"""
     msp = doc.modelspace()
@@ -1020,7 +1045,7 @@ def extract_sections(doc, T, log):
             pr = re.findall(r'(P[A-Z]*\s*-\s*\d+(?:\s*-\s*\d+)?)', sub)
             sec[kind] = dict(ex=[[round(p[0] / 1000, 4), round((p[1] + sl) / 1000, 4)] for p in ex],
                              **{'in': [[round(p[0] / 1000, 4), round((p[1] + sl) / 1000, 4)] for p in inn]},
-                             base=round(base, 3), sub=sub, sl=round(sl / 1000, 3), rl=round(rlv, 3), r1=r1, pats=[pat_norm(x) for x in pr])
+                             base=round(base, 3), sub=sub, sl=round(sl / 1000, 3), rl=round(rlv, 3), r1=r1, pats=[pat_norm(x) for x in pr], pipes=_pipes(msp, cx, cy, sl))
         if 'gen' in sec and sec['T']:
             ps = list(sec['T'])
             g = sec['gen']['pats']

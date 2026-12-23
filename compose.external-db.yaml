@@ -3,7 +3,7 @@
 # DB_HOST 와 networks 를 그 MySQL 에 맞게 고치세요. (DB·계정은 README 의 SQL 로 미리 만듭니다)
 services:
   app:
-    image: ghcr.io/angelcom11/exec:${EXEC_VERSION:-1.2}
+    image: ghcr.io/angelcom11/exec:${EXEC_VERSION:-2.0}
     build: .
     container_name: exec-app
     restart: unless-stopped
@@ -13,10 +13,29 @@ services:
       DB_PORT: ${DB_PORT:-3306}
       DB_NAME: ${DB_NAME:-gtx_excavation}
       PORT: 3000
+      TUNNEL_CONV_URL: http://tunnel-conv:8790
     ports:
       - "${APP_PORT:-8095}:3000"
     networks:
       - dbnet
+
+  # 🚇 터널관리 도면 서비스 — DWG→DXF 변환(LibreDWG) · 선형·데이터 추출(ezdxf). 밖으로 포트를 열지 않고 app 이 /api/tunnel 로 넘김
+  tunnel-conv:
+    image: ghcr.io/angelcom11/exec-tunnel-conv:${EXEC_VERSION:-2.0}
+    build: ./tunnel-conv
+    container_name: exec-tunnel-conv
+    restart: unless-stopped
+    volumes:
+      - tunnel-data:/data
+    environment:
+      MAX_FILE_MB: 600
+      MAX_TOTAL_MB: 6000
+    mem_limit: 6g
+    networks:
+      - dbnet
+
+volumes:
+  tunnel-data:
 
 networks:
   dbnet:

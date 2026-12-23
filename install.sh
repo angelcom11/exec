@@ -33,6 +33,7 @@ if [ "${1:-}" = "--build" ]; then
   docker compose up -d --build
 else
   docker compose pull app 2>/dev/null || { echo "⚠️  이미지를 받지 못해 소스에서 빌드합니다."; docker compose build app; }
+  docker compose pull tunnel-conv 2>/dev/null || { echo "⚠️  터널관리 도면 서비스 이미지를 받지 못해 소스에서 빌드합니다 (LibreDWG 컴파일, 몇 분 걸림)."; docker compose build tunnel-conv; }
   docker compose up -d
 fi
 

@@ -96,7 +96,7 @@ def classify(doc):
         kinds.append('profile')
     if '지보패턴별 치수표' in alltxt or re.search(r'표준지보패턴|숏크리트|표\s*준\s*단\s*면\s*도|콘크리트\s*라이닝', alltxt) and 'CS-EXCV' in names and 'plan' not in kinds:
         kinds.append('std')
-    if any('용지' in n for n in names):
+    if any('용지' in n for n in names) or (any('편입' in n for n in names) and any('지적' in n for n in names)):
         kinds.append('land')
     return kinds, T
 
@@ -719,6 +719,40 @@ def extract_land(doc, T, log):
         seen.add(key)
         if len(P) > 600: P = [P[round(k * (len(P) - 1) / 599)] for k in range(600)]
         out.append(dict(layer=L, pts=[[round(y, 2), round(x, 2)] for x, y in P], closed=bool(getattr(e, 'closed', False))))
+    # 중첩도·지적도: '편입' 지번 글자가 들어 있는 지적 필지 = 편입 용지 → 필지 + 합친 바깥 경계(용지선)
+    PJ = [(x, y, t) for lay, x, y, t, r in T if '편입' in lay and t.strip()]
+    if PJ:
+        from shapely.geometry import Polygon, Point
+        from shapely.strtree import STRtree
+        from shapely.ops import unary_union
+        polys = []
+        for e in msp.query('LWPOLYLINE POLYLINE'):
+            if '지적' not in e.dxf.layer or '행정' in e.dxf.layer: continue
+            P = poly_pts(e)
+            if len(P) < 3: continue
+            try:
+                g = Polygon(P)
+                if g.is_valid and 1 < g.area < 5e6: polys.append(g)
+            except Exception:
+                continue
+        if polys:
+            tr = STRtree(polys); hit = {}
+            for x, y, t in PJ:
+                pt = Point(x, y)
+                for i in tr.query(pt):
+                    if polys[int(i)].contains(pt): hit.setdefault(int(i), t)
+            sel = [polys[i] for i in hit]
+            for i, t in hit.items():
+                P = list(polys[i].exterior.coords)
+                if len(P) > 200: P = [P[round(k * (len(P) - 1) / 199)] for k in range(200)]
+                out.append(dict(layer='편입 필지(지적도)', pts=[[round(y, 2), round(x, 2)] for x, y in P], closed=True, label=t.strip()))
+            if sel:
+                U = unary_union([g.buffer(0.05) for g in sel])
+                for g in (U.geoms if hasattr(U, 'geoms') else [U]):
+                    P = list(g.exterior.coords)
+                    if len(P) > 1500: P = [P[round(k * (len(P) - 1) / 1499)] for k in range(1500)]
+                    out.append(dict(layer='편입 용지 경계', pts=[[round(y, 2), round(x, 2)] for x, y in P], closed=True))
+            log(f"용지도(지적 중첩): 편입 지번 {len(PJ)}개 → 편입 필지 {len(hit)}개 · 경계 {sum(1 for o in out if o['layer'] == '편입 용지 경계')}개")
     if out:
         log(f"용지도: {len(out)}개 선 ({', '.join(sorted({o['layer'] for o in out})[:4])})")
     return out
@@ -1229,15 +1263,15 @@ def merge(files):
             k = (l['layer'], tuple(l['pts'][0]), tuple(l['pts'][-1]), len(l['pts']))
             if k not in seen: seen.add(k); L2.append(l)
         L2, far = land_near(L2, [out.get('plan', '')] + [b['plan'] for b in br] + [l['plan'] for l in XL])
-        if far: rep.append(('용지도', '-', f"{len(far)}개 선({', '.join(sorted({re.sub(r'^.*[$]0[$]', '', l['layer']) for l in far}))})은 선형에서 3km 넘게 떨어져(도면 안 축척 좌표) 뺐습니다", 'warn'))
+        if far: rep.append(('용지도', '-', f"{len(far)}개 선({', '.join(sorted({re.sub(r'^.*[$]0[$]', '', l['layer']) for l in far}))})은 선형에서 30km 넘게 떨어져(도면 안 축척 좌표) 뺐습니다", 'warn'))
         out['land'] = L2
     if br:
         rep.append(('갈래 구간', ', '.join(b['name'] for b in br), f"{len(br)}개 — 시점 좌표를 본선 중심선에 투영해 접속 측점을 정하고 본선 벽에서 이어 그립니다", 'ok'))
     return out, rep
 
 
-def land_near(land, plans, lim=3000.0):
-    """용지 선 중 선형(평면 표 좌표)에서 lim m 안에 있는 것만 — 작업구 계획도처럼 축척 도면 안 좌표로 그린 용지는 뺌. 좌표가 하나도 없으면 그대로"""
+def land_near(land, plans, lim=30000.0):
+    """용지 선 중 선형(평면 표 좌표)에서 lim m(30km) 안에 있는 것만 — 작업구 계획도처럼 축척 도면 안 좌표(수백 km 떨어짐)로 그린 용지는 뺌. 좌표가 하나도 없으면 그대로"""
     ref = []
     for t in plans:
         for c in (t or '').split('\n'):
@@ -1387,7 +1421,7 @@ def _merge_one(files):
             seen.add(k); land.append(l)
     if land and out.get('plan'):
         land, far = land_near(land, [out['plan']] + [l['plan'] for f2 in files for l in f2['res'].get('lines') or []])
-        if far: rep.append(('용지도', '-', f"{len(far)}개 선({', '.join(sorted({re.sub(r'^.*[$]0[$]', '', l['layer']) for l in far}))})은 선형에서 3km 넘게 떨어져(도면 안 축척 좌표) 뺐습니다", 'warn'))
+        if far: rep.append(('용지도', '-', f"{len(far)}개 선({', '.join(sorted({re.sub(r'^.*[$]0[$]', '', l['layer']) for l in far}))})은 선형에서 30km 넘게 떨어져(도면 안 축척 좌표) 뺐습니다", 'warn'))
     if land:
         out['land'] = land
         rep.append(('용지도', ', '.join(sorted({f['name'] for f in files if f['res'].get('land')})), f"{len(land)}개 선 · " + ', '.join(sorted({l['layer'] for l in land})[:5]), 'ok'))

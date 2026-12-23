@@ -676,12 +676,12 @@ async function build() {
   drawZones(ZON, r0, r1, RL);
   drawHighlight(fine, r0, r1, RL);
   M.land = null;
-  // 용지도: 실제 좌표인 선만 (본선·다른 선형에서 3km 안) — 축척 도면 안 좌표로 그린 용지(작업구 계획도 등)는 뺌
+  // 용지도: 실제 좌표인 선만 (본선·다른 선형에서 30km 안) — 축척 도면 안 좌표로 그린 용지(작업구 계획도 등)는 뺌
   if (fromDrw && d.land && d.land.length) { const S = [];
     for (let s = plan.s0; s <= plan.s1; s += Math.max(20, (plan.s1 - plan.s0) / 2000)) S.push(A.planAt(plan, s));
     XL0.forEach(l => l.pts.forEach((q, i) => { if (i % 20 === 0) S.push(q); })); BR0.forEach(b => b.fine.forEach((q, i) => { if (i % 10 === 0) S.push(q); }));
-    const ok = d.land.filter(l => l.pts.some(([N, E], k) => k % 10 === 0 && S.some(q => Math.abs(q.N - N) < 3000 && Math.abs(q.E - E) < 3000)));
-    if (ok.length < d.land.length) { const bad = d.land.filter(l => !ok.includes(l)); msg.push(`<div class="e">⚠️ 용지도 ${bad.length}개 선(${esc([...new Set(bad.map(l => l.layer.replace(/^.*\$0\$/, '')))].join(', '))})은 선형에서 3km 넘게 떨어져 있어(도면 안 축척 좌표) 넣지 않았습니다.</div>`); }
+    const ok = d.land.filter(l => l.pts.some(([N, E], k) => k % 10 === 0 && S.some(q => Math.abs(q.N - N) < 30000 && Math.abs(q.E - E) < 30000)));
+    if (ok.length < d.land.length) { const bad = d.land.filter(l => !ok.includes(l)); msg.push(`<div class="e">⚠️ 용지도 ${bad.length}개 선(${esc([...new Set(bad.map(l => l.layer.replace(/^.*\$0\$/, '')))].join(', '))})은 선형에서 30km 넘게 떨어져 있어(도면 안 축척 좌표) 넣지 않았습니다.</div>`); }
     d = { ...d, land: ok }; }
   if (fromDrw && d.land && d.land.length && LY.land && !dev) {   // 용지도: 평면·3D 보기 — 지표면(가장 가까운 측점 GL) 위에 얹어 그림
     const zz = Math.max(...fine.map(q => isFinite(q.GL) ? q.GL : q.B + HH)) + 3, g = new THREE.Group(), FS = fine.filter((_, i) => i % Math.max(1, Math.floor(fine.length / 400)) === 0);
@@ -689,6 +689,9 @@ async function build() {
     const LYS = [...new Set(d.land.map(l => l.layer))], LC = ['#8e24aa', '#ef6c00', '#00897b', '#c2185b', '#5d4037'];
     M.landLayers = LYS.map((n, i) => ({ name: n, color: LC[i % LC.length], n: d.land.filter(l => l.layer === n).length }));
     for (const l of d.land) { const P = l.pts.map(([N, E]) => P3(N, E, gz(N, E))); if (l.closed) P.push(P[0].clone()); if (P.length > 1) g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(P), new THREE.LineBasicMaterial({ color: LC[LYS.indexOf(l.layer) % LC.length] }))); }
+    const LBL = d.land.filter(l => l.label);   // 편입 필지 지번 (보기 구간이 짧을 때만)
+    if (LBL.length && RL <= 3000) LBL.forEach(l => { const n = l.pts.length, N = l.pts.reduce((t, p) => t + p[0], 0) / n, E = l.pts.reduce((t, p) => t + p[1], 0) / n;
+      if (FS.some(q => Math.hypot(q.N - N, q.E - E) < RL)) { const o = label(l.label, 'sm', P3(N, E, gz(N, E) + 1)); o.element.style.color = '#6a1b9a'; g.add(o); } });
     LYS.forEach((n, i) => { const l = d.land.find(x => x.layer === n), b = l.pts[Math.floor(l.pts.length / 2)], lb = label(`${n.replace(/^.*\$0\$/, '').replace(/_/g, ' ')} (${M.landLayers[i].n}개 선)`, 'land', P3(b[0], b[1], gz(b[0], b[1]) + 2)); lb.element.style.cssText += `;background:${LC[i % LC.length]};color:#fff;border-color:${LC[i % LC.length]}`; g.add(lb); });
     g.userData.land = true; world.add(g); M.land = g;
   }

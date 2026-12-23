@@ -892,12 +892,15 @@
   }
   // 관리 기간(월 마감일 다음날 ~ 다음 마감일)마다 저장된 작업일보 날짜
   // 엑셀로 내보낼 날짜: 첫 기록일(작업일보 저장 또는 작업내용 입력)부터 오늘까지 매일 — 기성금액이 0원이거나 아직 저장 안 한 날도 한 장씩
-  function repDates() {
-    const rec = [...Object.keys(DR.R), ...dirsOn().flatMap(k => Object.keys(S.dirs[k].days || {}))].sort();
+  function repDates() {   // 관리 기간마다: 기간 첫날(또는 첫 기록일)부터 기간 끝(지금 기간은 오늘 또는 마지막 기록일)까지 매일
+    const rec = [...new Set([...Object.keys(DR.R), ...dirsOn().flatMap(k => Object.keys(S.dirs[k].days || {}))])].sort();
     if (!rec.length) return [];
-    const out = [], end = [iso(new Date()), rec[rec.length - 1]].sort()[1];
-    for (let x = rec[0], g = 0; x <= end && g < 4000; x = addDays(x, 1), g++) out.push(x);
-    return out;
+    const today = iso(new Date()), first = rec[0], P = {}, out = new Set();
+    rec.forEach(x => { const p = periodContaining(x); P[p.start] = p; });
+    Object.values(P).forEach(p => { const pe = addDays(p.start, p.days - 1), inP = rec.filter(x => x >= p.start && x <= pe), last = inP[inP.length - 1];
+      const from = first > p.start ? first : p.start, to = pe < today ? pe : (last > today ? last : today);
+      for (let x = from; x <= to; x = addDays(x, 1)) out.add(x); });
+    return [...out].sort();
   }
   function repPeriods() {
     const G = {}; repDates().forEach(x => { const p = periodContaining(x); (G[p.start] = G[p.start] || { start: p.start, end: addDays(p.start, p.days - 1), month: periodMonth(p.start, p.days), dates: [] }).dates.push(x); });

@@ -1,6 +1,6 @@
 # GTX 굴착관리도 웹 서비스 (exec)
 FROM node:22-alpine
-ARG APP_VERSION=1.2.1
+ARG APP_VERSION=2.0.0
 LABEL org.opencontainers.image.title="exec — GTX 굴착관리도" \
       org.opencontainers.image.description="터널 굴착관리도 웹 서비스 (현장별 로그인 + MySQL)" \
       org.opencontainers.image.source="https://github.com/angelcom11/exec" \

@@ -102,6 +102,29 @@ const needSite = wrap(async (req, res, next) => {
   next();
 });
 
+// 터널관리 도면 서비스(tunnel-conv: DWG→DXF 변환·선형 추출)로 넘김 — 로그인한 사용자만, 현장마다 따로.
+// 현장·사용자는 여기서 머리글로 붙임(tunnel-conv는 포트를 밖으로 열지 않아 이 머리글은 이 서버만 붙일 수 있음). 본문은 그대로 흘려보냄(큰 파일은 조각으로 옴)
+const TUNNEL_CONV = process.env.TUNNEL_CONV_URL || 'http://tunnel-conv:8790';
+app.use('/api/tunnel', auth(), needSite, (req, res) => {
+  const u = new URL(req.url, TUNNEL_CONV);
+  const h = { 'content-type': req.get('content-type') || 'application/octet-stream',
+    'x-site-id': String(req.siteId), 'x-user-id': String(req.user.id), 'x-user-role': req.user.role,
+    'x-user-name': encodeURIComponent(req.user.display_name || req.user.username) };
+  const json = req._body ? Buffer.from(JSON.stringify(req.body || {})) : null;   // express.json 이 이미 읽은 본문
+  if (json) h['content-length'] = json.length; else if (req.get('content-length')) h['content-length'] = req.get('content-length');
+  const up = require('http').request(u, { method: req.method, headers: h, timeout: 30 * 60e3 }, r => {
+    const out = { 'content-type': r.headers['content-type'] || 'application/json', 'cache-control': 'no-store' };
+    ['content-length', 'content-disposition'].forEach(k => { if (r.headers[k]) out[k] = r.headers[k]; });
+    res.writeHead(r.statusCode, out); r.pipe(res);
+    // 올리기·지우기·추출은 감사 기록
+    const path = u.pathname, act = req.method === 'POST' && path === '/files' ? 'tunnel_upload' : req.method === 'DELETE' && path === '/files' ? 'tunnel_delete_all' : req.method === 'DELETE' && /^\/files\/[^/]+$/.test(path) ? 'tunnel_delete'
+      : req.method === 'POST' && /\/pick$/.test(path) ? 'tunnel_pick' : req.method === 'POST' && path === '/extract' ? 'tunnel_extract' : '';
+    if (act && r.statusCode < 300) audit(req, act, act === 'tunnel_upload' ? `${str(req.body?.name, 200)} (${Math.round((+req.body?.size || 0) / 1048576)}MB)` : path, req.siteId);
+  });
+  up.on('error', e => { if (!res.headersSent) res.status(502).json({ error: '도면 서비스에 연결하지 못했습니다: ' + e.code }); else res.end(); });
+  if (json) up.end(json); else req.pipe(up);
+});
+
 // 로그인 시도 제한: 같은 IP+아이디 15분에 10회 실패 시 잠금
 const fails = new Map();
 const failKey = (req, u) => `${ip(req)}|${String(u).toLowerCase()}`;
@@ -839,6 +862,7 @@ app.get('/data', wrap(async (req, res) => {
 }));
 app.get('/help', (req, res) => res.sendFile(path.join(__dirname, 'public', 'help.html')));   // 로그인 없이 누구나
 app.get('/about', (req, res) => res.sendFile(path.join(__dirname, 'public', 'about.html')));   // 프로그램 소개 (로그인 없이)
+app.get('/tunnel', (req, res) => res.sendFile(path.join(__dirname, 'public', 'tunnel.html')));   // 터널관리 선형 3D 시험판 (로그인 없이, 입력은 브라우저에만 저장)
 app.get('/login', (req, res) => res.sendFile(path.join(__dirname, 'public', 'login.html')));
 app.get('/admin', wrap(async (req, res) => {
   const u = await currentUser(req);
@@ -885,6 +909,13 @@ async function bootstrap() {
   }
 }
 
+// 작업 기록(audit_log)은 1년만 보관 — 시작할 때와 하루에 한 번 1년 지난 기록을 지움
+async function pruneAudit() {
+  try { const [r] = await pool.query('DELETE FROM audit_log WHERE created_at < NOW() - INTERVAL 1 YEAR'); if (r.affectedRows) console.log(`작업 기록 정리: 1년 지난 ${r.affectedRows}건 삭제`); }
+  catch (e) { console.error('작업 기록 정리 실패', e.message); }
+}
 migrate().then(bootstrap).then(() => {
-  app.listen(PORT, () => console.log(`굴착관리도 서비스 v${APP_VERSION} 시작: :${PORT}`));
+  pruneAudit(); setInterval(pruneAudit, 24 * 3600e3).unref();
+  const srv = app.listen(PORT, () => console.log(`굴착관리도 서비스 v${APP_VERSION} 시작: :${PORT}`));
+  srv.requestTimeout = 30 * 60e3;   // 큰 도면 조각 올리기
 }).catch(e => { console.error('시작 실패', e); process.exit(1); });

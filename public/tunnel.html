@@ -37,6 +37,7 @@ main{position:relative;min-width:0;display:flex;flex-direction:column;gap:8px}
 .lbl{font-size:11px;color:#203040;background:rgba(255,255,255,.82);border:1px solid #c8d3e0;border-radius:4px;padding:1px 4px;white-space:nowrap;pointer-events:none}
 .lbl.sm{font-size:10px;padding:0 3px;opacity:.85}.lbl.km{font-weight:700;color:var(--pri);border-color:#8fb3e8}
 .lbl.acc{background:#fff4e0;border-color:#f0b860;color:#7a4a00;font-weight:600;font-size:12px}
+.lbl.zone{background:#e8eaf6;border-color:#7986cb;color:#1a237e;font-weight:700}.lbl.zb{background:#1a237e;border-color:#1a237e;color:#fff;font-weight:600;font-size:11.5px}
 .lbl.hl{background:#ff2d95;border-color:#c2186f;color:#fff;font-weight:700;font-size:12.5px;z-index:2}
 .lbl.key{background:#f3eefc;border-color:#c2aee8;color:#4a2a8a}
 .pick{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.6;min-width:220px;display:none;box-shadow:0 4px 14px rgba(20,40,80,.12)}
@@ -73,7 +74,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
 
 <div class="wrap">
   <aside>
-    <div class="row"><label class="f" style="flex:1"><span>자료</span><select id="dataSet" style="flex:1"><option value="gtxb8">GTX-B 본선 실시8차 (도면 006 · 024~071)</option><option value="sample">가상 샘플 (2.2km)</option><option value="mine">내 입력 (이 브라우저)</option></select></label></div>
+    <div class="row"><label class="f" style="flex:1"><span>자료</span><select id="dataSet" style="flex:1"><option value="gtxb8">GTX-B 본선 실시8차 + 10차 2공구 (도면 006 · 024~071 · 10차 평면·종단)</option><option value="sample">가상 샘플 (2.2km)</option><option value="mine">내 입력 (이 브라우저)</option></select></label></div>
     <div class="tabs" role="tablist">
       <button data-t="plan" class="on">① 평면선형</button><button data-t="prof">② 종단선형</button><button data-t="acc">③ 부속</button><button data-t="sec">④ 단면</button>
     </div>
@@ -110,6 +111,8 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
       <textarea id="tTxt" spellcheck="false" style="height:120px"></textarea>
       <p class="hint" style="margin:10px 0 6px"><b>적용단면 구간</b> — 시작 STA, 끝 STA, 단면 (예: 도심 곡선 4.4 · 일반 직선 4.1 · 정거장 · 확폭터널)</p>
       <textarea id="yTxt" spellcheck="false" style="height:100px"></textarea>
+      <p class="hint" style="margin:10px 0 6px"><b>공구 · 도면 구간</b> — 이름, 시작 STA, 끝 STA, 종류(공구/도면)</p>
+      <textarea id="zTxt" spellcheck="false" style="height:100px"></textarea>
     </section>
 
     <section data-p="sec" hidden>
@@ -147,12 +150,13 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
 </div>
 
 <div class="out">
-  <div class="card"><h2>📋 선형 자료 <span class="grp dtabs"><button class="btn on" data-d="ip">📐 평면선형</button><button class="btn" data-d="vip">📈 종단선형</button><button class="btn" data-d="acc">🏗️ 부속</button></span>
+  <div class="card"><h2>📋 선형 자료 <span class="grp dtabs"><button class="btn on" data-d="ip">📐 평면선형</button><button class="btn" data-d="vip">📈 종단선형</button><button class="btn" data-d="acc">🏗️ 부속</button><button class="btn" data-d="zone">🗂️ 공구 · 도면</button></span>
     <button class="btn" id="selClr" hidden>✖ 선택 해제</button><span class="sp"></span><span class="hint" id="sum"></span></h2>
     <p class="hint" style="margin:0 0 6px">줄을 누르면 위 3D 화면에 그 곡선·종단곡선·부속을 표시하고 그 구간으로 옮겨 갑니다.</p>
     <div class="tw dt" data-d="ip" style="max-height:420px"><table id="ipTbl" class="sel"></table></div>
     <div class="tw dt" data-d="vip" style="max-height:420px" hidden><table id="vipTbl" class="sel"></table></div>
-    <div class="tw dt" data-d="acc" style="max-height:420px" hidden><table id="accTbl" class="sel"></table></div></div>
+    <div class="tw dt" data-d="acc" style="max-height:420px" hidden><table id="accTbl" class="sel"></table></div>
+    <div class="tw dt" data-d="zone" style="max-height:420px" hidden><table id="zoneTbl" class="sel"></table></div></div>
   <div class="card" id="wsCard" hidden><h2>🏗️ 작업구 일반도 <span class="hint" id="wsTitle"></span><span class="sp"></span><span class="hint">평면은 실제 방위(위 = 북), 단면은 횡갱을 따라 자른 A-A</span></h2>
     <div class="wswrap"><div id="wsPlan"></div><div id="wsSec"></div></div><div class="tw" style="max-height:none;margin-top:8px"><table id="wsTbl"></table></div></div>
   <div class="card"><h2>🏗️ 표준단면 · 지보패턴 <span class="sp"></span><label class="f"><span style="min-width:0">측점</span><input type="text" id="secSta" style="width:110px"></label><button class="btn" id="secGo">보기</button><span class="hint">3D에서 터널을 눌러도 바뀝니다</span></h2>
@@ -179,11 +183,11 @@ const f3 = (v, d = 3) => isFinite(v) ? v.toLocaleString('ko-KR', { minimumFracti
 
 /* ---------- 입력 저장 · 불러오기 ---------- */
 // 자료: gtxb8 = 도면에서 뽑은 GTX-B 실시8차(서버 파일), sample = 가상 샘플, mine = 이 브라우저에 저장한 입력
-function getIn() { return { mode: $('pMode').value, sta0: $('sta0').value, plan: $('pTxt').value, prof: $('vTxt').value, acc: $('aTxt').value, dig: $('dTxt').value, pat: $('tTxt').value, stype: $('yTxt').value, sec: { kind: $('sKind').value, W: +$('sW').value, H: +$('sH').value, base: +$('sBase').value || 0 } }; }
-function setIn(d) { $('pMode').value = d.mode; $('sta0').value = d.sta0; $('pTxt').value = d.plan; $('vTxt').value = d.prof; $('aTxt').value = d.acc; $('dTxt').value = d.dig || ''; $('tTxt').value = d.pat || ''; $('yTxt').value = d.stype || ''; $('sKind').value = d.sec.kind; $('sW').value = d.sec.W; $('sH').value = d.sec.H; $('sBase').value = d.sec.base || 0; }
+function getIn() { return { mode: $('pMode').value, sta0: $('sta0').value, plan: $('pTxt').value, prof: $('vTxt').value, acc: $('aTxt').value, dig: $('dTxt').value, pat: $('tTxt').value, stype: $('yTxt').value, zone: $('zTxt').value, sec: { kind: $('sKind').value, W: +$('sW').value, H: +$('sH').value, base: +$('sBase').value || 0 } }; }
+function setIn(d) { $('pMode').value = d.mode; $('sta0').value = d.sta0; $('pTxt').value = d.plan; $('vTxt').value = d.prof; $('aTxt').value = d.acc; $('dTxt').value = d.dig || ''; $('tTxt').value = d.pat || ''; $('yTxt').value = d.stype || ''; $('zTxt').value = d.zone || ''; $('sKind').value = d.sec.kind; $('sW').value = d.sec.W; $('sH').value = d.sec.H; $('sBase').value = d.sec.base || 0; }
 let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
 async function loadSet(set) {
-  if (set === 'gtxb8') { const r = await fetch('/static/tunnel/gtxb8.json?v=3'); setIn(await r.json()); }
+  if (set === 'gtxb8') { const r = await fetch('/static/tunnel/gtxb8.json?v=4'); setIn(await r.json()); }
   else if (set === 'sample') setIn(A.SAMPLE);
   else if (saved && saved.plan) setIn(saved);
   else { $('dataSet').value = 'gtxb8'; return loadSet('gtxb8'); }
@@ -191,7 +195,7 @@ async function loadSet(set) {
 }
 $('dataSet').onchange = async () => { const v = $('dataSet').value; if (v === 'mine' && !(saved && saved.plan)) { alert('이 브라우저에 저장한 입력이 없습니다.'); $('dataSet').value = 'gtxb8'; return; } await loadSet(v); build(); };
 // 입력을 고치면 '내 입력'으로 저장
-['pTxt', 'vTxt', 'aTxt', 'dTxt', 'tTxt', 'yTxt', 'sta0', 'pMode', 'sKind', 'sW', 'sH', 'sBase'].forEach(id => $(id).addEventListener('change', () => { $('dataSet').value = 'mine'; localStorage.setItem(KEY + '.set', 'mine'); }));
+['pTxt', 'vTxt', 'aTxt', 'dTxt', 'tTxt', 'yTxt', 'zTxt', 'sta0', 'pMode', 'sKind', 'sW', 'sH', 'sBase'].forEach(id => $(id).addEventListener('change', () => { $('dataSet').value = 'mine'; localStorage.setItem(KEY + '.set', 'mine'); }));
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('aside section').forEach(s => s.hidden = s.dataset.p !== b.dataset.t);
@@ -296,9 +300,10 @@ async function build() {
   const acc = A.parseTable(d.acc).map(r => ({ name: r[0], s: A.parseSta(r[1]), kind: r[2] || '수직구', D: +r[3] || 10, Lh: nz(r[4]) || 0, side: /우|R/i.test(r[5] || '') ? 1 : -1, sideTxt: r[5] || '',
     aw: nz(r[6]) || 7.8, ah: nz(r[7]) || 7.1, bot: nz(r[8]), top: nz(r[9]), bnd: nz(r[10]) })).filter(a => isFinite(a.s));
   const dig = A.parseTable(d.dig).map(r => ({ a: A.parseSta(r[0]), b: A.parseSta(r[1]), name: r[2] || '' })).filter(x => isFinite(x.a) && isFinite(x.b)).map(x => x.a > x.b ? { ...x, a: x.b, b: x.a } : x);
+  const ZON = A.parseTable(d.zone || '').map(r => ({ name: r[0], a: A.parseSta(r[1]), b: A.parseSta(r[2]), kind: r[3] || '공구' })).filter(z => isFinite(z.a) && isFinite(z.b)).map(z => z.a > z.b ? { ...z, a: z.b, b: z.a } : z);
   acc.forEach(a => { if (a.s < plan.s0 || a.s > plan.s1) msg.push(`<div class="e">⚠️ ${esc(a.name)}(${A.fmtSta(a.s, 0)})이 선형 밖에 있습니다.</div>`); });
   M = { plan, prof, fine, at, acc, dig, W, H: HH, shape, PAT, STY, r0, r1, base, isStd, vc };
-  M.accGeo = accGeo; M.extra = [];
+  M.accGeo = accGeo; M.extra = []; M.ZON = ZON;
 
   clearWorld();
   O = { N: fine[0].N, E: fine[0].E };
@@ -340,6 +345,7 @@ async function build() {
     }
     world.add(label(RL > 6000 ? a.name.replace('본선 ', '') : `${a.name} · ${A.fmtSta(a.s, 0)} · 깊이 ${(top - g.bot).toFixed(1)}m${a.Lh ? ` · 횡갱 ${a.Lh}m` : ''}`, 'acc' + (hsel ? ' hl' : ''), P3(g.C.N, g.C.E, top + 4)));
   });
+  drawZones(ZON, r0, r1, RL);
   drawHighlight(fine, r0, r1, RL);
   // 측점 라벨: 짧으면 100m, 길면 1km
   const lstep = RL > 6000 ? 1000 : 100;
@@ -355,7 +361,7 @@ async function build() {
   const L = plan.s1 - plan.s0, deep = fine.filter(q => isFinite(q.GL)).map(q => q.GL - q.EL);
   const patLen = {}; PAT.forEach(x => { const a = Math.max(x.a, r0), b = Math.min(x.b, r1); if (b > a) patLen[x.p] = (patLen[x.p] || 0) + b - a; });
   $('sum').textContent = `연장 ${f3(L, 3)}m · ${A.fmtSta(plan.s0)} ~ ${A.fmtSta(plan.s1)}` + (RL < L - 1 ? ` · 보기 ${A.fmtSta(r0, 0)} ~ ${A.fmtSta(r1, 0)} (${f3(RL, 0)}m)` : '') +
-    (dug ? ` · 굴착 ${f3(dug, 1)}m` : '') + (deep.length ? ` · 깊이(GL−EL) ${Math.min(...deep).toFixed(1)} ~ ${Math.max(...deep).toFixed(1)}m` : '') + (PAT.length ? ` · 지보패턴 ${Object.keys(patLen).length}종` : '');
+    (dug ? ` · 굴착 ${f3(dug, 1)}m` : '') + (deep.length ? ` · 깊이(GL−EL) ${Math.min(...deep).toFixed(1)} ~ ${Math.max(...deep).toFixed(1)}m` : '') + (PAT.length ? ` · 지보패턴 ${Object.keys(patLen).length}종` : '') + (() => { const G = ZON.filter(z => /공구/.test(z.kind)); return G.length ? ` · ${G.map(z => `${z.name} ${f3(z.b - z.a, 0)}m`).join(' · ')}` : ''; })();
   renderData();
   // 굴착량 = 구간마다 (가운데 측점 굴착 단면적 × 길이) — 적용단면이 바뀌는 곳에서 나눠 계산
   const vol = {}; let volAll = 0, approx = 0;
@@ -373,7 +379,8 @@ async function build() {
   const wsi = sel && sel.k === 'acc' ? sel.i : acc.findIndex(a => a.Lh > 0 && a.s >= r0 && a.s <= r1);
   if (wsi >= 0) drawWs(wsi); else $('wsCard').hidden = true;
   const jv = $('jump').value;
-  $('jump').innerHTML = '<option value="">전체</option>' + acc.filter(a => a.s >= plan.s0 && a.s <= plan.s1).map(a => `<option value="${a.s}">${esc(a.name)} (${A.fmtSta(a.s, 0)})</option>`).join('');
+  $('jump').innerHTML = '<option value="">전체</option>' + ZON.filter(z => /공구/.test(z.kind)).map(z => `<option value="z${z.a}~${z.b}">${esc(z.name)} (${A.fmtSta(z.a, 0)}~${A.fmtSta(z.b, 0)})</option>`).join('') +
+    (() => { const G = ZON.filter(z => /공구/.test(z.kind)); return G.length > 1 ? `<option value="z${Math.min(...G.map(z => z.a))}~${Math.max(...G.map(z => z.b))}">${esc(G[0].name.replace(/-\d+/, ''))} 전체</option>` : ''; })() + acc.filter(a => a.s >= plan.s0 && a.s <= plan.s1).map(a => `<option value="${a.s}">${esc(a.name)} (${A.fmtSta(a.s, 0)})</option>`).join('');
   $('jump').value = [...$('jump').options].some(o => o.value === jv) ? jv : '';
   msg.push(`<div class="o">✅ 선형을 그렸습니다 — 연장 ${f3(L, 1)}m, IP ${plan.ips.length}개, VIP ${prof.V.length}개, 지보패턴 ${PAT.length}구간, 부속 ${acc.length}곳.</div>`);
   $('msg').innerHTML = msg.join('');
@@ -387,11 +394,27 @@ function renderTable() {
   const keyAt = {}; plan.key.forEach(k => { if (k.name) keyAt[k.s.toFixed(6)] = k.name; });
   rows = [...ss].sort((a, b) => a - b).map(s => ({ ...at(s), key: keyAt[s.toFixed(6)] || '' }));
   const cover = q => isFinite(q.GL) ? q.GL - q.B - M.H : NaN;
-  $('coTbl').innerHTML = `<tr><th>측점 STA</th><th>주요점</th><th>X (북)</th><th>Y (동)</th><th>EL 계획고</th><th>GL 지반고</th><th>깊이</th><th>토피</th><th>방위각</th><th>종단경사</th><th>평면</th><th>종단</th><th>지보패턴</th>${M.isStd ? '<th>적용단면</th><th>굴착 단면적</th>' : ''}</tr>` +
-    rows.map(q => `<tr class="${q.key ? 'k' : ''} ${q.R ? 'c' : ''}"><td class="l">${A.fmtSta(q.s)}</td><td class="l">${esc(q.key)}</td><td>${f3(q.N)}</td><td>${f3(q.E)}</td><td>${f3(q.EL)}</td><td>${f3(q.GL, 2)}</td><td>${f3(q.GL - q.EL, 2)}</td><td>${f3(cover(q), 2)}</td><td>${A.fmtAz(q.az)}</td><td class="${q.gr < 0 ? 'neg' : ''}">${(q.gr * 1000).toFixed(2)}‰</td><td>${q.R ? `${q.tr ? '완화 ' : ''}R=${q.R} ${q.dir > 0 ? '우' : '좌'}` : '직선'}</td><td>${q.vc ? '종단곡선' : ''}</td><td class="l">${q.pat ? `<i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;background:${patColor(q.pat)}"></i>${esc(q.pat)}` : ''}</td>${M.isStd ? `<td class="l">${esc(q.st)}</td><td>${f3(q.sec.area, 2)}</td>` : ''}</tr>`).join('');
+  $('coTbl').innerHTML = `<tr><th>측점 STA</th><th>주요점</th><th>X (북)</th><th>Y (동)</th><th>EL 계획고</th><th>GL 지반고</th><th>깊이</th><th>토피</th><th>방위각</th><th>종단경사</th><th>평면</th><th>종단</th><th>지보패턴</th>${M.isStd ? '<th>적용단면</th><th>굴착 단면적</th>' : ''}<th>공구</th></tr>` +
+    rows.map(q => `<tr class="${q.key ? 'k' : ''} ${q.R ? 'c' : ''}"><td class="l">${A.fmtSta(q.s)}</td><td class="l">${esc(q.key)}</td><td>${f3(q.N)}</td><td>${f3(q.E)}</td><td>${f3(q.EL)}</td><td>${f3(q.GL, 2)}</td><td>${f3(q.GL - q.EL, 2)}</td><td>${f3(cover(q), 2)}</td><td>${A.fmtAz(q.az)}</td><td class="${q.gr < 0 ? 'neg' : ''}">${(q.gr * 1000).toFixed(2)}‰</td><td>${q.R ? `${q.tr ? '완화 ' : ''}R=${q.R} ${q.dir > 0 ? '우' : '좌'}` : '직선'}</td><td>${q.vc ? '종단곡선' : ''}</td><td class="l">${q.pat ? `<i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;background:${patColor(q.pat)}"></i>${esc(q.pat)}` : ''}</td>${M.isStd ? `<td class="l">${esc(q.st)}</td><td>${f3(q.sec.area, 2)}</td>` : ''}<td class="l">${esc(zoneOf(q.s))}</td></tr>`).join('');
 }
 
 function setClip(on) { world.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.clippingPlanes = on ? [cutPlane] : null; m.needsUpdate = true; }); }); world.traverse(o => { if (o.element) o.element.style.visibility = on ? 'hidden' : ''; }); }
+/* ---------- 공구 · 도면 구간 ---------- */
+const ZCOL = ['#1e88e5', '#43a047', '#8e24aa', '#f4511e', '#00897b', '#6d4c41'];
+function drawZones(Z, r0, r1, RL) {
+  const G = Z.filter(z => /공구/.test(z.kind));
+  G.forEach((z, gi) => { const a = Math.max(z.a, r0), b = Math.min(z.b, r1), hs = sel && sel.k === 'zone' && M.ZON[sel.i] === z; if (b <= a) return;
+    const S = M.fine.filter(q => q.s > a && q.s < b), pts = [M.at(a), ...S, M.at(b)], up = M.H + Math.max(6, RL / 300);
+    // 터널 위 띠(공구 색)
+    world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(q => P3(q.N, q.E, q.B + up))), new THREE.LineBasicMaterial({ color: hs ? HLC : ZCOL[gi % ZCOL.length], linewidth: 2 })));
+    if (RL < 15000 || hs) { const m = M.at((a + b) / 2); world.add(label(`${z.name} ${f3(z.b - z.a, 0)}m`, 'zone', P3(m.N, m.E, m.B + up + 3))); } });
+  // 경계 기둥: 터널 바닥 ~ 지표면
+  const edges = new Map(); G.forEach(z => { [[z.a, z.name + ' 시점'], [z.b, z.name + ' 종점']].forEach(([s, t]) => { const k = s.toFixed(3); edges.set(k, (edges.has(k) ? edges.get(k) + ' / ' : '') + t); }); });
+  for (const [k, t] of edges) { const s = +k; if (s < r0 || s > r1) continue; const q = M.at(s), top = isFinite(q.GL) ? q.GL + 5 : q.B + M.H + 40;
+    world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([P3(q.N, q.E, q.B - 3), P3(q.N, q.E, top)]), new THREE.LineBasicMaterial({ color: 0x1a237e })));
+    world.add(label(`${t.replace(/2-1공구 종점 \/ 2-2공구 시점/, '2-1 / 2-2공구 경계')} · ${A.fmtSta(s, 2)}`, 'zb', P3(q.N, q.E, top + 2))); }
+}
+function zoneOf(s) { return (M && M.ZON || []).filter(z => /공구/.test(z.kind) && s >= z.a && s <= z.b).map(z => z.name).join(' / '); }
 /* ---------- 부속(수직구·횡갱) 위치 ---------- */
 // 횡갱 길이 Lh가 있으면 수직구 중심 = 본선 접속점에서 진행 방향 좌(−)/우(+) 직각으로 Lh
 function accGeo(a) {
@@ -440,16 +463,17 @@ function selectRow(k, i) {
   if (!M) return;
   sel = { k, i }; $('selClr').hidden = false;
   let a, b, mode;
-  const h = (k !== 'acc') && selRange();
+  const h = (k === 'ip' || k === 'vip') && selRange();
   if (k === 'ip') { if (!h) { sel = null; return; } const m = Math.max(150, (h.b - h.a) * .2); a = h.a - m; b = h.b + m; mode = 'top'; }
   else if (k === 'vip') { const m = Math.max(250, (h.b - h.a) * 1.5); a = h.a - m; b = h.b + m; mode = 'side'; if (ex < 5) ex = 5; }
+  else if (k === 'zone') { const z = M.ZON[i]; const m = (z.b - z.a) * .03; a = z.a - m; b = z.b + m; mode = 'top'; }
   else { const x = M.acc[i]; a = x.s - 120; b = x.s + 120; mode = '3d'; ex = 1; }
   $('vFrom').value = A.fmtSta(Math.max(M.plan.s0, a), 0); $('vTo').value = A.fmtSta(Math.min(M.plan.s1, b), 0); $('jump').value = ''; camMode = mode;
   build().then(() => document.querySelector('main').scrollIntoView({ behavior: 'smooth', block: 'start' }));
 }
 $('selClr').onclick = () => { sel = null; $('selClr').hidden = true; $('vFrom').value = ''; $('vTo').value = ''; camMode = '3d'; build(); };
 document.querySelectorAll('.dtabs .btn').forEach(b => b.onclick = () => { document.querySelectorAll('.dtabs .btn').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.dt').forEach(t => t.hidden = t.dataset.d !== b.dataset.d); });
-[['ipTbl', 'ip'], ['vipTbl', 'vip'], ['accTbl', 'acc']].forEach(([id, k]) => $(id).addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if (tr) selectRow(k, +tr.dataset.i); }));
+[['ipTbl', 'ip'], ['vipTbl', 'vip'], ['accTbl', 'acc'], ['zoneTbl', 'zone']].forEach(([id, k]) => $(id).addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if (tr) selectRow(k, +tr.dataset.i); }));
 function renderData() {
   const { plan, prof, acc } = M, on = (k, i) => sel && sel.k === k && sel.i === i ? ' on' : '';
   $('ipTbl').innerHTML = plan.mode === 'ip'
@@ -460,6 +484,12 @@ function renderData() {
   $('vipTbl').innerHTML = `<tr><th>No</th><th>VIP 측점</th><th>계획고 EL</th><th>앞 경사</th><th>뒤 경사</th><th>경사차</th><th>종단곡선 L</th><th>Rv</th><th>BVC</th><th>EVC</th><th>지반고 GL</th><th>깊이 (GL−EL)</th></tr>` +
     V.map((v, i) => { const g0 = i ? g[i - 1] : NaN, g1 = i < g.length ? g[i] : NaN, dg = g1 - g0, Rv = v.L && isFinite(dg) ? v.L / Math.abs(dg) : NaN, GL = A.glAt(prof, v.s), pm = x => isFinite(x) ? `<span class="${x < 0 ? 'neg' : ''}">${(x * 1000).toFixed(3)}‰</span>` : '-';
       return `<tr data-i="${i}" class="${on('vip', i)}"><td>${i + 1}</td><td class="l">${A.fmtSta(v.s, 3)}</td><td>${f3(v.EL)}</td><td>${pm(g0)}</td><td>${pm(g1)}</td><td>${pm(dg)}</td><td>${v.L ? f3(v.L, 1) : '-'}</td><td>${isFinite(Rv) ? f3(Rv, 0) : '-'}</td><td>${v.L ? A.fmtSta(v.s - v.L / 2, 3) : '-'}</td><td>${v.L ? A.fmtSta(v.s + v.L / 2, 3) : '-'}</td><td>${f3(GL, 2)}</td><td>${f3(GL - v.EL, 2)}</td></tr>`; }).join('');
+  const Z = M.ZON || [];
+  $('zoneTbl').innerHTML = Z.length ? `<tr><th>이름</th><th>종류</th><th>시작 STA</th><th>끝 STA</th><th>연장 (m)</th><th>시점 X (북)</th><th>시점 Y (동)</th><th>종점 X (북)</th><th>종점 Y (동)</th><th>계획고 (시점~종점)</th><th>부속</th></tr>` +
+    Z.map((z, i) => { const ok = z.a >= plan.s0 && z.b <= plan.s1, qa = ok ? M.at(z.a) : null, qb = ok ? M.at(z.b) : null, n = acc.filter(a => a.s >= z.a && a.s <= z.b).map(a => a.name.replace('본선 ', '')).join(', ');
+      return `<tr data-i="${i}" class="${on('zone', i)}"><td class="l"><b>${esc(z.name)}</b></td><td class="l">${esc(z.kind)}</td><td class="l">${A.fmtSta(z.a, 2)}</td><td class="l">${A.fmtSta(z.b, 2)}</td><td>${f3(z.b - z.a, 2)}</td><td>${qa ? f3(qa.N) : '-'}</td><td>${qa ? f3(qa.E) : '-'}</td><td>${qb ? f3(qb.N) : '-'}</td><td>${qb ? f3(qb.E) : '-'}</td><td>${qa ? f3(qa.EL) + ' ~ ' + f3(qb.EL) : '-'}</td><td class="l" style="white-space:normal;min-width:180px">${esc(n)}</td></tr>`; }).join('') +
+    (() => { const G = Z.filter(z => /공구/.test(z.kind)); if (G.length < 2) return ''; const a = Math.min(...G.map(z => z.a)), b = Math.max(...G.map(z => z.b)); return `<tr class="k"><td class="l">공구 합계</td><td></td><td class="l">${A.fmtSta(a, 2)}</td><td class="l">${A.fmtSta(b, 2)}</td><td>${f3(b - a, 2)}</td><td colspan="6"></td></tr>`; })()
+    : '<tr><td class="l" style="color:var(--mut)">공구·도면 구간이 없습니다 (③ 부속 탭).</td></tr>';
   $('accTbl').innerHTML = `<tr><th>이름</th><th>본선 접속 STA</th><th>종류</th><th>지름</th><th>횡갱 길이</th><th>방향</th><th>수직구 중심 X (북)</th><th>Y (동)</th><th>바닥 EL</th><th>지상 EL</th><th>깊이</th><th>본선 계획고</th></tr>` +
     acc.map((a, i) => { const ok = a.s >= plan.s0 && a.s <= plan.s1, gg = ok ? accGeo(a) : null;
       return `<tr data-i="${i}" class="${on('acc', i)}"><td class="l">${esc(a.name)}${a.Lh ? ' <span class="hint">일반도</span>' : ''}</td><td class="l">${A.fmtSta(a.s, 2)}</td><td class="l">${esc(a.kind)}</td><td>${f3(a.D, 1)}</td><td>${a.Lh ? f3(a.Lh, 3) : '-'}</td><td>${a.Lh ? (a.side > 0 ? '우' : '좌') : '-'}</td><td>${gg ? f3(gg.C.N) : '-'}</td><td>${gg ? f3(gg.C.E) : '-'}</td><td>${gg ? f3(gg.bot) : '-'}</td><td>${gg ? f3(gg.top, 2) : '-'}</td><td>${gg ? f3(gg.top - gg.bot, 2) : '-'}</td><td>${gg ? f3(gg.q.EL) : '-'}</td></tr>`; }).join('');
@@ -611,7 +641,7 @@ function setCam(mode) {
 document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => { if (b.dataset.cam === 'near' && ex !== 1) { ex = 1; applyEx(); } setCam(b.dataset.cam); });
 document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { ex = +b.dataset.ex; if (sel) build(); else { applyEx(); setCam(camMode); } });
 $('showLbl').onchange = applyShow; $('showGnd').onchange = applyShow; $('colPat').onchange = build; $('vApply').onclick = build;
-$('jump').onchange = () => { const v = $('jump').value; if (v === '') { $('vFrom').value = ''; $('vTo').value = ''; } else { $('vFrom').value = A.fmtSta(+v - 1000, 0); $('vTo').value = A.fmtSta(+v + 1000, 0); } build(); };
+$('jump').onchange = () => { const v = $('jump').value; if (v[0] === 'z') { const [a, b] = v.slice(1).split('~').map(Number); $('vFrom').value = A.fmtSta(a, 2); $('vTo').value = A.fmtSta(b, 2); sel = null; camMode = 'top'; build(); return; } if (v === '') { $('vFrom').value = ''; $('vTo').value = ''; } else { $('vFrom').value = A.fmtSta(+v - 1000, 0); $('vTo').value = A.fmtSta(+v + 1000, 0); } build(); };
 ['vFrom', 'vTo'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') build(); }));
 $('step').onchange = renderTable;
 
@@ -632,7 +662,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   for (const q of M.fine) { const dd = dist(q); if (dd < bd) { bd = dd; best = q; } }
   let s0 = best.s; for (let s = best.s - 5; s <= best.s + 5; s += .25) { if (s < M.r0 || s > M.r1) continue; const dd = dist(M.at(s)); if (dd < bd) { bd = dd; s0 = s; } }
   const q = M.at(s0), dg = M.dig.find(x => s0 >= x.a && s0 <= x.b);
-  box.innerHTML = `<b>${A.fmtSta(s0, 1)}</b>${dg ? ` · <span style="color:#c05010">굴착 완료${dg.name ? ' (' + esc(dg.name) + ')' : ''}</span>` : ' · 미굴착'}<br>X ${f3(q.N)} · Y ${f3(q.E)}<br>EL ${f3(q.EL)}${isFinite(q.GL) ? ` · GL ${f3(q.GL, 2)} · 깊이 ${f3(q.GL - q.EL, 2)}m` : ''}<br>방위각 ${A.fmtAz(q.az)} · 경사 ${(q.gr * 1000).toFixed(2)}‰ · ${q.R ? (q.tr ? '완화곡선 ' : '원곡선 ') + 'R=' + q.R : '직선'}${q.pat ? `<br>지보패턴 <b style="color:${patColor(q.pat)}">${esc(q.pat)}</b>` : ''}${q.sec ? ` · ${esc(q.st)} · 굴착 ${f3(q.sec.area, 2)}m²` : ''}`;
+  box.innerHTML = `<b>${A.fmtSta(s0, 1)}</b>${zoneOf(s0) ? ` · <span style="color:#1a237e">${esc(zoneOf(s0))}</span>` : ''}${dg ? ` · <span style="color:#c05010">굴착 완료${dg.name ? ' (' + esc(dg.name) + ')' : ''}</span>` : ' · 미굴착'}<br>X ${f3(q.N)} · Y ${f3(q.E)}<br>EL ${f3(q.EL)}${isFinite(q.GL) ? ` · GL ${f3(q.GL, 2)} · 깊이 ${f3(q.GL - q.EL, 2)}m` : ''}<br>방위각 ${A.fmtAz(q.az)} · 경사 ${(q.gr * 1000).toFixed(2)}‰ · ${q.R ? (q.tr ? '완화곡선 ' : '원곡선 ') + 'R=' + q.R : '직선'}${q.pat ? `<br>지보패턴 <b style="color:${patColor(q.pat)}">${esc(q.pat)}</b>` : ''}${q.sec ? ` · ${esc(q.st)} · 굴착 ${f3(q.sec.area, 2)}m²` : ''}`;
   box.style.display = 'block';
   if (M.isStd) drawSection(s0);
 });
@@ -645,8 +675,8 @@ $('loadSample').onclick = async () => { if (confirm('지금 고른 자료의 처
 function dl(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 $('csv').onclick = () => {
   if (!rows.length) return;
-  const head = ['측점', '주요점', 'X(북)', 'Y(동)', 'EL', 'GL', '깊이', '토피', '방위각', '종단경사(‰)', '평면', '종단', '지보패턴', '적용단면', '굴착단면적(m2)'];
-  const body = rows.map(q => [A.fmtSta(q.s), q.key, q.N.toFixed(3), q.E.toFixed(3), q.EL.toFixed(3), isFinite(q.GL) ? q.GL.toFixed(2) : '', isFinite(q.GL) ? (q.GL - q.EL).toFixed(2) : '', isFinite(q.GL) ? (q.GL - q.B - M.H).toFixed(2) : '', A.fmtAz(q.az), (q.gr * 1000).toFixed(2), q.R ? `${q.tr ? '완화 ' : ''}R=${q.R}` : '직선', q.vc ? '종단곡선' : '', q.pat, q.st || '', q.sec ? q.sec.area.toFixed(2) : ''].map(v => /[",]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v).join(','));
+  const head = ['측점', '주요점', 'X(북)', 'Y(동)', 'EL', 'GL', '깊이', '토피', '방위각', '종단경사(‰)', '평면', '종단', '지보패턴', '적용단면', '굴착단면적(m2)', '공구'];
+  const body = rows.map(q => [A.fmtSta(q.s), q.key, q.N.toFixed(3), q.E.toFixed(3), q.EL.toFixed(3), isFinite(q.GL) ? q.GL.toFixed(2) : '', isFinite(q.GL) ? (q.GL - q.EL).toFixed(2) : '', isFinite(q.GL) ? (q.GL - q.B - M.H).toFixed(2) : '', A.fmtAz(q.az), (q.gr * 1000).toFixed(2), q.R ? `${q.tr ? '완화 ' : ''}R=${q.R}` : '직선', q.vc ? '종단곡선' : '', q.pat, q.st || '', q.sec ? q.sec.area.toFixed(2) : '', zoneOf(q.s)].map(v => /[",]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v).join(','));
   dl(`터널관리_좌표_${$('step').value}m.csv`, '\ufeff' + [head.join(','), ...body].join('\r\n'), 'text/csv');
 };
 $('dxfSample').onclick = () => {

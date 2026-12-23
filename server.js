@@ -66,6 +66,22 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
+// 터널관리 도면 서비스(tunnel-conv: DWG→DXF 변환·선형 추출)로 넘김 — 본문은 그대로 흘려보냄(큰 파일은 조각으로 옴)
+const TUNNEL_CONV = process.env.TUNNEL_CONV_URL || 'http://tunnel-conv:8790';
+app.use('/api/tunnel', (req, res) => {
+  const u = new URL(req.url, TUNNEL_CONV);
+  const h = { 'content-type': req.get('content-type') || 'application/octet-stream' };
+  const json = req._body ? Buffer.from(JSON.stringify(req.body || {})) : null;   // express.json 이 이미 읽은 본문
+  if (json) h['content-length'] = json.length; else if (req.get('content-length')) h['content-length'] = req.get('content-length');
+  const up = require('http').request(u, { method: req.method, headers: h, timeout: 30 * 60e3 }, r => {
+    const out = { 'content-type': r.headers['content-type'] || 'application/json', 'cache-control': 'no-store' };
+    ['content-length', 'content-disposition'].forEach(k => { if (r.headers[k]) out[k] = r.headers[k]; });
+    res.writeHead(r.statusCode, out); r.pipe(res);
+  });
+  up.on('error', e => { if (!res.headersSent) res.status(502).json({ error: '도면 서비스에 연결하지 못했습니다: ' + e.code }); else res.end(); });
+  if (json) up.end(json); else req.pipe(up);
+});
+
 const APP_VERSION = require('./package.json').version;
 app.get('/healthz', wrap(async (req, res) => { await pool.query('SELECT 1'); res.json({ ok: true, version: APP_VERSION }); }));
 app.get('/api/version', (req, res) => res.json({ version: APP_VERSION }));
@@ -893,5 +909,6 @@ async function pruneAudit() {
 }
 migrate().then(bootstrap).then(() => {
   pruneAudit(); setInterval(pruneAudit, 24 * 3600e3).unref();
-  app.listen(PORT, () => console.log(`굴착관리도 서비스 v${APP_VERSION} 시작: :${PORT}`));
+  const srv = app.listen(PORT, () => console.log(`굴착관리도 서비스 v${APP_VERSION} 시작: :${PORT}`));
+  srv.requestTimeout = 30 * 60e3;   // 큰 도면 조각 올리기
 }).catch(e => { console.error('시작 실패', e); process.exit(1); });

@@ -30,7 +30,7 @@ MAX_FILE = int(os.environ.get('MAX_FILE_MB', '600')) * 2**20
 MAX_TOTAL = int(os.environ.get('MAX_TOTAL_MB', '6000')) * 2**20
 os.makedirs(SITES, exist_ok=True)
 LOCK = threading.Lock()
-EXTRACT_VER = 4   # extract.py 규칙이 바뀌면 올림 → 켜질 때 다시 처리
+EXTRACT_VER = 5   # extract.py 규칙이 바뀌면 올림 → 켜질 때 다시 처리
 Q = queue.Queue()
 
 
@@ -128,15 +128,22 @@ def process(sid, i):
         update(sid, i, status='work', stage='DWG → DXF 변환', progress=0)
         size = os.path.getsize(src)
         est = size * 6.5     # 도면에 따라 DXF가 DWG의 4~7배
-        p = subprocess.Popen(['dwg2dxf', '-y', '-o', dxf, src], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        # 경고를 많이 쓰는 도면은 PIPE가 차서 멈춤 → 파일로 받음. 20분 넘으면 끊음
+        logf = open(os.path.join(d, 'conv.log'), 'wb')
+        p = subprocess.Popen(['dwg2dxf', '-y', '-o', dxf, src], stdout=logf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
         t0 = time.time()
         while p.poll() is None:
             time.sleep(0.5)
             if not load(sid, i):   # 지워짐
-                p.kill(); return
+                p.kill(); logf.close(); return
+            if time.time() - t0 > 1200:
+                p.kill(); logf.close(); raise RuntimeError('DWG 변환이 20분 넘게 끝나지 않아 멈췄습니다 — CAD에서 DXF로 저장해 올려 주세요')
             cur = os.path.getsize(dxf) if os.path.exists(dxf) else 0
             update(sid, i, progress=round(min(38, 38 * cur / est), 1), detail=f'{cur / 2**20:,.1f} MB 씀 · {time.time() - t0:.0f}초')
-        out = p.stdout.read().decode('utf-8', 'replace')
+        logf.close()
+        with open(os.path.join(d, 'conv.log'), 'rb') as f:
+            f.seek(max(0, os.path.getsize(f.name) - 2_000_000))
+            out = f.read().decode('utf-8', 'replace')
         if p.returncode != 0 or not os.path.exists(dxf) or os.path.getsize(dxf) < 1000:
             raise RuntimeError('DWG 변환 실패: ' + ' '.join(l for l in out.splitlines() if 'ERROR' in l or 'rror' in l)[:200])
         errs = sum(1 for l in out.splitlines() if l.startswith('ERROR'))

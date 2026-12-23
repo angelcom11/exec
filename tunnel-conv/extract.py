@@ -705,8 +705,8 @@ def merge_std(files):
             gp = sorted(v['T'], key=PAT_ORDER)
             last = (v['gen'].get('pats') or [None, None])[-1] if 'gen' in v else None
             gen = [p for p in gp if last and PAT_ORDER(p) <= PAT_ORDER(last) and not p.startswith('PDF')] if last in gp else v.get('genPats', [])
-            sh.update(gen={k: v['gen'].get(k) for k in ('ex', 'in', 'base', 'sub', 'pipes')} if 'gen' in v else None,
-                      inv={k: v['inv'].get(k) for k in ('ex', 'in', 'base', 'sub', 'pipes')} if 'inv' in v else None,
+            sh.update(gen={k: v['gen'].get(k) for k in ('ex', 'in', 'base', 'sub', 'pipes', 'parts')} if 'gen' in v else None,
+                      inv={k: v['inv'].get(k) for k in ('ex', 'in', 'base', 'sub', 'pipes', 'parts')} if 'inv' in v else None,
                       T=v['T'], genPats=gen, r1=v.get('gen', {}).get('r1'))
             src[key + '/s'] = f['name']
             sl = v['gen']['sl'] if 'gen' in v else sl; rl = v['gen']['rl'] if 'gen' in v else rl
@@ -993,7 +993,103 @@ def _pipes(msp, cx, cy, sl):
         if not o[3]:
             m = [x for x in out if x[3] and abs(x[0] + o[0]) < 30 and abs(x[1] - o[1]) < 30 and abs(x[2] - o[2]) < 10]
             o[3] = m[0][3] if m else ('측방배수관' if abs(o[0]) > 4500 else '유공관')
-    return [dict(name=o[3], u=round(o[0] / 1000, 4), v=round((o[1] + sl) / 1000, 4), r=round(o[2] / 1000, 4)) for o in sorted(out, key=lambda o: o[0])]
+    dia = {}
+    for l in _leader_texts(msp, cx, cy):
+        m = next((re.search(r'Φ\s*(\d+)', t) for t in [l['text']] + l['sub'] if re.search(r'Φ\s*(\d+)', t)), None)
+        if m: dia[l['text']] = int(m[1])
+    return [dict(name=o[3], u=round(o[0] / 1000, 4), v=round((o[1] + sl) / 1000, 4), r=round(o[2] / 1000, 4), d=dia.get(o[3])) for o in sorted(out, key=lambda o: o[0])]
+
+
+def _leader_texts(msp, cx, cy):
+    """지시선마다 (화살 끝 점, 가장 가까운 글자) — 글자는 지시선 끝에서 왼쪽/오른쪽으로 놓이므로 글자 상자 가운데까지 거리로 고름"""
+    TX = []
+    for e in msp.query('TEXT'):
+        x, y = e.dxf.insert.x - cx, e.dxf.insert.y - cy
+        if abs(x) < 12000 and -8000 < y < 8000 and e.dxf.text.strip():
+            h = e.dxf.get('height', 100) or 100
+            TX.append((x, y, x + len(e.dxf.text) * h * .9, e.dxf.text.strip()))
+    out = []
+    for e in msp.query('LEADER'):
+        v = [(p[0] - cx, p[1] - cy) for p in e.vertices]
+        if len(v) < 2 or abs(v[0][0]) > 7000 or not -6500 < v[0][1] < 1000: continue
+        ex, ey = v[-1]
+        def dist(t):
+            dx = 0 if t[0] <= ex <= t[2] else min(abs(t[0] - ex), abs(t[2] - ex))
+            return math.hypot(dx, t[1] - ey)
+        c = sorted(TX, key=dist)
+        if c and dist(c[0]) < 700:
+            sub = [t[3] for t in c[1:4] if abs(t[1] - c[0][1]) < 400 and dist(t) < 900]
+            out.append(dict(at=v[0], text=c[0][3], sub=sub))
+    return out
+
+
+def _resample(P, n=28):
+    """닫힌 다각형을 둘레 따라 n점으로 (측점마다 점 개수를 같게)"""
+    P = list(P) + [P[0]]
+    L = [0.0]
+    for a, b in zip(P, P[1:]): L.append(L[-1] + math.dist(a, b))
+    out, j = [], 0
+    for k in range(n):
+        s = L[-1] * k / n
+        while L[j + 1] < s: j += 1
+        f = (s - L[j]) / ((L[j + 1] - L[j]) or 1)
+        out.append((P[j][0] + (P[j + 1][0] - P[j][0]) * f, P[j][1] + (P[j + 1][1] - P[j][1]) * f))
+    return out
+
+
+PARTS = [('공동구', '공동구'), ('보조도상', '보조도상 콘크리트'), ('채움', '채움 콘크리트')]   # 채움 = 인버트단면의 FL 아래 콘크리트
+
+
+def _parts(msp, cx, cy, sl, LT):
+    """공동구·보조도상 콘크리트: 단면 선(콘크리트·굴착선)으로 면을 만들고 지시선 화살이 가리키는 면을 고름"""
+    try:
+        from shapely.geometry import LineString, Point
+        from shapely.ops import unary_union, polygonize
+    except Exception:
+        return []
+    segs = []
+    from ezdxf import path as EP
+    for e in msp.query('LINE LWPOLYLINE ARC'):
+        L = e.dxf.layer.upper()
+        if not ('CONC' in L or 'EXCV' in L or 'LIN2' in L): continue
+        if e.dxftype() == 'ARC':
+            c = e.dxf.center
+            if abs(c.x - cx) > 60000 or abs(c.y - cy) > 60000: continue
+            try: raw = [(v.x, v.y) for v in EP.make_path(e).flattening(5)]
+            except Exception: continue
+        else:
+            raw = poly_pts(e)
+        P = [(round(p[0] - cx), round(p[1] - cy)) for p in raw]   # mm 단위로 맞춰야 끝점끼리 이어짐
+        if getattr(e, 'closed', False): P.append(P[0])
+        if not any(abs(x) < 6500 and -4200 < y < -300 for x, y in P): continue
+        for a, b in zip(P, P[1:]):
+            if math.dist(a, b) > 1: segs.append(LineString([a, b]))
+    if not segs: return []
+    faces = [f for f in polygonize(unary_union(segs)) if 2e3 < f.area < 4e7]
+    out = []
+    for key, name in PARTS:
+        lds = [l for l in LT if any(key in t.replace(' ', '') for t in [l['text']] + l['sub'][:1])]
+        if not lds: continue
+        pick = []
+        for l in lds:
+            for sx in (1, -1):
+                pt = Point(l['at'][0] * sx, l['at'][1])
+                c = sorted((f for f in faces if f.distance(pt) < 20), key=lambda f: f.area)
+                if c and not any(c[0].equals(x) for x in pick): pick.append(c[0])
+        if key == '보조도상' and pick:   # 와이어메쉬 선으로 나뉜 위쪽 면까지 FL(바닥)까지 합침
+            fl = -sl
+            for base in list(pick):
+                x0, y0, x1, y1 = base.bounds
+                for f in faces:
+                    a0, b0, a1, b1 = f.bounds
+                    if abs(a0 - x0) < 5 and abs(a1 - x1) < 5 and b0 >= y1 - 5 and b1 <= fl + 5 and not any(f.equals(x) for x in pick): pick.append(f)
+            pick = [unary_union(pick)] if len(pick) > 1 else pick
+            if pick and pick[0].geom_type != 'Polygon': pick = list(pick[0].geoms)
+        size = next((t for l in lds for t in [l['text']] + l['sub'] if re.search(r'\d+\s*[Xx×]\s*\d+|T\s*=\s*\d+', t) and key not in t.replace(' ', '')), '')
+        polys = [[[round(x / 1000, 4), round((y + sl) / 1000, 4)] for x, y in _resample(list(f.exterior.coords)[:-1])] for f in pick]
+        polys.sort(key=lambda P: sum(p[0] for p in P))
+        if polys: out.append(dict(name=name, size=size, polys=polys))
+    return out
 
 
 def extract_sections(doc, T, log):
@@ -1045,7 +1141,8 @@ def extract_sections(doc, T, log):
             pr = re.findall(r'(P[A-Z]*\s*-\s*\d+(?:\s*-\s*\d+)?)', sub)
             sec[kind] = dict(ex=[[round(p[0] / 1000, 4), round((p[1] + sl) / 1000, 4)] for p in ex],
                              **{'in': [[round(p[0] / 1000, 4), round((p[1] + sl) / 1000, 4)] for p in inn]},
-                             base=round(base, 3), sub=sub, sl=round(sl / 1000, 3), rl=round(rlv, 3), r1=r1, pats=[pat_norm(x) for x in pr], pipes=_pipes(msp, cx, cy, sl))
+                             base=round(base, 3), sub=sub, sl=round(sl / 1000, 3), rl=round(rlv, 3), r1=r1, pats=[pat_norm(x) for x in pr], pipes=_pipes(msp, cx, cy, sl),
+                             parts=_parts(msp, cx, cy, sl, _leader_texts(msp, cx, cy)))
         if 'gen' in sec and sec['T']:
             ps = list(sec['T'])
             g = sec['gen']['pats']

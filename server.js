@@ -117,7 +117,7 @@ app.use('/api/tunnel', auth(), needSite, (req, res) => {
     ['content-length', 'content-disposition'].forEach(k => { if (r.headers[k]) out[k] = r.headers[k]; });
     res.writeHead(r.statusCode, out); r.pipe(res);
     // 올리기·지우기·추출은 감사 기록
-    const path = u.pathname, act = req.method === 'POST' && path === '/files' ? 'tunnel_upload' : req.method === 'DELETE' && /^\/files\/[^/]+$/.test(path) ? 'tunnel_delete'
+    const path = u.pathname, act = req.method === 'POST' && path === '/files' ? 'tunnel_upload' : req.method === 'DELETE' && path === '/files' ? 'tunnel_delete_all' : req.method === 'DELETE' && /^\/files\/[^/]+$/.test(path) ? 'tunnel_delete'
       : req.method === 'POST' && /\/pick$/.test(path) ? 'tunnel_pick' : req.method === 'POST' && path === '/extract' ? 'tunnel_extract' : '';
     if (act && r.statusCode < 300) audit(req, act, act === 'tunnel_upload' ? `${str(req.body?.name, 200)} (${Math.round((+req.body?.size || 0) / 1048576)}MB)` : path, req.siteId);
   });

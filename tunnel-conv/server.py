@@ -30,6 +30,7 @@ MAX_FILE = int(os.environ.get('MAX_FILE_MB', '600')) * 2**20
 MAX_TOTAL = int(os.environ.get('MAX_TOTAL_MB', '6000')) * 2**20
 os.makedirs(SITES, exist_ok=True)
 LOCK = threading.Lock()
+EXTRACT_VER = 3   # extract.py 규칙이 바뀌면 올림 → 켜질 때 다시 처리
 Q = queue.Queue()
 
 
@@ -108,6 +109,11 @@ def worker():
             traceback.print_exc()
             update(sid, i, status='error', stage='오류', error=str(e)[:300])
         gc.collect()
+        if not any(x[0] == sid for x in list(Q.queue)):   # 이 현장 차례가 다 끝나면 자동 추출
+            try:
+                auto_merge(sid)
+            except Exception:
+                traceback.print_exc()
 
 
 def process(sid, i):
@@ -186,12 +192,83 @@ def process(sid, i):
     del doc, box
     with open(os.path.join(d, 'cand.json'), 'w', encoding='utf-8') as f:
         json.dump(clean(cand), f, ensure_ascii=False)
+    man = (load(sid, i) or {}).get('manual')
+    if man and 'plan' not in res['kinds'] and 0 <= man.get('i', -1) < len(cand['cands']):   # 다시 읽어도 직접 고른 중심선은 유지
+        x = cand['cands'][man['i']]
+        if x['layer'] == man['layer']:
+            res['plan'] = extract.plan_from_pts(x['pts'], x['layer'], man.get('sta0') or 0.0, man.get('rev'), man.get('xe', True))
+            res['kinds'].append('plan')
     with open(os.path.join(d, 'res.json'), 'w', encoding='utf-8') as f:
         json.dump(clean(res), f, ensure_ascii=False)
-    update(sid, i, status='done', stage='완료', progress=100, kinds=res['kinds'], log=logs, detail='', readSec=round(time.time() - t0, 1))
+    m = update(sid, i, status='done', stage='완료', progress=100, kinds=res['kinds'], log=logs, detail='', readSec=round(time.time() - t0, 1), ver=EXTRACT_VER)
+    dedupe(sid, m, res)
 
 
-KIND_KO = {'plan': '평면선형', 'profile': '종단', 'pattern': '지보패턴', 'facility': '부속', 'zone': '공구', 'shaft': '작업구 일반도', 'std': '표준단면'}
+KIND_KO = {'plan': '평면선형', 'profile': '종단', 'pattern': '지보패턴', 'facility': '부속', 'zone': '공구', 'shaft': '작업구 일반도', 'std': '표준단면', 'section': '표준단면', 'spec': '표준지보패턴표'}
+
+
+def stem(name):
+    n = re.sub(r'\.(dwg|dxf)$', '', name, flags=re.I)
+    return re.sub(r'[\s_\-·.()~!]+', '', n).lower()
+
+
+def fingerprint(res):
+    r = {k: v for k, v in res.items() if k not in ('log',)}
+    return json.dumps(clean(r), sort_keys=True, ensure_ascii=False)
+
+
+def dedupe(sid, m, res):
+    """새로 처리된 도면과 같은 도면(이름이 같거나 — DWG/DXF 짝 포함 — 뽑은 내용이 같음)이 이미 있으면 예전 것을 지움"""
+    fp = fingerprint(res); gone = []
+    for x in all_meta(sid):
+        if x['id'] == m['id'] or x.get('status') != 'done' or x['created'] > m['created']:
+            continue
+        same = stem(x['name']) == stem(m['name'])
+        if not same and x.get('kinds') == m.get('kinds') and m.get('kinds'):
+            try:
+                with open(os.path.join(fdir(sid, x['id']), 'res.json'), encoding='utf-8') as f:
+                    same = fingerprint(json.load(f)) == fp
+            except Exception:
+                pass
+        if same:
+            with LOCK:
+                shutil.rmtree(fdir(sid, x['id']), ignore_errors=True)
+            gone.append(x['name'])
+    if gone:
+        update(sid, m['id'], dupRemoved=(m.get('dupRemoved') or []) + gone)
+        print('중복 삭제', sid, gone, flush=True)
+    return gone
+
+
+def do_merge(sid, by='자동'):
+    F = []
+    for x in all_meta(sid):
+        if x.get('status') != 'done':
+            continue
+        with open(os.path.join(fdir(sid, x['id']), 'res.json'), encoding='utf-8') as f:
+            F.append({'name': x['name'], 'res': json.load(f), 'dup': x.get('dupRemoved') or []})
+    lp = os.path.join(SITES, sid, 'last.json')
+    if not F:
+        if os.path.exists(lp): os.remove(lp)
+        return None
+    model, rep = extract.merge(F)
+    for f in F:
+        for g in f['dup']:
+            rep.insert(0, ('중복 도면', f['name'], f"같은 도면 '{g}' 를 지우고 이 파일만 남겼습니다", 'ok'))
+    model['files'] = [f['name'] for f in F]
+    model['name'] = f'도면에서 추출 ({len(F)}개 도면)'
+    out = {'model': clean(model), 'report': [dict(zip(('item', 'file', 'text', 'level'), r)) for r in rep], 'at': time.time(), 'by': by, 'files': len(F)}
+    tmp = lp + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(out, f, ensure_ascii=False)
+    os.replace(tmp, lp)
+    return out
+
+
+def auto_merge(sid):
+    if any(x.get('status') in ('queued', 'work') for x in all_meta(sid)):
+        return
+    do_merge(sid)
 
 
 # ------------------------------------------------------------------ HTTP
@@ -262,7 +339,8 @@ class H(BaseHTTPRequestHandler):
         for x in L:
             x['kindsKo'] = [KIND_KO.get(k, k) for k in x.get('kinds', [])]
             x['canDel'] = can_del(me, x)
-        return self.send(200, {'files': L, 'used': used_bytes(), 'max': MAX_TOTAL, 'site': sid})
+        lp = os.path.join(SITES, sid, 'last.json')
+        return self.send(200, {'files': L, 'used': used_bytes(), 'max': MAX_TOTAL, 'site': sid, 'modelAt': os.path.getmtime(lp) if os.path.exists(lp) else None})
 
     def POST_files(self, sid, me, m, q):
         b = self.body_json()
@@ -271,7 +349,9 @@ class H(BaseHTTPRequestHandler):
         ext = name.rsplit('.', 1)[-1].lower() if '.' in name else ''
         if ext not in ('dwg', 'dxf'):
             raise Bad(400, 'DWG 또는 DXF 파일만 불러올 수 있습니다.')
-        if size <= 0 or size > MAX_FILE:
+        if size <= 0:
+            raise Bad(400, '빈 파일이거나 파일을 읽을 수 없습니다.')
+        if size > MAX_FILE:
             raise Bad(400, f'파일 크기는 {MAX_FILE >> 20}MB까지입니다.')
         if used_bytes() + size * (7 if ext == 'dwg' else 1) > MAX_TOTAL:
             raise Bad(400, '서버 저장 공간이 모자랍니다. 안 쓰는 도면을 지워 주세요.')
@@ -312,16 +392,26 @@ class H(BaseHTTPRequestHandler):
     def POST_files_retry(self, sid, me, m, q):
         if m['status'] not in ('error', 'done'):
             raise Bad(409, '처리 중인 파일입니다.')
-        m = update(sid, m['id'], status='queued', stage='차례 기다림', progress=0, error='', manual=None)
+        m = update(sid, m['id'], status='queued', stage='차례 기다림', progress=0, error='')
         Q.put((sid, m['id']))
         return self.send(200, m)
 
     def DELETE_files(self, sid, me, m, q):
+        if m is None:   # 전체 삭제 (현장의 모든 도면)
+            L = all_meta(sid)
+            mine = [x for x in L if can_del(me, x)]
+            with LOCK:
+                for x in mine:
+                    shutil.rmtree(fdir(sid, x['id']), ignore_errors=True)
+            auto_merge(sid)
+            return self.send(200, {'ok': True, 'n': len(mine), 'left': len(L) - len(mine)})
         if not can_del(me, m):
             raise Bad(403, '올린 사람이나 현장 관리자만 지울 수 있습니다.')
         with LOCK:
             shutil.rmtree(fdir(sid, m['id']), ignore_errors=True)
+        auto_merge(sid)
         return self.send(200, {'ok': True, 'name': m['name']})
+
 
     def GET_files_dxf(self, sid, me, m, q):
         d = fdir(sid, m['id'])
@@ -385,20 +475,9 @@ class H(BaseHTTPRequestHandler):
 
     # ---- 추출
     def POST_extract(self, sid, me, m, q):
-        F = []
-        for x in all_meta(sid):
-            if x.get('status') != 'done':
-                continue
-            with open(os.path.join(fdir(sid, x['id']), 'res.json'), encoding='utf-8') as f:
-                F.append({'name': x['name'], 'res': json.load(f)})
-        if not F:
+        out = do_merge(sid, me['uname'])
+        if not out:
             raise Bad(400, '처리가 끝난 도면이 없습니다. 도면을 불러온 뒤 다시 눌러 주세요.')
-        model, rep = extract.merge(F)
-        model['files'] = [f['name'] for f in F]
-        model['name'] = '도면에서 추출 (' + ', '.join(f['name'] for f in F)[:120] + ')'
-        out = {'model': model, 'report': [dict(zip(('item', 'file', 'text', 'level'), r)) for r in rep], 'at': time.time(), 'by': me['uname']}
-        with open(os.path.join(SITES, sid, 'last.json'), 'w', encoding='utf-8') as f:
-            json.dump(out, f, ensure_ascii=False)
         return self.send(200, out)
 
     def GET_model(self, sid, me, m, q):
@@ -441,7 +520,9 @@ def main():
         print('옛 도면을 현장', LEGACY_SITE, '으로 옮김', flush=True)
     for sid in all_sites():
         for m in all_meta(sid):
-            if m['status'] in ('queued', 'work'):
+            if m['status'] == 'done' and m.get('ver', 0) < EXTRACT_VER:
+                update(sid, m['id'], status='queued', stage='새 규칙으로 다시 읽기 차례', progress=0); Q.put((sid, m['id']))
+            elif m['status'] in ('queued', 'work'):
                 update(sid, m['id'], status='queued', stage='차례 기다림', progress=0); Q.put((sid, m['id']))
             elif m['status'] == 'upload' and time.time() - m['created'] > 6 * 3600:
                 shutil.rmtree(fdir(sid, m['id']), ignore_errors=True)

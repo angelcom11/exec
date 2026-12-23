@@ -29,9 +29,11 @@ select,input[type=text],input[type=number]{height:32px;border:1px solid var(--li
 .hint{font-size:12px;color:var(--mut);margin:0;line-height:1.55}
 #msg{font-size:12.5px;line-height:1.55}#msg .e{color:var(--bad)}#msg .o{color:var(--ok)}
 main{position:relative;min-width:0;display:flex;flex-direction:column;gap:8px}
-.vbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px}
+.vbar{display:flex;gap:4px;flex-wrap:nowrap;align-items:center;overflow-x:auto;white-space:nowrap;scrollbar-width:thin;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px}
 .vbar .grp{display:inline-flex;gap:0}.vbar .grp .btn{border-radius:0;margin-left:-1px}.vbar .grp .btn:first-child{border-radius:7px 0 0 7px;margin-left:0}.vbar .grp .btn:last-child{border-radius:0 7px 7px 0}
-.vbar .lab{color:var(--mut);font-size:12.5px;margin:0 2px 0 6px}
+.vbar .lab{color:var(--mut);font-size:12px;margin:0 1px 0 4px;flex:none}
+.vbar>*{flex:none}.vbar .sep{width:1px;height:20px;background:var(--line);margin:0 2px}.vbar .btn{height:30px;padding:0 7px;font-size:12px}
+@media (max-width:1500px){.vbar .lab{display:none}.vbar .btn{padding:0 5px}}.vbar label.btn{gap:3px}.vbar input[type=text]{height:30px;font-size:12.5px}.vbar select{height:30px;font-size:12.5px}
 #view{position:relative;height:max(680px,calc(100vh - 120px));border-radius:10px;overflow:hidden;background:linear-gradient(#dfe9f5,#f6f8fb);border:1px solid var(--line)}
 #view canvas{display:block}
 .lbl{font-size:11px;color:#203040;background:rgba(255,255,255,.82);border:1px solid #c8d3e0;border-radius:4px;padding:1px 4px;white-space:nowrap;pointer-events:none}
@@ -74,6 +76,8 @@ table.sel tr[data-i]{cursor:pointer}table.sel tr[data-i]:hover td{background:#ee
 .who{font-size:12px;color:var(--mut);display:flex;gap:6px;align-items:center;flex-wrap:wrap}.who select{height:28px;max-width:220px}
 .kb{display:inline-block;padding:0 6px;border-radius:9px;background:#e8f0fe;color:#1a56c4;font-size:11px;font-weight:600}
 .rep td.l{white-space:normal}.rep .ok{color:#1e8a4c}.rep .warn{color:#b26a00}.rep .err{color:#c0392b}
+dialog.dlg{width:min(1100px,96vw);max-height:90vh;border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 20px 60px #0004}dialog.dlg::backdrop{background:#0006}
+.dlgH{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:-12px;background:#fff;padding:4px 0;z-index:2}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
 @media (max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}#view{height:460px}}
 @media (max-width:600px){.wrap,.out{padding-left:8px;padding-right:8px}header{padding:8px 10px}.tabs button{font-size:12px;padding:0 4px}#view{height:380px}.legend{font-size:10.5px;padding:4px 6px;line-height:1.5}}
@@ -92,9 +96,10 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
     <div class="row"><label class="f" style="flex:1;min-width:0"><span>자료</span><select id="dataSet" style="flex:1;min-width:0;width:100%"><option value="gtxb8">GTX-B 본선 실시8차 + 10차 2공구 (도면 006 · 024~071 · 10차 평면·종단)</option><option value="sample">가상 샘플 (2.2km)</option><option value="drw">도면에서 추출 (불러온 도면)</option><option value="mine">내 입력 (이 브라우저)</option></select></label></div>
     <div class="files">
       <div class="row"><b style="font-size:13.5px">📁 도면 파일</b><span class="sp" style="flex:1"></span>
-        <label class="btn pri" id="drwAdd" title="DWG·DXF 도면을 서버로 올립니다. DWG는 자동으로 DXF로 바꿉니다." hidden>📂 도면 불러오기<input type="file" id="drwFile" accept=".dwg,.dxf" multiple hidden></label></div>
+        <label class="btn pri" id="drwAdd" title="DWG·DXF 도면을 서버로 올립니다. DWG는 자동으로 DXF로 바꿉니다." hidden>📂 도면 불러오기<input type="file" id="drwFile" accept=".dwg,.dxf" multiple hidden></label><button class="btn" id="drwDelAll" hidden title="이 현장의 도면을 모두 지웁니다">🗑 전체 삭제</button></div>
       <div class="who" id="drwWho"></div>
       <div id="drwList"></div>
+      <div class="row"><button class="btn" id="repBtn" disabled title="도면에서 뽑은 내용과 대조 결과를 창으로 봅니다">📑 추출결과 보기</button><span class="hint" id="repHint"></span></div>
       <div id="pickBox" class="pickbox" hidden></div>
       <p class="hint" id="drwHint" style="margin:2px 0 0">선형개요도 · 종단면도 · 지보패턴개요도 · 평면도 · 작업구 일반도를 올리고 <b>📐 도면기준 선형 그리기</b>. 인식 못 한 도면은 <b>🧭 레이어 고르기</b>로 중심선을 직접 고릅니다.</p>
     </div>
@@ -140,22 +145,22 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
       </div>
     </section>
 
-    <div class="row"><button class="btn pri" id="apply">▶ 선형 그리기</button><button class="btn pri" id="drwApply" title="불러온 도면에서 평면선형·종단·지보패턴·부속·공구를 뽑아 입력칸에 넣고 그립니다">📐 도면기준 선형 그리기</button><button class="btn" id="loadSample">↺ 처음 값으로</button></div>
+    <p class="hint" id="inNote" hidden style="margin:0;color:#1a56c4">📐 지금 3D는 <b>올린 도면에서 뽑은 자료</b>로 그렸습니다 — 아래 입력칸(①~④)은 쓰지 않습니다. 입력칸으로 그리려면 ▶ 선형 그리기.</p>
+    <div class="row"><button class="btn pri" id="apply">▶ 선형 그리기</button><button class="btn pri" id="drwApply" title="불러온 도면에서 평면선형·종단·지보패턴·부속·공구·표준단면을 뽑아 바로 그립니다 (입력칸은 그대로)">📐 도면기준 선형 그리기</button><button class="btn" id="loadSample">↺ 처음 값으로</button></div>
     <div id="msg"></div>
   </aside>
 
   <main>
     <div class="vbar">
-      <span class="lab">보기</span>
       <span class="grp"><button class="btn on" data-cam="3d">🧊 3D</button><button class="btn" data-cam="top">🗺️ 평면</button><button class="btn" data-cam="side">📈 종단</button><button class="btn" data-cam="near" title="표준단면 카드의 측점 앞에서 터널 축 방향으로 봄 (높이 과장 ×1)">🔍 가까이</button></span>
-      <span class="lab">높이 과장</span>
+      <span class="lab">높이</span>
       <span class="grp"><button class="btn" data-ex="1">×1</button><button class="btn on" data-ex="5">×5</button><button class="btn" data-ex="10">×10</button></span>
-      <span class="lab">표시</span>
+      <span class="sep"></span>
       <label class="btn"><input type="checkbox" id="showLbl" checked> 측점</label>
       <label class="btn"><input type="checkbox" id="showGnd" checked> 지표면</label>
       <label class="btn"><input type="checkbox" id="colPat" checked> 지보패턴 색</label><label class="btn" title="보기 창 오른쪽 위 범례(지보패턴·시설 종류)"><input type="checkbox" id="showLeg" checked> 범례</label>
-      <span class="lab">바로 가기</span><select id="jump" style="max-width:190px"><option value="">전체</option></select>
-      <span class="lab">보기 구간</span><input type="text" id="vFrom" placeholder="처음" style="width:96px"><span>~</span><input type="text" id="vTo" placeholder="끝" style="width:96px"><button class="btn" id="vApply">적용</button>
+      <span class="sep"></span><select id="jump" title="바로 가기" style="max-width:118px"><option value="">전체</option></select>
+      <span class="lab">구간</span><input type="text" id="vFrom" placeholder="처음" style="width:70px"><span>~</span><input type="text" id="vTo" placeholder="끝" style="width:70px"><button class="btn" id="vApply">적용</button>
     </div>
     <div id="view">
       <div class="legend" id="legend"><div><i style="background:#9fb7d6"></i>계획 터널</div><div><i style="background:#e8742c"></i>굴착 완료</div><div><i style="background:#d32f2f;height:3px"></i>중심선</div><div><i style="background:#6b9e5a"></i>지표면(GL)</div><div><i style="background:#f0a020"></i>수직구·환기구</div></div>
@@ -165,7 +170,6 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
 </div>
 
 <div class="out">
-  <div class="card" id="repCard" hidden><h2>📑 도면 추출 결과 <span class="hint" id="repAt"></span><span class="sp"></span><span class="hint">입력칸(①~④)에 넣었습니다 — 고친 뒤 ▶ 선형 그리기로 다시 그릴 수 있습니다</span></h2><div class="tw" style="max-height:none"><table id="repTbl" class="rep"></table></div></div>
   <div class="card"><h2>📋 선형 자료 <span class="grp dtabs"><button class="btn on" data-d="ip">📐 평면선형</button><button class="btn" data-d="vip">📈 종단선형</button><button class="btn" data-d="acc">🏗️ 부속</button><button class="btn" data-d="zone">🗂️ 공구 · 도면</button></span>
     <button class="btn" id="selClr" hidden>✖ 선택 해제</button><span class="sp"></span><span class="hint" id="sum"></span></h2>
     <p class="hint" style="margin:0 0 6px">줄을 누르면 위 3D 화면에 그 곡선·종단곡선·부속을 표시하고 그 구간으로 옮겨 갑니다.</p>
@@ -203,7 +207,7 @@ function getIn() { return { mode: $('pMode').value, sta0: $('sta0').value, plan:
 function setIn(d) { $('pMode').value = d.mode; $('sta0').value = d.sta0; $('pTxt').value = d.plan; $('vTxt').value = d.prof; $('aTxt').value = d.acc; $('dTxt').value = d.dig || ''; $('tTxt').value = d.pat || ''; $('yTxt').value = d.stype || ''; $('zTxt').value = d.zone || ''; $('sKind').value = d.sec.kind; $('sW').value = d.sec.W; $('sH').value = d.sec.H; $('sBase').value = d.sec.base || 0; }
 let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
 async function loadSet(set) {
-  if (set === 'drw') { try { const j = await API('/model'); setIn(j.model); showReport(j); } catch (e) { $('dataSet').value = 'gtxb8'; localStorage.setItem(KEY + '.set', 'gtxb8'); return loadSet('gtxb8'); } }
+  if (set === 'drw') { try { DRW = await API('/model'); } catch (e) { DRW = null; $('dataSet').value = 'gtxb8'; localStorage.setItem(KEY + '.set', 'gtxb8'); return loadSet('gtxb8'); } }
   else if (set === 'gtxb8') { const r = await fetch('/static/tunnel/gtxb8.json?v=4'); setIn(await r.json()); }
   else if (set === 'sample') setIn(A.SAMPLE);
   else if (saved && saved.plan) setIn(saved);
@@ -220,20 +224,42 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
 $('pMode').onchange = () => { if ($('pMode').value === 'pts' && /^\s*(#.*\n)?\s*BP/i.test($('pTxt').value)) $('pTxt').value = '# STA, X(북), Y(동)\n' + rows.map(r => [A.fmtSta(r.s), r.N.toFixed(3), r.E.toFixed(3)].join(', ')).filter((_, i) => i % 5 === 0 || i === rows.length - 1).join('\n'); };
 
 /* ---------- 표준단면 (073~080 표준단면도 · 081~084 표준지보패턴표) ---------- */
-let STD = null; const stdCache = new Map();
-async function loadStd() { if (!STD) { const r = await fetch('/static/tunnel/std_gtxb.json?v=1'); STD = await r.json(); } return STD; }
+let STD = null, STD0 = null; const stdCache = new Map();   // STD0 = 앱 기본 표(std_gtxb.json), 도면에서 뽑은 표준단면이 있으면 그것(STD.sheets)
+async function loadStd(ds) { if (!STD0) { const r = await fetch('/static/tunnel/std_gtxb.json?v=1'); STD0 = await r.json(); }
+  const nx = ds && ds.sheets && Object.values(ds.sheets).some(v => v.gen || v.inv) ? ds : STD0, sp = ds && ds.sheets ? ds : null;
+  if (nx !== STD || sp !== DSPEC) { STD = nx; DSPEC = sp; stdCache.clear(); } return STD; }
+let DSPEC = null;   // 도면에서 뽑은 지보패턴표 (표준단면도 없이 지보패턴표만 올렸을 때)
+function drwSpec(stype, pat) { if (!DSPEC) return null; const SH = DSPEC.sheets, m = (stype || '').match(/(일반|도심)\s*(직선|곡선)\s*(4\.\d)/), want = m ? `${m[1]} ${m[2]} ${m[3]}` : '', zone = /일반/.test(stype) ? '일반' : '도심';
+  const has = n => SH[n] && SH[n].spec && SH[n].spec[pat]; const n = has(want) ? want : Object.keys(SH).filter(k => k.startsWith(zone)).find(has) || Object.keys(SH).find(has); return n ? { sp: SH[n].spec[pat], n } : null; }
 const area = P => { let a = 0; for (let i = 0; i < P.length; i++) { const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length]; a += x1 * y2 - x2 * y1; } return Math.abs(a) / 2; };
 // 스프링라인 중심에서 바깥(+)/안(−)으로 d만큼 옮김. 일반단면(평평한 바닥)은 바닥 높이 고정
 function offsetShape(P, d, keepBottom) { const sl = STD.sl, ymin = Math.min(...P.map(p => p[1]));
   return P.map(([x, y]) => { const dx = x, dy = y - sl, r = Math.hypot(dx, dy) || 1; let nx = x + dx / r * d, ny = y + dy / r * d;
     if (keepBottom && (y <= ymin + 1e-6 || ny < ymin)) { ny = ymin; if (y <= ymin + 1e-6) nx = x; } return [nx, ny]; }); }
+function stdSheet(stype, pat) {
+  const SH = STD.sheets, names = Object.keys(SH).filter(n => SH[n].gen || SH[n].inv), zone = /일반/.test(stype) ? '일반' : '도심';
+  const m = (stype || '').match(/(일반|도심)\s*(직선|곡선)\s*(4\.\d)/), want = m ? `${m[1]} ${m[2]} ${m[3]}` : '';
+  const name = names.includes(want) ? want : names.find(n => n === zone + ' 직선 4.4') || names.find(n => n.startsWith(zone)) || names[0], sh = SH[name];
+  const same = names.filter(n => n.startsWith(zone));
+  const known = sh.T && sh.T[pat] || (same.map(n => SH[n].T && SH[n].T[pat]).find(Boolean));
+  const inv = !(sh.genPats || []).includes(pat), shp = inv ? (sh.inv || sh.gen) : (sh.gen || sh.inv);
+  const [T, ts] = known || (inv ? [400, 200] : [300, 80]);
+  const ex = offsetShape(shp.ex, (T + ts) / 1000 - shp.base, !inv), sc = offsetShape(ex, -ts / 1000, !inv);
+  const specIn = n => SH[n] && SH[n].spec && SH[n].spec[pat];
+  const spName = specIn(want) ? want : specIn(name) ? name : [...same, ...Object.keys(SH)].find(specIn);
+  const why = !known ? `'${pat}'는 ${name} 치수표에 없어 ${inv ? '인버트' : '일반'}단면(T ${T}, ts ${ts})으로 근사` : name !== want ? `'${stype}' 구간은 올린 표준단면도에 없어 ${name} 장으로 근사` : '';
+  return { key: name + (inv ? '_inv' : '_gen'), zone, inv, T, ts, ex, sc, inner: shp.in, area: area(ex), exact: !!known && name === want, sheet: name, sub: shp.sub,
+    spec: spName ? SH[spName].spec[pat] : null, specSheet: spName, why: why + (spName && spName !== want && want ? ` · 지보패턴표는 ${spName} 값` : ''), src: '도면' };
+}
 function stdSection(stype, pat) {
   const k = stype + '|' + pat; if (stdCache.has(k)) return stdCache.get(k);
+  if (STD.sheets) { const r = stdSheet(stype, pat); stdCache.set(k, r); return r; }
   const zone = /일반/.test(stype) ? '일반' : '도심', known = STD.T[zone][pat], inv = !STD.gen[zone].includes(pat);
   const key = zone + (inv ? '_inv' : '_gen'), sh = STD.shapes[key], [T, ts] = known || (inv ? [400, 200] : [300, 80]);
   const ex = offsetShape(sh.ex, (T + ts) / 1000 - sh.base, !inv), sc = offsetShape(ex, -ts / 1000, !inv);
   const exact = !!known && /^(도심|일반) /.test(stype);
-  const r = { key, zone, inv, T, ts, ex, sc, inner: sh.in, area: area(ex), exact, sheet: sh.sheet, sub: sh.sub, spec: STD.spec[pat] || null,
+  const ds = drwSpec(stype, pat);
+  const r = { key, zone, inv, T, ts, ex, sc, inner: sh.in, area: area(ex), exact, sheet: sh.sheet, sub: sh.sub, spec: ds ? ds.sp : STD.spec[pat] || null, specSrc: ds ? ds.n : '',
     why: !known ? `'${pat}'는 표준지보패턴표에 없어 ${inv ? '인버트' : '일반'}단면(T ${T}, ts ${ts})으로 근사` : !/^(도심|일반) /.test(stype) ? `'${stype}' 구간은 표준단면도에 없어 ${zone} ${inv ? '인버트' : '일반'}단면으로 근사` : '' };
   stdCache.set(k, r); return r;
 }
@@ -286,7 +312,8 @@ function tubeGeo(samples, shapeOf, a, b, grow = 0, colorOf = null, vc = 0) {
 
 /* ---------- 계산 + 그리기 ---------- */
 async function build() {
-  const d = getIn(), msg = [];
+  const fromDrw = $('dataSet').value === 'drw' && DRW, d = fromDrw ? DRW.model : getIn(), msg = [];
+  $('inNote').hidden = !fromDrw;
   if ($('dataSet').value === 'mine') { localStorage.setItem(KEY, JSON.stringify(d)); saved = d; }
   const sta0 = A.parseSta(d.sta0);
   const plan = A.buildPlan(d.mode, A.parseTable(d.plan), isFinite(sta0) ? sta0 : 0);
@@ -295,7 +322,7 @@ async function build() {
   if (!plan.els || !prof.V) { $('msg').innerHTML = msg.join(''); return; }
   if (prof.V[0].s > plan.s0 + 1e-6 || prof.V[prof.V.length - 1].s < plan.s1 - 1e-6) msg.push(`<div class="e">⚠️ 종단 표(${A.fmtSta(prof.V[0].s, 0)}~${A.fmtSta(prof.V[prof.V.length - 1].s, 0)})가 평면 선형(${A.fmtSta(plan.s0, 0)}~${A.fmtSta(plan.s1, 0)})을 다 덮지 못해 끝 경사로 늘려 계산했습니다.</div>`);
   const isStd = d.sec.kind === 'std';
-  if (isStd) await loadStd();
+  if (isStd) await loadStd(d.std);
   const W = isStd ? 11.34 : d.sec.W > 0 ? d.sec.W : 10, H = isStd ? 7.97 : d.sec.H > 0 ? d.sec.H : 8, base = d.sec.base || 0;
   const HH = d.sec.kind === 'circle' ? W : H;
   const shape = isStd ? null : A.sectionShape(d.sec.kind, W, HH), vc = isStd ? STD.sl : HH / 2;
@@ -612,9 +639,9 @@ function drawSection(sta) {
     `<div class="legend" style="position:static;margin-top:6px;display:flex;gap:12px;flex-wrap:wrap"><div><i style="background:#c9d7a6;border:1px solid #5d7a2a"></i>숏크리트 (굴착선)</div><div><i style="background:#d9dde3"></i>콘크리트 라이닝</div><div><i style="background:#fff;border:1px solid #2f4f7f"></i>내공</div>${bolt ? '<div><i style="background:#b23c17;height:3px"></i>록볼트</div>' : ''}${sp && sp[6] !== '-' ? '<div><i style="background:#6a1b9a;height:3px"></i>강지보재</div>' : ''}</div>`;
   const row = (k2, v) => `<tr><th style="text-align:left;position:static">${k2}</th><td class="l">${v}</td></tr>`;
   $('secTbl').innerHTML = row('측점', A.fmtSta(sta, 1)) + row('지보패턴', `<b style="color:${patColor(q.pat)}">${esc(q.pat || '-')}</b>`) + row('적용단면 (지보패턴개요도)', esc(q.st || '-')) +
-    row('표준단면도', `${esc(S.sheet)} ${esc(S.sub)}`) + row('라이닝 T / 숏크리트 ts', `${S.T} / ${S.ts} mm`) + row('굴착 단면적 · 1m 굴착량', `${f3(S.area, 2)} m² · ${f3(S.area, 2)} m³`) +
+    row('표준단면도', `${esc(S.sheet)} ${esc(S.sub)} <span class="hint">${S.src === '도면' ? '· 올린 도면에서 읽음' : '· 앱 기본 표'}${S.specSrc ? ` · 지보패턴표는 올린 도면(${esc(S.specSrc)})` : ''}</span>`) + row('라이닝 T / 숏크리트 ts', `${S.T} / ${S.ts} mm`) + row('굴착 단면적 · 1m 굴착량', `${f3(S.area, 2)} m² · ${f3(S.area, 2)} m³`) +
     row('깊이 (GL − 계획고)', isFinite(q.GL) ? f3(q.GL - q.EL, 2) + ' m' : '-') +
-    (sp ? STD.specHead.map((h, i) => row(h, esc(sp[i]))).join('') : row('표준지보패턴표', '<span style="color:var(--mut)">이 패턴은 표에 없습니다</span>')) +
+    (sp ? STD.specHead.map((h, i) => sp[i] === undefined ? '' : row(h, esc(sp[i]))).join('') : row('표준지보패턴표', '<span style="color:var(--mut)">이 패턴은 표에 없습니다</span>')) +
     (S.why ? row('⚠️ 참고', esc(S.why)) : '');
 }
 $('secGo').onclick = () => { const v = A.parseSta($('secSta').value); if (isFinite(v) && M) { drawSection(Math.max(M.r0, Math.min(M.r1, v))); if (camMode === 'near') setCam('near'); } };
@@ -688,7 +715,7 @@ renderer.domElement.addEventListener('pointerup', e => {
 
 /* ---------- 도면 파일 (서버: DWG → DXF 변환 · 선형 추출) ---------- */
 const API = (u, o = {}, base = '/api/tunnel') => fetch(base + u, { ...o, headers: { 'X-Requested-With': 'fetch', ...(o.headers || {}) } }).then(async r => { const j = r.headers.get('content-type')?.includes('json') ? await r.json() : {}; if (!r.ok) throw Object.assign(new Error(j.error || r.status), { status: r.status, needSite: j.needSite }); return j; });
-let ME = null;   // 로그인한 사용자·현장 (없으면 도면 올리기 못 함)
+let ME = null, DRW = null, drwAt = null, drwInit = false, autoUse = false, autoWait = 0;   // DRW = 이 현장의 도면 추출 결과 {model, report, at}   // 로그인한 사용자·현장 (없으면 도면 올리기 못 함)
 async function loadMe() {
   try { ME = await API('/me', {}, '/api'); } catch (e) { ME = null; }
   const w = $('drwWho');
@@ -697,7 +724,7 @@ async function loadMe() {
   let siteHtml = esc(ME.site ? ME.site.name : '현장 없음');
   if (staff) { try { const j = await API('/admin/sites', {}, '/api'); siteHtml = `<select id="drwSite"><option value="">현장을 고르세요</option>${j.sites.filter(x => x.is_active).map(x => `<option value="${x.id}" ${ME.site && ME.site.id === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`; } catch (e) {} }
   w.innerHTML = `👤 ${esc(ME.user.displayName || ME.user.username)} · 현장 ${siteHtml}`;
-  const sel2 = $('drwSite'); if (sel2) sel2.onchange = async () => { if (!sel2.value) return; await API('/admin/select-site', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ siteId: +sel2.value }) }, '/api'); upl = {}; closePick(); await loadMe(); };
+  const sel2 = $('drwSite'); if (sel2) sel2.onchange = async () => { if (!sel2.value) return; await API('/admin/select-site', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ siteId: +sel2.value }) }, '/api'); upl = {}; closePick(); drwInit = false; drwAt = null; DRW = null; await loadMe(); };
   $('drwAdd').hidden = !ME.site;
   loadFiles();
 }
@@ -710,7 +737,7 @@ function renderFiles() {
     const u = upl[f.id], st = u && f.status !== 'queued' && f.status !== 'work' && f.status !== 'done' && f.status !== 'error' ? u : null;
     const pct = st ? st.pct : f.status === 'upload' ? (f.progress || 0) : f.progress || 0;
     const stage = st ? `올리는 중 ${pct.toFixed(0)}% · ${MB(st.sent)} / ${MB(f.size)}${st.speed ? ` · ${MB(st.speed)}/초` : ''}` :
-      f.status === 'done' ? `✅ 완료${f.convSec ? ` · DWG→DXF ${f.convSec}초 (${MB(f.dxfSize)})` : ''}${f.readSec ? ` · 읽기 ${f.readSec}초` : ''}` :
+      f.status === 'done' ? `${(f.dupRemoved || []).length ? `♻️ 중복 ${f.dupRemoved.length}개 지움 · ` : ''}✅ 완료${f.convSec ? ` · DWG→DXF ${f.convSec}초 (${MB(f.dxfSize)})` : ''}${f.readSec ? ` · 읽기 ${f.readSec}초` : ''}` :
       f.status === 'error' ? `⚠️ ${esc(f.error || '오류')}` : `${esc(f.stage || '')} ${f.status === 'work' || f.status === 'queued' ? (f.progress || 0).toFixed(0) + '%' : ''}${f.detail ? ' · ' + esc(f.detail) : ''}`;
     const kinds = (f.kindsKo || []).map(k => `<span class="kb">${esc(k)}${k === '평면선형' && f.manual ? ' (직접 고름)' : ''}</span>`).join('') || (f.status === 'done' ? '<span class="kb" style="background:#fdeceb;color:#c0392b">인식 못 함</span>' : '');
     return `<div class="fi ${f.status === 'done' ? 'done' : f.status === 'error' ? 'err' : ''}" title="${esc((f.log || []).join('\n'))}">
@@ -723,7 +750,19 @@ function renderFiles() {
 async function loadFiles() {
   if (!ME || !ME.site) { FL = []; $('drwList').innerHTML = ME ? '<p class="hint" style="margin:0">현장을 고르면 그 현장의 도면 목록이 나옵니다.</p>' : ''; $('drwApply').disabled = true; return; }
   try { const j = await API('/files'); FL = j.files; renderFiles(); $('drwHint').dataset.err = '';
-    const busy = FL.some(f => ['queued', 'work'].includes(f.status)) || Object.keys(upl).length;
+    $('drwDelAll').hidden = !FL.length;
+    if (!drwInit && j.modelAt === drwAt) drwInit = true;
+    if (j.modelAt !== drwAt) {   // 도면이 추가·삭제돼 서버가 다시 뽑음
+      const first = !drwInit; drwInit = true; drwAt = j.modelAt;
+      if (!j.modelAt) { DRW = null; $('repBtn').disabled = true; $('repHint').textContent = ''; if ($('dataSet').value === 'drw') { await loadSet('gtxb8'); build(); } }
+      else { try { DRW = await API('/model'); $('repBtn').disabled = false;
+        $('repHint').textContent = `${new Date(DRW.at * 1000).toLocaleTimeString('ko-KR')} 추출 · ${DRW.files}개 도면`;
+        if (!first && (autoUse || $('dataSet').value === 'drw')) { autoUse = false; autoWait = 0; await useDrw(); $('msg').innerHTML = `<div class="o">📐 도면이 바뀌어 정보를 다시 읽고 3D에 적용했습니다 (${DRW.files}개 도면). <a href="#" id="msgRep">추출결과 보기</a></div>`; $('msgRep').onclick = e => { e.preventDefault(); showReport(DRW); }; } } catch (e) {} }
+    }
+    // 처리가 끝난 뒤 서버가 자동 추출(last.json)을 쓰기까지 조금 더 기다림
+    const lastDone = Math.max(0, ...FL.filter(f => f.status === 'done').map(f => f.created));
+    const waitModel = autoUse && FL.some(f => f.status === 'done') && !(j.modelAt && j.modelAt >= lastDone) && (autoWait = (autoWait || 0) + 1) < 40;
+    const busy = FL.some(f => ['queued', 'work'].includes(f.status)) || Object.keys(upl).length || waitModel;
     clearTimeout(pollT); if (busy) pollT = setTimeout(loadFiles, 1000);
   } catch (e) { FL = []; $('drwList').innerHTML = `<p class="hint" style="margin:0;color:#c0392b">⚠️ ${e.status === 409 ? '현장을 먼저 고르세요.' : e.status === 401 ? '로그인이 필요합니다.' : '도면 목록을 못 불러왔습니다 (' + esc(e.message) + ')'}</p>`; $('drwApply').disabled = true; }
 }
@@ -743,7 +782,7 @@ async function uploadOne(file) {
     if (!upl[m.id]) return;   // 올리는 중 삭제
   }
   await API(`/files/${m.id}/done`, { method: 'POST' });
-  delete upl[m.id];
+  delete upl[m.id]; autoUse = true;
 }
 $('drwFile').onchange = async e => {
   const fs = [...e.target.files]; e.target.value = '';
@@ -797,22 +836,38 @@ function drawPick() {
     g += `<circle cx="${((a[0] - x0) * k).toFixed(1)}" cy="${((y1 - a[1]) * k).toFixed(1)}" r="9" fill="#1565c0"/><text x="${((a[0] - x0) * k + 12).toFixed(1)}" y="${((y1 - a[1]) * k + 6).toFixed(1)}" font-size="26" fill="#1565c0" font-weight="700">시점</text>`; }
   $('pkSvg').setAttribute('viewBox', `-30 -30 ${(w * k + 60).toFixed(0)} ${(h * k + 60).toFixed(0)}`); $('pkSvg').innerHTML = g;
 }
+$('repBtn').onclick = () => DRW ? showReport(DRW) : null;
+$('repX').onclick = () => $('repDlg').close();
+$('repDlg').addEventListener('click', e => { if (e.target === $('repDlg')) $('repDlg').close(); });
+$('repUse').onclick = async () => { $('repDlg').close(); await useDrw(); };
+$('drwDelAll').onclick = async () => {
+  const n = FL.filter(f => f.canDel !== false).length; if (!n) return alert('지울 수 있는 도면이 없습니다.');
+  if (!confirm(`이 현장(${ME && ME.site ? ME.site.name : ''})의 도면 ${n}개를 모두 지울까요?\n추출 결과도 함께 지워집니다.`)) return;
+  upl = {}; closePick();
+  try { const r = await API('/files', { method: 'DELETE' }); if (r.left) alert(`${r.n}개를 지웠습니다. 다른 사람이 올린 ${r.left}개는 권한이 없어 남겼습니다.`); } catch (e) { alert(e.message); }
+  await loadFiles();
+};
 function showReport(j) {
-  $('repCard').hidden = false; $('repAt').textContent = j.at ? new Date(j.at * 1000).toLocaleString('ko-KR') : '';
+  $('repDlg').showModal(); $('repAt').textContent = j.at ? `${new Date(j.at * 1000).toLocaleString('ko-KR')} · ${j.files || ''}개 도면 · ${j.by === '자동' ? '도면이 바뀔 때 자동 추출' : esc(j.by || '')}` : '';
+  const m = j.model, cnt = t => (t || '').split('\n').filter(l => l.trim() && !l.startsWith('#')).length, sh = m.std ? Object.keys(m.std.sheets) : [];
+  $('repSum').innerHTML = [['평면선형', cnt(m.plan) + '줄'], ['종단', cnt(m.prof) + '줄'], ['부속', cnt(m.acc) + '곳'], ['지보패턴', cnt(m.pat) + '구간'], ['적용단면', cnt(m.stype) + '구간'], ['공구·도엽', cnt(m.zone) + '줄'], ['표준단면 장', sh.length ? sh.length + '장' : '없음 (앱 기본 표)']]
+    .map(([k, v]) => `<span class="kb" style="font-size:12px!important;padding:2px 8px">${k} ${v}</span>`).join(' ');
+  $('repStd').innerHTML = sh.length ? '<tr><th>표준단면 장</th><th>일반단면</th><th>인버트</th><th>일반단면 패턴</th><th>치수표</th><th>지보패턴표</th></tr>' + sh.map(n => { const v = m.std.sheets[n];
+    return `<tr><td class="l">${esc(n)}</td><td>${v.gen ? '✅' : '—'}</td><td>${v.inv ? '✅' : '—'}</td><td class="l">${esc((v.genPats || []).join(', '))}</td><td>${v.T ? Object.keys(v.T).length : 0}</td><td>${v.spec ? Object.keys(v.spec).length + '패턴' : '—'}</td></tr>`; }).join('') : '';
   const ic = { ok: '✅', warn: '⚠️', err: '❌' };
   $('repTbl').innerHTML = '<tr><th>항목</th><th>도면</th><th>결과</th></tr>' + j.report.map(r => `<tr><td class="l ${r.level}">${ic[r.level] || ''} ${esc(r.item)}</td><td class="l" style="max-width:340px;white-space:normal">${esc(r.file)}</td><td class="l">${esc(r.text)}</td></tr>`).join('');
 }
+$('apply').addEventListener('click', () => { if ($('dataSet').value === 'drw') { $('dataSet').value = 'mine'; localStorage.setItem(KEY + '.set', 'mine'); } }, true);
 $('drwApply').onclick = async () => {
   const b = $('drwApply'), t = b.textContent; b.disabled = true; b.textContent = '⏳ 추출 중…';
-  try {
-    const j = await API('/extract', { method: 'POST' });
-    setIn(j.model); $('dataSet').value = 'drw'; localStorage.setItem(KEY + '.set', 'drw');
-    sel = null; $('vFrom').value = ''; $('vTo').value = ''; camMode = '3d';
-    await build(); showReport(j);
-    $('repCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  } catch (e) { $('msg').innerHTML = `<div class="e">⚠️ ${esc(e.message)}</div>`; }
-  b.textContent = t; b.disabled = false;
+  try { DRW = await API('/extract', { method: 'POST' }); drwAt = DRW.at; await useDrw(); }
+  catch (e) { $('msg').innerHTML = `<div class="e">⚠️ ${esc(e.message)}</div>`; }
+  b.textContent = t; b.disabled = !FL.some(f => f.status === 'done');
 };
+async function useDrw() {
+  $('dataSet').value = 'drw'; localStorage.setItem(KEY + '.set', 'drw');
+  sel = null; $('vFrom').value = ''; $('vTo').value = ''; camMode = '3d'; await build(); $('repBtn').disabled = false;
+}
 loadMe();
 /* ---------- 버튼 ---------- */
 // 점검·나중 통합용: 측점 → 화면 좌표
@@ -836,5 +891,9 @@ $('dxfSample').onclick = () => {
 
 loadSet(localStorage.getItem(KEY + '.set') || 'gtxb8').then(build);
 </script>
+<dialog id="repDlg" class="dlg"><div class="dlgH"><b>📑 도면 추출 결과</b><span class="hint" id="repAt"></span><span style="flex:1"></span><button class="btn" id="repUse">📐 이 결과로 그리기</button><button class="btn" id="repX">✖ 닫기</button></div>
+  <div id="repSum" style="margin:6px 0;display:flex;gap:4px;flex-wrap:wrap"></div>
+  <div class="tw" style="max-height:none"><table id="repTbl" class="rep"></table></div>
+  <div class="tw" style="max-height:none;margin-top:8px"><table id="repStd"></table></div></dialog>
 </body>
 </html>

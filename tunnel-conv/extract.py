@@ -307,7 +307,7 @@ def _offset(xs, step=20):
     return o
 
 
-def extract_profile(doc, T, log):
+def extract_profile(doc, T, log, glines=None):
     ELl = [t for t in T if '계획고' in t[0] and num(t[3]) is not None]
     GLl = [t for t in T if '지반고' in t[0] and num(t[3]) is not None]
     if len(ELl) < 5:
@@ -335,6 +335,23 @@ def extract_profile(doc, T, log):
             out[k] = v[0]
         return out
     el, gl = table(EL), table(GL)
+    # 절성고(절토고) 줄 · 평면선형 줄(SP=·PC=·R= …) · 수직 그리드 간격 (종단면도 가로 = 측점 m)
+    extra = {}
+    CUl = [t for t in T if re.search(r'절토고|절성고', t[0]) and num(t[3]) is not None]
+    if len(CUl) >= 5:
+        CU, _ = main_row(CUl); extra['절성고'] = {str(k): v for k, v in table(CU).items()}
+    LNl = [t for t in T if '평면선형' in t[0] and re.match(r'\s*(SP|PC|CP|PS|BC|EC|BP|EP|IP|R|A|L|CL|TL)\s*[=.]', t[3])]
+    if LNl:
+        ln = []
+        for lay, x, y, t, r in LNl:
+            m = re.match(r'\s*(SP|PC|CP|PS|BC|EC|BP|EP)\s*=\s*(.+)', t); sk = parse_km(m[2]) if m else None
+            ln.append([round(sk if sk is not None else x - off, 2), t.strip()])
+        extra['선형'] = sorted({(a, b) for a, b in ln})
+    grid = None
+    if glines:
+        xs = sorted({round(x, 2) for x, ya, yb in glines})
+        dd = [round(b - a, 2) for a, b in zip(xs, xs[1:]) if b - a > 0.5]
+        if len(dd) >= 3: grid = {'dx': collections.Counter(dd).most_common(1)[0][0]}
     # VIP: RailVip 레이어의 90° 숫자 글자(계획고)
     C = []
     for lay, x, y, t, r in T:
@@ -405,7 +422,10 @@ def extract_profile(doc, T, log):
     lines += [f'{fmt_sta(s)}, {v:.3f}, {Ls[i]:g},' for i, (s, v) in enumerate(VS)]
     lines += [f'{fmt_sta(s)}, , , {gl[s]:.2f}' for s in sorted(gl)]
     log(f"종단: 계획고 {len(S)}점 ({fmt_sta(s0, 0)}~{fmt_sta(s1, 0)}) · VIP {len(VS)}개 · Rv {Rv:,} · 표와 최대 차 {max(dev):.3f}m")
-    return dict(prof='\n'.join(lines), s0=s0, s1=s1, vip=len(VS), Rv=Rv, maxdev=max(dev), n=len(S), el=el, gl=gl, V=VS, notes=notes, rows=nEL)
+    out = dict(prof='\n'.join(lines), s0=s0, s1=s1, vip=len(VS), Rv=Rv, maxdev=max(dev), n=len(S), el=el, gl=gl, V=VS, notes=notes, rows=nEL)
+    if extra: out['extra'] = extra; log('종단 표 줄: ' + ', '.join(f'{k} {len(v)}' for k, v in extra.items()))
+    if grid: out['grid'] = grid
+    return out
 
 
 # ------------------------------------------------------------------ 종단 표 (레이어 이름 대신 줄 머리 글자 '측 점'·'지 반 고'·'계 획 고')
@@ -427,10 +447,37 @@ def _profile_rows(T):
     return out
 
 
-def extract_profile_table(T, log):
+ROW_NAMES = {'측점': '측점', '지반고': '지반고', '계획고': '계획고', '절성고': '절성고', '절토고': '절성고', '성토고': '성토고', '선형': '선형', '평면선형': '선형', '토피': '토피', '구배': '경사', '경사': '경사'}
+
+
+def profile_legend(T):
+    """종단 표 줄 머리(범례표: 선형·지반고·계획고·절성고·측점 …) — 같은 x 열에 3개 이상 모인 묶음 중 종류가 가장 많은 것, 위→아래 순서"""
+    nm = lambda t: re.sub(r'\s+', '', t)
+    H = [(x, y, ROW_NAMES[nm(t)]) for lay, x, y, t, r in T if nm(t) in ROW_NAMES and len(t) < 16]
+    best = []
+    for x, y, k in H:
+        g = [h for h in H if abs(h[0] - x) < 8 and abs(h[1] - y) < 160]
+        names = []
+        for h in sorted(g, key=lambda h: -h[1]):
+            if h[2] not in names: names.append(h[2])
+        if len(names) >= 3 and (len(names) > len(best) or len(names) == len(best) and '선형' in names and '선형' not in best):
+            best = names
+    return best
+
+
+def _vgrid(T_lines, x0, x1, y0, y1):
+    """수직 그리드 선(CR-GRID-VERT·수직그리드)의 x 간격 (표 가로 범위 안)"""
+    xs = sorted({round(x, 2) for x, ya, yb in T_lines if x0 - 1 <= x <= x1 + 1 and min(ya, yb) < y1 + 400 and max(ya, yb) > y0 - 50})
+    d = [round(b - a, 2) for a, b in zip(xs, xs[1:]) if b - a > 0.5]
+    return statistics.median(d) if len(d) >= 3 else None
+
+
+def extract_profile_table(T, log, glines=None):
     """'측 점 / 지 반 고 / 계 획 고' 줄로 된 종단 표 (경사갱 갱구부 계획도 등) — 가장 점이 많은 표.
-    VIP = 경사가 바뀌는 표 점 (종단곡선 L 0, 표 점을 그대로 지남)"""
+    VIP = 경사가 바뀌는 표 점 (종단곡선 L 0, 표 점을 그대로 지남). 다른 표의 지반고는 빈 측점만 채움(갱구 밖 지형 등).
+    절성고·선형 줄이 있으면 그 값도, 수직 그리드가 있으면 간격(측점 m)도"""
     best = None
+    tables = []
     PR = _profile_rows(T)
     for ys, yg, ye, hx in PR:
         gap = min(d for d in (abs(ye - ys), abs(ye - yg) if yg else 1e9, abs(yg - ys) if yg else 1e9) if d > 0)
@@ -460,11 +507,35 @@ def extract_profile_table(T, log):
             if c and abs(c[0] - x) < step * 0.4: el[round(s, 2)] = c[1]
             c = min(gl_r, key=lambda q: abs(q[0] - x), default=None)
             if c and abs(c[0] - x) < step * 0.4: gl[round(s, 2)] = c[1]
+        # 같은 표의 절성고·선형 줄 (줄 머리가 같은 열에 있을 때)
+        extra = {}
+        lo_y, hi_y = min(v for v in (ys, yg, ye) if v is not None), max(v for v in (ys, yg, ye) if v is not None)
+        nm = lambda t: re.sub(r'\s+', '', t)
+        for lay, x, y, t, r in T:
+            k = ROW_NAMES.get(nm(t))
+            if k in ('절성고', '성토고', '선형') and abs(x - hx) < 60 and lo_y - gap * 3 < y < hi_y + gap * 3:
+                rr = row(y)
+                if k == '선형':
+                    extra[k] = [[round(sta[0][1] + (xx - sta[0][0]) * ((sta[-1][1] - sta[0][1]) / max(1e-9, sta[-1][0] - sta[0][0])), 2), tt] for xx, tt in rr if tt.strip()]
+                else:
+                    vals = {}
+                    for xx, s0 in sta:
+                        c = min(((x2, num(t2)) for x2, t2 in rr if num(t2) is not None), key=lambda q: abs(q[0] - xx), default=None)
+                        if c and abs(c[0] - xx) < step * 0.4: vals[str(round(s0, 2))] = c[1]
+                    extra[k] = vals
+        tables.append(dict(el=el, gl=gl, extra=extra, x0=sta[0][0], x1=sta[-1][0], y0=lo_y, y1=hi_y, s0=sta[0][1], s1=sta[-1][1]))
         if len(el) >= 5 and (best is None or len(el) > len(best[0])):
-            best = (el, gl)
+            best = (el, gl, tables[-1])
     if not best:
         return None
-    el, gl = best
+    el, gl, bt = best
+    gl = dict(gl); add = 0
+    for tb in tables:   # 다른 표(같은 측점 체계)의 지반고로 빈 측점 채움
+        if tb is bt or not tb['gl']: continue
+        if not (bt['s0'] - 200 <= tb['s0'] <= bt['s1'] + 200): continue
+        for s, v in tb['gl'].items():
+            if s not in gl and all(abs(s - q) > 0.5 for q in gl): gl[s] = v; add += 1
+    if add: log(f"종단(표): 다른 종단 표의 지반고 {add}점을 더함")
     S = sorted(el)
     VS = [(S[0], el[S[0]])]
     for k in range(1, len(S) - 1):
@@ -475,7 +546,14 @@ def extract_profile_table(T, log):
     lines += [f'{fmt_sta(s)}, {v:.3f}, 0,' for s, v in VS]
     lines += [f'{fmt_sta(s)}, , , {gl[s]:.2f}' for s in sorted(gl)]
     log(f"종단(표): 계획고 {len(S)}점 ({fmt_sta(S[0], 0)}~{fmt_sta(S[-1], 0)}) · 경사 바뀜 {len(VS)}점")
-    return dict(prof='\n'.join(lines), s0=S[0], s1=S[-1], vip=len(VS), Rv=0, maxdev=0.0, n=len(S), el=el, gl=gl, V=VS, notes=[], rows=1)
+    out = dict(prof='\n'.join(lines), s0=S[0], s1=S[-1], vip=len(VS), Rv=0, maxdev=0.0, n=len(S), el=el, gl=gl, V=VS, notes=[], rows=1, tables=len(tables))
+    if bt['extra']: out['extra'] = bt['extra']
+    if glines:
+        dx = _vgrid(glines, bt['x0'], bt['x1'], bt['y0'], bt['y1'])
+        if dx:
+            scale = (bt['s1'] - bt['s0']) / max(1e-9, bt['x1'] - bt['x0'])
+            out['grid'] = {'dx': round(dx * scale, 3)}
+    return out
 
 
 # ------------------------------------------------------------------ 볼록(bulge) 폴리선 중심선 → IP 표 (원곡선만, 완화곡선 없음)
@@ -562,11 +640,77 @@ def _pick_short_plan(msp, T, L, want):
     return plan_from_bulge(use, L, want[0], f"종단 표 {fmt_sta(want[0], 0)}~{fmt_sta(want[1], 0)}과 길이가 같은 선 · 측점 글자 {max(fwd[1], rv[1])}개로 방향 확인")
 
 
+# ------------------------------------------------------------------ 다른 선형(상선·하선·다른 중심선) — 본선 말고 더 그릴 평면 선형
+LINE_RE = re.compile(r'상선|하선|중심|선형')
+
+
+def extract_lines(doc, log, main=None):
+    """레이어 이름에 상선·하선·중심·선형이 든 열린 폴리선(100m 이상). 본선(main = (레이어, 점))과 겹치는 선·다른 배치 사본(본선에서 50m 넘게 떨어짐)은 뺌.
+    같은 자리 선이 여러 판(실시P4·실시8차)이면 차수가 큰 것 하나. 측점은 비워 둠 → 앱이 본선에 가장 가까운 점의 측점으로 이어 붙임"""
+    from shapely.geometry import LineString, Point
+    msp = doc.modelspace(); C = []
+    for e in msp.query('LWPOLYLINE POLYLINE'):
+        L = e.dxf.layer
+        if not LINE_RE.search(L) or re.search(r'횡단|용지|GRID|그리드|도곽|TEXT|문자|치수|DIM', L, re.I) or getattr(e, 'closed', False): continue
+        try:
+            if e.dxftype() == 'LWPOLYLINE':
+                P = [(q[0], q[1], q[2]) for q in e.get_points('xyb')]
+                F = _flat(P, 2.0)[0] if any(abs(q[2]) > 1e-9 for q in P) else [(q[0], q[1]) for q in P]
+            else:
+                F = poly_pts(e)
+        except Exception:
+            continue
+        F = [q for i, q in enumerate(F) if i == 0 or math.dist(q, F[i - 1]) > 1e-6]
+        if len(F) < 6 or plen(F) < 100: continue   # 꼭짓점 몇 개짜리 긴 선 = 지시선·도엽 선
+        C.append((L, F, plen(F)))
+    if not C: return []
+    ML = LineString(main[1]) if main and len(main[1]) > 1 else None
+    def samp(F, n=40):
+        ch = [0.0]
+        for a, b in zip(F, F[1:]): ch.append(ch[-1] + math.dist(a, b))
+        out = []
+        for k in range(n + 1):
+            t = ch[-1] * k / n; j = min(range(len(ch) - 1), key=lambda j: abs(ch[j] - t) if ch[j] <= t <= ch[j + 1] else 1e18)
+            a, b = F[j], F[j + 1]; u = (t - ch[j]) / max(1e-9, ch[j + 1] - ch[j]); out.append((a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u))
+        return out
+    def over(F, G):   # F 점의 몇 %가 G 선 2m 안에 있나
+        S = samp(F); return sum(1 for q in S if G.distance(Point(q)) < 2.0) / len(S)
+    ver = lambda n: (int(m[1]) if (m := re.search(r'(\d+)\s*차', n)) else 0)
+    C.sort(key=lambda c: (ver(c[0]), c[2]), reverse=True)
+    keep = []
+    for L, F, ln in C:
+        G = LineString(F)
+        if ML is not None:
+            if ML.distance(G) > 50: continue          # 다른 배치 사본·다른 그림
+            if over(F, ML) > 0.6: continue            # 본선 그 자체(또는 옛 판)
+        if any(over(F, LineString(K[1])) > 0.6 for K in keep): continue
+        keep.append((L, F, ln))
+    out = []
+    for L, F, ln in keep[:8]:
+        if len(F) > 1500: F = [F[round(k * (len(F) - 1) / 1499)] for k in range(1500)]
+        name = re.sub(r'^\d{6}\s*', '', L).replace('__', ' ').replace('_', ' ').strip()
+        rows = ['# STA, X(북), Y(동) — 도면 선 \'' + L + '\' (측점은 비움 → 본선에 가장 가까운 점 측점부터)'] + [f', {y:.4f}, {x:.4f}' for x, y in F]
+        out.append(dict(name=name, layer=L, mode='pts', sta0='', plan='\n'.join(rows), length=round(ln, 3)))
+    if out: log('다른 선형: ' + ', '.join(f"{o['name']} {o['length']:,.0f}m" for o in out))
+    return out
+
+
 # ------------------------------------------------------------------ 용지도 (용지경계·임대용지 선)
+def _land_ents(msp):
+    for e in msp.query('LWPOLYLINE POLYLINE LINE INSERT'):
+        if e.dxftype() != 'INSERT':
+            yield e.dxf.layer, e; continue
+        if '용지' not in e.dxf.layer: continue
+        try:   # 블록(작업장용지 등)은 풀어서 선만
+            for v in e.virtual_entities():
+                if v.dxftype() in ('LWPOLYLINE', 'POLYLINE', 'LINE'): yield e.dxf.layer, v
+        except Exception:
+            continue
+
+
 def extract_land(doc, T, log):
     msp = doc.modelspace(); out = []; seen = set()
-    for e in msp.query('LWPOLYLINE POLYLINE LINE'):
-        L = e.dxf.layer
+    for L, e in _land_ents(msp):
         if '용지' not in L: continue
         P = poly_pts(e)
         if len(P) < 2 or plen(P) < 5: continue
@@ -883,13 +1027,25 @@ def extract_shaft(doc, T, log):
 def analyze(doc, log=print, name=''):
     kinds, T = classify(doc)
     res = {'kinds': kinds}
+    msp = doc.modelspace()
+    GL_ = []
+    for e in msp.query('LINE LWPOLYLINE POLYLINE'):   # 종단면도 수직 그리드 (세로선)
+        if not re.search(r'GRID.?VERT|VERT.?GRID|수직\s*그리드', e.dxf.layer, re.I): continue
+        P = poly_pts(e)
+        if len(P) == 2 and abs(P[0][0] - P[1][0]) < 1e-3: GL_.append((P[0][0], P[0][1], P[1][1]))
     if 'profile' in kinds:
-        p = extract_profile(doc, T, log) or extract_profile_table(T, log)
+        p = extract_profile(doc, T, log, GL_) or extract_profile_table(T, log, GL_)
         if p: res['profile'] = {k: v for k, v in p.items() if k not in ('el', 'gl')}; res['profile']['el'] = {str(k): v for k, v in p['el'].items()}; res['profile']['gl'] = {str(k): v for k, v in p['gl'].items()}
+        if p:
+            lg = profile_legend(T)
+            if lg: res['profile']['legend'] = lg; log('종단 범례표(줄 머리): ' + ' · '.join(lg))
+            if GL_ and 'grid' not in res['profile']: res['profile']['gridLines'] = len(GL_)
     if 'plan' in kinds:
         want = (res['profile']['s0'], res['profile']['s1']) if 'profile' in res and res['profile'].get('Rv') == 0 else None
         p = extract_plan(doc, T, log, want)
         if p: res['plan'] = {k: v for k, v in p.items() if k not in ('cl', 'cl_sta')}; res['_cl'] = (p['cl'], p['cl_sta'])
+    ln = extract_lines(doc, log, (res['plan']['layer'], res['_cl'][0]) if 'plan' in res else None)
+    if ln: res['lines'] = ln
     if 'land' in kinds:
         ld = extract_land(doc, T, log)
         if ld: res['land'] = ld
@@ -916,6 +1072,7 @@ def analyze(doc, log=print, name=''):
         if sp: res['spec'] = sp
         if not sc and not sp and not ps:
             log('표준단면도·지보패턴표로 보이지만 단면·표를 읽지 못했습니다')
+    if 'lines' in res and 'lines' not in kinds: kinds.append('lines')
     res['kinds'] = [k for k in kinds if k in res] + (['section'] if 'section' in res else []) + (['spec'] if 'spec' in res else []) + (['patsec'] if 'patsec' in res else [])
     res['kinds'] = [k for k in res['kinds'] if k != 'std']
     res.pop('_cl', None)
@@ -1037,25 +1194,54 @@ def merge(files):
     br = []
     for key, fs in G.items():
         o, r = _merge_one(fs)
-        rep += [(f'[{key}] ' + x[0],) + tuple(x[1:]) for x in r if x[0] not in ('표준단면 · 지보패턴', '용지도')]
+        skip = ('표준단면 · 지보패턴', '용지도', '다른 선형') + (() if o.get('plan') else ('평면선형', '종단선형'))   # 중심선 없는 갈래(횡갱 상세도 등)는 평면·종단 줄을 빼고 아래 한 줄만
+        rep += [(f'[{key}] ' + x[0],) + tuple(x[1:]) for x in r if x[0] not in skip]
         if not o.get('plan'):
             rep.append((f'[{key}] 평면선형', '-', '갈래 구간 중심선이 있는 도면이 없어 그리지 못했습니다', 'warn')); continue
-        br.append({k: o.get(k, '') for k in ('mode', 'sta0', 'plan', 'prof', 'pat', 'stype')} | {'name': key, 'kind': key, 'land': o.get('land')})
+        br.append({k: o.get(k, '') for k in ('mode', 'sta0', 'plan', 'prof', 'pat', 'stype')} | {'name': key, 'kind': key, 'land': o.get('land'), 'lines': o.get('lines'), 'profx': o.get('profx')})
     out['branches'] = br
     std, srep = merge_std(files)
     if std:
         out['std'] = std
         rep = [x for x in rep if x[0] != '표준단면 · 지보패턴'] + [x for x in srep if x[0] == '표준단면 · 지보패턴']
+    XL = list(out.get('lines') or []); seenL = {(l['layer'], round(l['length'])) for l in XL}
+    for b in br:
+        for l in b.pop('lines', None) or []:
+            if (l['layer'], round(l['length'])) not in seenL: seenL.add((l['layer'], round(l['length']))); XL.append(l)
+        if not b.get('profx'): b.pop('profx', None)
+    if XL:
+        out['lines'] = XL
+        if not any(x[0] == '다른 선형' for x in rep):
+            rep.append(('다른 선형', ', '.join(sorted({l.get('src', '') for l in XL})), f"{len(XL)}개 — " + ', '.join(f"{l['name']} {l['length']:,.0f}m" for l in XL), 'ok'))
+    if not out.get('profx'):
+        bx = next((b['profx'] for b in br if b.get('profx')), None)
+        if bx: out['profx'] = {k: v for k, v in bx.items() if k in ('legend', 'grid')}   # 범례·그리드 모양은 본선 종단 보기에도
     land = [l for b in br for l in (b.pop('land', None) or [])] + (out.get('land') or [])
     if land:
         seen, L2 = set(), []
         for l in land:
             k = (l['layer'], tuple(l['pts'][0]), tuple(l['pts'][-1]), len(l['pts']))
             if k not in seen: seen.add(k); L2.append(l)
+        L2, far = land_near(L2, [out.get('plan', '')] + [b['plan'] for b in br] + [l['plan'] for l in XL])
+        if far: rep.append(('용지도', '-', f"{len(far)}개 선({', '.join(sorted({re.sub(r'^.*[$]0[$]', '', l['layer']) for l in far}))})은 선형에서 3km 넘게 떨어져(도면 안 축척 좌표) 뺐습니다", 'warn'))
         out['land'] = L2
     if br:
         rep.append(('갈래 구간', ', '.join(b['name'] for b in br), f"{len(br)}개 — 시점 좌표를 본선 중심선에 투영해 접속 측점을 정하고 본선 벽에서 이어 그립니다", 'ok'))
     return out, rep
+
+
+def land_near(land, plans, lim=3000.0):
+    """용지 선 중 선형(평면 표 좌표)에서 lim m 안에 있는 것만 — 작업구 계획도처럼 축척 도면 안 좌표로 그린 용지는 뺌. 좌표가 하나도 없으면 그대로"""
+    ref = []
+    for t in plans:
+        for c in (t or '').split('\n'):
+            if c.startswith('#'): continue
+            q = [v.strip() for v in c.split(',')]
+            if len(q) >= 3 and num(q[1]) is not None and num(q[2]) is not None: ref.append((num(q[1]), num(q[2])))
+    if not ref: return land, []
+    ref = ref[::max(1, len(ref) // 400)]
+    ok = lambda l: any(abs(N - a) < lim and abs(E - b) < lim for N, E in l['pts'][::10] for a, b in ref)
+    return [l for l in land if ok(l)], [l for l in land if not ok(l)]
 
 
 def _merge_one(files):
@@ -1065,7 +1251,7 @@ def _merge_one(files):
     P = [(f, f['res']['plan']) for f in files if 'plan' in f['res']]
     P_rng = None
     if P:
-        f, p = max(P, key=lambda q: (q[1].get('ips', 0), q[1]['length']))
+        f, p = max(P, key=lambda q: (q[1].get('ips', 0), q[1]['length'])); pmain = p
         out.update(mode=p['mode'], plan=p['plan'], sta0=fmt_sta(p['sta0']))
         P_rng = (p['sta0'], p['sta1'])
         rep.append(('평면선형' + (' (직접 고름)' if p.get('manual') else ''), f['name'], f"{p['layer']} · 연장 {p['length']:,.3f}m · {fmt_sta(p['sta0'])} ~ {fmt_sta(p['sta1'])} · IP {p['ips']}개" + (f" · 같은 선 {p['copies']}벌 중 실좌표 사용" if p['copies'] > 1 else ''), 'ok'))
@@ -1079,6 +1265,23 @@ def _merge_one(files):
         out['prof'] = p['prof']
         rep.append(('종단선형', f['name'], f"계획고 {p['n']}점 {fmt_sta(p['s0'], 0)}~{fmt_sta(p['s1'], 0)} · VIP {p['vip']}개 · Rv {p['Rv']:,} · 표와 최대 차 {p['maxdev']:.3f}m", 'ok'))
         for n in p.get('notes', []): rep.append(('종단선형', f['name'], n, 'warn'))
+        # 종단 표 줄(절성고·선형) · 범례표(줄 머리 순서) · 수직 그리드 — 고른 종단 먼저, 없으면 다른 종단 도면에서
+        px = {}
+        for f2, p2 in V:
+            if p2.get('legend') and len(p2['legend']) > len(px.get('legend', [])): px['legend'] = p2['legend']   # 줄 종류가 가장 많은 범례표
+            if p2.get('grid') and 'grid' not in px: px['grid'] = p2['grid']
+            for k, v in (p2.get('extra') or {}).items():
+                if not v: continue
+                if k == '선형':
+                    have = {round(a) for a, _ in px.get(k, [])}
+                    px.setdefault(k, []).extend([a, b] for a, b in v if round(a) not in have)
+                else:
+                    d0 = px.setdefault(k, {})
+                    for a, b in v.items(): d0.setdefault(a, b)
+        if px:
+            out['profx'] = px
+            rep.append(('종단 표 줄', ', '.join(f2['name'] for f2, p2 in V if p2.get('legend') or p2.get('extra') or p2.get('grid')),
+                        ' · '.join(([f"범례표 {'·'.join(px['legend'])}"] if 'legend' in px else []) + [f"{k} {len(v)}점" for k, v in px.items() if k in ('절성고', '성토고', '선형')] + ([f"수직 그리드 {px['grid']['dx']:g}m"] if 'grid' in px else [])), 'ok'))
         for f2, p2 in V[1:]:   # 다른 종단 도면과 대조
             e1, e2 = p['el'], p2['el']
             common = [k for k in e2 if k in e1]
@@ -1176,9 +1379,27 @@ def _merge_one(files):
             k = (l['layer'], tuple(l['pts'][0]), tuple(l['pts'][-1]), len(l['pts']))
             if k in seen: continue
             seen.add(k); land.append(l)
+    if land and out.get('plan'):
+        land, far = land_near(land, [out['plan']] + [l['plan'] for f2 in files for l in f2['res'].get('lines') or []])
+        if far: rep.append(('용지도', '-', f"{len(far)}개 선({', '.join(sorted({re.sub(r'^.*[$]0[$]', '', l['layer']) for l in far}))})은 선형에서 3km 넘게 떨어져(도면 안 축척 좌표) 뺐습니다", 'warn'))
     if land:
         out['land'] = land
         rep.append(('용지도', ', '.join(sorted({f['name'] for f in files if f['res'].get('land')})), f"{len(land)}개 선 · " + ', '.join(sorted({l['layer'] for l in land})[:5]), 'ok'))
+    # 다른 선형: 도면 안 상선·하선·다른 중심선 + 고르지 않은 다른 평면 도면(종단도 같이 있으면 그 종단)
+    XL, seenL = [], set()
+    if P:
+        for f2, p2 in P:
+            if p2 is pmain: continue
+            if p2['layer'] == pmain['layer'] and abs(p2['length'] - pmain['length']) < 1: continue
+            XL.append(dict(name=re.sub(r'\.(dwg|dxf)$', '', f2['name'], flags=re.I), layer=p2['layer'], mode=p2['mode'], sta0=fmt_sta(p2['sta0']), plan=p2['plan'], prof=f2['res']['profile']['prof'] if 'profile' in f2['res'] and f2 is not (V[0][0] if V else None) else '', length=p2['length'], src=f2['name']))
+    for f2 in files:
+        for l in f2['res'].get('lines') or []:
+            k = (l['layer'], round(l['length']))
+            if k in seenL: continue
+            seenL.add(k); XL.append({**l, 'src': f2['name']})
+    if XL:
+        out['lines'] = XL
+        rep.append(('다른 선형', ', '.join(sorted({l['src'] for l in XL})), f"{len(XL)}개 — " + ', '.join(f"{l['name']} {l['length']:,.0f}m" for l in XL) + ' · 측점이 없는 선은 본선에 가장 가까운 점의 측점부터, 종단이 없으면 본선 종단을 따라 그림', 'ok'))
     # 종단 표가 평면 끝을 몇 m 못 덮으면 끝 경사로 이어 붙임
     if P_rng and out['prof']:
         rows = [c for c in out['prof'].split('\n') if c and not c.startswith('#') and c.split(',')[1].strip()]

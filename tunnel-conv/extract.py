@@ -694,7 +694,7 @@ def merge(files):
         f, p = max(P, key=lambda q: (q[1].get('ips', 0), q[1]['length']))
         out.update(mode=p['mode'], plan=p['plan'], sta0=fmt_sta(p['sta0']))
         P_rng = (p['sta0'], p['sta1'])
-        rep.append(('평면선형', f['name'], f"{p['layer']} · 연장 {p['length']:,.3f}m · {fmt_sta(p['sta0'])} ~ {fmt_sta(p['sta1'])} · IP {p['ips']}개" + (f" · 같은 선 {p['copies']}벌 중 실좌표 사용" if p['copies'] > 1 else ''), 'ok'))
+        rep.append(('평면선형' + (' (직접 고름)' if p.get('manual') else ''), f['name'], f"{p['layer']} · 연장 {p['length']:,.3f}m · {fmt_sta(p['sta0'])} ~ {fmt_sta(p['sta1'])} · IP {p['ips']}개" + (f" · 같은 선 {p['copies']}벌 중 실좌표 사용" if p['copies'] > 1 else ''), 'ok'))
         for n in p.get('notes', []): rep.append(('평면선형', f['name'], n, 'warn'))
     else:
         rep.append(('평면선형', '-', '선형 중심선이 있는 도면이 없습니다', 'err'))
@@ -714,7 +714,9 @@ def merge(files):
             bad = sum(1 for d in de if d > 0.005); badg = sum(1 for d in dg if d > 0.005)
             rep.append(('종단 대조', f2['name'], f"겹친 {len(common)}점 계획고 차 최대 {max(de) if de else 0:.3f}m ({bad}점 다름) · 지반고 차 최대 {max(dg) if dg else 0:.3f}m ({badg}점 다름)", 'ok' if bad == 0 else 'warn'))
     else:
-        rep.append(('종단선형', '-', '계획고 표가 있는 종단 도면이 없습니다', 'err'))
+        rng = P_rng or (0, 1000)
+        out['prof'] = f'# 종단 도면이 없어 계획고 0으로 평평하게 넣었습니다 — 종단면도를 올리거나 직접 입력하세요\n{fmt_sta(rng[0])}, 0.000, 0,\n{fmt_sta(rng[1])}, 0.000, 0,'
+        rep.append(('종단선형', '-', '계획고 표가 있는 종단 도면이 없어 평평하게(EL 0) 넣었습니다 — 종단면도를 올리거나 ② 종단선형에 직접 입력하세요', 'warn'))
     T = [(f, f['res']['pattern']) for f in files if 'pattern' in f['res']]
     if T:
         f, p = max(T, key=lambda q: q[1]['n'])
@@ -781,3 +783,87 @@ def merge(files):
         if not f['res']['kinds']:
             rep.append(('인식 못 함', f['name'], '선형·종단·지보패턴·부속 도면 규칙에 맞는 레이어나 글자가 없습니다', 'warn'))
     return out, rep
+
+
+# ------------------------------------------------------------------ 레이어 직접 고르기 (인식 못 한 도면)
+def candidates(doc, top=40):
+    """선 후보: 폴리선 + 같은 레이어 LINE 이어 붙인 것, 긴 순 top 개 (점은 모두 저장)"""
+    msp = doc.modelspace()
+    lay = collections.defaultdict(collections.Counter)
+    C, lines = [], collections.defaultdict(list)
+    for e in msp:
+        t = e.dxftype(); L = e.dxf.layer
+        lay[L][t] += 1
+        if t in ('LWPOLYLINE', 'POLYLINE'):
+            P = poly_pts(e)
+            if len(P) > 1:
+                closed = bool(getattr(e, 'closed', False) or (e.dxf.get('flags', 0) & 1 if t == 'POLYLINE' else False))
+                C.append(dict(layer=L, kind=t, pts=P, closed=closed))
+        elif t == 'LINE':
+            lines[L].append(poly_pts(e))
+    for L, segs in lines.items():      # 끝점이 맞닿는 LINE 이어 붙이기
+        key = lambda p: (round(p[0], 3), round(p[1], 3))
+        ends = collections.defaultdict(list)
+        for k, sg in enumerate(segs):
+            ends[key(sg[0])].append(k); ends[key(sg[1])].append(k)
+        used = set()
+        for k, sg in enumerate(segs):
+            if k in used or len(segs) > 20000:
+                continue
+            used.add(k); ch = list(sg)
+            for side in (1, 0):
+                while True:
+                    p = ch[-1] if side else ch[0]
+                    nx = [j for j in ends[key(p)] if j not in used]
+                    if not nx: break
+                    j = nx[0]; used.add(j); a, b = segs[j]
+                    q = b if key(a) == key(p) else a
+                    if side: ch.append(q)
+                    else: ch.insert(0, q)
+            if len(ch) > 2:
+                C.append(dict(layer=L, kind='LINE 이음', pts=ch, closed=key(ch[0]) == key(ch[-1])))
+    for c in C:
+        c['len'] = round(plen(c['pts']), 3); c['n'] = len(c['pts'])
+    C = [c for c in C if c['len'] >= 20]
+    C.sort(key=lambda c: (c['closed'], -c['len']))     # 열린 선 먼저, 긴 순
+    C = C[:top]
+    xs = [p[0] for c in C for p in c['pts']] or [0]; ys = [p[1] for c in C for p in c['pts']] or [0]
+    for k, c in enumerate(C):
+        c['i'] = k
+        if len(c['pts']) > 30000:
+            c['pts'] = decimate(c['pts'], 30000)
+    layers = sorted(({'layer': L, 'n': sum(v.values()), 'types': dict(v)} for L, v in lay.items()), key=lambda x: -x['n'])[:200]
+    return dict(cands=C, layers=layers, bbox=[min(xs), min(ys), max(xs), max(ys)])
+
+
+def decimate(P, n):
+    if len(P) <= n:
+        return [[round(p[0], 3), round(p[1], 3)] for p in P]
+    st = (len(P) - 1) / (n - 1)
+    return [[round(P[round(k * st)][0], 3), round(P[round(k * st)][1], 3)] for k in range(n)]
+
+
+def plan_from_pts(P, layer, sta0=0.0, rev=False, xe=True):
+    """고른 선 → 측점 좌표표 (꼭짓점마다, 많으면 5m 간격). xe: CAD X = 동(Y)"""
+    P = list(reversed(P)) if rev else list(P)
+    if not xe:
+        P = [(p[1], p[0]) for p in P]
+    ch = [0.0]
+    for a, b in zip(P, P[1:]):
+        ch.append(ch[-1] + math.dist(a, b))
+    rows = []
+    if len(P) <= 5000:
+        rows = [(sta0 + c, p) for c, p in zip(ch, P)]
+    else:
+        j, s = 0, 0.0
+        while s < ch[-1]:
+            while ch[j + 1] < s: j += 1
+            f = (s - ch[j]) / (ch[j + 1] - ch[j] or 1)
+            rows.append((sta0 + s, (P[j][0] + (P[j + 1][0] - P[j][0]) * f, P[j][1] + (P[j + 1][1] - P[j][1]) * f)))
+            s += 5
+        rows.append((sta0 + ch[-1], P[-1]))
+    # 같은 자리 점(길이 0) 빼기
+    R2 = [rows[0]] + [r for a, r in zip(rows, rows[1:]) if r[0] - a[0] > 1e-6]
+    txt = '\n'.join([f'# STA, X(북), Y(동) — 직접 고른 선 {layer} ({len(R2)}점)'] + [f'{fmt_sta(s)}, {p[1]:.4f}, {p[0]:.4f}' for s, p in R2])
+    return dict(mode='pts', plan=txt, layer=layer, length=ch[-1], sta0=sta0, sta1=sta0 + ch[-1], ips=0, copies=1, keys=0,
+                notes=[f'직접 고른 중심선({layer}) — 곡선 제원이 없어 {len(R2)}점 좌표표로 넣었습니다'], manual=True)

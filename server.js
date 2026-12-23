@@ -66,22 +66,6 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
-// 터널관리 도면 서비스(tunnel-conv: DWG→DXF 변환·선형 추출)로 넘김 — 본문은 그대로 흘려보냄(큰 파일은 조각으로 옴)
-const TUNNEL_CONV = process.env.TUNNEL_CONV_URL || 'http://tunnel-conv:8790';
-app.use('/api/tunnel', (req, res) => {
-  const u = new URL(req.url, TUNNEL_CONV);
-  const h = { 'content-type': req.get('content-type') || 'application/octet-stream' };
-  const json = req._body ? Buffer.from(JSON.stringify(req.body || {})) : null;   // express.json 이 이미 읽은 본문
-  if (json) h['content-length'] = json.length; else if (req.get('content-length')) h['content-length'] = req.get('content-length');
-  const up = require('http').request(u, { method: req.method, headers: h, timeout: 30 * 60e3 }, r => {
-    const out = { 'content-type': r.headers['content-type'] || 'application/json', 'cache-control': 'no-store' };
-    ['content-length', 'content-disposition'].forEach(k => { if (r.headers[k]) out[k] = r.headers[k]; });
-    res.writeHead(r.statusCode, out); r.pipe(res);
-  });
-  up.on('error', e => { if (!res.headersSent) res.status(502).json({ error: '도면 서비스에 연결하지 못했습니다: ' + e.code }); else res.end(); });
-  if (json) up.end(json); else req.pipe(up);
-});
-
 const APP_VERSION = require('./package.json').version;
 app.get('/healthz', wrap(async (req, res) => { await pool.query('SELECT 1'); res.json({ ok: true, version: APP_VERSION }); }));
 app.get('/api/version', (req, res) => res.json({ version: APP_VERSION }));
@@ -116,6 +100,29 @@ const needSite = wrap(async (req, res, next) => {
   if (!site || (req.user.role === 'pmanager' && site.project_id !== req.user.project_id)) { delete req.session.siteId; throw new HttpError(409, '현장을 찾을 수 없습니다.', { needSite: true }); }
   req.siteId = site.id; req.site = site;
   next();
+});
+
+// 터널관리 도면 서비스(tunnel-conv: DWG→DXF 변환·선형 추출)로 넘김 — 로그인한 사용자만, 현장마다 따로.
+// 현장·사용자는 여기서 머리글로 붙임(tunnel-conv는 포트를 밖으로 열지 않아 이 머리글은 이 서버만 붙일 수 있음). 본문은 그대로 흘려보냄(큰 파일은 조각으로 옴)
+const TUNNEL_CONV = process.env.TUNNEL_CONV_URL || 'http://tunnel-conv:8790';
+app.use('/api/tunnel', auth(), needSite, (req, res) => {
+  const u = new URL(req.url, TUNNEL_CONV);
+  const h = { 'content-type': req.get('content-type') || 'application/octet-stream',
+    'x-site-id': String(req.siteId), 'x-user-id': String(req.user.id), 'x-user-role': req.user.role,
+    'x-user-name': encodeURIComponent(req.user.display_name || req.user.username) };
+  const json = req._body ? Buffer.from(JSON.stringify(req.body || {})) : null;   // express.json 이 이미 읽은 본문
+  if (json) h['content-length'] = json.length; else if (req.get('content-length')) h['content-length'] = req.get('content-length');
+  const up = require('http').request(u, { method: req.method, headers: h, timeout: 30 * 60e3 }, r => {
+    const out = { 'content-type': r.headers['content-type'] || 'application/json', 'cache-control': 'no-store' };
+    ['content-length', 'content-disposition'].forEach(k => { if (r.headers[k]) out[k] = r.headers[k]; });
+    res.writeHead(r.statusCode, out); r.pipe(res);
+    // 올리기·지우기·추출은 감사 기록
+    const path = u.pathname, act = req.method === 'POST' && path === '/files' ? 'tunnel_upload' : req.method === 'DELETE' && /^\/files\/[^/]+$/.test(path) ? 'tunnel_delete'
+      : req.method === 'POST' && /\/pick$/.test(path) ? 'tunnel_pick' : req.method === 'POST' && path === '/extract' ? 'tunnel_extract' : '';
+    if (act && r.statusCode < 300) audit(req, act, act === 'tunnel_upload' ? `${str(req.body?.name, 200)} (${Math.round((+req.body?.size || 0) / 1048576)}MB)` : path, req.siteId);
+  });
+  up.on('error', e => { if (!res.headersSent) res.status(502).json({ error: '도면 서비스에 연결하지 못했습니다: ' + e.code }); else res.end(); });
+  if (json) up.end(json); else req.pipe(up);
 });
 
 // 로그인 시도 제한: 같은 IP+아이디 15분에 10회 실패 시 잠금

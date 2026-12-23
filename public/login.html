@@ -101,7 +101,9 @@ async function api(url, body) {
   return j;
 }
 function showChange() { $('fLogin').hidden = true; $('fChange').hidden = false; $('c0').focus(); }
-const go = role => location.href = role === 'admin' || role === 'pmanager' ? '/overview' : '/';   // 전체 관리자: 첫 화면 = 통합 현황
+// ?next=/tunnel 처럼 이 사이트 안 주소로만 돌아감
+const NEXT = (() => { const n = new URLSearchParams(location.search).get('next') || ''; return /^\/(?!\/)[\w\-/?=&.%]*$/.test(n) ? n : ''; })();
+const go = role => location.href = NEXT || (role === 'admin' || role === 'pmanager' ? '/overview' : '/');   // 전체 관리자: 첫 화면 = 통합 현황
 
 $('fLogin').onsubmit = async e => {
   e.preventDefault(); $('err').textContent = ''; $('bLogin').disabled = true;

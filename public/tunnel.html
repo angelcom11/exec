@@ -32,7 +32,7 @@ main{position:relative;min-width:0;display:flex;flex-direction:column;gap:8px}
 .vbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px}
 .vbar .grp{display:inline-flex;gap:0}.vbar .grp .btn{border-radius:0;margin-left:-1px}.vbar .grp .btn:first-child{border-radius:7px 0 0 7px;margin-left:0}.vbar .grp .btn:last-child{border-radius:0 7px 7px 0}
 .vbar .lab{color:var(--mut);font-size:12.5px;margin:0 2px 0 6px}
-#view{position:relative;height:620px;border-radius:10px;overflow:hidden;background:linear-gradient(#dfe9f5,#f6f8fb);border:1px solid var(--line)}
+#view{position:relative;height:max(680px,calc(100vh - 120px));border-radius:10px;overflow:hidden;background:linear-gradient(#dfe9f5,#f6f8fb);border:1px solid var(--line)}
 #view canvas{display:block}
 .lbl{font-size:11px;color:#203040;background:rgba(255,255,255,.82);border:1px solid #c8d3e0;border-radius:4px;padding:1px 4px;white-space:nowrap;pointer-events:none}
 .lbl.sm{font-size:10px;padding:0 3px;opacity:.85}.lbl.km{font-weight:700;color:var(--pri);border-color:#8fb3e8}
@@ -61,13 +61,17 @@ table.sel tr[data-i]{cursor:pointer}table.sel tr[data-i]:hover td{background:#ee
 @media (max-width:1000px){.wswrap{grid-template-columns:minmax(0,1fr)}}
 
 .files{border:1px solid var(--line);border-radius:9px;padding:8px;background:#fbfcff;display:grid;gap:6px}
-.fl{display:grid;gap:5px;max-height:330px;overflow:auto}
-.fi{border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;font-size:12.5px}
+.fl{display:grid;gap:3px;max-height:128px;overflow:auto}
+.fi{border:1px solid var(--line);border-radius:6px;padding:3px 6px;background:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 6px;align-items:center;font-size:12px;line-height:1.35}
 .fi .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fi .st{grid-column:1/2;color:var(--mut);font-size:11.5px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.fi .bar{grid-column:1/3;height:7px;border-radius:4px;background:#e7ecf3;overflow:hidden}.fi .bar i{display:block;height:100%;background:linear-gradient(90deg,#3b82f6,#06b6d4);transition:width .4s}
+.fi .st{grid-column:1/2;color:var(--mut);font-size:11px;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.fi .bar{grid-column:1/3;height:4px;border-radius:4px;background:#e7ecf3;overflow:hidden}.fi .bar i{display:block;height:100%;background:linear-gradient(90deg,#3b82f6,#06b6d4);transition:width .4s}
 .fi.done .bar i{background:#22a06b}.fi.err .bar i{background:#d33}.fi.err .st{color:#c0392b}
-.fi .del{grid-row:1/3;grid-column:2;height:28px;padding:0 8px}
+.fi .acts{grid-row:1/3;grid-column:2;display:flex;gap:3px}.fi .acts .btn{height:24px;padding:0 6px;font-size:11.5px}
+.kb{font-size:10.5px!important}
+.pickbox{border:1px dashed #7aa0d8;border-radius:8px;padding:8px;background:#f5f9ff;display:grid;gap:6px}
+.pickbox svg{width:100%;height:170px;background:#fff;border:1px solid var(--line);border-radius:6px}
+.who{font-size:12px;color:var(--mut);display:flex;gap:6px;align-items:center;flex-wrap:wrap}.who select{height:28px;max-width:220px}
 .kb{display:inline-block;padding:0 6px;border-radius:9px;background:#e8f0fe;color:#1a56c4;font-size:11px;font-weight:600}
 .rep td.l{white-space:normal}.rep .ok{color:#1e8a4c}.rep .warn{color:#b26a00}.rep .err{color:#c0392b}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
@@ -79,7 +83,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
 <body>
 <header>
   <h1>🚇 터널관리 <small>선형 3D 시험판</small></h1>
-  <span class="tag">시험판 · 가상 샘플 · 입력은 이 브라우저에만 저장</span>
+  <span class="tag">시험판 · 입력은 이 브라우저에 저장 · 도면은 현장별로 서버에 저장(로그인)</span>
   <a href="/">← 굴착관리도</a>
 </header>
 
@@ -88,9 +92,11 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
     <div class="row"><label class="f" style="flex:1;min-width:0"><span>자료</span><select id="dataSet" style="flex:1;min-width:0;width:100%"><option value="gtxb8">GTX-B 본선 실시8차 + 10차 2공구 (도면 006 · 024~071 · 10차 평면·종단)</option><option value="sample">가상 샘플 (2.2km)</option><option value="drw">도면에서 추출 (불러온 도면)</option><option value="mine">내 입력 (이 브라우저)</option></select></label></div>
     <div class="files">
       <div class="row"><b style="font-size:13.5px">📁 도면 파일</b><span class="sp" style="flex:1"></span>
-        <label class="btn pri" title="DWG·DXF 도면을 서버로 올립니다. DWG는 자동으로 DXF로 바꿉니다.">📂 도면 불러오기<input type="file" id="drwFile" accept=".dwg,.dxf" multiple hidden></label></div>
+        <label class="btn pri" id="drwAdd" title="DWG·DXF 도면을 서버로 올립니다. DWG는 자동으로 DXF로 바꿉니다." hidden>📂 도면 불러오기<input type="file" id="drwFile" accept=".dwg,.dxf" multiple hidden></label></div>
+      <div class="who" id="drwWho"></div>
       <div id="drwList"></div>
-      <p class="hint" id="drwHint" style="margin:4px 0 0">선형개요도 · 종단면도 · 지보패턴개요도 · 평면도(공구) · 작업구 일반도 · 표준단면도를 올리고 <b>📐 도면기준 선형 그리기</b>를 누르세요.</p>
+      <div id="pickBox" class="pickbox" hidden></div>
+      <p class="hint" id="drwHint" style="margin:2px 0 0">선형개요도 · 종단면도 · 지보패턴개요도 · 평면도 · 작업구 일반도를 올리고 <b>📐 도면기준 선형 그리기</b>. 인식 못 한 도면은 <b>🧭 레이어 고르기</b>로 중심선을 직접 고릅니다.</p>
     </div>
     <div class="tabs" role="tablist">
       <button data-t="plan" class="on">① 평면선형</button><button data-t="prof">② 종단선형</button><button data-t="acc">③ 부속</button><button data-t="sec">④ 단면</button>
@@ -147,7 +153,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
       <span class="lab">표시</span>
       <label class="btn"><input type="checkbox" id="showLbl" checked> 측점</label>
       <label class="btn"><input type="checkbox" id="showGnd" checked> 지표면</label>
-      <label class="btn"><input type="checkbox" id="colPat" checked> 지보패턴 색</label>
+      <label class="btn"><input type="checkbox" id="colPat" checked> 지보패턴 색</label><label class="btn" title="보기 창 오른쪽 위 범례(지보패턴·시설 종류)"><input type="checkbox" id="showLeg" checked> 범례</label>
       <span class="lab">바로 가기</span><select id="jump" style="max-width:190px"><option value="">전체</option></select>
       <span class="lab">보기 구간</span><input type="text" id="vFrom" placeholder="처음" style="width:96px"><span>~</span><input type="text" id="vTo" placeholder="끝" style="width:96px"><button class="btn" id="vApply">적용</button>
     </div>
@@ -197,7 +203,7 @@ function getIn() { return { mode: $('pMode').value, sta0: $('sta0').value, plan:
 function setIn(d) { $('pMode').value = d.mode; $('sta0').value = d.sta0; $('pTxt').value = d.plan; $('vTxt').value = d.prof; $('aTxt').value = d.acc; $('dTxt').value = d.dig || ''; $('tTxt').value = d.pat || ''; $('yTxt').value = d.stype || ''; $('zTxt').value = d.zone || ''; $('sKind').value = d.sec.kind; $('sW').value = d.sec.W; $('sH').value = d.sec.H; $('sBase').value = d.sec.base || 0; }
 let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
 async function loadSet(set) {
-  if (set === 'drw') { try { const j = await API('/model'); setIn(j.model); showReport(j); } catch (e) { $('dataSet').value = 'gtxb8'; return loadSet('gtxb8'); } }
+  if (set === 'drw') { try { const j = await API('/model'); setIn(j.model); showReport(j); } catch (e) { $('dataSet').value = 'gtxb8'; localStorage.setItem(KEY + '.set', 'gtxb8'); return loadSet('gtxb8'); } }
   else if (set === 'gtxb8') { const r = await fetch('/static/tunnel/gtxb8.json?v=4'); setIn(await r.json()); }
   else if (set === 'sample') setIn(A.SAMPLE);
   else if (saved && saved.plan) setIn(saved);
@@ -651,6 +657,8 @@ function setCam(mode) {
 }
 document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => { if (b.dataset.cam === 'near' && ex !== 1) { ex = 1; applyEx(); } setCam(b.dataset.cam); });
 document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { ex = +b.dataset.ex; if (sel) build(); else { applyEx(); setCam(camMode); } });
+$('showLeg').onchange = () => { $('legend').hidden = !$('showLeg').checked; localStorage.setItem(KEY + '.leg', $('showLeg').checked ? '1' : '0'); };
+if (localStorage.getItem(KEY + '.leg') === '0') { $('showLeg').checked = false; $('legend').hidden = true; }
 $('showLbl').onchange = applyShow; $('showGnd').onchange = applyShow; $('colPat').onchange = build; $('vApply').onclick = build;
 $('jump').onchange = () => { const v = $('jump').value; if (v[0] === 'z') { const [a, b] = v.slice(1).split('~').map(Number); $('vFrom').value = A.fmtSta(a, 2); $('vTo').value = A.fmtSta(b, 2); sel = null; camMode = 'top'; build(); return; } if (v === '') { $('vFrom').value = ''; $('vTo').value = ''; } else { $('vFrom').value = A.fmtSta(+v - 1000, 0); $('vTo').value = A.fmtSta(+v + 1000, 0); } build(); };
 ['vFrom', 'vTo'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') build(); }));
@@ -679,7 +687,20 @@ renderer.domElement.addEventListener('pointerup', e => {
 });
 
 /* ---------- 도면 파일 (서버: DWG → DXF 변환 · 선형 추출) ---------- */
-const API = (u, o = {}) => fetch('/api/tunnel' + u, { ...o, headers: { 'X-Requested-With': 'fetch', ...(o.headers || {}) } }).then(async r => { const j = r.headers.get('content-type')?.includes('json') ? await r.json() : {}; if (!r.ok) throw new Error(j.error || r.status); return j; });
+const API = (u, o = {}, base = '/api/tunnel') => fetch(base + u, { ...o, headers: { 'X-Requested-With': 'fetch', ...(o.headers || {}) } }).then(async r => { const j = r.headers.get('content-type')?.includes('json') ? await r.json() : {}; if (!r.ok) throw Object.assign(new Error(j.error || r.status), { status: r.status, needSite: j.needSite }); return j; });
+let ME = null;   // 로그인한 사용자·현장 (없으면 도면 올리기 못 함)
+async function loadMe() {
+  try { ME = await API('/me', {}, '/api'); } catch (e) { ME = null; }
+  const w = $('drwWho');
+  if (!ME) { w.innerHTML = `🔐 도면 올리기·현장 도면 목록은 로그인한 사용자만 쓸 수 있습니다. <a class="btn" href="/login?next=/tunnel" style="height:26px">로그인</a>`; $('drwAdd').hidden = true; FL = []; renderFiles(); $('drwList').innerHTML = ''; $('drwApply').disabled = true; return; }
+  const staff = ['admin', 'pmanager'].includes(ME.user.role);
+  let siteHtml = esc(ME.site ? ME.site.name : '현장 없음');
+  if (staff) { try { const j = await API('/admin/sites', {}, '/api'); siteHtml = `<select id="drwSite"><option value="">현장을 고르세요</option>${j.sites.filter(x => x.is_active).map(x => `<option value="${x.id}" ${ME.site && ME.site.id === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`; } catch (e) {} }
+  w.innerHTML = `👤 ${esc(ME.user.displayName || ME.user.username)} · 현장 ${siteHtml}`;
+  const sel2 = $('drwSite'); if (sel2) sel2.onchange = async () => { if (!sel2.value) return; await API('/admin/select-site', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ siteId: +sel2.value }) }, '/api'); upl = {}; closePick(); await loadMe(); };
+  $('drwAdd').hidden = !ME.site;
+  loadFiles();
+}
 const MB = n => (n / 1048576).toLocaleString('ko-KR', { maximumFractionDigits: 1 }) + ' MB';
 let FL = [], upl = {}, pollT = null;   // upl[id] = 올리는 중 진행률(브라우저 쪽)
 function renderFiles() {
@@ -691,19 +712,20 @@ function renderFiles() {
     const stage = st ? `올리는 중 ${pct.toFixed(0)}% · ${MB(st.sent)} / ${MB(f.size)}${st.speed ? ` · ${MB(st.speed)}/초` : ''}` :
       f.status === 'done' ? `✅ 완료${f.convSec ? ` · DWG→DXF ${f.convSec}초 (${MB(f.dxfSize)})` : ''}${f.readSec ? ` · 읽기 ${f.readSec}초` : ''}` :
       f.status === 'error' ? `⚠️ ${esc(f.error || '오류')}` : `${esc(f.stage || '')} ${f.status === 'work' || f.status === 'queued' ? (f.progress || 0).toFixed(0) + '%' : ''}${f.detail ? ' · ' + esc(f.detail) : ''}`;
-    const kinds = (f.kindsKo || []).map(k => `<span class="kb">${esc(k)}</span>`).join('') || (f.status === 'done' ? '<span class="kb" style="background:#fdeceb;color:#c0392b">인식 못 함</span>' : '');
+    const kinds = (f.kindsKo || []).map(k => `<span class="kb">${esc(k)}${k === '평면선형' && f.manual ? ' (직접 고름)' : ''}</span>`).join('') || (f.status === 'done' ? '<span class="kb" style="background:#fdeceb;color:#c0392b">인식 못 함</span>' : '');
     return `<div class="fi ${f.status === 'done' ? 'done' : f.status === 'error' ? 'err' : ''}" title="${esc((f.log || []).join('\n'))}">
-      <div class="nm">${f.ext === 'dwg' ? '📐' : '📄'} ${esc(f.name)} <span class="hint" style="font-weight:400">${MB(f.size)}</span></div>
-      <button class="btn del" data-del="${esc(f.id)}" title="이 도면 지우기">🗑 삭제</button>
+      <div class="nm">${f.ext === 'dwg' ? '📐' : '📄'} ${esc(f.name)} <span class="hint" style="font-weight:400">${MB(f.size)}${f.uname ? ' · ' + esc(f.uname) : ''}</span></div>
+      <span class="acts">${f.status === 'done' && (!(f.kinds || []).length || f.manual) ? `<button class="btn" data-pick="${esc(f.id)}" title="중심선 레이어를 직접 고르기">🧭 레이어 고르기</button>` : ''}${f.status === 'error' ? `<button class="btn" data-retry="${esc(f.id)}" title="다시 처리">↻</button>` : ''}${f.canDel !== false ? `<button class="btn" data-del="${esc(f.id)}" title="이 도면 지우기">🗑</button>` : ''}</span>
       <div class="st">${stage} ${kinds}${f.status === 'done' && f.ext === 'dwg' ? ` <a href="/api/tunnel/files/${esc(f.id)}/dxf" download>⬇️ DXF</a>` : ''}</div>
       <div class="bar"><i style="width:${Math.max(2, pct)}%"></i></div></div>`; }).join('') : '<p class="hint" style="margin:0">불러온 도면이 없습니다.</p>';
   $('drwApply').disabled = !FL.some(f => f.status === 'done');
 }
 async function loadFiles() {
+  if (!ME || !ME.site) { FL = []; $('drwList').innerHTML = ME ? '<p class="hint" style="margin:0">현장을 고르면 그 현장의 도면 목록이 나옵니다.</p>' : ''; $('drwApply').disabled = true; return; }
   try { const j = await API('/files'); FL = j.files; renderFiles(); $('drwHint').dataset.err = '';
     const busy = FL.some(f => ['queued', 'work'].includes(f.status)) || Object.keys(upl).length;
     clearTimeout(pollT); if (busy) pollT = setTimeout(loadFiles, 1000);
-  } catch (e) { $('drwList').innerHTML = `<p class="hint" style="margin:0;color:#c0392b">⚠️ 도면 서비스에 연결하지 못했습니다 (${esc(e.message)})</p>`; $('drwApply').disabled = true; }
+  } catch (e) { FL = []; $('drwList').innerHTML = `<p class="hint" style="margin:0;color:#c0392b">⚠️ ${e.status === 409 ? '현장을 먼저 고르세요.' : e.status === 401 ? '로그인이 필요합니다.' : '도면 목록을 못 불러왔습니다 (' + esc(e.message) + ')'}</p>`; $('drwApply').disabled = true; }
 }
 const CHUNK = 32 * 1048576;   // 32MB 조각 (Cloudflare 한 번 요청 100MB 제한 아래)
 async function uploadOne(file) {
@@ -728,13 +750,53 @@ $('drwFile').onchange = async e => {
   for (const f of fs) { try { await uploadOne(f); } catch (err) { alert(`${f.name}: ${err.message}`); Object.values(upl).filter(u => u.name === f.name).forEach(u => delete upl[u.id]); } loadFiles(); }
 };
 $('drwList').addEventListener('click', async e => {
+  const pk = e.target.closest('[data-pick]'); if (pk) return openPick(pk.dataset.pick);
+  const rt = e.target.closest('[data-retry]'); if (rt) { try { await API(`/files/${rt.dataset.retry}/retry`, { method: 'POST' }); } catch (err) { alert(err.message); } return loadFiles(); }
   const b = e.target.closest('[data-del]'); if (!b) return;
+  if (pickId === b.dataset.del) closePick();
   const f = FL.find(x => x.id === b.dataset.del) || upl[b.dataset.del];
   if (!confirm(`'${f ? f.name : ''}' 도면을 지울까요?`)) return;
   delete upl[b.dataset.del];
   try { await API('/files/' + b.dataset.del, { method: 'DELETE' }); } catch (err) { alert(err.message); }
   loadFiles();
 });
+/* ---------- 인식 못 한 도면: 중심선 레이어 직접 고르기 ---------- */
+let pickId = null, pickData = null;
+function closePick() { pickId = null; pickData = null; $('pickBox').hidden = true; $('pickBox').innerHTML = ''; }
+async function openPick(id) {
+  const f = FL.find(x => x.id === id); pickId = id; const box = $('pickBox'); box.hidden = false;
+  box.innerHTML = `<b>🧭 ${esc(f ? f.name : '')} — 중심선 고르기</b><p class="hint" style="margin:0">선을 불러오는 중…</p>`;
+  try { pickData = await API(`/files/${id}/layers`); } catch (e) { box.innerHTML = `<p class="hint" style="color:#c0392b;margin:0">⚠️ ${esc(e.message)}</p><button class="btn" id="pkClose">닫기</button>`; $('pkClose').onclick = closePick; return; }
+  const C = pickData.cands, pk = pickData.pick;
+  if (!C.length) { box.innerHTML = `<b>🧭 중심선 고르기</b><p class="hint" style="margin:0">이 도면에는 길이 20m 넘는 선(폴리선·이어진 LINE)이 없습니다. 레이어 ${pickData.layers.length}개: ${pickData.layers.slice(0, 12).map(l => esc(l.layer)).join(', ')}</p><button class="btn" id="pkClose">닫기</button>`; $('pkClose').onclick = closePick; return; }
+  const layers = [...new Set(C.map(c => c.layer))];
+  box.innerHTML = `<div class="row"><b>🧭 ${esc(f ? f.name : '')}</b><span style="flex:1"></span><button class="btn" id="pkClose" style="height:26px">✖</button></div>
+    <label class="f"><span>레이어</span><select id="pkLay" style="flex:1;min-width:0"><option value="">모든 레이어 (${C.length}개 선)</option>${layers.map(l => `<option>${esc(l)}</option>`).join('')}</select></label>
+    <label class="f"><span>중심선</span><select id="pkEnt" style="flex:1;min-width:0"></select></label>
+    <svg id="pkSvg" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="row"><label><input type="checkbox" id="pkRev" ${pk && pk.rev ? 'checked' : ''}> 방향 뒤집기</label><label><input type="checkbox" id="pkXE" ${!pk || pk.xe ? 'checked' : ''}> CAD X = 동(Y)</label>
+      <label class="f"><span style="min-width:0">시점 STA</span><input type="text" id="pkSta" value="${pk ? A.fmtSta(pk.sta0) : '0+000'}" style="width:100px"></label></div>
+    <div class="row"><button class="btn pri" id="pkUse">이 선을 평면 중심선으로</button>${pk ? '<button class="btn" id="pkUndo">↺ 직접 고른 것 취소</button>' : ''}</div>
+    <p class="hint" style="margin:0">고르면 이 도면이 '평면선형'으로 잡힙니다. 곡선 제원 글자가 없으므로 꼭짓점 좌표표(측점 = 시점 + 누적 길이)로 넣습니다. 다른 도면에서 자동으로 찾은 평면선형(IP 표)이 있으면 그쪽을 먼저 씁니다.</p>`;
+  const fill = () => { const L = $('pkLay').value; $('pkEnt').innerHTML = C.filter(c => !L || c.layer === L).map(c => `<option value="${c.i}" ${pk && pk.i === c.i ? 'selected' : ''}>${esc(c.layer)} · ${esc(c.kind)}${c.closed ? '(닫힘)' : ''} · ${c.n.toLocaleString()}점 · ${f3(c.len, 1)}m</option>`).join(''); drawPick(); };
+  $('pkLay').onchange = fill; $('pkEnt').onchange = drawPick; $('pkRev').onchange = drawPick; fill();
+  $('pkClose').onclick = closePick;
+  $('pkUse').onclick = async () => { const s0 = A.parseSta($('pkSta').value);
+    try { const r = await API(`/files/${id}/pick`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ i: +$('pkEnt').value, rev: $('pkRev').checked, xe: $('pkXE').checked, sta0: isFinite(s0) ? s0 : 0 }) });
+      $('msg').innerHTML = `<div class="o">✅ ${esc(r.plan.layer)} 선을 평면 중심선으로 정했습니다 — 연장 ${f3(r.plan.length, 1)}m (${A.fmtSta(r.plan.sta0)} ~ ${A.fmtSta(r.plan.sta1)}). 📐 도면기준 선형 그리기를 누르면 적용됩니다.</div>`; closePick(); loadFiles(); }
+    catch (e) { alert(e.message); } };
+  if ($('pkUndo')) $('pkUndo').onclick = async () => { await API(`/files/${id}/pick`, { method: 'DELETE' }); closePick(); loadFiles(); };
+}
+function drawPick() {
+  if (!pickData) return;
+  const [x0, y0, x1, y1] = pickData.bbox, w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0), k = 1000 / Math.max(w, h), cur = +$('pkEnt').value;
+  const pl = (P, c, sw) => `<polyline points="${P.map(p => ((p[0] - x0) * k).toFixed(1) + ',' + ((y1 - p[1]) * k).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="${sw}" vector-effect="non-scaling-stroke"/>`;
+  const sel1 = pickData.cands.find(c => c.i === cur);
+  let g = pickData.cands.filter(c => c.i !== cur).map(c => pl(c.prev, '#c5ccd6', 1)).join('');
+  if (sel1) { g += pl(sel1.prev, '#e5397f', 3); const P = $('pkRev').checked ? [...sel1.prev].reverse() : sel1.prev, a = P[0];
+    g += `<circle cx="${((a[0] - x0) * k).toFixed(1)}" cy="${((y1 - a[1]) * k).toFixed(1)}" r="9" fill="#1565c0"/><text x="${((a[0] - x0) * k + 12).toFixed(1)}" y="${((y1 - a[1]) * k + 6).toFixed(1)}" font-size="26" fill="#1565c0" font-weight="700">시점</text>`; }
+  $('pkSvg').setAttribute('viewBox', `-30 -30 ${(w * k + 60).toFixed(0)} ${(h * k + 60).toFixed(0)}`); $('pkSvg').innerHTML = g;
+}
 function showReport(j) {
   $('repCard').hidden = false; $('repAt').textContent = j.at ? new Date(j.at * 1000).toLocaleString('ko-KR') : '';
   const ic = { ok: '✅', warn: '⚠️', err: '❌' };
@@ -751,7 +813,7 @@ $('drwApply').onclick = async () => {
   } catch (e) { $('msg').innerHTML = `<div class="e">⚠️ ${esc(e.message)}</div>`; }
   b.textContent = t; b.disabled = false;
 };
-loadFiles();
+loadMe();
 /* ---------- 버튼 ---------- */
 // 점검·나중 통합용: 측점 → 화면 좌표
 window.TUNNEL = { get model() { return M; }, toScreen(sta) { camera.updateMatrixWorld(); const q = M.at(sta), v = world.localToWorld(P3(q.N, q.E, q.EL + M.H / 2)).project(camera), r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; } };

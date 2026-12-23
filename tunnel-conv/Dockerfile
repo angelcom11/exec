@@ -12,7 +12,7 @@ FROM python:3.13-slim-trixie
 LABEL org.opencontainers.image.title="exec — 터널관리 도면 서비스" org.opencontainers.image.authors="박순환"
 COPY --from=ldwg /opt/ldwg /opt/ldwg
 ENV PATH=/opt/ldwg/bin:$PATH LD_LIBRARY_PATH=/opt/ldwg/lib PYTHONUNBUFFERED=1 TZ=Asia/Seoul DATA_DIR=/data
-RUN pip install --no-cache-dir ezdxf==1.4.5 && useradd -u 1000 -m app && mkdir /data && chown app /data
+RUN pip install --no-cache-dir ezdxf==1.4.5 shapely==2.2.0 && useradd -u 1000 -m app && mkdir /data && chown app /data
 WORKDIR /app
 COPY extract.py server.py ./
 USER app

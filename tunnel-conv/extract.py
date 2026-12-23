@@ -1003,7 +1003,62 @@ def merge_std(files):
     return dict(sl=sl or 2.3, rl=rl or 0.472, specHead=head, sheets=sheets), rep
 
 
+BR_RE = [('경사갱', r'경사(갱|터널)|경사용'), ('연결통로', r'연결통로|횡갱')]
+
+
+def branch_of(name):
+    """파일 이름으로 본선에서 갈라지는 구간(경사갱·연결통로) 묶음 — 본선 도면이면 None"""
+    if re.search(r'본선\s*-\s*경사갱\s*접속부', name or ''):
+        return '경사갱'
+    for k, rx in BR_RE:
+        if re.search(rx, name or ''):
+            return k
+    return None
+
+
 def merge(files):
+    """본선 도면과 갈래(경사갱·연결통로) 도면을 따로 합친 뒤 하나로: 본선 = 모델 바탕, 갈래 = model['branches'].
+    본선 평면이 없으면 앱 기본 본선(gtxb8)에 붙임(mainRef). 접속 측점은 앱이 갈래 시점 좌표를 본선에 투영해 구함"""
+    G = collections.OrderedDict()
+    for f in files:
+        G.setdefault(branch_of(f['name']), []).append(f)
+    if list(G) == [None]:
+        return _merge_one(files)
+    main_f = G.pop(None, [])
+    rep = []
+    mp = [f for f in main_f if 'plan' in f['res']]
+    if mp:
+        out, r = _merge_one(main_f); rep += r
+    else:
+        out, r = _merge_one(main_f) if main_f else ({'name': '도면에서 추출', 'mode': 'ip', 'sta0': '0+000.000', 'plan': '', 'prof': '', 'acc': '', 'dig': '# 굴착 완료 구간: 시작 STA, 끝 STA, 이름', 'pat': '', 'stype': '', 'zone': '', 'sec': {'kind': 'std', 'W': 11.34, 'H': 7.97, 'base': 0.85}}, [])
+        rep += [x for x in r if x[0] not in ('평면선형', '종단선형')]
+        out['mainRef'] = 'gtxb8'
+        rep.insert(0, ('본선', '-', '본선 평면 도면이 없어 앱 기본 본선(GTX-B 실시8차 선형·종단·지보패턴)에 갈래 구간을 붙여 그립니다', 'ok'))
+    br = []
+    for key, fs in G.items():
+        o, r = _merge_one(fs)
+        rep += [(f'[{key}] ' + x[0],) + tuple(x[1:]) for x in r if x[0] not in ('표준단면 · 지보패턴', '용지도')]
+        if not o.get('plan'):
+            rep.append((f'[{key}] 평면선형', '-', '갈래 구간 중심선이 있는 도면이 없어 그리지 못했습니다', 'warn')); continue
+        br.append({k: o.get(k, '') for k in ('mode', 'sta0', 'plan', 'prof', 'pat', 'stype')} | {'name': key, 'kind': key, 'land': o.get('land')})
+    out['branches'] = br
+    std, srep = merge_std(files)
+    if std:
+        out['std'] = std
+        rep = [x for x in rep if x[0] != '표준단면 · 지보패턴'] + [x for x in srep if x[0] == '표준단면 · 지보패턴']
+    land = [l for b in br for l in (b.pop('land', None) or [])] + (out.get('land') or [])
+    if land:
+        seen, L2 = set(), []
+        for l in land:
+            k = (l['layer'], tuple(l['pts'][0]), tuple(l['pts'][-1]), len(l['pts']))
+            if k not in seen: seen.add(k); L2.append(l)
+        out['land'] = L2
+    if br:
+        rep.append(('갈래 구간', ', '.join(b['name'] for b in br), f"{len(br)}개 — 시점 좌표를 본선 중심선에 투영해 접속 측점을 정하고 본선 벽에서 이어 그립니다", 'ok'))
+    return out, rep
+
+
+def _merge_one(files):
     """files: [{name, res}] (올린 순서). 같은 종류가 여럿이면 범위가 넓은 것을 바탕으로, 나중 파일이 겹치는 범위를 대조."""
     rep = []
     out = {'name': '도면에서 추출', 'mode': 'ip', 'sta0': '0+000.000', 'plan': '', 'prof': '', 'acc': '', 'dig': '# 굴착 완료 구간: 시작 STA, 끝 STA, 이름', 'pat': '', 'stype': '', 'zone': '', 'sec': {'kind': 'std', 'W': 11.34, 'H': 7.97, 'base': 0.85}}

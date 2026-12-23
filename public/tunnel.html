@@ -223,7 +223,7 @@ async function loadSet(set) {
   else { $('dataSet').value = 'gtxb8'; return loadSet('gtxb8'); }
   $('dataSet').value = set; localStorage.setItem(KEY + '.set', set);
 }
-$('dataSet').onchange = async () => { const v = $('dataSet').value; if (v === 'mine' && !(saved && saved.plan)) { alert('이 브라우저에 저장한 입력이 없습니다.'); $('dataSet').value = 'gtxb8'; return; } await loadSet(v); build(); };
+$('dataSet').onchange = async () => { const v = $('dataSet').value; drwView = false; if (v === 'mine' && !(saved && saved.plan)) { alert('이 브라우저에 저장한 입력이 없습니다.'); $('dataSet').value = 'gtxb8'; return; } await loadSet(v); build(); };
 // 입력을 고치면 '내 입력'으로 저장
 ['pTxt', 'vTxt', 'aTxt', 'dTxt', 'tTxt', 'yTxt', 'zTxt', 'sta0', 'pMode', 'sKind', 'sW', 'sH', 'sBase'].forEach(id => $(id).addEventListener('change', () => { $('dataSet').value = 'mine'; localStorage.setItem(KEY + '.set', 'mine'); }));
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
@@ -237,12 +237,12 @@ let STD = null, STD0 = null; const stdCache = new Map();   // STD0 = 앱 기본 
 async function loadStd(ds) { if (!STD0) { const r = await fetch('/static/tunnel/std_gtxb.json?v=1'); STD0 = await r.json(); }
   const nx = ds && ds.sheets && Object.values(ds.sheets).some(v => v.gen || v.inv || v.byPat) ? ds : STD0, sp = ds && ds.sheets ? ds : null;
   if (nx !== STD || sp !== DSPEC) { STD = nx; DSPEC = sp; stdCache.clear(); } return STD; }
-let DSPEC = null;   // 도면에서 뽑은 지보패턴표 (표준단면도 없이 지보패턴표만 올렸을 때)
+let DSPEC = null, GTX8 = null, drwView = false;   // GTX8 = 앱 기본 본선(갈래만 올린 현장용), drwView = 도면 자료 첫 그림에서 접속부 둘레로 보기 구간을 정했는지   // 도면에서 뽑은 지보패턴표 (표준단면도 없이 지보패턴표만 올렸을 때)
 function drwSpec(stype, pat) { if (!DSPEC) return null; const SH = DSPEC.sheets, m = (stype || '').match(/(일반|도심)\s*(직선|곡선)\s*(4\.\d)/), want = m ? `${m[1]} ${m[2]} ${m[3]}` : '', zone = /일반/.test(stype) ? '일반' : '도심';
   const has = n => SH[n] && SH[n].spec && SH[n].spec[pat]; const n = has(want) ? want : Object.keys(SH).filter(k => k.startsWith(zone)).find(has) || Object.keys(SH).find(has); return n ? { sp: SH[n].spec[pat], n } : null; }
 const area = P => { let a = 0; for (let i = 0; i < P.length; i++) { const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length]; a += x1 * y2 - x2 * y1; } return Math.abs(a) / 2; };
 // 스프링라인 중심에서 바깥(+)/안(−)으로 d만큼 옮김. 일반단면(평평한 바닥)은 바닥 높이 고정
-function offsetShape(P, d, keepBottom) { const sl = STD.sl, ymin = Math.min(...P.map(p => p[1]));
+function offsetShape(P, d, keepBottom, sl0) { const sl = sl0 ?? STD.sl, ymin = Math.min(...P.map(p => p[1]));
   return P.map(([x, y]) => { const dx = x, dy = y - sl, r = Math.hypot(dx, dy) || 1; let nx = x + dx / r * d, ny = y + dy / r * d;
     if (keepBottom && (y <= ymin + 1e-6 || ny < ymin)) { ny = ymin; if (y <= ymin + 1e-6) nx = x; } return [nx, ny]; }); }
 function stdSheet(stype, pat) {
@@ -261,18 +261,21 @@ function stdSheet(stype, pat) {
   const why = bare ? '지보패턴 구간 밖이라 표준단면도 단면 그대로' : bp ? (name !== want && want ? `'${stype}' 구간은 올린 표준단면도에 없어 ${name} 장으로 근사` : '') : !known ? `'${pat}'는 ${name} 치수표에 없어 ${inv ? '인버트' : '일반'}단면(T ${T}, ts ${ts})으로 근사` : name !== want ? `'${stype}' 구간은 올린 표준단면도에 없어 ${name} 장으로 근사` : '';
   const pipes = shp.pipes && shp.pipes.length ? shp.pipes : ((same.map(n => SH[n][inv ? 'inv' : 'gen']).find(x => x && x.pipes && x.pipes.length) || {}).pipes || []);
   const parts = shp.parts && shp.parts.length ? shp.parts : ((same.map(n => SH[n][inv ? 'inv' : 'gen']).find(x => x && x.parts && x.parts.length) || {}).parts || []);
-  return { key: name + (bp ? '_' + pat : inv ? '_inv' : '_gen'), zone, inv, T, ts, ex, sc, inner: bp ? bp.in : shp.in, area: area(ex), exact: (bp || known) && name === want, sheet: name, sub: bp ? `(표준지보패턴도 ${pat} 단면)` : shp.sub, byPat: !!bp, pipes, parts,
+  return { sl: STD.sl, rl: STD.rl, key: name + (bp ? '_' + pat : inv ? '_inv' : '_gen'), zone, inv, T, ts, ex, sc, inner: bp ? bp.in : shp.in, area: area(ex), exact: (bp || known) && name === want, sheet: name, sub: bp ? `(표준지보패턴도 ${pat} 단면)` : shp.sub, byPat: !!bp, pipes, parts,
     spec: spName ? SH[spName].spec[pat] : null, specSheet: spName, why: why + (spName && spName !== want && want ? ` · 지보패턴표는 ${spName} 값` : ''), src: '도면' };
 }
 function stdSection(stype, pat) {
   const k = stype + '|' + pat; if (stdCache.has(k)) return stdCache.get(k);
-  if (STD.sheets) { const r = stdSheet(stype, pat); stdCache.set(k, r); return r; }
-  const zone = /일반/.test(stype) ? '일반' : '도심', known = STD.T[zone][pat], inv = !STD.gen[zone].includes(pat);
-  const key = zone + (inv ? '_inv' : '_gen'), sh = STD.shapes[key], [T, ts] = known || (inv ? [400, 200] : [300, 80]);
-  const ex = offsetShape(sh.ex, (T + ts) / 1000 - sh.base, !inv), sc = offsetShape(ex, -ts / 1000, !inv);
+  // 도면 표준단면이 이 구간(본선 일반/도심, 또는 경사갱 같은 갈래)을 갖고 있으면 그것, 아니면 앱 기본 표(STD0)
+  const SHx = STD.sheets, own = SHx && SHx[stype] && (SHx[stype].gen || SHx[stype].inv || SHx[stype].byPat), mainSh = SHx && Object.keys(SHx).some(n => /^(일반|도심) /.test(n) && (SHx[n].gen || SHx[n].inv));
+  if (SHx && (own || mainSh)) { const r = stdSheet(stype, pat); stdCache.set(k, r); return r; }
+  const B = SHx ? STD0 : STD;
+  const zone = /일반/.test(stype) ? '일반' : '도심', known = B.T[zone][pat], inv = !B.gen[zone].includes(pat);
+  const key = zone + (inv ? '_inv' : '_gen'), sh = B.shapes[key], [T, ts] = known || (inv ? [400, 200] : [300, 80]);
+  const ex = offsetShape(sh.ex, (T + ts) / 1000 - sh.base, !inv, B.sl), sc = offsetShape(ex, -ts / 1000, !inv, B.sl);
   const exact = !!known && /^(도심|일반) /.test(stype);
   const ds = drwSpec(stype, pat);
-  const r = { key, zone, inv, T, ts, ex, sc, inner: sh.in, area: area(ex), exact, sheet: sh.sheet, sub: sh.sub, pipes: sh.pipes || [], parts: sh.parts || [], spec: ds ? ds.sp : STD.spec[pat] || null, specSrc: ds ? ds.n : '',
+  const r = { sl: B.sl, rl: B.rl, key, zone, inv, T, ts, ex, sc, inner: sh.in, area: area(ex), exact, sheet: sh.sheet, sub: sh.sub, pipes: sh.pipes || [], parts: sh.parts || [], spec: ds ? ds.sp : B.spec[pat] || null, specSrc: ds ? ds.n : '',
     why: !known ? `'${pat}'는 표준지보패턴표에 없어 ${inv ? '인버트' : '일반'}단면(T ${T}, ts ${ts})으로 근사` : !/^(도심|일반) /.test(stype) ? `'${stype}' 구간은 표준단면도에 없어 ${zone} ${inv ? '인버트' : '일반'}단면으로 근사` : '' };
   stdCache.set(k, r); return r;
 }
@@ -326,9 +329,79 @@ function tubeGeo(samples, shapeOf, a, b, grow = 0, colorOf = null, vc = 0) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (colorOf) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
+/* ---------- 갈래 구간 (경사갱 · 연결통로): 본선에서 갈라지는 접속 측점을 찾아 본선 벽에서 이어 그림 ---------- */
+function prepBranches(defs, plan, mainAt, isStd, msg) {
+  const out = [];
+  for (const b of defs) {
+    const bp = A.buildPlan(b.mode || 'ip', A.parseTable(b.plan || ''), isFinite(A.parseSta(b.sta0)) ? A.parseSta(b.sta0) : 0), bpr = A.buildProfile(A.parseTable(b.prof || ''));
+    if (!bp.els || !bpr.V) { msg.push(`<div class="e">⚠️ 갈래 구간 '${esc(b.name)}'의 선형을 계산하지 못했습니다.</div>`); continue; }
+    const BP = A.parsePatterns(A.parseTable(b.pat || '')), BS = A.parsePatterns(A.parseTable(b.stype || ''));
+    const at = s => { const p = A.planAt(bp, s), v = A.profAt(bpr, s), pt = BP.length ? A.patAt(BP, s) : null, sy = BS.length ? A.patAt(BS, s) : null;
+      const q = { s, ...p, EL: v.EL, B: v.EL, gr: v.gr, GL: A.glAt(bpr, s), pat: pt ? pt.p : '', st: sy ? sy.p : (b.kind || '') };
+      if (isStd) q.sec = stdSection(q.st, q.pat || ''); return q; };
+    // 접속: 갈래 시점·종점 중 본선 중심선에 가까운 쪽 → 본선 측점
+    const near = P => { let best = null; for (let s = plan.s0; s <= plan.s1; s += 5) { const q = A.planAt(plan, s), dd = Math.hypot(q.N - P.N, q.E - P.E); if (!best || dd < best.d) best = { s, d: dd }; }
+      for (let s = Math.max(plan.s0, best.s - 5); s <= Math.min(plan.s1, best.s + 5); s += .01) { const q = A.planAt(plan, s), dd = Math.hypot(q.N - P.N, q.E - P.E); if (dd < best.d) best = { s, d: dd }; } return best; };
+    const e0 = near(A.planAt(bp, bp.s0)), e1 = near(A.planAt(bp, bp.s1)), useEnd = e1.d < e0.d, jj = useEnd ? e1 : e0;
+    let J = null, trim = useEnd ? bp.s1 : bp.s0;
+    if (jj.d < 30) {
+      const qm = mainAt(jj.s), half = qm.sec ? Math.max(...qm.sec.ex.map(p => Math.abs(p[0]))) : 5.5, nN = Math.cos(qm.az + Math.PI / 2), nE = Math.sin(qm.az + Math.PI / 2);
+      const lat = s => { const p = A.planAt(bp, s); return Math.abs((p.N - qm.N) * nN + (p.E - qm.E) * nE); };
+      const dir = useEnd ? -1 : 1; let s = useEnd ? bp.s1 : bp.s0;
+      while ((dir > 0 ? s < bp.s1 : s > bp.s0) && lat(s) < half * .97) s += dir * .1;   // 본선 굴착선 밖으로 나오는 자리부터 그림
+      trim = s; J = { s: jj.s, d: jj.d, end: useEnd ? 'end' : 'start', dEL: at(useEnd ? bp.s1 : bp.s0).EL - qm.EL, ang: null };
+      const p1 = A.planAt(bp, useEnd ? bp.s1 - 5 : bp.s0 + 5), p0 = A.planAt(bp, useEnd ? bp.s1 : bp.s0);
+      J.ang = ((Math.atan2(p1.E - p0.E, p1.N - p0.N) - qm.az) * 180 / Math.PI + 540) % 360 - 180;
+    } else msg.push(`<div class="e">⚠️ 갈래 구간 '${esc(b.name)}'의 시점·종점이 본선 중심선에서 ${f3(jj.d, 1)}m 떨어져 있어 접속 측점을 정하지 못했습니다 (따로 그림).</div>`);
+    const a = useEnd ? bp.s0 : trim, z = useEnd ? trim : bp.s1, ss = new Set([a, z]);
+    for (let s = Math.ceil(a / 2) * 2; s < z; s += 2) ss.add(s);
+    BP.concat(BS).forEach(x => [x.a, x.b].forEach(v => { if (v > a && v < z) { ss.add(v - 1e-4); ss.add(v + 1e-4); } }));
+    const fine = [...ss].sort((x, y) => x - y).map(at);
+    out.push({ name: b.name, kind: b.kind, bp, bpr, at, PAT: BP, J, a, z, fine, len: bp.s1 - bp.s0, far: at(useEnd ? bp.s0 : bp.s1) });
+  }
+  return out;
+}
+function drawBranches(BR, r0, r1, LY, usePat, isStd) {
+  M.brPts = [];
+  for (const b of BR) {
+    if (b.J && (b.J.s < r0 - 300 || b.J.s > r1 + 300)) continue;   // 보기 구간 밖
+    const F = b.fine, vc = F[0].sec ? F[0].sec.sl : 3, dec = 2, dm = f => q => f(q).filter((_, i) => i % dec === 0);
+    if (!isStd) continue;
+    const inner = LY.sc || LY.ln;
+    if (LY.ex || !inner) { const g = tubeGeo(F, dm(q => q.sec.ex), b.a, b.z, 0, usePat ? q => patColor(q.pat) : null, vc);
+      if (g) { const m = new THREE.Mesh(g, usePat ? new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: inner ? .42 : .82, side: THREE.DoubleSide, roughness: .7, depthWrite: !inner }) : new THREE.MeshStandardMaterial({ color: 0x9fb7d6, transparent: true, opacity: .45, side: THREE.DoubleSide, depthWrite: false }));
+        m.userData.layer = 'ex'; m.renderOrder = 3; world.add(m); } }
+    const lay2 = (f, color, op, ro) => { const g = tubeGeo(F, dm(f), b.a, b.z, 0, null, vc); if (g) { const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, transparent: op < 1, opacity: op, side: THREE.DoubleSide, roughness: .8, depthWrite: op >= 1 })); m.renderOrder = ro; world.add(m); } };
+    if (LY.sc) lay2(q => q.sec.sc, 0x7da443, LY.ln ? .5 : .75, 2);
+    if (LY.ln) lay2(q => q.sec.inner, 0xc5cdd8, .9, 1);
+    if (LY.pipe && (F[0].sec.pipes || []).length && F.every(q => (q.sec.pipes || []).length === F[0].sec.pipes.length)) {
+      const ring = (p, n = 10) => Array.from({ length: n }, (_, k) => [p.u + p.r * Math.cos(k / n * 2 * Math.PI), p.v + p.r * Math.sin(k / n * 2 * Math.PI)]);
+      F[0].sec.pipes.forEach((p0, j) => { const g = tubeGeo(F, q => ring(q.sec.pipes[j]), b.a, b.z, 0, null, 0); if (g) { const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: /유공|주배수/.test(p0.name) ? 0x1976d2 : 0x00a0b0, roughness: .5 })); m.renderOrder = 4; world.add(m); } });
+    }
+    world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(F.map(q => P3(q.N, q.E, q.B + vc))), new THREE.LineBasicMaterial({ color: 0xd32f2f })));
+    // 지보패턴 깃발 (갈래)
+    if (b.PAT.length && LY.pat) { const flagH = 6 / ex, poleP = [];
+      b.PAT.forEach(x => { const s0 = Math.max(x.a, b.a); if (s0 >= Math.min(x.b, b.z)) return; const q = b.at(s0 + 1e-3), top = Math.max(...q.sec.ex.map(p => p[1])), z0 = q.B + top, z1 = z0 + flagH;
+        poleP.push(P3(q.N, q.E, z0), P3(q.N, q.E, z1));
+        const dv = document.createElement('div'); dv.className = 'flagw'; const f = document.createElement('span'); f.className = 'flag'; f.style.background = patColor(x.p);
+        f.innerHTML = `<b>${esc(x.p)}</b><small class="st">${esc(b.name)}${q.st && q.st !== b.name ? ' · ' + esc(q.st) : ''}</small><small>${A.fmtSta(x.a, 1)} · ${f3(x.b - x.a, 1)}m</small>`; dv.appendChild(f);
+        const o = new CSS2DObject(dv); o.position.copy(P3(q.N, q.E, z1)); o.userData.lbl = 'pat'; o.userData.keepClip = true; world.add(o); });
+      if (poleP.length) world.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(poleP), new THREE.LineBasicMaterial({ color: 0x37474f }))); }
+    // 이름표: 접속부 · 끝
+    const j0 = b.at(b.J && b.J.end === 'end' ? b.z : b.a), top = q => q.B + Math.max(...q.sec.ex.map(p => p[1]));
+    if (b.J) world.add(label(`${b.name} 접속 · 본선 ${A.fmtSta(b.J.s, 2)} · 교차각 ${f3(Math.abs(b.J.ang), 1)}° · 높이차 ${f3(b.J.dEL, 2)}m`, 'acc', P3(j0.N, j0.E, top(j0) + 3)));
+    world.add(label(`${b.name} ${A.fmtSta(b.far.s, 1)} (연장 ${f3(b.len, 1)}m)`, 'acc', P3(b.far.N, b.far.E, top(b.far) + 3)));
+    F.forEach((q, i) => { if (i % 10 === 0 || i === F.length - 1) M.brPts.push(P3(q.N, q.E, q.B + vc)); });
+  }
+}
 /* ---------- 계산 + 그리기 ---------- */
 async function build() {
-  const fromDrw = $('dataSet').value === 'drw' && DRW, d = fromDrw ? DRW.model : getIn(), msg = [];
+  const fromDrw = $('dataSet').value === 'drw' && DRW, msg = [];
+  let d = fromDrw ? DRW.model : getIn();
+  if (fromDrw && d.mainRef) {   // 본선 도면 없이 갈래(경사갱 등)만 올린 현장 → 앱 기본 본선에 붙여 그림
+    if (!GTX8) GTX8 = await (await fetch('/static/tunnel/gtxb8.json?v=4')).json();
+    d = { ...GTX8, std: d.std, branches: d.branches, land: d.land, mainRef: d.mainRef };
+  }
   $('inNote').hidden = !fromDrw;
   if ($('dataSet').value === 'mine') { localStorage.setItem(KEY, JSON.stringify(d)); saved = d; }
   const sta0 = A.parseSta(d.sta0);
@@ -341,7 +414,7 @@ async function build() {
   if (isStd) await loadStd(d.std);
   const W = isStd ? 11.34 : d.sec.W > 0 ? d.sec.W : 10, H = isStd ? 7.97 : d.sec.H > 0 ? d.sec.H : 8, base = d.sec.base || 0;
   const HH = d.sec.kind === 'circle' ? W : H;
-  const shape = isStd ? null : A.sectionShape(d.sec.kind, W, HH), vc = isStd ? STD.sl : HH / 2;
+  const shape = isStd ? null : A.sectionShape(d.sec.kind, W, HH); let vc = isStd ? STD.sl : HH / 2;
   const PAT = A.parsePatterns(A.parseTable(d.pat || '')), STY = A.parsePatterns(A.parseTable(d.stype || ''));
   // 종단 보기: 평면 곡선을 펴서(측점 = 가로 거리) 종단면도처럼 그림
   const dev = camMode === 'side', p00 = A.planAt(plan, plan.s0);
@@ -350,6 +423,11 @@ async function build() {
     if (isStd) q.sec = stdSection(q.st || '도심 곡선 4.4', q.pat || (STD.sheets && STD.sheets[q.st] && STD.sheets[q.st].byPat ? '' : 'PD-3-1'));
     return q; };
   const shapeOf = isStd ? q => q.sec.ex : () => shape;
+  if (isStd) vc = at(plan.s0).sec.sl || STD.sl;
+  // 갈래 구간(경사갱·연결통로): 시점(또는 종점)을 본선 중심선에 투영해 접속 측점
+  const BR = !dev && d.branches && d.branches.length ? prepBranches(d.branches, plan, at, isStd, msg) : [];
+  if (BR.length && fromDrw && !drwView && !$('vFrom').value && !$('vTo').value) { const j = BR.find(b => b.J); if (j) { $('vFrom').value = A.fmtSta(j.J.s - 400, 0); $('vTo').value = A.fmtSta(j.J.s + 400, 0); } }
+  if (fromDrw) drwView = true;
   // 보기 구간
   const vf = A.parseSta($('vFrom').value), vt = A.parseSta($('vTo').value);
   const r0 = isFinite(vf) ? Math.max(plan.s0, Math.min(vf, plan.s1)) : plan.s0, r1 = isFinite(vt) ? Math.min(plan.s1, Math.max(vt, r0 + 1)) : plan.s1, RL = r1 - r0;
@@ -423,6 +501,7 @@ async function build() {
       const lx = Math.cos(q.az + Math.PI / 2), ly = Math.sin(q.az + Math.PI / 2), P = q.sec.ex.filter((_, k) => k % 3 === 0).map(([u, v]) => P3(q.N + lx * u * 1.01, q.E + ly * u * 1.01, q.B + v + (v - vc) * .01));
       const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(P), new THREE.LineBasicMaterial({ color: patColor(x.p) })); world.add(l); } });
   }
+  M.branches = BR; drawBranches(BR, r0, r1, LY, usePat, isStd);
   let dug = 0;
   for (const x of dig) { const a = Math.max(x.a, r0), b = Math.min(x.b, r1); if (b <= a) continue;
     const g = tubeGeo(fine.concat([at(a), at(b)]).sort((p, q) => p.s - q.s), shapeOf, a, b, .04, null, vc);
@@ -440,6 +519,8 @@ async function build() {
     world.add(gnd);
   }
   acc.forEach((a, ai) => { if (a.s < r0 || a.s > r1) return;
+    const via = BR.find(b => b.J && Math.abs(b.J.s - a.s) < 20 && (/경사갱/.test(a.name) ? b.kind === '경사갱' : /연결통로|횡갱/.test(a.name) && b.kind === '연결통로'));
+    if (via) { const e = via.far; world.add(label(`${a.name} — ${via.name} ${f3(via.len, 1)}m로 연결`, 'acc', P3(e.N, e.E, (isFinite(e.GL) ? e.GL : e.B + 10) + 6))); return; }   // 수직 원통 대신 갈래 구간으로
     const g = accGeo(a), q = g.q, top = g.top, hsel = sel && sel.k === 'acc' && sel.i === ai;
     const col = a.kind.includes('정거장') ? 0x7a8a9a : a.kind.includes('환기') ? 0x3aa0c8 : a.kind.includes('횡갱') ? 0x8a6ad0 : 0xf0a020;
     const mat = c => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: hsel ? .85 : .6, side: THREE.DoubleSide, depthWrite: false, emissive: hsel ? 0x550033 : 0 });
@@ -451,7 +532,10 @@ async function build() {
       const hw = a.ah - a.aw / 2, prof = [[-a.aw / 2, 0], [-a.aw / 2, hw]];
       for (let k = 1; k < 16; k++) { const t = Math.PI - Math.PI * k / 16; prof.push([a.aw / 2 * Math.cos(t), hw + a.aw / 2 * Math.sin(t)]); }
       prof.push([a.aw / 2, hw], [a.aw / 2, 0]);
-      const m = new THREE.Mesh(extrude(prof, { N: q.N, E: q.E, Z: g.bot }, { N: g.C.N, E: g.C.E, Z: g.bot }), mat(hsel ? 0xd04a9a : 0x8a6ad0)); m.userData.acc = ai; world.add(m);
+      // 본선 굴착선 벽 ~ 수직구 벽 사이만 (안으로 파고들지 않게 — 접속부가 이어져 보이도록)
+      const hw0 = q.sec ? Math.max(...q.sec.ex.map(p => Math.abs(p[0]))) * .97 : M.W / 2, cA = Math.cos(g.ang), sA = Math.sin(g.ang), r2 = a.D / 2 * .98;
+      const A0 = { N: q.N + cA * Math.min(hw0, a.Lh / 2), E: q.E + sA * Math.min(hw0, a.Lh / 2), Z: g.bot }, B0 = { N: g.C.N - cA * Math.min(r2, a.Lh / 2), E: g.C.E - sA * Math.min(r2, a.Lh / 2), Z: g.bot };
+      const m = new THREE.Mesh(extrude(prof, A0, B0), mat(hsel ? 0xd04a9a : 0x8a6ad0)); m.userData.acc = ai; world.add(m);
     }
     world.add(label(RL > 6000 ? a.name.replace('본선 ', '') : `${a.name} · ${A.fmtSta(a.s, 0)} · 깊이 ${(top - g.bot).toFixed(1)}m${a.Lh ? ` · 횡갱 ${a.Lh}m` : ''}`, 'acc' + (hsel ? ' hl' : ''), P3(g.C.N, g.C.E, top + 4)));
   });
@@ -481,8 +565,9 @@ async function build() {
   // 표 · 요약
   const L = plan.s1 - plan.s0, deep = fine.filter(q => isFinite(q.GL)).map(q => q.GL - q.EL);
   const patLen = {}; PAT.forEach(x => { const a = Math.max(x.a, r0), b = Math.min(x.b, r1); if (b > a) patLen[x.p] = (patLen[x.p] || 0) + b - a; });
-  $('sum').textContent = `연장 ${f3(L, 3)}m · ${A.fmtSta(plan.s0)} ~ ${A.fmtSta(plan.s1)}` + (RL < L - 1 ? ` · 보기 ${A.fmtSta(r0, 0)} ~ ${A.fmtSta(r1, 0)} (${f3(RL, 0)}m)` : '') +
-    (dug ? ` · 굴착 ${f3(dug, 1)}m` : '') + (deep.length ? ` · 깊이(GL−EL) ${Math.min(...deep).toFixed(1)} ~ ${Math.max(...deep).toFixed(1)}m` : '') + (PAT.length ? ` · 지보패턴 ${Object.keys(patLen).length}종` : '') + (() => { const G = ZON.filter(z => /공구/.test(z.kind)); return G.length ? ` · ${G.map(z => `${z.name} ${f3(z.b - z.a, 0)}m`).join(' · ')}` : ''; })();
+  const brTxt = BR.map(b => ` · ${b.name} ${f3(b.len, 1)}m${b.J ? ` (본선 ${A.fmtSta(b.J.s, 2)} 접속)` : ''}`).join('');
+  $('sum').textContent = (d.mainRef ? '[본선: 앱 기본 GTX-B 실시8차] ' : '') + `연장 ${f3(L, 3)}m · ${A.fmtSta(plan.s0)} ~ ${A.fmtSta(plan.s1)}` + (RL < L - 1 ? ` · 보기 ${A.fmtSta(r0, 0)} ~ ${A.fmtSta(r1, 0)} (${f3(RL, 0)}m)` : '') +
+    (dug ? ` · 굴착 ${f3(dug, 1)}m` : '') + (deep.length ? ` · 깊이(GL−EL) ${Math.min(...deep).toFixed(1)} ~ ${Math.max(...deep).toFixed(1)}m` : '') + (PAT.length ? ` · 지보패턴 ${Object.keys(patLen).length}종` : '') + (() => { const G = ZON.filter(z => /공구/.test(z.kind)); return G.length ? ` · ${G.map(z => `${z.name} ${f3(z.b - z.a, 0)}m`).join(' · ')}` : ''; })() + brTxt;
   renderData();
   // 굴착량 = 구간마다 (가운데 측점 굴착 단면적 × 길이) — 적용단면이 바뀌는 곳에서 나눠 계산
   const vol = {}; let volAll = 0, approx = 0;
@@ -558,7 +643,7 @@ function drawDetail(sta) {
       const step = Math.max(.5, Math.min(sl2 || 1.5, rib || 9, 3));
       if (LY.bolt && L && st2) { let acc = 0, last = null; for (const p of qq.sec.ex) { if (p[1] <= .3) { last = null; continue; } if (last) acc += Math.hypot(p[0] - last[0], p[1] - last[1]); last = p;
           if (acc >= st2 || acc === 0) { acc = acc >= st2 ? acc - st2 : 1e-4; const dx = p[0], dy = p[1] - M.vc, r = Math.hypot(dx, dy); segB.push(W3(qq, p[0], p[1]), W3(qq, p[0] + dx / r * L, p[1] + dy / r * L)); } } }
-      if (LY.rib && rib) { const rp = offsetShape(qq.sec.ex, -qq.sec.ts / 2000, !qq.sec.inv); for (let k = 0; k < rp.length; k++) { const p0 = rp[k], p1 = rp[(k + 1) % rp.length]; if (p0[1] > .05 && p1[1] > .05) segR.push(W3(qq, p0[0], p0[1]), W3(qq, p1[0], p1[1])); } }
+      if (LY.rib && rib) { const rp = offsetShape(qq.sec.ex, -qq.sec.ts / 2000, !qq.sec.inv, qq.sec.sl); for (let k = 0; k < rp.length; k++) { const p0 = rp[k], p1 = rp[(k + 1) % rp.length]; if (p0[1] > .05 && p1[1] > .05) segR.push(W3(qq, p0[0], p0[1]), W3(qq, p1[0], p1[1])); } }
       s0 += Math.min(sl2 || step, rib || sl2 || step) || 1.5; }
     if (segB.length) add3(new THREE.BufferGeometry().setFromPoints(segB), 0xb23c17);
     if (segR.length) add3(new THREE.BufferGeometry().setFromPoints(segR), 0xb000d0); }
@@ -734,7 +819,7 @@ function drawSection(sta) {
   const X = x => (x * k).toFixed(1), Y = y => (-y * k).toFixed(1);
   const path = P => 'M' + P.map(([x, y]) => X(x) + ',' + Y(y)).join('L') + 'Z';
   const bolt = sp && /^[\d.]+$/.test(sp[4]) ? +sp[4] : 0, bSp = sp && /\/\s*([\d.]+)/.test(sp[5]) ? +sp[5].match(/\/\s*([\d.]+)/)[1] : 0;
-  const sl = STD.sl, ex = S.ex, xMax = Math.max(...ex.map(p => Math.abs(p[0]))), yTop = Math.max(...ex.map(p => p[1])), yBot = Math.min(...ex.map(p => p[1]));
+  const sl = S.sl || STD.sl, rlv = S.rl || STD.rl, ex = S.ex, xMax = Math.max(...ex.map(p => Math.abs(p[0]))), yTop = Math.max(...ex.map(p => p[1])), yBot = Math.min(...ex.map(p => p[1]));
   let g = '';
   g += `<path d="${path(ex)}" fill="#c9d7a6" stroke="#5d7a2a" stroke-width="2.5"/>`;               // 숏크리트(굴착선 ~ 숏크리트 안쪽)
   g += `<path d="${path(S.sc)}" fill="#d9dde3" stroke="#7a8696" stroke-width="1.2"/>`;              // 라이닝
@@ -751,13 +836,13 @@ function drawSection(sta) {
       if (acc >= bSp || acc === 0) { acc = acc >= bSp ? acc - bSp : 0.0001; const dx = p[0], dy = p[1] - sl, r = Math.hypot(dx, dy);
         g += `<line x1="${X(p[0])}" y1="${Y(p[1])}" x2="${X(p[0] + dx / r * bolt)}" y2="${Y(p[1] + dy / r * bolt)}" stroke="#b23c17" stroke-width="2"/>`; } } }
   // 강지보재: 숏크리트 가운데
-  if (sp && sp[6] && sp[6] !== '-') { const rib = offsetShape(ex, -S.ts / 2000, !S.inv), ok = rib.map(p => p[1] > 0.05), runs = []; let cur = [];
+  if (sp && sp[6] && sp[6] !== '-') { const rib = offsetShape(ex, -S.ts / 2000, !S.inv, sl), ok = rib.map(p => p[1] > 0.05), runs = []; let cur = [];
     rib.forEach((p, i) => { if (ok[i]) cur.push(p); else if (cur.length) { runs.push(cur); cur = []; } }); if (cur.length) runs.push(cur);
     if (runs.length > 1 && ok[0] && ok[rib.length - 1]) runs[0] = runs.pop().concat(runs[0]);
     runs.forEach(r => { g += `<path d="M${r.map(([x, y]) => X(x) + ',' + Y(y)).join('L')}" fill="none" stroke="#6a1b9a" stroke-width="2.2" stroke-dasharray="10 6"/>`; }); }
   const hx = xMax + 0.6;
   g += `<line x1="${X(-hx)}" y1="${Y(0)}" x2="${X(hx)}" y2="${Y(0)}" stroke="#1565c0" stroke-width="1.2"/><text x="${X(hx + .1)}" y="${Y(0) - -4}" class="t b">FL (EL ${f3(q.B, 3)})</text>`;
-  g += `<line x1="${X(-hx * .55)}" y1="${Y(STD.rl)}" x2="${X(hx * .55)}" y2="${Y(STD.rl)}" stroke="#c62828" stroke-width="1" stroke-dasharray="6 4"/><text x="${X(hx * .55 + .1)}" y="${Y(STD.rl) - -4}" class="t r">RL</text>`;
+  g += `<line x1="${X(-hx * .55)}" y1="${Y(rlv)}" x2="${X(hx * .55)}" y2="${Y(rlv)}" stroke="#c62828" stroke-width="1" stroke-dasharray="6 4"/><text x="${X(hx * .55 + .1)}" y="${Y(STD.rl) - -4}" class="t r">RL</text>`;
   g += `<line x1="${X(-hx)}" y1="${Y(sl)}" x2="${X(hx)}" y2="${Y(sl)}" stroke="#90a4ae" stroke-width="1" stroke-dasharray="4 4"/><text x="${X(hx + .1)}" y="${Y(sl) - -4}" class="t">S.L</text>`;
   g += `<line x1="0" y1="${Y(yBot - .5)}" x2="0" y2="${Y(yTop + .8)}" stroke="#d32f2f" stroke-width="1" stroke-dasharray="14 4 3 4"/><text x="4" y="${Y(yTop + .65)}" class="t r">C.L</text>`;
   g += `<text x="0" y="${Y(yBot - 1.0)}" class="t c">굴착 폭 ${f3(xMax * 2, 2)}m · 높이 ${f3(yTop - yBot, 2)}m · 굴착 단면적 ${f3(S.area, 2)}m²</text>`;
@@ -782,7 +867,7 @@ function setCam(mode) {
   camMode = mode; moved = false; document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === mode));
   if (!M) return;
   // 화면 맞춤은 터널 중심선만 기준(지표면 띠·라벨 제외)
-  const pts = M.fine.map(q => world.localToWorld(P3(q.N, q.E, q.B + M.vc))).concat((M.extra || []).map(v => world.localToWorld(v.clone())));
+  const pts = M.fine.map(q => world.localToWorld(P3(q.N, q.E, q.B + M.vc))).concat((M.extra || []).map(v => world.localToWorld(v.clone())), (mode === 'side' || mode === 'near' ? [] : M.brPts || []).map(v => world.localToWorld(v.clone())));
   const box = new THREE.Box3().setFromPoints(pts), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
   const a = M.fine[0], b = M.fine[M.fine.length - 1], dir = P3(b.N, b.E, 0).sub(P3(a.N, a.E, 0)).normalize(), side = new THREE.Vector3(dir.z, 0, -dir.x);
   const vf = camera.fov * Math.PI / 360, hf = Math.atan(Math.tan(vf) * camera.aspect), fit = (w, h) => Math.max(h / 2 / Math.tan(vf), w / 2 / Math.tan(hf)) * 1.15;
@@ -1042,7 +1127,7 @@ $('drwApply').onclick = async () => {
 };
 async function useDrw() {
   $('dataSet').value = 'drw'; localStorage.setItem(KEY + '.set', 'drw');
-  sel = null; $('vFrom').value = ''; $('vTo').value = ''; camMode = '3d'; await build(); $('repBtn').disabled = false;
+  sel = null; $('vFrom').value = ''; $('vTo').value = ''; camMode = '3d'; drwView = false; await build(); $('repBtn').disabled = false;
 }
 loadMe();
 /* ---------- 버튼 ---------- */

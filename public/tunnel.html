@@ -234,7 +234,7 @@ $('pMode').onchange = () => { if ($('pMode').value === 'pts' && /^\s*(#.*\n)?\s*
 
 /* ---------- 표준단면 (073~080 표준단면도 · 081~084 표준지보패턴표) ---------- */
 let STD = null, STD0 = null; const stdCache = new Map();   // STD0 = 앱 기본 표(std_gtxb.json), 도면에서 뽑은 표준단면이 있으면 그것(STD.sheets)
-async function loadStd(ds) { if (!STD0) { const r = await fetch('/static/tunnel/std_gtxb.json?v=1'); STD0 = await r.json(); }
+async function loadStd(ds) { if (!STD0) { const r = await fetch('/static/tunnel/std_gtxb.json?v=2'); STD0 = await r.json(); }
   const nx = ds && ds.sheets && Object.values(ds.sheets).some(v => v.gen || v.inv || v.byPat) ? ds : STD0, sp = ds && ds.sheets ? ds : null;
   if (nx !== STD || sp !== DSPEC) { STD = nx; DSPEC = sp; stdCache.clear(); } return STD; }
 let DSPEC = null, GTX8 = null, drwView = false;   // GTX8 = 앱 기본 본선(갈래만 올린 현장용), drwView = 도면 자료 첫 그림에서 접속부 둘레로 보기 구간을 정했는지   // 도면에서 뽑은 지보패턴표 (표준단면도 없이 지보패턴표만 올렸을 때)

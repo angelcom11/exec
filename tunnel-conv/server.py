@@ -30,7 +30,7 @@ MAX_FILE = int(os.environ.get('MAX_FILE_MB', '600')) * 2**20
 MAX_TOTAL = int(os.environ.get('MAX_TOTAL_MB', '6000')) * 2**20
 os.makedirs(SITES, exist_ok=True)
 LOCK = threading.Lock()
-EXTRACT_VER = 5   # extract.py 규칙이 바뀌면 올림 → 켜질 때 다시 처리
+EXTRACT_VER = 8   # extract.py 규칙이 바뀌면 올림 → 켜질 때 다시 처리
 Q = queue.Queue()
 
 
@@ -194,7 +194,7 @@ def process(sid, i):
             doc = ezdxf.readfile(dxf, encoding=enc)
     update(sid, i, stage='선형·데이터 찾기', progress=90, detail='')
     logs = []
-    res = extract.analyze(doc, log=logs.append)
+    res = extract.analyze(doc, log=logs.append, name=(load(sid, i) or {}).get('name', ''))
     cand = extract.candidates(doc)   # 레이어 직접 고르기용 (인식 못 한 도면)
     del doc, box
     with open(os.path.join(d, 'cand.json'), 'w', encoding='utf-8') as f:
@@ -211,7 +211,7 @@ def process(sid, i):
     dedupe(sid, m, res)
 
 
-KIND_KO = {'plan': '평면선형', 'profile': '종단', 'pattern': '지보패턴', 'facility': '부속', 'zone': '공구', 'shaft': '작업구 일반도', 'std': '표준단면', 'section': '표준단면', 'spec': '표준지보패턴표'}
+KIND_KO = {'patsec': '표준지보패턴도', 'land': '용지도', 'plan': '평면선형', 'profile': '종단', 'pattern': '지보패턴', 'facility': '부속', 'zone': '공구', 'shaft': '작업구 일반도', 'std': '표준단면', 'section': '표준단면', 'spec': '표준지보패턴표'}
 
 
 def stem(name):

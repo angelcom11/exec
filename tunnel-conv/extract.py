@@ -1072,6 +1072,12 @@ def analyze(doc, log=print, name=''):
         if sp: res['spec'] = sp
         if not sc and not sp and not ps:
             log('표준단면도·지보패턴표로 보이지만 단면·표를 읽지 못했습니다')
+    try:   # 파정 (도면 글자 '파정 STA. A = STA. B')
+        import docs
+        eq = docs.find_eqs([t[3] for t in T])
+        if eq: res['eqs'] = eq; kinds.append('eqs'); log('파정: ' + ', '.join(f'{fmt_sta(a)} = {fmt_sta(b)}' for a, b in eq))
+    except ImportError:
+        pass
     if 'lines' in res and 'lines' not in kinds: kinds.append('lines')
     res['kinds'] = [k for k in kinds if k in res] + (['section'] if 'section' in res else []) + (['spec'] if 'spec' in res else []) + (['patsec'] if 'patsec' in res else [])
     res['kinds'] = [k for k in res['kinds'] if k != 'std']
@@ -1385,6 +1391,14 @@ def _merge_one(files):
     if land:
         out['land'] = land
         rep.append(('용지도', ', '.join(sorted({f['name'] for f in files if f['res'].get('land')})), f"{len(land)}개 선 · " + ', '.join(sorted({l['layer'] for l in land})[:5]), 'ok'))
+    # 파정 (모든 도면·문서에서, 같은 것 하나로)
+    EQ = {}
+    for f2 in files:
+        for a, b in f2['res'].get('eqs') or []:
+            EQ.setdefault((round(a, 3), round(b, 3)), f2['name'])
+    if EQ:
+        out['eq'] = '\n'.join(['# 파정 — 뒤 STA(BK), 앞 STA(AH)  · 앞 − 뒤 > 0 단절(측점 건너뜀), < 0 중복(같은 측점이 두 번)'] + [f'{fmt_sta(a)}, {fmt_sta(b)}' for a, b in sorted(EQ)])
+        rep.append(('파정', ', '.join(sorted(set(EQ.values()))), ' · '.join(f"{fmt_sta(a)} = {fmt_sta(b)} ({'단절' if b > a else '중복'} {abs(b - a):,.3f}m)" for a, b in sorted(EQ)), 'ok'))
     # 다른 선형: 도면 안 상선·하선·다른 중심선 + 고르지 않은 다른 평면 도면(종단도 같이 있으면 그 종단)
     XL, seenL = [], set()
     if P:

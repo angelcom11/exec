@@ -22,6 +22,7 @@ import ezdxf
 SURR = re.compile('[\udc80-\udcff]')
 from ezdxf import recover
 import extract
+import docs
 
 DATA = os.environ.get('DATA_DIR', '/data')
 SITES = os.path.join(DATA, 'sites')
@@ -30,7 +31,7 @@ MAX_FILE = int(os.environ.get('MAX_FILE_MB', '600')) * 2**20
 MAX_TOTAL = int(os.environ.get('MAX_TOTAL_MB', '6000')) * 2**20
 os.makedirs(SITES, exist_ok=True)
 LOCK = threading.Lock()
-EXTRACT_VER = 10   # extract.py 규칙이 바뀌면 올림 → 켜질 때 다시 처리
+EXTRACT_VER = 11   # extract.py 규칙이 바뀌면 올림 → 켜질 때 다시 처리
 Q = queue.Queue()
 
 
@@ -122,6 +123,22 @@ def process(sid, i):
         return
     d = fdir(sid, i)
     src = os.path.join(d, 'src.' + m['ext'])
+    if m['ext'] in docs.DOC_EXT:   # 문서(엑셀·PDF·한글): 표를 읽어 제원만
+        update(sid, i, status='work', stage='문서 표 읽기', progress=30)
+        t0 = time.time(); logs = []
+        try:
+            tables, lines = docs.read_doc(src, m['ext'])
+        except Exception as e:
+            raise RuntimeError('문서를 읽지 못했습니다: ' + str(e)[:200])
+        update(sid, i, progress=70, detail=f'표 {len(tables)}개')
+        res = docs.analyze(tables, lines, log=logs.append, name=m['name'])
+        with open(os.path.join(d, 'cand.json'), 'w', encoding='utf-8') as f:
+            json.dump({'layers': [], 'bbox': None, 'cands': []}, f)
+        with open(os.path.join(d, 'res.json'), 'w', encoding='utf-8') as f:
+            json.dump(clean(res), f, ensure_ascii=False)
+        m = update(sid, i, status='done', stage='완료', progress=100, kinds=res['kinds'], log=logs, detail='', readSec=round(time.time() - t0, 1), ver=EXTRACT_VER, doc=True)
+        dedupe(sid, m, res)
+        return
     dxf = src if m['ext'] == 'dxf' else os.path.join(d, 'conv.dxf')
     base = 0
     if m['ext'] == 'dwg':
@@ -211,7 +228,7 @@ def process(sid, i):
     dedupe(sid, m, res)
 
 
-KIND_KO = {'patsec': '표준지보패턴도', 'land': '용지도', 'plan': '평면선형', 'profile': '종단', 'pattern': '지보패턴', 'facility': '부속', 'zone': '공구', 'shaft': '작업구 일반도', 'std': '표준단면', 'section': '표준단면', 'spec': '표준지보패턴표'}
+KIND_KO = {'eqs': '파정', 'lines': '다른 선형', 'patsec': '표준지보패턴도', 'land': '용지도', 'plan': '평면선형', 'profile': '종단', 'pattern': '지보패턴', 'facility': '부속', 'zone': '공구', 'shaft': '작업구 일반도', 'std': '표준단면', 'section': '표준단면', 'spec': '표준지보패턴표'}
 
 
 def stem(name):
@@ -297,6 +314,7 @@ class H(BaseHTTPRequestHandler):
 
     def send(self, code, obj=None, raw=None, ctype='application/json; charset=utf-8'):
         body = raw if raw is not None else json.dumps(obj, ensure_ascii=False).encode()
+        self.drain()
         self.send_response(code)
         self.send_header('Content-Type', ctype)
         self.send_header('Content-Length', str(len(body)))
@@ -308,7 +326,19 @@ class H(BaseHTTPRequestHandler):
         n = int(self.headers.get('Content-Length') or 0)
         if n > 1 << 20:
             raise Bad(400, '요청이 너무 큽니다.')
+        self._read = True
         return json.loads(self.rfile.read(n) or b'{}')
+
+    def drain(self):
+        """처리기가 본문을 안 읽었으면 버림 — HTTP/1.1 연결을 다시 쓸 때 남은 본문이 다음 요청 첫 줄로 읽혀 501이 나던 문제"""
+        if getattr(self, '_read', False): return
+        n = int(self.headers.get('Content-Length') or 0)
+        self._read = True
+        if 0 < n <= 1 << 20:
+            try: self.rfile.read(n)
+            except Exception: self.close_connection = True
+        elif n > 1 << 20:
+            self.close_connection = True   # 큰 본문(조각)을 안 읽고 답하면 연결을 닫음
 
     def who(self):
         sid = self.headers.get('X-Site-Id', '')
@@ -318,6 +348,7 @@ class H(BaseHTTPRequestHandler):
         return sid, {'uid': q('X-User-Id'), 'uname': q('X-User-Name'), 'role': q('X-User-Role')}
 
     def handle_any(self, method):
+        self._read = False   # 같은 연결의 요청마다 (HTTP/1.1 keep-alive)
         u = urllib.parse.urlparse(self.path)
         P = [p for p in u.path.split('/') if p]
         q = urllib.parse.parse_qs(u.query)
@@ -333,6 +364,7 @@ class H(BaseHTTPRequestHandler):
                 m = load(sid, P[1])
                 if not m:
                     raise Bad(404, '없는 파일입니다.')
+            if method != 'PUT': self.drain() if False else None
             return fn(sid, me, m, q)
         except Bad as e:
             return self.send(e.code, {'error': str(e)})
@@ -359,8 +391,8 @@ class H(BaseHTTPRequestHandler):
         name = os.path.basename(str(b.get('name', '')))[:200]
         size = int(b.get('size', 0))
         ext = name.rsplit('.', 1)[-1].lower() if '.' in name else ''
-        if ext not in ('dwg', 'dxf'):
-            raise Bad(400, 'DWG 또는 DXF 파일만 불러올 수 있습니다.')
+        if ext not in ('dwg', 'dxf') + docs.DOC_EXT:
+            raise Bad(400, 'DWG·DXF 도면 또는 엑셀(xlsx·xls·csv)·PDF·한글(hwp·hwpx) 문서만 불러올 수 있습니다.')
         if size <= 0:
             raise Bad(400, '빈 파일이거나 파일을 읽을 수 없습니다.')
         if size > MAX_FILE:
@@ -389,6 +421,7 @@ class H(BaseHTTPRequestHandler):
                 if not b:
                     break
                 f.write(b); left -= len(b)
+        self._read = True
         got = os.path.getsize(src)
         update(sid, m['id'], got=got, progress=round(100 * got / m['size'], 1))
         return self.send(200, {'got': got})
@@ -452,6 +485,26 @@ class H(BaseHTTPRequestHandler):
         out = dict(layers=c['layers'], bbox=c['bbox'], pick=m.get('manual'),
                    cands=[{k: v for k, v in x.items() if k != 'pts'} | {'prev': extract.decimate(x['pts'], 300)} for x in c['cands']])
         return self.send(200, out)
+
+    def GET_files_res(self, sid, me, m, q):   # ⑤ 선형 추가 — 이 도면에서 뽑은 평면·종단·다른 선형
+        rp = os.path.join(fdir(sid, m['id']), 'res.json')
+        if not os.path.exists(rp):
+            raise Bad(404, '아직 처리 중입니다.')
+        with open(rp, encoding='utf-8') as f:
+            r = json.load(f)
+        c = self.cand(sid, m) if os.path.exists(os.path.join(fdir(sid, m['id']), 'cand.json')) else {'cands': []}
+        return self.send(200, dict(name=m['name'], kinds=r.get('kinds', []), plan=r.get('plan'), prof=(r.get('profile') or {}).get('prof'), lines=r.get('lines') or [],
+                                   cands=[dict(i=k, layer=x['layer'], length=x.get('length'), n=len(x['pts'])) for k, x in enumerate(c['cands'][:40])]))
+
+    def GET_files_line(self, sid, me, m, q):   # 선 후보 하나 → 측점 좌표표(측점은 비움 → 앱이 본선에 맞춰 셈)
+        c = self.cand(sid, m)
+        i = int((q.get('i') or ['-1'])[0])
+        if not 0 <= i < len(c['cands']):
+            raise Bad(400, '선을 고르세요.')
+        x = c['cands'][i]
+        p = extract.plan_from_pts(x['pts'], x['layer'], 0.0, False, (q.get('xe') or ['1'])[0] != '0')
+        rows = [l if l.startswith('#') else ', ' + l.split(',', 1)[1].strip() for l in p['plan'].split('\n')]
+        return self.send(200, dict(name=x['layer'], mode='pts', plan='\n'.join(rows), length=p['length']))
 
     def POST_files_pick(self, sid, me, m, q):
         b = self.body_json()

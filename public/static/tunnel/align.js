@@ -34,7 +34,7 @@ export function parseTable(text) {
 }
 
 /* ---------- 평면 선형 ---------- */
-// mode 'ip' : [IP이름, X(N), Y(E), R]   — 처음·끝 줄이 BP·EP, 가운데가 IP(원곡선 R, 0이면 꺾임)
+// mode 'ip' : [IP이름, X(N), Y(E), R, 완화곡선 X]   — 처음·끝 줄이 BP·EP, 가운데가 IP(원곡선 R, 0이면 꺾임; 완화곡선 X는 3차 포물선의 횡거 길이, 0이면 없음)
 // mode 'pts': [STA, X(N), Y(E)]          — 측점 좌표표(STA를 비우면 거리로 계산)
 export function buildPlan(mode, rows, sta0 = 0) {
   const errs = [];
@@ -48,27 +48,60 @@ export function buildPlan(mode, rows, sta0 = 0) {
     for (let i = 1; i < P.length; i++) els.push({ type: 'seg', s0: P[i - 1].s, L: P[i].s - P[i - 1].s, N0: P[i - 1].N, E0: P[i - 1].E, N1: P[i].N, E1: P[i].E });
     return { mode, els, s0: P[0].s, s1: P[P.length - 1].s, ips: [], key: P.map((p, i) => ({ s: p.s, name: i === 0 ? 'BP' : i === P.length - 1 ? 'EP' : '' })), errs };
   }
-  const IP = rows.map((r, i) => ({ name: r[0] || (i ? 'IP' + i : 'BP'), N: num(r[1]), E: num(r[2]), R: Math.abs(num(r[3])) || 0 })).filter(p => isFinite(p.N) && isFinite(p.E));
+  const IP = rows.map((r, i) => ({ name: r[0] || (i ? 'IP' + i : 'BP'), N: num(r[1]), E: num(r[2]), R: Math.abs(num(r[3])) || 0, X: Math.abs(num(r[4])) || 0 })).filter(p => isFinite(p.N) && isFinite(p.E));
   if (IP.length < 2) return { errs: ['IP 제원표에 BP·EP를 포함해 2줄 이상 있어야 합니다.'] };
   const n = IP.length, az = [], len = [];
   for (let i = 0; i < n - 1; i++) { az.push(Math.atan2(IP[i + 1].E - IP[i].E, IP[i + 1].N - IP[i].N)); len.push(Math.hypot(IP[i + 1].E - IP[i].E, IP[i + 1].N - IP[i].N)); }
-  const T = new Array(n).fill(0), I = new Array(n).fill(0);
-  for (let i = 1; i < n - 1; i++) { I[i] = normA(az[i] - az[i - 1]); T[i] = IP[i].R ? IP[i].R * Math.tan(Math.abs(I[i]) / 2) : 0; }
-  for (let i = 0; i < n - 1; i++) if (T[i] + T[i + 1] > len[i] + 1e-6) errs.push(`${IP[i].name}~${IP[i + 1].name} 사이(${len[i].toFixed(1)}m)가 두 접선장 합(${(T[i] + T[i + 1]).toFixed(1)}m)보다 짧습니다 — R을 줄여 주세요.`);
+  const T = new Array(n).fill(0), I = new Array(n).fill(0), C = new Array(n).fill(null);
+  for (let i = 1; i < n - 1; i++) {
+    const p = IP[i]; I[i] = normA(az[i] - az[i - 1]); const aI = Math.abs(I[i]);
+    if (!p.R) continue;
+    if (p.X && p.X >= 2 * p.R) { errs.push(`${p.name}: 완화곡선 X(${p.X})가 2R보다 깁니다.`); p.X = 0; }
+    // 3차 포물선 완화곡선(철도): y = x³/(6RX). 끝 접선각 τ = atan(X/2R), 이정량 F, 접선 쪽 q
+    const tau = p.X ? Math.atan(p.X / (2 * p.R)) : 0, Y = p.X ? p.X * p.X / (6 * p.R) : 0;
+    const F = Y - p.R * (1 - Math.cos(tau)), q = p.X - p.R * Math.sin(tau);
+    if (aI - 2 * tau < -1e-12) errs.push(`${p.name}: 교각(${(aI * R2D).toFixed(3)}°)이 두 완화곡선 각(${(2 * tau * R2D).toFixed(3)}°)보다 작습니다 — X를 줄여 주세요.`);
+    T[i] = (p.R + F) * Math.tan(aI / 2) + q;
+    C[i] = { tau, F, q, Ls: p.X ? parabLen(p.R, p.X, p.X) : 0, Lc: p.R * Math.max(0, aI - 2 * tau) };
+  }
+  for (let i = 0; i < n - 1; i++) if (T[i] + T[i + 1] > len[i] + 1e-6) errs.push(`${IP[i].name}~${IP[i + 1].name} 사이(${len[i].toFixed(1)}m)가 두 접선장 합(${(T[i] + T[i + 1]).toFixed(1)}m)보다 짧습니다 — R(또는 완화곡선)을 줄여 주세요.`);
   const els = [], ips = [], key = [{ s: sta0, name: IP[0].name }];
   let PN = IP[0].N, PE = IP[0].E, s = sta0;
   const line = (N1, E1, a) => { const L = Math.hypot(N1 - PN, E1 - PE); if (L > 1e-9) els.push({ type: 'line', s0: s, L, N0: PN, E0: PE, az0: a }); s += L; PN = N1; PE = E1; };
   for (let i = 1; i < n - 1; i++) {
-    const p = IP[i], bcN = p.N - T[i] * Math.cos(az[i - 1]), bcE = p.E - T[i] * Math.sin(az[i - 1]);
-    line(bcN, bcE, az[i - 1]);
-    const bc = s, CL = p.R * Math.abs(I[i]);
-    if (p.R && Math.abs(I[i]) > 1e-12) { els.push({ type: 'arc', s0: s, L: CL, N0: PN, E0: PE, az0: az[i - 1], R: p.R, dir: Math.sign(I[i]), name: p.name }); s += CL; PN = p.N + T[i] * Math.cos(az[i]); PE = p.E + T[i] * Math.sin(az[i]); }
-    ips.push({ name: p.name, N: p.N, E: p.E, I: I[i], R: p.R, T: T[i], CL, bc, ec: s });
-    if (p.R) key.push({ s: bc, name: 'BC ' + p.name }, { s, name: 'EC ' + p.name }); else key.push({ s, name: p.name });
+    const p = IP[i], a0 = az[i - 1], a1 = az[i], dir = Math.sign(I[i]) || 1;
+    const spN = p.N - T[i] * Math.cos(a0), spE = p.E - T[i] * Math.sin(a0);
+    line(spN, spE, a0);
+    const sp = s, c = C[i];
+    if (!c) { ips.push({ name: p.name, N: p.N, E: p.E, I: I[i], R: 0, X: 0, T: 0, CL: 0, Ls: 0, Lc: 0, sp: s, pc: s, cp: s, ps: s }); key.push({ s, name: p.name }); continue; }
+    if (c.Ls) {   // 들어가는 완화곡선
+      els.push({ type: 'tr', s0: s, L: c.Ls, N0: PN, E0: PE, az0: a0, R: p.R, X: p.X, dir, name: p.name });
+      s += c.Ls; const y = p.X * p.X / (6 * p.R); PN += p.X * Math.cos(a0) + dir * y * Math.cos(a0 + Math.PI / 2); PE += p.X * Math.sin(a0) + dir * y * Math.sin(a0 + Math.PI / 2);
+    }
+    const pc = s;
+    if (c.Lc > 1e-9) els.push({ type: 'arc', s0: s, L: c.Lc, N0: PN, E0: PE, az0: a0 + dir * c.tau, R: p.R, dir, name: p.name });
+    s += c.Lc;
+    const cp = s, psN = p.N + T[i] * Math.cos(a1), psE = p.E + T[i] * Math.sin(a1);
+    if (c.Ls) { els.push({ type: 'tr', out: true, s0: s, L: c.Ls, N1: psN, E1: psE, az1: a1, R: p.R, X: p.X, dir, name: p.name }); s += c.Ls; }
+    PN = psN; PE = psE;
+    ips.push({ name: p.name, N: p.N, E: p.E, I: I[i], R: p.R, X: p.X, T: T[i], CL: c.Lc + 2 * c.Ls, Ls: c.Ls, Lc: c.Lc, sp, pc, cp, ps: s, bc: sp, ec: s });
+    if (c.Ls) key.push({ s: sp, name: 'SP ' + p.name }, { s: pc, name: 'PC ' + p.name }, { s: cp, name: 'CP ' + p.name }, { s, name: 'PS ' + p.name });
+    else key.push({ s: pc, name: 'BC ' + p.name }, { s, name: 'EC ' + p.name });
   }
   line(IP[n - 1].N, IP[n - 1].E, az[n - 2]);
   key.push({ s, name: IP[n - 1].name });
   return { mode, els, s0: sta0, s1: s, ips, key, errs };
+}
+// 3차 포물선 y = x³/(6RX)의 0~x 곡선 길이 (Simpson 64칸)
+export function parabLen(R, X, x) {
+  const f = t => Math.sqrt(1 + (t * t / (2 * R * X)) ** 2), m = 64, h = x / m; let a = f(0) + f(x);
+  for (let k = 1; k < m; k++) a += (k % 2 ? 4 : 2) * f(k * h);
+  return a * h / 3;
+}
+function parabX(R, X, sLen) {   // 곡선 길이 → x (뉴턴)
+  let x = sLen;
+  for (let k = 0; k < 8; k++) { const d = parabLen(R, X, x) - sLen; x -= d / Math.sqrt(1 + (x * x / (2 * R * X)) ** 2); if (Math.abs(d) < 1e-10) break; }
+  return x;
 }
 export function planAt(plan, s) {
   const els = plan.els; let e = els[0];
@@ -76,14 +109,21 @@ export function planAt(plan, s) {
   const ds = s - e.s0;
   if (e.type === 'seg') { const f = e.L ? ds / e.L : 0, az = Math.atan2(e.E1 - e.E0, e.N1 - e.N0); return { N: e.N0 + (e.N1 - e.N0) * f, E: e.E0 + (e.E1 - e.E0) * f, az, R: 0 }; }
   if (e.type === 'line') return { N: e.N0 + ds * Math.cos(e.az0), E: e.E0 + ds * Math.sin(e.az0), az: e.az0, R: 0 };
+  if (e.type === 'tr') {
+    const l = e.out ? Math.max(0, e.L - ds) : Math.min(e.L, Math.max(0, ds)), x = parabX(e.R, e.X, l), y = x ** 3 / (6 * e.R * e.X), th = Math.atan(x * x / (2 * e.R * e.X));
+    const a = e.out ? e.az1 : e.az0, sg = e.out ? -1 : 1, bN = e.out ? e.N1 : e.N0, bE = e.out ? e.E1 : e.E0;
+    const rr = x > 1e-9 ? 2 * e.R * e.X / x : Infinity;   // 곡률반지름(근사 표시용)
+    return { N: bN + sg * x * Math.cos(a) + e.dir * y * Math.cos(a + Math.PI / 2), E: bE + sg * x * Math.sin(a) + e.dir * y * Math.sin(a + Math.PI / 2), az: a + sg * e.dir * th, R: e.R, dir: e.dir, name: e.name, tr: true, rr };
+  }
   const ph = ds / e.R, ch = 2 * e.R * Math.sin(ph / 2), a = e.az0 + e.dir * ph / 2;
   return { N: e.N0 + ch * Math.cos(a), E: e.E0 + ch * Math.sin(a), az: e.az0 + e.dir * ph, R: e.R, dir: e.dir, name: e.name };
 }
 
 /* ---------- 종단 선형 ---------- */
-// [STA, EL(계획고), L(종단곡선 길이, 0=꺾임), GL(지반고, 선택)]
+// [STA, EL(계획고), L(종단곡선 길이, 0=꺾임), GL(지반고, 선택)] — EL을 비우고 GL만 쓴 줄은 지반고 표로만 씀
 export function buildProfile(rows) {
-  const V = rows.map(r => ({ s: parseSta(r[0]), EL: num(r[1]), L: Math.abs(num(r[2])) || 0, GL: num(r[3]) })).filter(v => isFinite(v.s) && isFinite(v.EL)).sort((a, b) => a.s - b.s);
+  const all = rows.map(r => ({ s: parseSta(r[0]), EL: num(r[1]), L: Math.abs(num(r[2])) || 0, GL: num(r[3]) })).filter(v => isFinite(v.s)).sort((a, b) => a.s - b.s);
+  const V = all.filter(v => isFinite(v.EL)), G = all.filter(v => isFinite(v.GL));   // EL 없이 GL만 있는 줄 = 지반고 표
   const errs = [];
   if (V.length < 2) return { errs: ['종단 표에 점이 2개 이상 있어야 합니다.'] };
   const g = []; for (let i = 0; i < V.length - 1; i++) g.push((V[i + 1].EL - V[i].EL) / (V[i + 1].s - V[i].s));
@@ -92,7 +132,7 @@ export function buildProfile(rows) {
     const h = V[i].L / 2;
     if (V[i].s - h < V[i - 1].s + V[i - 1].L / 2 - 1e-6 || V[i].s + h > V[i + 1].s - V[i + 1].L / 2 + 1e-6) errs.push(`${fmtSta(V[i].s, 0)}의 종단곡선 L=${V[i].L}m가 옆 VIP의 곡선과 겹칩니다.`);
   }
-  return { V, g, errs, G: V.filter(v => isFinite(v.GL)) };
+  return { V, g, errs, G };
 }
 export function profAt(pr, s) {
   const { V, g } = pr, n = V.length;
@@ -105,9 +145,14 @@ export function profAt(pr, s) {
 }
 export function glAt(pr, s) {
   const G = pr.G; if (!G.length) return NaN; if (G.length === 1) return G[0].GL;
-  let i = 0; while (i < G.length - 2 && s > G[i + 1].s) i++;
-  return G[i].GL + (G[i + 1].GL - G[i].GL) * (s - G[i].s) / (G[i + 1].s - G[i].s);
+  let lo = 0, hi = G.length - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (G[m].s <= s) lo = m; else hi = m - 1; }
+  const i = lo; return G[i].GL + (G[i + 1].GL - G[i].GL) * (s - G[i].s) / (G[i + 1].s - G[i].s);
 }
+// 지보패턴 구간 [시작 STA, 끝 STA, 패턴]
+export function parsePatterns(rows) {
+  return rows.map(r => ({ a: parseSta(r[0]), b: parseSta(r[1]), p: String(r[2] || '').trim() })).filter(x => isFinite(x.a) && isFinite(x.b) && x.p).map(x => x.a > x.b ? { ...x, a: x.b, b: x.a } : x).sort((x, y) => x.a - y.a);
+}
+export function patAt(P, s) { let lo = 0, hi = P.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (s < P[m].a) hi = m - 1; else if (s > P[m].b) lo = m + 1; else return P[m]; } return null; }
 
 /* ---------- 단면 ---------- */
 // 터널 바닥(EL) 기준 [가로 u, 세로 v] 닫힌 모양

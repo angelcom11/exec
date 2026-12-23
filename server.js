@@ -839,6 +839,7 @@ app.get('/data', wrap(async (req, res) => {
 }));
 app.get('/help', (req, res) => res.sendFile(path.join(__dirname, 'public', 'help.html')));   // 로그인 없이 누구나
 app.get('/about', (req, res) => res.sendFile(path.join(__dirname, 'public', 'about.html')));   // 프로그램 소개 (로그인 없이)
+app.get('/tunnel', (req, res) => res.sendFile(path.join(__dirname, 'public', 'tunnel.html')));   // 터널관리 선형 3D 시험판 (로그인 없이, 입력은 브라우저에만 저장)
 app.get('/login', (req, res) => res.sendFile(path.join(__dirname, 'public', 'login.html')));
 app.get('/admin', wrap(async (req, res) => {
   const u = await currentUser(req);

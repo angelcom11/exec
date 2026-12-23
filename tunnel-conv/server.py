@@ -219,24 +219,29 @@ def stem(name):
     return re.sub(r'[\s_\-·.()~!]+', '', n).lower()
 
 
-def fingerprint(res):
-    r = {k: v for k, v in res.items() if k not in ('log',)}
-    return json.dumps(clean(r), sort_keys=True, ensure_ascii=False)
+def file_md5(sid, m):
+    import hashlib
+    h = hashlib.md5()
+    try:
+        with open(os.path.join(fdir(sid, m['id']), 'src.' + m['ext']), 'rb') as f:
+            for blk in iter(lambda: f.read(1 << 20), b''): h.update(blk)
+    except OSError:
+        return None
+    return h.hexdigest()
 
 
 def dedupe(sid, m, res):
-    """새로 처리된 도면과 같은 도면(이름이 같거나 — DWG/DXF 짝 포함 — 뽑은 내용이 같음)이 이미 있으면 예전 것을 지움"""
-    fp = fingerprint(res); gone = []
+    """새로 처리된 도면과 같은 도면이 이미 있으면 예전 것을 지움.
+    같은 도면 = 파일 이름이 같음(DWG/DXF 짝 포함, 확장자·기호 무시) 또는 파일 내용이 바이트까지 같음.
+    (뽑은 내용이 같다는 이유로는 지우지 않음 — 다른 도면이 같은 중심선만 담고 있을 수 있음)"""
+    md = None; gone = []
     for x in all_meta(sid):
         if x['id'] == m['id'] or x.get('status') != 'done' or x['created'] > m['created']:
             continue
         same = stem(x['name']) == stem(m['name'])
-        if not same and x.get('kinds') == m.get('kinds') and m.get('kinds'):
-            try:
-                with open(os.path.join(fdir(sid, x['id']), 'res.json'), encoding='utf-8') as f:
-                    same = fingerprint(json.load(f)) == fp
-            except Exception:
-                pass
+        if not same and x.get('size') == m.get('size') and x.get('ext') == m.get('ext'):
+            md = md or file_md5(sid, m)
+            same = md is not None and md == file_md5(sid, x)
         if same:
             with LOCK:
                 shutil.rmtree(fdir(sid, x['id']), ignore_errors=True)
@@ -533,6 +538,11 @@ def main():
                 update(sid, m['id'], status='queued', stage='차례 기다림', progress=0); Q.put((sid, m['id']))
             elif m['status'] == 'upload' and time.time() - m['created'] > 6 * 3600:
                 shutil.rmtree(fdir(sid, m['id']), ignore_errors=True)
+    for sid in all_sites():   # 다시 켜질 때 추출 결과가 없거나 낡았으면(규칙 변경·이전 오류) 다시 합침
+        try:
+            auto_merge(sid)
+        except Exception:
+            traceback.print_exc()
     threading.Thread(target=worker, daemon=True).start()
     port = int(os.environ.get('PORT', '8790'))
     print(f'터널관리 도면 서비스 :{port}', flush=True)

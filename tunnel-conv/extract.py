@@ -766,7 +766,12 @@ def merge(files):
         out['pat'] = clip_rows(p['pat'], rng); out['stype'] = clip_rows(p['stype'], rng)
         if rng and p['s1'] > rng[1] + 1:
             rep.append(('지보패턴', f['name'], f"평면 선형 끝({fmt_sta(rng[1], 1)}) 뒤 구간(상선 등)은 뺐습니다", 'ok'))
-        R = [[_sta_of(c.split(',')[0]), _sta_of(c.split(',')[1]), c.split(',')[2].strip()] for c in out['pat'].split('\n') if not c.startswith('#')]
+        R = [[_sta_of(c.split(',')[0]), _sta_of(c.split(',')[1]), c.split(',')[2].strip()] for c in out['pat'].split('\n') if c.strip() and not c.startswith('#')]
+        if not R:   # 측점 체계가 다른 도면(경사갱 등) — 평면 선형 범위와 겹치지 않음
+            out['pat'] = out['stype'] = ''
+            rep.append(('지보패턴', f['name'], f"지보패턴 {p['n']}구간({fmt_sta(p['s0'], 1)}~{fmt_sta(p['s1'], 1)})이 평면 선형 측점 범위" + (f"({fmt_sta(P_rng[0], 1)}~{fmt_sta(P_rng[1], 1)})" if P_rng else '') + "와 겹치지 않아 넣지 않았습니다", 'warn'))
+            T = []
+    if T:
         gp = sum(1 for k in range(len(R) - 1) if R[k + 1][0] - R[k][1] > 0.05)
         kc = collections.Counter(r[2] for r in R).most_common(5)
         nst = sum(1 for c in out['stype'].split('\n') if c and not c.startswith('#'))

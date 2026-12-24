@@ -1213,6 +1213,39 @@ def branch_of(name):
     return None
 
 
+def rocktable(doc):
+    """암반분류 및 지보패턴 적용도 표: '!! 암반등급'(패턴) + '축척바-문자'(암반) + RMR(등급) 행을 묶어 반환"""
+    msp = doc.modelspace()
+    def texts(layer, pred=None):
+        out = []
+        for e in msp.query('TEXT MTEXT'):
+            if e.dxf.layer != layer: continue
+            t = (e.dxf.text if e.dxftype() == 'TEXT' else e.plain_text()).strip()
+            if pred and not pred(t): continue
+            out.append((round(e.dxf.insert.y, 1), round(e.dxf.insert.x, 1), t))
+        return out
+    pat = texts('!! 암반등급', lambda t: re.fullmatch(r'(?:S[12]|L[1-3]|CB[1-4])', t) is not None)
+    if len(pat) < 3: return []
+    rock = texts('축척바-문자', lambda t: t in ('풍화암', '풍화토', '토사', '기반암'))
+    grade = texts('##. 기본설계 RMR', lambda t: re.fullmatch(r'[ⅠⅡⅢⅣⅤ]', t) is not None) or texts('##. 실시설계 RMR', lambda t: re.fullmatch(r'[ⅠⅡⅢⅣⅤ]', t) is not None)
+    sta = []
+    for e in msp.query('TEXT MTEXT'):
+        t = (e.dxf.text if e.dxftype() == 'TEXT' else e.plain_text()).strip()
+        if re.fullmatch(r'\d{2}\+\d{3}\.\d{2}', t): sta.append((round(e.dxf.insert.y, 1), round(e.dxf.insert.x, 1), t))
+    def near(a, b, dxmax=120, dymax=4):
+        c = [x for x in b if abs(x[0] - a[0]) <= dymax and 0 < abs(x[1] - a[1]) <= dxmax]
+        return min(c, key=lambda x: abs(x[1] - a[1])) if c else None
+    def stasof(y):
+        c = [s for s in sta if abs(s[0] - y) <= 6]
+        return c[0][2] if c else (sta[0][2] if sta else '0+000.000')
+    rows = []
+    for y, x, t in pat:
+        r = near((y, x), rock); g = near((y, x), grade, dxmax=1500)
+        rows.append(dict(sta=stasof(y), pattern=t, rock=r[2] if r else '', grade=g[2] if g else '', col=round(x)))
+    rows.sort(key=lambda r: (-r['col'], r['sta']))
+    return rows
+
+
 def merge(files):
     """본선 도면과 갈래(경사갱·연결통로) 도면을 따로 합친 뒤 하나로: 본선 = 모델 바탕, 갈래 = model['branches'].
     본선 평면이 없으면 앱 기본 본선(gtxb8)에 붙임(mainRef). 접속 측점은 앱이 갈래 시점 좌표를 본선에 투영해 구함"""
@@ -1220,7 +1253,10 @@ def merge(files):
     for f in files:
         G.setdefault(branch_of(f['name']), []).append(f)
     if list(G) == [None]:
-        return _merge_one(files)
+        out, rep = _merge_one(files)
+        rock = [r for f in files for r in (f['res'].get('rock') or [])]
+        if rock: out['rock'] = rock
+        return out, rep
     main_f = G.pop(None, [])
     rep = []
     mp = [f for f in main_f if 'plan' in f['res']]
@@ -1267,6 +1303,8 @@ def merge(files):
         out['land'] = L2
     if br:
         rep.append(('갈래 구간', ', '.join(b['name'] for b in br), f"{len(br)}개 — 시점 좌표를 본선 중심선에 투영해 접속 측점을 정하고 본선 벽에서 이어 그립니다", 'ok'))
+    rock = [r for f in files for r in (f['res'].get('rock') or [])]
+    if rock: out['rock'] = rock
     return out, rep
 
 

@@ -150,7 +150,7 @@ export function glAt(pr, s) {
 }
 // 지보패턴 구간 [시작 STA, 끝 STA, 패턴]
 export function parsePatterns(rows) {
-  return rows.map(r => ({ a: parseSta(r[0]), b: parseSta(r[1]), p: String(r[2] || '').trim() })).filter(x => isFinite(x.a) && isFinite(x.b) && x.p).map(x => x.a > x.b ? { ...x, a: x.b, b: x.a } : x).sort((x, y) => x.a - y.a);
+  return rows.map(r => ({ a: parseSta(r[0]), b: parseSta(r[1]), p: String(r[2] || '').trim(), extra: r.slice(3).map(v => String(v ?? '').trim()) })).filter(x => isFinite(x.a) && isFinite(x.b) && x.p).map(x => x.a > x.b ? { ...x, a: x.b, b: x.a } : x).sort((x, y) => x.a - y.a);
 }
 export function patAt(P, s) { let lo = 0, hi = P.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (s < P[m].a) hi = m - 1; else if (s > P[m].b) lo = m + 1; else return P[m]; } return null; }
 

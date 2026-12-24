@@ -212,6 +212,15 @@ def process(sid, i):
     update(sid, i, stage='선형·데이터 찾기', progress=90, detail='')
     logs = []
     res = extract.analyze(doc, log=logs.append, name=(load(sid, i) or {}).get('name', ''))
+    if any('암반등급' in l.dxf.name for l in doc.layers):
+        try:
+            rr = extract.rocktable(doc)
+            if rr:
+                res['rock'] = rr
+                res['kinds'] = list(dict.fromkeys(res['kinds'] + ['rock']))
+                logs.append(f"암반분류표: 패턴/암반/등급 {len(rr)}행을 표에서 읽었습니다")
+        except Exception as e:
+            logs.append('암반분류표 추출 실패: ' + str(e)[:200])
     cand = extract.candidates(doc)   # 레이어 직접 고르기용 (인식 못 한 도면)
     del doc, box
     with open(os.path.join(d, 'cand.json'), 'w', encoding='utf-8') as f:

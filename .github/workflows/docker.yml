@@ -4,7 +4,7 @@ name: docker image
 on:
   push:
     branches: ["1.0", "main"]
-    tags: ["v*"]
+    tags: ["v*", "tunnel-v*"]
   workflow_dispatch:
 
 permissions:
@@ -34,6 +34,7 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=match,pattern=tunnel-v(.*),group=1,prefix=tunnel-
       - uses: docker/build-push-action@v6
         with:
           context: .
@@ -65,6 +66,7 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=match,pattern=tunnel-v(.*),group=1,prefix=tunnel-
       - uses: docker/build-push-action@v6
         with:
           context: ./tunnel-conv

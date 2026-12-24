@@ -3,21 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>터널관리 · 선형 3D 시험판</title>
+<title>터널관리 v1.0.1</title>
+<script>(()=>{let t;try{t=localStorage.getItem('tunnel.v1.theme')}catch(e){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
 <style>
-:root{--pri:#1f5fbf;--pri2:#e8f0fc;--line:#d5dce6;--ink:#1d2733;--mut:#6a7686;--bg:#f4f6f9;--ok:#2e7d32;--bad:#c62828}
+:root{--pri:#1f5fbf;--pri2:#e8f0fc;--line:#d5dce6;--line2:#e6ebf1;--ink:#1d2733;--mut:#6a7686;--bg:#f4f6f9;--ok:#2e7d32;--bad:#c62828;--card:#fff;--card2:#f7f9fc;--th:#f0f4fa;--glass:rgba(255,255,255,.92);--viewbg:linear-gradient(#dfe9f5,#f6f8fb);color-scheme:light}
+/* 다크모드 (상단 🌙/☀️ 버튼, localStorage tunnel.v1.theme) — 도면·성과표 SVG와 종단 자료 띠는 종이처럼 밝게 둠 */
+html[data-theme=dark]{--pri:#5b9bf0;--pri2:#1f3350;--line:#334155;--line2:#273241;--ink:#dde5ef;--mut:#94a3b8;--bg:#0f141b;--ok:#66bb6a;--bad:#ef6b6b;--card:#18202b;--card2:#1e2734;--th:#243041;--glass:rgba(24,32,43,.92);--viewbg:linear-gradient(#18212d,#0f151d);color-scheme:dark}
+html[data-theme=dark] .btn.pri,html[data-theme=dark] .tabs button.on,html[data-theme=dark] .dtabs .btn.on{background:#2f6fd0;border-color:#2f6fd0;color:#fff}html[data-theme=dark] .btn.on{border-color:#4a76b5}
+html[data-theme=dark] header .tag{background:#3a2e12;color:#f3c97a;border-color:#6b5520}html[data-theme=dark] .kb{background:#1f3350;color:#8ab8ff}
+html[data-theme=dark] tr.k td{background:#2a2340}html[data-theme=dark] table.sel tr.on td{background:#4a1f38!important}html[data-theme=dark] .lbl.hl{color:#fff}
+html[data-theme=dark] .pickbox{border-color:#3d5f8f}html[data-theme=dark] .fi .bar{background:#2a3442}html[data-theme=dark] #svView .svpage{background:#0b1016}
+html[data-theme=dark] #mouseInfo b{color:#8ab8ff}html[data-theme=dark] .lbl.km{color:#8ab8ff;border-color:#3d5f8f}html[data-theme=dark] .lbl.grid{color:#8696aa}
+dialog{background:var(--card);color:var(--ink)}textarea,select,input[type=text],input[type=number]{background:var(--card);color:var(--ink)}
+#themeBtn{margin-left:auto;height:30px;font-size:12.5px}#themeBtn+a{margin-left:0}
+/* 화면 폭에 맞춤 (데스크톱 ↔ 태블릿 ↔ 모바일) */
+#mouseInfo{max-width:calc(100% - 20px)}
+
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font-family:'Noto Sans KR','Malgun Gothic',system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:14px}
-header{display:flex;align-items:center;gap:12px;padding:10px 18px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header{display:flex;align-items:center;gap:12px;padding:10px 18px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
 header h1{font-size:18px;margin:0}header h1 small{font-size:13px;color:var(--mut);font-weight:500;margin-left:6px}
 header .tag{background:#fff4e0;color:#8a5a00;border:1px solid #f0d199;border-radius:999px;padding:2px 10px;font-size:12px}
 header a{margin-left:auto;color:var(--pri);text-decoration:none;font-size:13px}
 .wrap{display:grid;grid-template-columns:400px 1fr;gap:12px;padding:12px 18px}
-aside,.card{background:#fff;border:1px solid var(--line);border-radius:10px}
+aside,.card{background:var(--card);border:1px solid var(--line);border-radius:10px}
 aside{padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .btn,.tabs button,select,input{font:inherit;font-size:13px}
-.btn,.tabs button{height:34px;padding:0 10px;border:1px solid var(--line);background:#fff;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;color:var(--ink)}
+.btn,.tabs button{height:34px;padding:0 10px;border:1px solid var(--line);background:var(--card);border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;color:var(--ink)}
 .btn:hover,.tabs button:hover{background:var(--pri2)}
 .tabs button.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover{background:#174c9a}
@@ -27,10 +40,10 @@ label.f{display:flex;align-items:center;gap:8px;font-size:13px}label.f>span{min-
 .datarow label.f>span{min-width:0;flex:0 0 auto}.datarow select{flex:1 1 auto;width:100%;min-width:0}
 #manDlg .manbody{display:flex;flex-direction:column;gap:10px}#manDlg textarea{width:100%;box-sizing:border-box}
 #svList .fi.on{outline:2px solid #4a7fd4}#svList .fi .acts .btn{height:24px;padding:0 6px;font-size:11.5px}
-#miniView{position:absolute;top:10px;right:10px;z-index:40;isolation:isolate;width:380px;height:290px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.18);display:flex;flex-direction:column;overflow:hidden}#miniView[hidden]{display:none}#miniView.big{width:min(760px,60%);height:min(560px,70%)}#miniView .mvh{display:flex;gap:4px;align-items:center;padding:4px 6px;font-size:11.5px;border-bottom:1px solid var(--line);background:#f6f8fb}#miniView .mvh .btn,#miniView .mvh select{height:22px;padding:0 6px;font-size:11px}#miniView .mvh b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#miniView .mvc{position:relative;flex:1;min-height:0}#miniView .mvi{font-size:11px;padding:3px 6px;border-top:1px solid var(--line);background:#fffbe6;display:flex;gap:6px;align-items:center;flex-wrap:wrap}#miniView .mvi:empty{display:none}#miniView .mvi .btn{height:22px;padding:0 6px;font-size:11px}#miniView .mvchk{font-size:11px;display:flex;align-items:center;gap:2px;white-space:nowrap}#miniView .mvf{font-size:10px;color:var(--mut);padding:2px 6px;border-top:1px solid var(--line)}#miniView .mvl{font:10.5px 'Noto Sans KR',sans-serif;background:rgba(255,255,255,.85);border:1px solid #c5d0de;border-radius:4px;padding:0 4px;white-space:nowrap;color:#203040}#miniView .mvl.sm{font-size:9.5px;border:0;background:rgba(255,255,255,.7)}#miniBtn{position:absolute;top:10px;right:10px;z-index:40}#view:has(#miniView:not([hidden])) .legend{top:310px;max-height:calc(100% - 320px);overflow:auto}#view:has(#miniView.big:not([hidden])) .legend{display:none}#view:has(#miniBtn:not([hidden])) .legend{top:48px}
-#svView .svbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}#svView .svpage{background:#e9edf2;padding:10px;border-radius:8px;overflow:auto}#svView svg.svsheet{display:block;width:100%;max-width:1180px;margin:0 auto;aspect-ratio:297/210;box-shadow:0 2px 10px #0003;background:#fff}
+#miniView{position:absolute;top:10px;right:10px;z-index:40;isolation:isolate;width:380px;height:290px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.18);display:flex;flex-direction:column;overflow:hidden}#miniView[hidden]{display:none}#miniView.big{width:min(760px,60%);height:min(560px,70%)}#miniView .mvh{display:flex;gap:4px;align-items:center;padding:4px 6px;font-size:11.5px;border-bottom:1px solid var(--line);background:var(--card2)}#miniView .mvh .btn,#miniView .mvh select{height:22px;padding:0 6px;font-size:11px}#miniView .mvh b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#miniView .mvc{position:relative;flex:1;min-height:0}#miniView .mvi{font-size:11px;padding:3px 6px;border-top:1px solid var(--line);background:#fffbe6;display:flex;gap:6px;align-items:center;flex-wrap:wrap}#miniView .mvi:empty{display:none}#miniView .mvi .btn{height:22px;padding:0 6px;font-size:11px}#miniView .mvchk{font-size:11px;display:flex;align-items:center;gap:2px;white-space:nowrap}#miniView .mvf{font-size:10px;color:var(--mut);padding:2px 6px;border-top:1px solid var(--line)}#miniView .mvl{font:10.5px 'Noto Sans KR',sans-serif;background:var(--glass);border:1px solid #c5d0de;border-radius:4px;padding:0 4px;white-space:nowrap;color:var(--ink)}#miniView .mvl.sm{font-size:9.5px;border:0;background:rgba(255,255,255,.7)}#miniBtn{position:absolute;top:10px;right:10px;z-index:40}#view:has(#miniView:not([hidden])) .legend{top:310px;max-height:calc(100% - 320px);overflow:auto}#view:has(#miniView.big:not([hidden])) .legend{display:none}#view:has(#miniBtn:not([hidden])) .legend{top:48px}
+#svView .svbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}#svView .svpage{background:var(--card2);padding:10px;border-radius:8px;overflow:auto}#svView svg.svsheet{display:block;width:100%;max-width:1180px;margin:0 auto;aspect-ratio:297/210;box-shadow:0 2px 10px #0003;background:var(--card)}
 #svView .svw{display:grid;grid-template-columns:minmax(360px,.9fr) minmax(0,1.1fr);gap:12px;align-items:start}@media(max-width:900px){#svView .svw{grid-template-columns:1fr}}
-#svView table.svtbl,#svView table.svinfo{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}#svView .svtbl th,#svView .svtbl td,#svView .svinfo th,#svView .svinfo td{border:1px solid #d5dde8;padding:4px 8px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#svView .svtbl th,#svView .svinfo th{background:#eef2f7;text-align:center;font-weight:600}#svView .svtbl td.c{text-align:center}#svView .svinfo td.l{text-align:left}#svView .svinfo{margin-bottom:8px}#svView .svtbl tr:nth-child(even) td{background:#fafbfd}#svList table{table-layout:auto}#svList td,#svList th{white-space:nowrap}
+#svView table.svtbl,#svView table.svinfo{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}#svView .svtbl th,#svView .svtbl td,#svView .svinfo th,#svView .svinfo td{border:1px solid var(--line);padding:4px 8px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#svView .svtbl th,#svView .svinfo th{background:var(--th);text-align:center;font-weight:600}#svView .svtbl td.c{text-align:center}#svView .svinfo td.l{text-align:left}#svView .svinfo{margin-bottom:8px}#svView .svtbl tr:nth-child(even) td{background:var(--card2)}#svList table{table-layout:auto}#svList td,#svList th{white-space:nowrap}
 #pjDlg .pjrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}#pjDlg .pjrow input[type=text]{flex:1;min-width:220px;height:34px;font-size:14px}
 #pjDlg .fl{max-height:46vh;overflow:auto}#pjDlg label.btn.dis{opacity:.45;pointer-events:none}
 select,input[type=text],input[type=number]{height:32px;border:1px solid var(--line);border-radius:6px;padding:0 8px;min-width:0}
@@ -38,22 +51,22 @@ select,input[type=text],input[type=number]{height:32px;border:1px solid var(--li
 .hint{font-size:12px;color:var(--mut);margin:0;line-height:1.55}
 #msg{font-size:12.5px;line-height:1.55}#msg .e{color:var(--bad)}#msg .o{color:var(--ok)}
 main{position:relative;min-width:0;display:flex;flex-direction:column;gap:8px}
-.vbar{display:flex;gap:4px;flex-wrap:nowrap;align-items:center;overflow-x:auto;white-space:nowrap;scrollbar-width:thin;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px}
+.vbar{display:flex;gap:4px;flex-wrap:nowrap;align-items:center;overflow-x:auto;white-space:nowrap;scrollbar-width:thin;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
 .vbar .grp{display:inline-flex;gap:0}.vbar .grp .btn{border-radius:0;margin-left:-1px}.vbar .grp .btn:first-child{border-radius:7px 0 0 7px;margin-left:0}.vbar .grp .btn:last-child{border-radius:0 7px 7px 0}
 .vbar .lab{color:var(--mut);font-size:12px;margin:0 1px 0 4px;flex:none}
 .vbar{overflow:visible}.vbar>*{flex:none}
 details.pmenu{position:relative}details.pmenu>summary{list-style:none;cursor:pointer}details.pmenu>summary::-webkit-details-marker{display:none}
-.pm-list{position:absolute;top:calc(100% + 4px);left:0;z-index:30;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0002;padding:6px;display:grid;gap:2px;min-width:190px}
-.pm-list label{display:flex;gap:6px;align-items:center;font-size:12.5px;padding:3px 6px;border-radius:5px;cursor:pointer;white-space:nowrap}.pm-list label:hover{background:#f0f4fa}.pm-list i{width:14px;height:10px;border-radius:2px;display:inline-block}
+.pm-list{position:absolute;top:calc(100% + 4px);left:0;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0002;padding:6px;display:grid;gap:2px;min-width:190px}
+.pm-list label{display:flex;gap:6px;align-items:center;font-size:12.5px;padding:3px 6px;border-radius:5px;cursor:pointer;white-space:nowrap}.pm-list label:hover{background:var(--th)}.pm-list i{width:14px;height:10px;border-radius:2px;display:inline-block}
 .lbl.pat{color:#fff;font-weight:700;text-shadow:0 0 2px #0008;font-size:11.5px}
 .flagw{pointer-events:none}.flag{position:relative;left:50%;top:-50%;display:inline-flex;flex-direction:column;line-height:1.15;color:#fff;text-shadow:0 0 2px #0009;border-radius:0 5px 5px 0;padding:2px 7px 2px 5px;border-left:2px solid #37474f;font-size:11.5px;white-space:nowrap;box-shadow:0 1px 3px #0003}.flag small{font-size:10px;font-weight:600;opacity:.95}.flag small.st{font-weight:700}.lbl.cap{background:#fffde8;border-color:#e0c860;font-size:11.5px;font-weight:600}.vbar .sep{width:1px;height:20px;background:var(--line);margin:0 2px}.vbar .btn{height:30px;padding:0 7px;font-size:12px}
 @media (max-width:1500px){.vbar .lab{display:none}.vbar .btn{padding:0 5px}}
 @media (max-width:760px){.vbar{flex-wrap:wrap}}.vbar label.btn{gap:3px}.vbar input[type=text]{height:30px;font-size:12.5px}.vbar select{height:30px;font-size:12.5px}
-#view{position:relative;height:max(880px,calc(100vh - 90px));flex:0 0 auto;min-height:880px;border-radius:10px;overflow:hidden;background:linear-gradient(#dfe9f5,#f6f8fb);border:1px solid var(--line)}
+#view{position:relative;height:max(880px,calc(100vh - 90px));flex:0 0 auto;min-height:880px;border-radius:10px;overflow:hidden;background:linear-gradient(#dfe9f5,var(--card2));border:1px solid var(--line)}
 #view canvas{display:block}
-#mouseInfo{position:absolute;left:10px;top:10px;z-index:6;pointer-events:none;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:11.5px 'Noto Sans KR',sans-serif;line-height:1.5;color:#203040;max-width:560px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#mouseInfo{position:absolute;left:10px;top:10px;z-index:6;pointer-events:none;background:var(--glass);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:11.5px 'Noto Sans KR',sans-serif;line-height:1.5;color:var(--ink);max-width:560px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 #mouseInfo b{color:#1a56c4}
-.lbl{font-size:11px;color:#203040;background:rgba(255,255,255,.82);border:1px solid #c8d3e0;border-radius:4px;padding:1px 4px;white-space:nowrap;pointer-events:none}
+.lbl{font-size:11px;color:var(--ink);background:var(--glass);border:1px solid #c8d3e0;border-radius:4px;padding:1px 4px;white-space:nowrap;pointer-events:none}
 .lbl.sm{font-size:10px;padding:0 3px;opacity:.85}.lbl.km{font-weight:700;color:var(--pri);border-color:#8fb3e8}
 .lbl.acc{background:#fff4e0;border-color:#f0b860;color:#7a4a00;font-weight:600;font-size:12px}
 .lbl.zone{background:#e8eaf6;border-color:#7986cb;color:#1a237e;font-weight:700}.lbl.zb{background:#1a237e;border-color:#1a237e;color:#fff;font-weight:600;font-size:11.5px}
@@ -61,9 +74,9 @@ details.pmenu{position:relative}details.pmenu>summary{list-style:none;cursor:poi
 .lbl.ln{color:#fff;font-weight:700;border-color:transparent;font-size:11.5px}.lbl.grid{background:transparent;border:0;color:#6b7b8f;font-size:10px;padding:0}
 .xl{border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px;display:grid;gap:6px}.xl .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.xl textarea{height:90px}
 .lbl.key{background:#f3eefc;border-color:#c2aee8;color:#4a2a8a}
-.pick{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.6;min-width:220px;display:none;box-shadow:0 4px 14px rgba(20,40,80,.12)}
+.pick{position:absolute;left:12px;bottom:12px;background:var(--glass);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.6;min-width:220px;display:none;box-shadow:0 4px 14px rgba(20,40,80,.12)}
 #pband{position:absolute;left:0;right:0;bottom:0;height:132px;background:rgba(255,255,255,.93);border-top:1px solid var(--line);pointer-events:none;z-index:2}#pband svg{display:block;width:100%;height:100%}
-.legend{position:absolute;right:12px;top:12px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;line-height:1.7}
+.legend{position:absolute;right:12px;top:12px;background:var(--glass);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;line-height:1.7}
 .legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .out{padding:0 18px 18px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.wrap>*,.out>*{min-width:0}
 .card{padding:10px 12px}
@@ -71,51 +84,54 @@ details.pmenu{position:relative}details.pmenu>summary{list-style:none;cursor:poi
 .card h2 .sp{flex:1}
 .tw{overflow:auto;max-height:420px;border:1px solid var(--line);border-radius:7px}
 table{border-collapse:collapse;width:100%;font-size:12.5px}
-th,td{border-bottom:1px solid #e6ebf1;padding:4px 8px;text-align:right;white-space:nowrap}
-th{position:sticky;top:0;background:#f0f4fa;font-weight:600;text-align:center;z-index:1}
+th,td{border-bottom:1px solid var(--line2);padding:4px 8px;text-align:right;white-space:nowrap}
+th{position:sticky;top:0;background:var(--th);font-weight:600;text-align:center;z-index:1}
 td.l{text-align:left}tr.k td{background:#f7f3ff;font-weight:600}tr.c td:nth-child(10){color:#8a3ab9}
 .neg{color:var(--bad)}
 .secwrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:start}#secSvg svg{width:100%;height:auto;display:block;background:#fbfcfe;border:1px solid var(--line);border-radius:8px}
 #secTbl td.l{white-space:normal}@media (max-width:1000px){.secwrap{grid-template-columns:minmax(0,1fr)}}
-table.sel tr[data-i]{cursor:pointer}table.sel tr[data-i]:hover td{background:#eef4ff}table.sel tr.on td{background:#ffe9f6!important;font-weight:600}
+table.sel tr[data-i]{cursor:pointer}table.sel tr[data-i]:hover td{background:var(--pri2)}table.sel tr.on td{background:#ffe9f6!important;font-weight:600}
 .dtabs{display:inline-flex;gap:4px}.dtabs .btn.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .wswrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.wswrap svg{width:100%;height:auto;display:block;background:#fbfcfe;border:1px solid var(--line);border-radius:8px}
 @media (max-width:1000px){.wswrap{grid-template-columns:minmax(0,1fr)}}
 
-.files{border:1px solid var(--line);border-radius:9px;padding:8px;background:#fbfcff;display:grid;gap:6px}
+.files{border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--card2);display:grid;gap:6px}
 .fl{display:grid;gap:3px;max-height:128px;overflow:auto}
-.fi{border:1px solid var(--line);border-radius:6px;padding:3px 6px;background:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 6px;align-items:center;font-size:12px;line-height:1.35}
+.fi{border:1px solid var(--line);border-radius:6px;padding:3px 6px;background:var(--card);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 6px;align-items:center;font-size:12px;line-height:1.35}
 .fi .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fi .st{grid-column:1/2;color:var(--mut);font-size:11px;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
 .fi .bar{grid-column:1/3;height:4px;border-radius:4px;background:#e7ecf3;overflow:hidden}.fi .bar i{display:block;height:100%;background:linear-gradient(90deg,#3b82f6,#06b6d4);transition:width .4s}
 .fi.done .bar i{background:#22a06b}.fi.err .bar i{background:#d33}.fi.err .st{color:#c0392b}
 .fi .acts{grid-row:1/3;grid-column:2;display:flex;gap:3px}.fi .acts .btn{height:24px;padding:0 6px;font-size:11.5px}
-#fldList .fldi{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 8px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:4px 7px;background:#fff;font-size:12px}
+#fldList .fldi{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 8px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:4px 7px;background:var(--card);font-size:12px}
 #fldList .fldi .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #fldList .fldi .st{grid-column:1/3;color:var(--mut);font-size:11px}
 #fldList .fldi .acts{grid-row:1/3;display:flex;gap:3px}
 #fldList .fldi input[type=checkbox]{width:15px;height:15px}
 #fldList .fldi.done .st{color:#22a06b}#fldList .fldi.err .st{color:#c0392b}
+#sfList .fldi{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 8px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:4px 7px;background:var(--card);font-size:12px}#sfList .fldi .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sfList .fldi .st{grid-column:2/3;color:var(--mut);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sfList .fldi .acts{grid-row:1/3;grid-column:3;display:flex;gap:3px}#sfList .fldi .acts .btn{height:26px;padding:0 7px;font-size:11.5px}#sfList .fldi input[type=checkbox]{width:15px;height:15px;grid-row:1/3}
 .kb{font-size:10.5px!important}
-.pickbox{border:1px dashed #7aa0d8;border-radius:8px;padding:8px;background:#f5f9ff;display:grid;gap:6px}
-.pickbox svg{width:100%;height:170px;background:#fff;border:1px solid var(--line);border-radius:6px}
+.pickbox{border:1px dashed #7aa0d8;border-radius:8px;padding:8px;background:var(--card2);display:grid;gap:6px}
+.pickbox svg{width:100%;height:170px;background:var(--card);border:1px solid var(--line);border-radius:6px}
 .who{font-size:12.5px;color:var(--mut);display:flex;gap:6px;align-items:center;flex-wrap:wrap}.who select{height:28px;max-width:220px}
 .kb{display:inline-block;padding:0 6px;border-radius:9px;background:#e8f0fe;color:#1a56c4;font-size:11px;font-weight:600}
 .rep td.l{white-space:normal}.rep .ok{color:#1e8a4c}.rep .warn{color:#b26a00}.rep .err{color:#c0392b}
 dialog.dlg{width:min(1100px,96vw);max-height:90vh;border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 20px 60px #0004}dialog.dlg::backdrop{background:#0006}
-.dlgH{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:-12px;background:#fff;padding:4px 0;z-index:2}
+.dlgH{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:-12px;background:var(--card);padding:4px 0;z-index:2}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
-@media (max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}#view{height:460px}}
-@media (max-width:600px){.wrap,.out{padding-left:8px;padding-right:8px}header{padding:8px 10px}.tabs button{font-size:12px;padding:0 4px}#view{height:380px}.legend{font-size:10.5px;padding:4px 6px;line-height:1.5}}
+@media (max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}#view{height:min(72vh,680px);min-height:420px}}
+@media (max-width:600px){.wrap,.out{padding-left:8px;padding-right:8px}.wrap{padding-top:8px;gap:8px}.out{gap:8px}header{padding:8px 10px;gap:6px 8px}header h1{font-size:16px}header h1 small{display:none}header .tag{display:none}.tabs button{font-size:12px;padding:0 4px}#view{height:64vh;min-height:360px}#miniView{width:calc(100% - 20px);height:200px}#miniView.big{width:calc(100% - 20px);height:calc(100% - 20px)}.legend{max-height:34%;overflow:auto}#view:has(#miniView:not([hidden])) .legend{top:218px;max-height:min(140px,calc(100% - 228px))}#mouseInfo{font-size:10.5px;padding:4px 6px}.pick{min-width:0;max-width:calc(100% - 24px)}dialog.dlg{width:100vw;max-width:100vw;max-height:100dvh;height:auto;margin:auto 0 0;border-radius:12px 12px 0 0;padding:10px}.dlgH{top:-10px}.card{padding:8px}.card h2{font-size:14px}aside{padding:10px}.legend{font-size:10.5px;padding:4px 6px;line-height:1.5}}
 #lgTbl td.l{white-space:normal}
+@media (min-width:1001px) and (max-width:1400px){.wrap{grid-template-columns:340px minmax(0,1fr)}}@media (max-width:1400px){.vbar{flex-wrap:wrap}}
 #accPanel .ar .st{white-space:normal}
 </style>
 <script type="importmap">{"imports":{"three":"/static/vendor/three/three.module.min.js","three/addons/":"/static/vendor/three/addons/"}}</script>
 </head>
 <body>
 <header>
-  <h1>🚇 터널관리 <small>선형 3D 시험판</small></h1>
+  <h1>🚇 터널관리 <small>v1.0.1</small></h1>
   <span class="tag">시험판 · 입력은 이 브라우저에 저장 · 도면은 현장별로 서버에 저장(로그인)</span>
+  <button class="btn" id="themeBtn" type="button" title="다크모드 / 라이트모드 전환">🌙 다크모드</button>
     <a href="/">← 굴착관리도</a>
 </header>
 
@@ -138,6 +154,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
       <div class="row"><b style="font-size:13.5px">📏 측량데이터</b><span class="sp" style="flex:1"></span>
         <label class="btn pri" id="svAdd" title="TMF(터널 단면 측량)·TPF(터널 선형·설계 단면) 파일을 서버로 올립니다. 여러 개를 한꺼번에 올릴 수 있습니다.">📂 측량데이터 불러오기<input type="file" id="svFile" accept=".tmf,.tpf,.TMF,.TPF" multiple hidden></label><button class="btn" id="svDelAll" hidden title="이 현장(프로젝트)의 측량데이터를 모두 지웁니다">🗑 전체 삭제</button></div>
       <div id="svList" class="fl"></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><span class="hint" id="svCap" style="margin:0">측량 폴더 —</span><button class="btn" id="svFolderBtn" title="서버에 올린 측량데이터(TMF·TPF) 폴더를 열어 내려받기/올리기/삭제">📁 측량폴더 열기</button></div>
       <div class="row"><button class="btn" id="svvBtn" title="불러온 단면 측량을 원래 측량 프로그램과 같은 성과표로 봅니다 (A4 가로 인쇄)">👁 측량데이터 보기</button><span class="hint" id="svHint" style="margin:0"></span><span class="hint" id="svMsg" style="margin:0"></span></div>
       <p class="hint" style="margin:2px 0 0"><b>TMF</b> = 측점별 단면 측량(여굴·미굴) · <b>TPF</b> = 터널 선형(시점·종점·방향·구배)과 설계 단면 — TPF를 올리면 3D 화면 오른쪽 위 작은 화면에 그 터널을 띄우고, 성과표 단면도 TPF 값으로 그립니다.</p>
     </div>
@@ -328,6 +345,18 @@ renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 view.prepend(renderer.domElement);
 const lr = new CSS2DRenderer(); lr.domElement.style.cssText = 'position:absolute;top:0;left:0;pointer-events:none;z-index:1'; view.appendChild(lr.domElement);   // z-index:1 = 라벨 z가 밖으로 새지 않음
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xe6edf5);
+// 테마(라이트/다크): 3D 장면 배경 [장면, 라이트 색, 다크 색] — 작은 터널 3D도 여기에 넣음
+const THEME_BG = [[scene, 0xe6edf5, 0x18212d]];
+const isDark = () => document.documentElement.dataset.theme === 'dark';
+function applyTheme(t) {
+  if (t) { document.documentElement.dataset.theme = t; try { localStorage.setItem(KEY0 + '.theme', t); } catch (e) { } }
+  const d = isDark(); THEME_BG.forEach(([s, l, k]) => s.background = new THREE.Color(d ? k : l));
+  const b = document.getElementById('themeBtn'); if (b) b.textContent = d ? '☀️ 라이트모드' : '🌙 다크모드';
+  try { renderer.render(scene, camera); } catch (e) { }
+}
+const KEY0 = 'tunnel.v1';
+document.getElementById('themeBtn').onclick = () => applyTheme(isDark() ? 'light' : 'dark');
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { let t; try { t = localStorage.getItem(KEY0 + '.theme'); } catch (x) { } if (!t) applyTheme(e.matches ? 'dark' : 'light'); });
 const camera = new THREE.PerspectiveCamera(45, 1, 1, 200000);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.screenSpacePanning = true;
@@ -338,6 +367,7 @@ let moved = false;   // 사용자가 화면을 돌리기 전에는 창 크기가
 controls.addEventListener('start', () => { moved = true; });
 function resize() { const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; renderer.setSize(w, h); lr.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); if (M && !moved) setCam(camMode); }
 new ResizeObserver(resize).observe(view); resize();
+applyTheme();
 (function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); lr.render(scene, camera); if (typeof drawBand === 'function') drawBand(); })();
 
 let O = { N: 0, E: 0 };   // 3D 원점(BP)
@@ -1284,7 +1314,7 @@ function renderFolder() {
   list.innerHTML = FLD.map(f => `<div class="fldi ${f.status === 'done' ? 'done' : f.status === 'error' ? 'err' : ''}">
     <input type="checkbox" data-fid="${esc(f.id)}" ${f.canDel === false ? 'disabled' : ''} title="${f.canDel === false ? '다른 사람이 올린 도면이라 지울 수 없습니다' : '이 도면 선택'}">
     <div class="nm">${f.ext === 'dwg' || f.ext === 'dxf' ? '📐' : /xls|csv/.test(f.ext) ? '📊' : f.ext === 'pdf' ? '📕' : /hwp/.test(f.ext) ? '📝' : '📄'} ${esc(f.name)} <span class="hint" style="font-weight:400">${MB(f.size)}${f.uname ? ' · ' + esc(f.uname) : ''}</span></div>
-    <div class="acts">${f.status === 'done' && (f.ext === 'dwg' || f.ext === 'dxf') ? `<a class="btn" href="/api/tunnel/files/${esc(f.id)}/dxf" download>⬇️ DXF</a>` : ''}${f.canDel !== false ? `<button class="btn" data-fdel="${esc(f.id)}">🗑</button>` : ''}</div>
+    <div class="acts">${f.status === 'done' && (f.ext === 'dwg' || f.ext === 'dxf') ? `<a class="btn" href="/api/tunnel/files/${esc(f.id)}/dxf${PROJ ? '?project=' + PROJ : ''}" download>⬇️ DXF</a>` : ''}${f.canDel !== false ? `<button class="btn" data-fdel="${esc(f.id)}">🗑</button>` : ''}</div>
     <div class="st">${fldStage(f)}</div>
   </div>`).join('');
   $('fldDelSel').disabled = !list.querySelector('input[data-fid]:checked');
@@ -1563,7 +1593,7 @@ function tpfFor(H) { let best = null, bd = .05;
 function renderSv() {
   const T = svTpf(), M = svTmf();
   $('svHint').textContent = M.length || T.length ? `단면 ${M.length}개${T.length ? ` · 터널 ${T.length}개` : ''}` : '';
-  $('svDelAll').hidden = !SV.length;
+  $('svDelAll').hidden = !SV.length; $('svCap').innerHTML = svCapTxt();
   $('svList').innerHTML = SV.length ? SV.map(x => { const t = x.tpf;
     const st = svIsTpf(x) ? `🛤 ${t.name ? '터널 ' + esc(t.name) + ' · ' : ''}${stTxt(t.s0 ?? 0)} ~ ${stTxt(t.s1 ?? t.L)} (${rnd(t.L, 3)}m)${t.nEl > 1 ? ` · 평면 ${t.nEl}요소 (직선 ${t.elCnt.line} · 완화 ${t.elCnt.spiral} · 원곡선 ${t.elCnt.arc})` : ` · 방향 ${rnd(t.azDeg, 2)}°`} · 종단 ${t.nV || 0}구간${t.sec ? ` · 단면 폭 ${rnd(t.sec.W * 2, 2)} · 천단 ${rnd(t.sec.H, 2)}${(t.secs || []).length > 1 ? ` 외 ${t.secs.length - 1}종` : ''}` : ''}${t.closure !== undefined ? ` · 검산 ${t.closure * 1000 < 1 && (t.kink || 0) < 5 ? '✅' : '⚠️'} 끝점 ${rnd(t.closure * 1000, 1)}mm · 꺾임 ${rnd(t.kink || 0, 1)}″` : ''}`
       : `STA <b>${svSta(x)}</b> · ${x.n}점 · 여굴평균 ${x.devAvg !== undefined ? rnd(x.devAvg, 4) : '-'} (${rnd(x.devMin, 3)} ~ ${rnd(x.devMax, 3)})`;
@@ -1575,7 +1605,7 @@ function renderSv() {
 async function loadSv() {
   if (!ME || !ME.site) { SV = []; $('svList').innerHTML = ME ? '<p class="hint" style="margin:0">현장을 고르면 그 현장의 측량데이터가 나옵니다.</p>' : ''; $('svHint').textContent = ''; $('svDelAll').hidden = true; miniSync(); return; }
   try { SV = (await API('/survey')).files || []; } catch (e) { SV = []; $('svList').innerHTML = `<p class="hint" style="margin:0;color:#c0392b">⚠️ ${esc(e.message)}</p>`; miniSync(); return; }
-  renderSv(); if ($('svvDlg').open) svPickFill(); miniSync();
+  renderSv(); if ($('svvDlg').open) svPickFill(); if ($('svFolderDlg').open) renderSvFolder(); miniSync();
   await Promise.all(svTpf().map(tpfLoad)); miniSync(); tpfCheckShow(); setTimeout(tpfCheckShow, 1500); if ($('svvDlg').open && svCur) svDraw();   // TPF 상세가 오면 3D·성과표 단면을 다시
 }
 function svPickFill() { $('svPick').innerHTML = svTmf().map(x => `<option value="${esc(x.id)}">${svSta(x)} · ${esc(x.name)}</option>`).join(''); if (svSel) $('svPick').value = svSel; }
@@ -1597,7 +1627,7 @@ function miniInit() {
   const box = $('miniView'), cv = box.querySelector('.mvc');
   const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(2, devicePixelRatio)); cv.appendChild(r.domElement);
   const l2 = new CSS2DRenderer(); l2.domElement.style.cssText = 'position:absolute;top:0;left:0;pointer-events:none'; cv.appendChild(l2.domElement);
-  const sc = new THREE.Scene(); sc.background = new THREE.Color(0xf2f6fb);
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(isDark() ? 0x1e2733 : 0xf2f6fb); THEME_BG.push([sc, 0xf2f6fb, 0x1e2733]);
   sc.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.7)); const dl = new THREE.DirectionalLight(0xffffff, 1.2); dl.position.set(-1, 2, 1.5); sc.add(dl);
   const cam = new THREE.PerspectiveCamera(40, 1, .1, 5000), ctl = new OrbitControls(cam, r.domElement); ctl.enableDamping = true; ctl.screenSpacePanning = true;
   const grp = new THREE.Group(); sc.add(grp);
@@ -1782,12 +1812,50 @@ $('svvX').onclick = () => $('svvDlg').close();
 $('svPick').onchange = () => showSv($('svPick').value);
 $('svPrev').onclick = () => { const L = svTmf(), k = L.findIndex(x => x.id === svSel); if (k > 0) showSv(L[k - 1].id); };
 $('svNext').onclick = () => { const L = svTmf(), k = L.findIndex(x => x.id === svSel); if (k >= 0 && k < L.length - 1) showSv(L[k + 1].id); };
-$('svFile').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; let ok = 0, last = null;
+$('svFile').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; await svUpload(fs); };
+async function svUpload(fs) { let ok = 0, last = null;
   if (!ME || !ME.site) { alert('현장을 먼저 고르세요.'); return; }
   for (const f of fs) { if (!/\.(tmf|tpf)$/i.test(f.name)) { alert(`${f.name}: 측량데이터는 TMF·TPF 파일만 불러올 수 있습니다.`); continue; }
     $('svMsg').textContent = `⬆️ ${f.name} 올리는 중…`;
     try { const m = await API('/survey?name=' + encodeURIComponent(f.name) + '&mtime=' + (f.lastModified || ''), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: f }); ok++; if (m.kind === 'tpf') { miniId = m.id; localStorage.removeItem(KEY + '.mini'); } else last = m.id; } catch (err) { alert(err.message); } }
-  $('svMsg').textContent = ok ? `✅ ${ok}개를 불러왔습니다` : ''; if (last) svSel = last; await loadSv(); };
+  $('svMsg').textContent = ok ? `✅ ${ok}개를 불러왔습니다` : ''; if (last) svSel = last; await loadSv(); }
+/* ---------- 📁 측량폴더 열기 (도면 폴더 창과 같은 모양: 내려받기·올리기·선택/전체 삭제) ---------- */
+const svBytes = () => SV.reduce((a, x) => a + (+x.size || 0), 0);
+const KB = b => b < 1048576 ? `${(b / 1024).toFixed(1)}KB` : MB(b);
+function svCapTxt() { if (!ME || !ME.site) return '측량 폴더 —'; const T = svTpf().length, N = svTmf().length;
+  return `측량 폴더 · <b>${SV.length}</b>개 (단면 TMF ${N} · 터널 TPF ${T}) · <b>${KB(svBytes())}</b>`; }
+function renderSvFolder() {
+  const list = $('sfList'), pj = PROJ ? '?project=' + PROJ : '';
+  $('sfCap').innerHTML = svCapTxt() + (ME && ME.site ? ` · 현장 #${esc(String(ME.site.id || ME.site).replace(/p.*/, ''))}${PROJ ? ' · 프로젝트 ' + esc(pjName(PROJ)) : ''}` : '');
+  $('sfDelAll').hidden = !SV.some(x => x.canDel !== false); $('sfAll').checked = false;
+  if (!SV.length) { list.innerHTML = '<p class="hint" style="margin:0">불러온 측량데이터가 없습니다.</p>'; $('sfDelSel').disabled = true; return; }
+  list.innerHTML = SV.map(x => { const t = x.tpf, tp = svIsTpf(x);
+    const st = tp ? `🛤 터널 선형 · ${stTxt(t.s0 ?? 0)} ~ ${stTxt(t.s1 ?? t.L)} (${rnd(t.L, 3)}m)` : `📏 단면 측량 · STA ${svSta(x)} · ${x.n}점 · 여굴평균 ${x.devAvg !== undefined ? rnd(x.devAvg, 4) : '-'}`;
+    const dt = x.created ? new Date(x.created * 1000).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+    return `<div class="fldi done"><input type="checkbox" data-sfid="${esc(x.id)}" ${x.canDel === false ? 'disabled title="다른 사람이 올린 파일이라 지울 수 없습니다"' : 'title="이 파일 선택"'}>
+    <div class="nm">${tp ? '🛤' : '📏'} ${esc(x.name)} <span class="hint" style="font-weight:400">${KB(+x.size || 0)}${x.uname ? ' · ' + esc(x.uname) : ''}${dt ? ' · ' + esc(dt) : ''}</span></div>
+    <div class="acts">${tp ? `<button class="btn" data-sfmini="${esc(x.id)}" title="3D 화면 오른쪽 위 작은 화면에 띄움">🧊 3D</button>` : `<button class="btn" data-sfv="${esc(x.id)}" title="측량 성과표 보기">👁 보기</button>`}<a class="btn" href="/api/tunnel/survey/${esc(x.id)}/src${pj}" download title="원본 파일 내려받기">⬇️ 원본</a>${x.canDel !== false ? `<button class="btn" data-sfdel="${esc(x.id)}" title="지우기">🗑</button>` : ''}</div>
+    <div class="st">${st}</div></div>`; }).join('');
+  $('sfDelSel').disabled = !list.querySelector('input[data-sfid]:checked');
+}
+async function svDel(ids) { let n = 0; for (const id of ids) { try { await API('/survey/' + id, { method: 'DELETE' }); n++; if (svSel === id) svSel = null; } catch (err) { alert(err.message); } } return n; }
+$('svFolderBtn').onclick = async () => { if (!ME || !ME.site) { alert(ME ? '현장을 먼저 고르세요.' : '로그인이 필요합니다.'); return; } $('svFolderDlg').showModal(); renderSvFolder(); await loadSv(); };
+$('sfX').onclick = () => $('svFolderDlg').close();
+$('svFolderDlg').addEventListener('click', e => { if (e.target === $('svFolderDlg')) $('svFolderDlg').close(); });
+$('sfUp').onclick = () => $('sfFile').click();
+$('sfFile').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; await svUpload(fs); };
+$('sfAll').onchange = () => { $('sfList').querySelectorAll('input[data-sfid]:not(:disabled)').forEach(c => c.checked = $('sfAll').checked); $('sfDelSel').disabled = !$('sfList').querySelector('input[data-sfid]:checked'); };
+$('sfList').addEventListener('change', e => { if (e.target.matches('input[data-sfid]')) $('sfDelSel').disabled = !$('sfList').querySelector('input[data-sfid]:checked'); });
+$('sfList').addEventListener('click', async e => {
+  const d = e.target.closest('[data-sfdel]'); if (d) { const x = SV.find(s => s.id === d.dataset.sfdel); if (!confirm(`'${x ? x.name : '이 파일'}'을(를) 서버 저장소에서 지울까요?`)) return; await svDel([d.dataset.sfdel]); return loadSv(); }
+  const mn = e.target.closest('[data-sfmini]'); if (mn) { miniId = mn.dataset.sfmini; localStorage.removeItem(KEY + '.mini'); $('svFolderDlg').close(); return miniSync(); }
+  const v = e.target.closest('[data-sfv]'); if (v) { $('svFolderDlg').close(); openSvv(v.dataset.sfv); } });
+$('sfDelSel').onclick = async () => { const ids = [...$('sfList').querySelectorAll('input[data-sfid]:checked')].map(c => c.dataset.sfid); if (!ids.length) return;
+  if (!confirm(`선택한 ${ids.length}개 측량데이터를 서버 저장소에서 지울까요?\n\n${SV.filter(x => ids.includes(x.id)).map(x => x.name).join('\n')}`)) return;
+  await svDel(ids); loadSv(); };
+$('sfDelAll').onclick = async () => { const L = SV.filter(x => x.canDel !== false); if (!L.length) return;
+  if (!confirm(`이 현장(프로젝트)의 측량데이터 ${L.length}개를 서버 저장소에서 모두 지울까요? 되돌릴 수 없습니다.`)) return;
+  const n = await svDel(L.map(x => x.id)); const left = SV.length - L.length; alert(`${n}개를 지웠습니다.` + (left ? `\n다른 사람이 올린 ${left}개는 권한이 없어 남겼습니다.` : '')); loadSv(); };
 $('svDelAll').onclick = async () => { if (!SV.length || !confirm(`측량데이터 ${SV.length}개를 모두 지울까요?`)) return;
   for (const x of [...SV]) { try { await API('/survey/' + x.id, { method: 'DELETE' }); } catch (err) { alert(`${x.name}: ${err.message}`); } } svSel = null; loadSv(); };
 $('svList').addEventListener('click', async e => {
@@ -2035,6 +2103,7 @@ loadSet(localStorage.getItem(KEY + '.set') || 'drw').then(build);
   <div id="gdView" style="border:1px solid var(--line);border-radius:8px;background:#fff;overflow:auto"></div></dialog>
 <dialog id="pickDlg" class="dlg" style="width:min(1200px,96vw)"><div class="dlgH"><b>🧭 레이어 고르기 — 중심선</b><span class="hint" id="pkAt"></span><span style="flex:1"></span><button class="btn" id="pkX">✖ 닫기</button></div><div id="pkC"></div></dialog>
 <dialog id="folderDlg" class="dlg" style="width:min(1100px,96vw)"><div class="dlgH"><b>📁 도면 폴더</b><span class="hint" id="fldSite"></span><span style="flex:1"></span><button class="btn" id="fldUp" title="도면을 서버 폴더에 올리기">⬆️ 올리기</button><button class="btn" id="fldDelSel" title="선택한 도면 지우기">🗑 선택 삭제</button><button class="btn" id="fldDelAll" title="이 현장의 도면을 서버 저장소에서 모두 지우기">🗑 도면전체삭제</button><button class="btn" id="fldX">✖ 닫기</button></div><div class="hint" id="fldCap" style="margin:4px 0 6px">—</div><div id="fldList" class="fl" style="max-height:58vh"></div><input type="file" id="fldFile" accept=".dwg,.dxf,.xlsx,.xlsm,.xls,.csv,.txt,.pdf,.hwp,.hwpx" multiple hidden></dialog>
+<dialog id="svFolderDlg" class="dlg" style="width:min(1100px,96vw)"><div class="dlgH"><b>📁 측량 폴더</b><span style="flex:1"></span><button class="btn" id="sfUp" title="TMF·TPF 파일을 서버 측량 폴더에 올리기">⬆️ 올리기</button><button class="btn" id="sfDelSel" title="선택한 측량데이터 지우기">🗑 선택 삭제</button><button class="btn" id="sfDelAll" title="이 현장(프로젝트)의 측량데이터를 서버 저장소에서 모두 지우기">🗑 측량전체삭제</button><button class="btn" id="sfX">✖ 닫기</button></div><div class="hint" id="sfCap" style="margin:4px 0 6px">—</div><div class="row" style="margin:0 0 6px"><label class="f" style="gap:4px"><input type="checkbox" id="sfAll"> 전체 선택</label></div><div id="sfList" class="fl" style="max-height:58vh"></div><input type="file" id="sfFile" accept=".tmf,.tpf,.TMF,.TPF" multiple hidden></dialog>
 <dialog id="manDlg" class="dlg" style="width:min(760px,96vw)"><div class="dlgH"><b>✏️ 수동입력</b><span class="hint">입력방법이 '직접 입력'으로 바뀌고 이 브라우저에 저장됩니다</span><span style="flex:1"></span><button class="btn" id="manX">✖ 닫기</button></div>
 <div class="manbody">
     <div class="tabs" role="tablist">

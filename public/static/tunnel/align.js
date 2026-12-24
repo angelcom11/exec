@@ -150,7 +150,7 @@ export function glAt(pr, s) {
 }
 // 지보패턴 구간 [시작 STA, 끝 STA, 패턴]
 export function parsePatterns(rows) {
-  return rows.map(r => ({ a: parseSta(r[0]), b: parseSta(r[1]), p: String(r[2] || '').trim() })).filter(x => isFinite(x.a) && isFinite(x.b) && x.p).map(x => x.a > x.b ? { ...x, a: x.b, b: x.a } : x).sort((x, y) => x.a - y.a);
+  return rows.map(r => ({ a: parseSta(r[0]), b: parseSta(r[1]), p: String(r[2] || '').trim(), extra: r.slice(3).map(v => String(v ?? '').trim()) })).filter(x => isFinite(x.a) && isFinite(x.b) && x.p).map(x => x.a > x.b ? { ...x, a: x.b, b: x.a } : x).sort((x, y) => x.a - y.a);
 }
 export function patAt(P, s) { let lo = 0, hi = P.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (s < P[m].a) hi = m - 1; else if (s > P[m].b) lo = m + 1; else return P[m]; } return null; }
 
@@ -228,27 +228,5 @@ export function writeDxf(polys) {   // polys: [{layer, pts:[[cadX,cadY]], closed
   return o.join('\r\n') + '\r\n';
 }
 
-/* ---------- 가상 샘플 (GTX 대심도 터널 2.2km) ---------- */
-export const SAMPLE = {
-  name: '가상 샘플 · 대심도 터널 본선 (약 2.2km)',
-  sta0: '10+000', mode: 'ip',
-  plan: `# IP, X(북), Y(동), R(원곡선 반지름 m)
-BP, 546000.000, 195000.000, 0
-IP1, 546350.000, 195600.000, 1200
-IP2, 546300.000, 196400.000, 1000
-EP, 546700.000, 197100.000, 0`,
-  prof: `# STA, EL(계획고·터널 바닥), L(종단곡선 길이), GL(지반고)
-10+000, 5.000, 0, 45.0
-10+600, -8.000, 300, 52.0
-11+500, -2.000, 400, 38.0
-12+300, -12.000, 0, 41.0`,
-  acc: `# 이름, STA, 종류(수직구/환기구/횡갱), 지름 m
-작업구 #3, 10+450, 수직구, 14
-환기구 #10, 11+300, 환기구, 10
-작업구 #5, 11+900, 수직구, 14`,
-  dig: `# 굴착 완료 구간: 시작 STA, 끝 STA, 이름
-10+300, 10+450, 작업구 #3 시점부
-10+450, 10+780, 작업구 #3 종점부`,
-  sec: { kind: 'horse', W: 11.6, H: 9.0 },
-};
+
 export { D2R, R2D };

@@ -23,6 +23,8 @@ SURR = re.compile('[\udc80-\udcff]')
 from ezdxf import recover
 import extract
 import docs
+import tmf
+import tpf
 
 DATA = os.environ.get('DATA_DIR', '/data')
 SITES = os.path.join(DATA, 'sites')
@@ -92,8 +94,33 @@ def all_meta(sid):
     return out
 
 
+TPF_FMT = 2   # TPF 요약 규칙 판
+SV_FMT = 3   # 측량 파일 요약(meta) 규칙 판 — 올리면 목록 볼 때 다시 셈
+SID_RE = re.compile(r'^\d+(p[0-9a-f]{8})?$')   # 현장 '11' 또는 현장의 프로젝트 '11p1a2b3c4d' (프로젝트마다 도면 폴더·추출 결과 따로)
+
+
 def all_sites():
-    return [s for s in os.listdir(SITES) if s.isdigit()]
+    return [s for s in os.listdir(SITES) if SID_RE.match(s)]
+
+
+def proj_path(base):
+    return os.path.join(SITES, base, 'projects.json')
+
+
+def load_projects(base):
+    try:
+        with open(proj_path(base), encoding='utf-8') as f:
+            return json.load(f)
+    except Exception:
+        return []
+
+
+def save_projects(base, L):
+    os.makedirs(os.path.join(SITES, base), exist_ok=True)
+    tmp = proj_path(base) + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(L, f, ensure_ascii=False)
+    os.replace(tmp, proj_path(base))
 
 
 def used_bytes():
@@ -365,7 +392,14 @@ class H(BaseHTTPRequestHandler):
             if P == ['healthz']:
                 return self.send(200, {'ok': True})
             sid, me = self.who()
-            fn = getattr(self, f'{method}_' + ('_'.join(x for k, x in enumerate(P) if not (k == 1 and P[0] == 'files')) or 'root'), None)
+            self._P, self._base = P, sid
+            if P and P[0] != 'projects':   # 프로젝트를 고르면 그 프로젝트의 도면 폴더(현장 안에 따로)
+                pid = (self.headers.get('X-Project') or (q.get('project') or [''])[0]).strip().lower()
+                if pid:
+                    if not re.fullmatch(r'[0-9a-f]{8}', pid) or not any(x['id'] == pid for x in load_projects(sid)):
+                        raise Bad(404, '없는 프로젝트입니다. 프로젝트를 다시 고르세요.')
+                    sid = f'{sid}p{pid}'
+            fn = getattr(self, f'{method}_' + ('_'.join(x for k, x in enumerate(P) if not (k == 1 and P[0] in ('files', 'projects', 'survey'))) or 'root'), None)
             if not fn:
                 raise Bad(404, '없는 주소입니다.')
             m = None
@@ -385,6 +419,139 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self): self.handle_any('POST')
     def do_PUT(self): self.handle_any('PUT')
     def do_DELETE(self): self.handle_any('DELETE')
+
+    # ---- 프로젝트 (현장 안에 여러 개 · 도면 폴더와 추출 결과가 프로젝트마다 따로)
+    def GET_projects(self, sid, me, m, q):
+        L = load_projects(sid)
+        for x in L:
+            d = os.path.join(SITES, f"{sid}p{x['id']}")
+            x['files'] = len(all_meta(f"{sid}p{x['id']}")) if os.path.isdir(d) else 0
+            lp = os.path.join(d, 'last.json')
+            x['modelAt'] = os.path.getmtime(lp) if os.path.exists(lp) else None
+        return self.send(200, {'projects': L})
+
+    def POST_projects(self, sid, me, m, q):
+        b = self.body_json()
+        name = re.sub(r'\s+', ' ', str(b.get('name', ''))).strip()[:100]
+        if not name:
+            raise Bad(400, '프로젝트 명을 입력하세요.')
+        with LOCK:
+            L = load_projects(sid)
+            if any(x['name'] == name for x in L):
+                raise Bad(409, '같은 이름의 프로젝트가 있습니다.')
+            x = dict(id=uuid.uuid4().hex[:8], name=name, created=time.time(), uid=me['uid'], uname=me['uname'])
+            L.append(x); save_projects(sid, L)
+        return self.send(200, x)
+
+    def DELETE_projects(self, sid, me, m, q):
+        pid = self._P[1] if len(self._P) > 1 else ''
+        with LOCK:
+            L = load_projects(sid); x = next((x for x in L if x['id'] == pid), None)
+            if not x:
+                raise Bad(404, '없는 프로젝트입니다.')
+            if not (me['role'] in ('admin', 'pmanager', 'manager') or str(me['uid']) == str(x.get('uid'))):
+                raise Bad(403, '등록한 사람이나 현장 관리자만 지울 수 있습니다.')
+            psid = f'{sid}p{pid}'
+            if any(s == psid for s, _ in list(Q.queue)):
+                raise Bad(409, '처리 중인 도면이 있습니다. 끝난 뒤 지워 주세요.')
+            shutil.rmtree(os.path.join(SITES, psid), ignore_errors=True)
+            save_projects(sid, [y for y in L if y['id'] != pid])
+        return self.send(200, {'ok': True, 'name': x['name']})
+
+    # ---- 📏 터널측량데이터 (.tmf 단면 측량) — 프로젝트(현장) 폴더 안 survey/<id>/
+    def _sv_dir(self, sid, i=''):
+        return os.path.join(SITES, sid, 'survey', i)
+
+    def _sv_meta(self, sid):
+        out = []
+        d = self._sv_dir(sid)
+        for i in (os.listdir(d) if os.path.isdir(d) else []):
+            try:
+                mp = os.path.join(d, i, 'meta.json')
+                with open(mp, encoding='utf-8') as f:
+                    x = json.load(f)
+                if x.get('kind') == 'tpf' and x.get('tfmt') != TPF_FMT:   # TPF 읽기 규칙이 바뀌면(여러 요소·종단) 다시 셈
+                    with open(os.path.join(d, i, 'src.tpf'), 'rb') as f:
+                        x.update(self._tpf_sum(tpf.read_tpf(f.read())))
+                    with open(mp, 'w', encoding='utf-8') as f:
+                        json.dump(x, f, ensure_ascii=False)
+                elif x.get('kind', 'tmf') == 'tmf' and x.get('fmt') != SV_FMT:   # 읽기 규칙이 바뀌면(스테이션 m·측선) 원본에서 다시 셈
+                    with open(os.path.join(d, i, 'src.tmf'), 'rb') as f:
+                        x.update(self._sv_sum(tmf.read_tmf(f.read())['hdr']))
+                    with open(mp, 'w', encoding='utf-8') as f:
+                        json.dump(x, f, ensure_ascii=False)
+                out.append(x)
+            except Exception:
+                pass
+        return sorted(out, key=lambda x: (x.get('sta', 0), x.get('created', 0)))
+
+    @staticmethod
+    def _tpf_sum(t):
+        return dict(kind='tpf', tfmt=TPF_FMT, sta=-1, tpf={k: t[k] for k in ('name', 'ver', 's0', 's1', 'L', 'start', 'end', 'az', 'azDeg', 'grade', 'sec', 'secs', 'nEl', 'elCnt', 'nV', 'vRange', 'closure', 'kink', 'spLen')})
+
+    @staticmethod
+    def _sv_sum(h):
+        return dict(fmt=SV_FMT, cl=h['cl'], sta=h['sta'], n=h['n'], groups=h['groups'], devMin=h['devMin'], devMax=h['devMax'], devAvg=h['devAvg'], chk=h['chk'], ver=h['ver'])
+
+    def GET_survey(self, sid, me, m, q):
+        i = self._P[1] if len(self._P) > 1 else ''
+        if not i:
+            L = self._sv_meta(sid)
+            for x in L: x['canDel'] = can_del(me, x)
+            return self.send(200, {'files': L})
+        if not re.fullmatch(r'[0-9a-f]{12}', i) or not os.path.exists(self._sv_dir(sid, i)):
+            raise Bad(404, '없는 측량 파일입니다.')
+        with open(os.path.join(self._sv_dir(sid, i), 'meta.json'), encoding='utf-8') as f:
+            meta = json.load(f)
+        if meta.get('kind') == 'tpf':
+            with open(os.path.join(self._sv_dir(sid, i), 'src.tpf'), 'rb') as f:
+                t = tpf.read_tpf(f.read())
+                r = dict(kind='tpf', tpf={k: v for k, v in t.items() if k != '_els'}, pts=[[round(v, 4) for v in p] for p in tpf.sample(t)])
+        else:
+            with open(os.path.join(self._sv_dir(sid, i), 'src.tmf'), 'rb') as f:
+                r = tmf.read_tmf(f.read())
+            r['kind'] = 'tmf'
+        r['meta'] = meta
+        return self.send(200, r)
+
+    def POST_survey(self, sid, me, m, q):
+        name = os.path.basename((q.get('name') or [''])[0])[:200]
+        ext = name.lower().rsplit('.', 1)[-1] if '.' in name else ''
+        if ext not in ('tmf', 'tpf'):
+            raise Bad(400, '측량데이터는 TMF(단면 측량)·TPF(터널 선형·설계 단면) 파일만 불러올 수 있습니다.')
+        n = int(self.headers.get('Content-Length') or 0)
+        if n <= 0 or n > 20 << 20:
+            raise Bad(400, '빈 파일이거나 20MB를 넘습니다.')
+        data = self.rfile.read(n); self._read = True
+        try:
+            if ext == 'tpf':
+                t = tpf.read_tpf(data)   # 선형·설계 단면 요약을 목록에 같이 둠(3D 작은 화면·성과표 단면에 바로 씀)
+                summ = self._tpf_sum(t)
+            else:
+                summ = dict(kind='tmf', **self._sv_sum(tmf.read_tmf(data)['hdr']))
+        except Exception as e:
+            raise Bad(400, f'{name}: 읽지 못했습니다 — {e}')
+        i = uuid.uuid4().hex[:12]
+        os.makedirs(self._sv_dir(sid, i))
+        with open(os.path.join(self._sv_dir(sid, i), 'src.' + ext), 'wb') as f:
+            f.write(data)
+        mt = (q.get('mtime') or [''])[0]
+        meta = dict(id=i, name=name, size=n, created=time.time(), mtime=int(mt) if mt.isdigit() else None, **summ, **me)
+        with open(os.path.join(self._sv_dir(sid, i), 'meta.json'), 'w', encoding='utf-8') as f:
+            json.dump(meta, f, ensure_ascii=False)
+        return self.send(200, meta)
+
+    def DELETE_survey(self, sid, me, m, q):
+        i = self._P[1] if len(self._P) > 1 else ''
+        mp = os.path.join(self._sv_dir(sid, i), 'meta.json')
+        if not re.fullmatch(r'[0-9a-f]{12}', i) or not os.path.exists(mp):
+            raise Bad(404, '없는 측량 파일입니다.')
+        with open(mp, encoding='utf-8') as f:
+            x = json.load(f)
+        if not can_del(me, x):
+            raise Bad(403, '올린 사람이나 현장 관리자만 지울 수 있습니다.')
+        shutil.rmtree(self._sv_dir(sid, i), ignore_errors=True)
+        return self.send(200, {'ok': True, 'name': x['name']})
 
     # ---- 목록
     def GET_files(self, sid, me, m, q):

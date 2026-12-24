@@ -14,7 +14,7 @@ COPY --from=ldwg /opt/ldwg /opt/ldwg
 ENV PATH=/opt/ldwg/bin:$PATH LD_LIBRARY_PATH=/opt/ldwg/lib PYTHONUNBUFFERED=1 TZ=Asia/Seoul DATA_DIR=/data
 RUN pip install --no-cache-dir ezdxf==1.4.5 shapely==2.2.0 openpyxl==3.1.5 xlrd==2.0.2 pdfplumber==0.11.11 olefile==0.47 defusedxml==0.7.1 && useradd -u 1000 -m app && mkdir /data && chown app /data
 WORKDIR /app
-COPY extract.py docs.py server.py ./
+COPY extract.py docs.py tmf.py tpf.py server.py ./
 USER app
 EXPOSE 8790
 HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8790/healthz')" || exit 1

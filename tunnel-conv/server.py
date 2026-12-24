@@ -480,6 +480,9 @@ class H(BaseHTTPRequestHandler):
                         x.update(self._sv_sum(tmf.read_tmf(f.read())['hdr']))
                     with open(mp, 'w', encoding='utf-8') as f:
                         json.dump(x, f, ensure_ascii=False)
+                if not x.get('size'):
+                    fp = os.path.join(d, i, 'src.' + ('tpf' if x.get('kind') == 'tpf' else 'tmf'))
+                    x['size'] = os.path.getsize(fp) if os.path.exists(fp) else 0
                 out.append(x)
             except Exception:
                 pass
@@ -503,6 +506,17 @@ class H(BaseHTTPRequestHandler):
             raise Bad(404, '없는 측량 파일입니다.')
         with open(os.path.join(self._sv_dir(sid, i), 'meta.json'), encoding='utf-8') as f:
             meta = json.load(f)
+        if len(self._P) > 2 and self._P[2] == 'src':   # 📁 측량폴더 — 원본 파일 내려받기
+            ext = 'tpf' if meta.get('kind') == 'tpf' else 'tmf'
+            fp = os.path.join(self._sv_dir(sid, i), 'src.' + ext)
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/octet-stream')
+            self.send_header('Content-Length', str(os.path.getsize(fp)))
+            self.send_header('Content-Disposition', "attachment; filename*=UTF-8''" + urllib.parse.quote(meta.get('name') or ('survey.' + ext)))
+            self.end_headers()
+            with open(fp, 'rb') as f:
+                shutil.copyfileobj(f, self.wfile, 1 << 20)
+            return
         if meta.get('kind') == 'tpf':
             with open(os.path.join(self._sv_dir(sid, i), 'src.tpf'), 'rb') as f:
                 t = tpf.read_tpf(f.read())
@@ -513,6 +527,9 @@ class H(BaseHTTPRequestHandler):
             r['kind'] = 'tmf'
         r['meta'] = meta
         return self.send(200, r)
+
+    def GET_survey_src(self, sid, me, m, q):   # /survey/<id>/src → GET_survey 안에서 원본을 보냄
+        return self.GET_survey(sid, me, m, q)
 
     def POST_survey(self, sid, me, m, q):
         name = os.path.basename((q.get('name') or [''])[0])[:200]

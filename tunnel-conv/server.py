@@ -31,6 +31,7 @@ SITES = os.path.join(DATA, 'sites')
 LEGACY_SITE = os.environ.get('LEGACY_SITE', '')   # 현장 나누기 전에 올린 도면(DATA/files)을 옮길 현장
 MAX_FILE = int(os.environ.get('MAX_FILE_MB', '600')) * 2**20
 MAX_TOTAL = int(os.environ.get('MAX_TOTAL_MB', '6000')) * 2**20
+SV_MAX = int(os.environ.get('MAX_SURVEY_MB', '1000')) * 2**20   # 측량데이터(TMF·TPF) 전체 용량
 os.makedirs(SITES, exist_ok=True)
 LOCK = threading.Lock()
 EXTRACT_VER = 12   # extract.py 규칙이 바뀌면 올림 → 켜질 때 다시 처리
@@ -123,8 +124,20 @@ def save_projects(base, L):
     os.replace(tmp, proj_path(base))
 
 
-def used_bytes():
-    return sum(m.get('size', 0) * (7 if m.get('ext') == 'dwg' else 1) for sid in all_sites() for m in all_meta(sid))
+def used_bytes(base=None):   # base = 현장 번호 → 그 현장(프로젝트 폴더 포함)만
+    return sum(m.get('size', 0) * (7 if m.get('ext') == 'dwg' else 1) for sid in all_sites() if base is None or re.sub(r'p.*', '', sid) == base for m in all_meta(sid))
+
+
+def sv_used_bytes(base=None):   # 측량데이터 원본 크기 합 (base = 현장 번호 → 그 현장만)
+    n = 0
+    for sid in all_sites():
+        if base is not None and re.sub(r'p.*', '', sid) != base: continue
+        d = os.path.join(SITES, sid, 'survey')
+        for i in (os.listdir(d) if os.path.isdir(d) else []):
+            for e in ('src.tmf', 'src.tpf'):
+                fp = os.path.join(d, i, e)
+                if os.path.exists(fp): n += os.path.getsize(fp)
+    return n
 
 
 # ------------------------------------------------------------------ 처리 (한 번에 하나)
@@ -505,7 +518,7 @@ class H(BaseHTTPRequestHandler):
         if not i:
             L = self._sv_meta(sid)
             for x in L: x['canDel'] = can_del(me, x)
-            return self.send(200, {'files': L})
+            return self.send(200, {'files': L, 'used': sv_used_bytes(), 'siteUsed': sv_used_bytes(self._base), 'max': SV_MAX, 'site': sid})
         if not re.fullmatch(r'[0-9a-f]{12}', i) or not os.path.exists(self._sv_dir(sid, i)):
             raise Bad(404, '없는 측량 파일입니다.')
         with open(os.path.join(self._sv_dir(sid, i), 'meta.json'), encoding='utf-8') as f:
@@ -543,6 +556,8 @@ class H(BaseHTTPRequestHandler):
         n = int(self.headers.get('Content-Length') or 0)
         if n <= 0 or n > 20 << 20:
             raise Bad(400, '빈 파일이거나 20MB를 넘습니다.')
+        if sv_used_bytes() + n > SV_MAX:
+            raise Bad(400, f'측량데이터 전체 용량({SV_MAX >> 20:,} MB)을 넘습니다. 쓰지 않는 측량데이터를 지운 뒤 올려 주세요.')
         data = self.rfile.read(n); self._read = True
         try:
             if ext == 'tpf':
@@ -581,7 +596,7 @@ class H(BaseHTTPRequestHandler):
             x['kindsKo'] = [KIND_KO.get(k, k) for k in x.get('kinds', [])]
             x['canDel'] = can_del(me, x)
         lp = os.path.join(SITES, sid, 'last.json')
-        return self.send(200, {'files': L, 'used': used_bytes(), 'max': MAX_TOTAL, 'site': sid, 'modelAt': os.path.getmtime(lp) if os.path.exists(lp) else None})
+        return self.send(200, {'files': L, 'used': used_bytes(), 'siteUsed': used_bytes(self._base), 'max': MAX_TOTAL, 'site': sid, 'modelAt': os.path.getmtime(lp) if os.path.exists(lp) else None})
 
     def POST_files(self, sid, me, m, q):
         b = self.body_json()
@@ -672,6 +687,56 @@ class H(BaseHTTPRequestHandler):
         auto_merge(sid)
         return self.send(200, {'ok': True, 'name': m['name']})
 
+
+    def _send_file(self, fp, name, ctype='application/octet-stream'):
+        self.send_response(200)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Content-Length', str(os.path.getsize(fp)))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Disposition', "attachment; filename*=UTF-8''" + urllib.parse.quote(name))
+        self.end_headers()
+        with open(fp, 'rb') as f:
+            shutil.copyfileobj(f, self.wfile, 1 << 20)
+
+    def GET_files_src(self, sid, me, m, q):   # 📁 도면 폴더 — 올린 원본 그대로 내려받기
+        fp = os.path.join(fdir(sid, m['id']), 'src.' + m['ext'])
+        if not os.path.exists(fp):
+            raise Bad(404, '원본 파일이 없습니다 (업로드가 끝나지 않았거나 끊긴 파일).')
+        return self._send_file(fp, m['name'])
+
+    def GET_zip(self, sid, me, m, q):   # ⬇️ 선택한 파일 묶어 받기: /zip?kind=files|survey&ids=a,b,c → 원본을 ZIP 하나로
+        import zipfile, tempfile
+        kind = (q.get('kind') or [''])[0]
+        ids = [i for i in (q.get('ids') or [''])[0].split(',') if i][:500]
+        if kind not in ('files', 'survey') or not ids or not all(re.fullmatch(r'[0-9a-f]{12}', i) for i in ids):
+            raise Bad(400, '내려받을 파일을 고르세요.')
+        items = []
+        for i in ids:
+            if kind == 'files':
+                mm = load(sid, i)
+                if not mm: raise Bad(404, '없는 파일이 섞여 있습니다. 목록을 새로 고친 뒤 다시 고르세요.')
+                fp, nm = os.path.join(fdir(sid, i), 'src.' + mm['ext']), mm['name']
+            else:
+                d = self._sv_dir(sid, i); mp = os.path.join(d, 'meta.json')
+                if not os.path.exists(mp): raise Bad(404, '없는 측량 파일이 섞여 있습니다. 목록을 새로 고친 뒤 다시 고르세요.')
+                with open(mp, encoding='utf-8') as f: mm = json.load(f)
+                ext = 'tpf' if mm.get('kind') == 'tpf' else 'tmf'
+                fp, nm = os.path.join(d, 'src.' + ext), mm.get('name') or (i + '.' + ext)
+            if not os.path.exists(fp): raise Bad(404, f'원본이 없는 파일이 있습니다: {nm}')
+            items.append((fp, os.path.basename(nm) or i))
+        seen, tmp = {}, tempfile.NamedTemporaryFile(suffix='.zip', delete=False)
+        try:
+            with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+                for fp, nm in items:
+                    base, dot, ext = nm.rpartition('.') if '.' in nm else (nm, '', '')
+                    k = nm.lower(); n = seen.get(k, 0); seen[k] = n + 1
+                    z.write(fp, nm if not n else f'{base} ({n}){dot}{ext}')
+            tmp.close()
+            stamp = time.strftime('%Y%m%d_%H%M')
+            return self._send_file(tmp.name, f"{'도면' if kind == 'files' else '측량데이터'}_{len(items)}개_{stamp}.zip", 'application/zip')
+        finally:
+            try: os.unlink(tmp.name)
+            except OSError: pass
 
     def GET_files_dxf(self, sid, me, m, q):
         d = fdir(sid, m['id'])

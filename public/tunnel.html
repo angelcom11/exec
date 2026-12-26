@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>터널관리 v1.0.2</title>
+<link rel="icon" id="icoIco" href="/tunnel/icon/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" id="icoSvg" type="image/svg+xml" href="/tunnel/icon/favicon.svg">
+<link rel="apple-touch-icon" id="icoApple" href="/tunnel/icon/apple-touch-icon.png">
+<link rel="manifest" href="/tunnel/manifest.webmanifest">
 <script>(()=>{let t;try{t=localStorage.getItem('tunnel.v1.theme')}catch(e){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
 <style>
 :root{--pri:#1f5fbf;--pri2:#e8f0fc;--line:#d5dce6;--line2:#e6ebf1;--ink:#1d2733;--mut:#6a7686;--bg:#f4f6f9;--ok:#2e7d32;--bad:#c62828;--card:#fff;--card2:#f7f9fc;--th:#f0f4fa;--glass:rgba(255,255,255,.92);--viewbg:linear-gradient(#dfe9f5,#f6f8fb);color-scheme:light}
@@ -15,14 +19,18 @@ html[data-theme=dark] tr.k td{background:#2a2340}html[data-theme=dark] table.sel
 html[data-theme=dark] .pickbox{border-color:#3d5f8f}html[data-theme=dark] .fi .bar{background:#2a3442}html[data-theme=dark] #svView .svpage{background:#0b1016}
 html[data-theme=dark] #mouseInfo b{color:#8ab8ff}html[data-theme=dark] .lbl.km{color:#8ab8ff;border-color:#3d5f8f}html[data-theme=dark] .lbl.grid{color:#8696aa}
 dialog{background:var(--card);color:var(--ink)}textarea,select,input[type=text],input[type=number]{background:var(--card);color:var(--ink)}
-#themeBtn{margin-left:auto;height:30px;font-size:12.5px}#themeBtn+a{margin-left:0}
+#hdR{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0}#hdR .sep{width:1px;height:20px;background:var(--line)}#hdR .btn{height:30px;font-size:12.5px}#hdR a.home{margin-left:4px}#hdWho{min-width:0;font-size:12.5px;color:var(--mut);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cap{display:block}.capbar{display:flex;height:9px;margin-top:4px;border-radius:5px;overflow:hidden;background:var(--line2);border:1px solid var(--line)}.capbar i{display:block;height:100%}.capbar .me{background:var(--cc,#2e7d32)}.capbar .ot{background:var(--cc,#2e7d32);opacity:.38}.caplg{display:flex;gap:10px;flex-wrap:wrap;margin-top:2px;font-size:11px;color:var(--mut)}.caplg b{font-weight:600}.caplg s{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px;text-decoration:none;background:var(--cc,#2e7d32)}.caplg s.ot{opacity:.38}.caplg s.fr{background:var(--line2);border:1px solid var(--line)}
+.abar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.abar .btn{width:100%;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.abar .btn.wide{grid-column:1/-1}.ahint{display:flex;flex-direction:column;gap:2px;margin-top:4px}.ahint .hint{margin:0}.ahint .hint:empty{display:none}
 /* 화면 폭에 맞춤 (데스크톱 ↔ 태블릿 ↔ 모바일) */
 #mouseInfo{max-width:calc(100% - 20px)}
 
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font-family:'Noto Sans KR','Malgun Gothic',system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:14px}
-header{display:flex;align-items:center;gap:12px;padding:10px 18px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
-header h1{font-size:18px;margin:0}header h1 small{font-size:13px;color:var(--mut);font-weight:500;margin-left:6px}
+header{display:flex;align-items:center;gap:12px;padding:8px 18px;min-height:50px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:nowrap;white-space:nowrap}header h1{display:flex;align-items:center;gap:4px;flex:none}
+header h1{font-size:18px;margin:0}#icoBtn{border:0;background:none;font:inherit;padding:0 2px;cursor:pointer;border-radius:6px}#icoBtn:hover{background:var(--pri2)}
+#icoGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:8px}.icoC{min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--card)}.icoC.on{outline:2px solid var(--pri)}.icoC .sz{display:flex;align-items:flex-end;gap:10px}.icoC .sz img{display:block}.icoC small{color:var(--mut)}
+header h1 small{font-size:12px;font-weight:700;color:var(--pri);background:var(--pri2);border:1px solid var(--pri);border-radius:999px;padding:1px 8px;margin-left:6px;line-height:1.5;letter-spacing:.2px}
 header .tag{background:#fff4e0;color:#8a5a00;border:1px solid #f0d199;border-radius:999px;padding:2px 10px;font-size:12px}
 header a{margin-left:auto;color:var(--pri);text-decoration:none;font-size:13px}
 .wrap{display:grid;grid-template-columns:400px 1fr;gap:12px;padding:12px 18px}
@@ -54,11 +62,31 @@ main{position:relative;min-width:0;display:flex;flex-direction:column;gap:8px}
 .vbar{display:flex;gap:4px;flex-wrap:nowrap;align-items:center;overflow-x:auto;white-space:nowrap;scrollbar-width:thin;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
 .vbar .grp{display:inline-flex;gap:0}.vbar .grp .btn{border-radius:0;margin-left:-1px}.vbar .grp .btn:first-child{border-radius:7px 0 0 7px;margin-left:0}.vbar .grp .btn:last-child{border-radius:0 7px 7px 0}
 .vbar .lab{color:var(--mut);font-size:12px;margin:0 1px 0 4px;flex:none}
-.vbar{overflow:visible}.vbar>*{flex:none}
+.vbar{overflow:visible;position:relative;z-index:60}.vbar>*{flex:none}details.pmenu[open]{z-index:61}
 details.pmenu{position:relative}details.pmenu>summary{list-style:none;cursor:pointer}details.pmenu>summary::-webkit-details-marker{display:none}
 .pm-list{position:absolute;top:calc(100% + 4px);left:0;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0002;padding:6px;display:grid;gap:2px;min-width:190px}
 .pm-list label{display:flex;gap:6px;align-items:center;font-size:12.5px;padding:3px 6px;border-radius:5px;cursor:pointer;white-space:nowrap}.pm-list label:hover{background:var(--th)}.pm-list i{width:14px;height:10px;border-radius:2px;display:inline-block}
 .lbl.pat{color:#fff;font-weight:700;text-shadow:0 0 2px #0008;font-size:11.5px}
+#prtWrap{display:none}
+@media print{
+  body.prt{background:#fff!important}
+  body.prt>*:not(#prtWrap){display:none!important}
+  body.prt #prtWrap{display:block;color:#111}
+  #prtWrap,#prtWrap *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  #prtBox #view{border-radius:10px}
+  #prtPbW{width:var(--tw);margin-top:6px}#prtPbT{font-size:10.5px;font-weight:700;margin:0 0 2px}
+  #prtPb{width:100%;table-layout:fixed;border-collapse:collapse;font-size:8.5px;font-variant-numeric:tabular-nums;color:#111}#prtPb th,#prtPb td{border:1px solid #9aa5b3;padding:1px 2px;text-align:center;white-space:nowrap;overflow:hidden;background:#fff}#prtPb th{width:52px;background:#eef2f7;text-align:left}#prtPb tr.sta td{font-weight:700;background:#f4f6f9}
+  #prtPb .g{color:#2e6b22}#prtPb .r{color:#c62828}#prtPb .k{color:#8d5a3b}#prtPb .pt{display:block;border-radius:2px;color:#fff;font-weight:700;text-shadow:0 0 2px #0008}
+  #prtHead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:12px;border-bottom:1.5px solid #333;padding:0 0 4px;margin-bottom:6px;width:var(--tw)}
+  #prtHead b{font-size:15px}
+  #prtBox{width:var(--pw);height:var(--ph);overflow:hidden;position:relative}
+  #prtBox #view{transform:scale(var(--pk));transform-origin:0 0;border:1px solid #999;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #prtBox #glc{visibility:hidden}
+  #prtBox #mouseInfo,#prtBox #miniBtn,#prtBox #pick,#prtBox .vbtns{display:none!important}
+  #prtFoot{font-size:10px;color:#555;margin-top:4px;width:var(--tw);display:flex;justify-content:space-between}
+}
+#prtImg{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none}@media print{#prtImg{display:block}}
+#lead{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}#lead line{stroke:var(--ink);stroke-opacity:.55;stroke-width:1}#lead circle{fill:var(--card);stroke:var(--ink);stroke-opacity:.7;stroke-width:1}.loff{visibility:hidden!important}
 .flagw{pointer-events:none}.flag{position:relative;left:50%;top:-50%;display:inline-flex;flex-direction:column;line-height:1.15;color:#fff;text-shadow:0 0 2px #0009;border-radius:0 5px 5px 0;padding:2px 7px 2px 5px;border-left:2px solid #37474f;font-size:11.5px;white-space:nowrap;box-shadow:0 1px 3px #0003}.flag small{font-size:10px;font-weight:600;opacity:.95}.flag small.st{font-weight:700}.lbl.cap{background:#fffde8;border-color:#e0c860;font-size:11.5px;font-weight:600}.vbar .sep{width:1px;height:20px;background:var(--line);margin:0 2px}.vbar .btn{height:30px;padding:0 7px;font-size:12px}
 @media (max-width:1500px){.vbar .lab{display:none}.vbar .btn{padding:0 5px}}
 @media (max-width:760px){.vbar{flex-wrap:wrap}}.vbar label.btn{gap:3px}.vbar input[type=text]{height:30px;font-size:12.5px}.vbar select{height:30px;font-size:12.5px}
@@ -88,7 +116,10 @@ details.pmenu{position:relative}details.pmenu>summary{list-style:none;cursor:poi
 .card h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .card h2 .sp{flex:1}
 .tw{overflow:auto;max-height:420px;border:1px solid var(--line);border-radius:7px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* 휴대폰 브라우저가 긴 글자 칸만 멋대로 키우는 것(글자 자동 확대) 막음 */
 table{border-collapse:collapse;width:100%;font-size:12.5px}
+#wsTbl{table-layout:fixed}#wsTbl th,#wsTbl td{font-size:12.5px;line-height:1.5;vertical-align:top;padding:5px 8px}#wsTbl th{width:200px!important;font-weight:600}#wsTbl td.l{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+@media (max-width:600px){#wsTbl th{width:34%!important;white-space:normal}#wsTbl th,#wsTbl td{font-size:12px}}
 th,td{border-bottom:1px solid var(--line2);padding:4px 8px;text-align:right;white-space:nowrap}
 th{position:sticky;top:0;background:var(--th);font-weight:600;text-align:center;z-index:1}
 td.l{text-align:left}tr.k td{background:#f7f3ff;font-weight:600}tr.c td:nth-child(10){color:#8a3ab9}
@@ -97,7 +128,7 @@ td.l{text-align:left}tr.k td{background:#f7f3ff;font-weight:600}tr.c td:nth-chil
 #secTbl td.l{white-space:normal}@media (max-width:1000px){.secwrap{grid-template-columns:minmax(0,1fr)}}
 table.sel tr[data-i]{cursor:pointer}table.sel tr[data-i]:hover td{background:var(--pri2)}table.sel tr.on td{background:#ffe9f6!important;font-weight:600}
 .dtabs{display:inline-flex;gap:4px}.dtabs .btn.on{background:var(--pri);border-color:var(--pri);color:#fff}
-.wswrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.wswrap svg{width:100%;height:auto;display:block;background:#fbfcfe;border:1px solid var(--line);border-radius:8px}
+.wswrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.wswrap svg text.t{font-size:var(--wsfs,22px)!important}.wswrap svg{width:100%;height:auto;display:block;background:#fbfcfe;border:1px solid var(--line);border-radius:8px}
 @media (max-width:1000px){.wswrap{grid-template-columns:minmax(0,1fr)}}
 
 .files{border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--card2);display:grid;gap:6px}
@@ -111,7 +142,7 @@ table.sel tr[data-i]{cursor:pointer}table.sel tr[data-i]:hover td{background:var
 #fldList .fldi{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 8px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:4px 7px;background:var(--card);font-size:12px}
 #fldList .fldi .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #fldList .fldi .st{grid-column:1/3;color:var(--mut);font-size:11px}
-#fldList .fldi .acts{grid-row:1/3;display:flex;gap:3px}
+#fldList .fldi .acts,#sfList .fldi .acts{grid-column:3;grid-row:1/3;display:flex;gap:3px}#fldList .fldi>input,#sfList .fldi>input{grid-column:1;grid-row:1}#fldList .fldi .nm,#sfList .fldi .nm{grid-column:2;grid-row:1}
 #fldList .fldi input[type=checkbox]{width:15px;height:15px}
 #fldList .fldi.done .st{color:#22a06b}#fldList .fldi.err .st{color:#c0392b}
 #sfList .fldi{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 8px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:4px 7px;background:var(--card);font-size:12px}#sfList .fldi .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sfList .fldi .st{grid-column:2/3;color:var(--mut);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sfList .fldi .acts{grid-row:1/3;grid-column:3;display:flex;gap:3px}#sfList .fldi .acts .btn{height:26px;padding:0 7px;font-size:11.5px}#sfList .fldi input[type=checkbox]{width:15px;height:15px;grid-row:1/3}
@@ -130,8 +161,12 @@ main .vbar{flex-wrap:wrap}#pbOut{margin-top:10px}#pbOut h2{display:flex;align-it
 #pbTbl td.cur{background:rgba(255,193,7,.28)}#pbTbl tr.sta td.cur{background:#ffe08a;color:#5a4300}#pbTbl .g{color:#4c7d3c}#pbTbl .r{color:#c62828}#pbTbl .k{color:#8d5a3b}#pbTbl .pt{display:inline-block;min-width:44px;border-radius:4px;color:#fff;font-weight:700;text-shadow:0 0 2px #0008;padding:0 4px}
 #gmAttr{position:absolute;right:6px;bottom:4px;z-index:3;font-size:10.5px;color:#fff;background:#0007;border-radius:3px;padding:1px 5px;pointer-events:none}
 @media (max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}#view{height:min(72vh,680px);min-height:420px}}
-@media (max-width:600px){#pband{display:none!important}#pbWrap{max-height:none}.wrap,.out{padding-left:8px;padding-right:8px}.wrap{padding-top:8px;gap:8px}.out{gap:8px}header{padding:8px 10px;gap:6px 8px}header h1{font-size:16px}header h1 small{display:none}header .tag{display:none}.tabs button{font-size:12px;padding:0 4px}#view{height:64vh;min-height:360px}#miniView{width:calc(100% - 20px);height:200px}#miniView.big{width:calc(100% - 20px);height:calc(100% - 20px)}.legend{max-height:34%;overflow:auto}#view:has(#miniView:not([hidden])) .legend{top:218px;max-height:min(140px,calc(100% - 228px))}#mouseInfo{font-size:10.5px;padding:4px 6px}.pick{min-width:0;max-width:calc(100% - 24px)}dialog.dlg{width:100vw;max-width:100vw;max-height:100dvh;height:auto;margin:auto 0 0;border-radius:12px 12px 0 0;padding:10px}.dlgH{top:-10px}.card{padding:8px}.card h2{font-size:14px}aside{padding:10px}.legend{font-size:10.5px;padding:4px 6px;line-height:1.5}}
+@media (max-width:600px){#pband{display:none!important}#pbWrap{max-height:none}.wrap,.out{padding-left:8px;padding-right:8px}.wrap{padding-top:8px;gap:8px}.out{gap:8px}header{padding:8px 10px;gap:6px 8px}header h1{font-size:16px}header h1 small{font-size:11px;padding:0 6px;margin-left:4px}#hdR{gap:5px}#hdR .sep,#hdWho{display:none}#hdR .btn{padding:0 7px;font-size:12px}#hdR .btn .tx,#hdR a.home .tx{display:none}.tabs button{font-size:12px;padding:0 4px}#view{height:64vh;min-height:360px}#miniView{width:calc(100% - 20px);height:200px}#miniView.big{width:calc(100% - 20px);height:calc(100% - 20px)}.legend{max-height:34%;overflow:auto}#view:has(#miniView:not([hidden])) .legend{top:218px;max-height:min(140px,calc(100% - 228px))}#mouseInfo{font-size:10.5px;padding:4px 6px}.pick{min-width:0;max-width:calc(100% - 24px)}dialog.dlg{width:100vw;max-width:100vw;max-height:100dvh;height:auto;margin:auto 0 0;border-radius:12px 12px 0 0;padding:10px}.dlgH{top:-10px}.card{padding:8px}.card h2{font-size:14px}aside{padding:10px}.legend{font-size:10.5px;padding:4px 6px;line-height:1.5}}
 #lgTbl td.l{white-space:normal}
+/* 🧱 지보패턴 연장 · 📐 선형 범례: 가로 스크롤 없이 화면 폭에 맞춤 — 제목칸은 줄바꿈, 숫자·패턴 이름은 한 줄, 적용단면은 띄어쓰기에서만 줄바꿈 */
+#patTbl,#lgTbl{font-variant-numeric:tabular-nums}#patTbl th,#lgTbl th{white-space:normal;word-break:keep-all;line-height:1.25;vertical-align:bottom}#patTbl td,#lgTbl td{white-space:nowrap}#lgTbl td:nth-child(5){white-space:normal;word-break:keep-all}#lgTbl td:nth-child(4) i,#patTbl td i{flex:none}
+@media (max-width:1000px){#patTbl th,#patTbl td,#lgTbl th,#lgTbl td{padding:4px 5px}}
+@media (max-width:600px){.tw:has(#patTbl),.tw:has(#lgTbl){overflow-x:hidden}#patTbl,#lgTbl{font-size:11px}#patTbl th,#patTbl td,#lgTbl th,#lgTbl td{padding:4px 3px}#patTbl td i{width:8px!important;margin-right:3px!important}#lgTbl td:nth-child(4) i{width:7px!important;height:7px!important;margin-right:2px!important}}
 @media (min-width:1001px) and (max-width:1400px){.wrap{grid-template-columns:340px minmax(0,1fr)}}@media (max-width:1400px){.vbar{flex-wrap:wrap}}
 #accPanel .ar .st{white-space:normal}
 </style>
@@ -139,34 +174,30 @@ main .vbar{flex-wrap:wrap}#pbOut{margin-top:10px}#pbOut h2{display:flex;align-it
 </head>
 <body>
 <header>
-  <h1>🚇 터널관리 <small>v1.0.2</small></h1>
-  <span class="tag">시험판 · 입력은 이 브라우저에 저장 · 도면은 현장별로 서버에 저장(로그인)</span>
-  <button class="btn" id="themeBtn" type="button" title="다크모드 / 라이트모드 전환">🌙 다크모드</button>
-    <a href="/">← 굴착관리도</a>
+  <h1><button id="icoBtn" title="🎨 터널관리 아이콘 보기·바꾸기">🚇</button> 터널관리 <small title="시험판 · 입력은 이 브라우저에 저장 · 도면은 현장별로 서버에 저장(로그인)">v1.0.2</small></h1>
+  <div id="hdR"><span id="hdWho"></span><button class="btn" id="authBtn" type="button" hidden>🔐 로그인</button><span class="sep"></span><button class="btn" id="themeBtn" type="button" title="다크모드 / 라이트모드 전환">🌙 다크모드</button><span class="sep"></span><a class="home" href="/">← 굴착관리도</a></div>
 </header>
 
 <div class="wrap">
   <aside>
     <div class="row"><div class="who" id="drwWho" style="flex:1;min-width:0"></div></div>
     <div class="row datarow"><label class="f" style="flex:1;min-width:0"><span>입력방법</span><select id="dataSet"><option value="drw">현장 도면 (프로젝트 없음)</option><option value="mine">직접 입력 (이 브라우저)</option></select></label></div>
-    <div class="row"><button class="btn pri" id="pjBtn" title="프로젝트 명을 정하고 그 프로젝트의 도면을 올려 자료를 추출합니다">🗂️ 프로젝트 등록</button><span class="hint" id="pjHint" style="margin:0"></span></div>
+    <div class="abar" style="margin-top:0"><button class="btn pri wide" id="pjBtn" title="프로젝트 명을 정하고 그 프로젝트의 도면을 올려 자료를 추출합니다">🗂️ 프로젝트 등록</button></div><div class="ahint" style="margin-top:0"><span class="hint" id="pjHint"></span></div>
     <div class="files">
       <div class="row"><b style="font-size:13.5px">📁 도면 파일</b><span class="sp" style="flex:1"></span>
         <label class="btn pri" id="drwAdd" title="DWG·DXF 도면 또는 제원 문서(엑셀·CSV·PDF·한글 HWP/HWPX)를 서버로 올립니다. 올리기만 하고, 변환·자료 추출은 ⚙️ 변환 및 추출을 눌러야 시작합니다." hidden>📂 도면 불러오기<input type="file" id="drwFile" accept=".dwg,.dxf,.xlsx,.xlsm,.xls,.csv,.txt,.pdf,.hwp,.hwpx" multiple hidden></label><button class="btn" id="drwDelAll" hidden title="이 현장의 도면을 모두 지웁니다">🗑 전체 삭제</button></div>
       <div id="drwList"></div>
-      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" id="convBtn" disabled title="올림 완료된 도면을 DXF로 바꾸고(DWG) 평면선형·종단·지보패턴·부속·표준단면 자료를 추출합니다 — 시작 전에 확인을 묻습니다">⚙️ 변환 및 추출</button><span class="hint" id="convHint" style="margin:0"></span></div>
-      <div class="row"><button class="btn" id="repBtn" disabled title="도면에서 뽑은 내용과 대조 결과를 창으로 봅니다">📑 추출결과 보기</button><span class="hint" id="repHint"></span></div>
-      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:4px"><span class="hint" id="capInfo">도면 폴더 —</span><button class="btn" id="folderBtn" title="서버에 업로드된 도면 폴더를 열어 읽기/쓰기/삭제">📁 도면 폴더열기</button><button class="btn pri" id="drwApply" title="불러온 도면에서 평면선형·종단·지보패턴·부속·공구·표준단면을 뽑아 바로 그립니다 (입력칸은 그대로)">📐 도면기준 선형 그리기</button><span class="hint" id="capNote" style="margin:0"></span></div>
+      <div class="abar"><button class="btn pri" id="convBtn" disabled title="올림 완료된 도면을 DXF로 바꾸고(DWG) 평면선형·종단·지보패턴·부속·표준단면 자료를 추출합니다 — 시작 전에 확인을 묻습니다">⚙️ 변환 및 추출</button><button class="btn" id="repBtn" disabled title="도면에서 뽑은 내용과 대조 결과를 창으로 봅니다">📑 추출결과 보기</button><button class="btn pri" id="drwApply" title="불러온 도면에서 평면선형·종단·지보패턴·부속·공구·표준단면을 뽑아 바로 그립니다 (입력칸은 그대로)">📐 도면기준 선형 그리기</button><button class="btn" id="manBtn" title="평면선형·종단선형·부속·단면·선형 추가를 직접 입력하는 창">✏️ 수동입력</button><button class="btn wide" id="folderBtn" title="서버에 업로드된 도면 폴더를 열어 읽기/쓰기/삭제">📁 도면 폴더열기</button></div>
+      <div class="ahint"><span class="hint" id="convHint"></span><span class="hint" id="repHint"></span><span class="hint" id="capInfo">도면 폴더 —</span><span class="hint" id="capNote"></span><span class="hint" id="manHint"></span></div>
       <div id="pickBox" class="pickbox" hidden></div>
       <p class="hint" id="drwHint" style="margin:2px 0 0">선형개요도 · 종단면도 · 지보패턴개요도 · 평면도 · 작업구 일반도를 올린 뒤(올리기만 함) <b>⚙️ 변환 및 추출</b> → <b>📐 도면기준 선형 그리기</b>. 인식 못 한 도면은 <b>🧭 레이어 고르기</b>로 중심선을 직접 고릅니다.</p>
     </div>
-    <div class="row"><button class="btn" id="manBtn" title="평면선형·종단선형·부속·단면·선형 추가를 직접 입력하는 창">✏️ 수동입력</button><span class="hint" id="manHint" style="margin:0"></span></div>
     <div class="files" id="svBox">
       <div class="row"><b style="font-size:13.5px">📏 측량데이터</b><span class="sp" style="flex:1"></span>
         <label class="btn pri" id="svAdd" title="TMF(터널 단면 측량)·TPF(터널 선형·설계 단면) 파일을 서버로 올립니다. 여러 개를 한꺼번에 올릴 수 있습니다.">📂 측량데이터 불러오기<input type="file" id="svFile" accept=".tmf,.tpf,.TMF,.TPF" multiple hidden></label><button class="btn" id="svDelAll" hidden title="이 현장(프로젝트)의 측량데이터를 모두 지웁니다">🗑 전체 삭제</button></div>
       <div id="svList" class="fl"></div>
-      <div class="row" style="gap:8px;flex-wrap:wrap"><span class="hint" id="svCap" style="margin:0">측량 폴더 —</span><button class="btn" id="svFolderBtn" title="서버에 올린 측량데이터(TMF·TPF) 폴더를 열어 내려받기/올리기/삭제">📁 측량폴더 열기</button></div>
-      <div class="row"><button class="btn" id="svvBtn" title="불러온 단면 측량을 원래 측량 프로그램과 같은 성과표로 봅니다 (A4 가로 인쇄)">👁 측량데이터 보기</button><span class="hint" id="svHint" style="margin:0"></span><span class="hint" id="svMsg" style="margin:0"></span></div>
+      <div class="abar"><button class="btn" id="svFolderBtn" title="서버에 올린 측량데이터(TMF·TPF) 폴더를 열어 내려받기/올리기/삭제">📁 측량폴더 열기</button><button class="btn" id="svvBtn" title="불러온 단면 측량을 원래 측량 프로그램과 같은 성과표로 봅니다 (A4 가로 인쇄)">👁 측량데이터 보기</button></div>
+      <div class="ahint"><span class="hint" id="svCap">측량 폴더 —</span><span class="hint" id="svHint"></span><span class="hint" id="svMsg"></span></div>
       <p class="hint" style="margin:2px 0 0"><b>TMF</b> = 측점별 단면 측량(여굴·미굴) · <b>TPF</b> = 터널 선형(시점·종점·방향·구배)과 설계 단면 — TPF를 올리면 3D 화면 오른쪽 위 작은 화면에 그 터널을 띄우고, 성과표 단면도 TPF 값으로 그립니다.</p>
     </div>
     <div id="msg"></div>
@@ -174,12 +205,13 @@ main .vbar{flex-wrap:wrap}#pbOut{margin-top:10px}#pbOut h2{display:flex;align-it
 
   <main>
     <div class="vbar">
-      <span class="grp"><button class="btn on" data-cam="3d">🧊 3D</button><button class="btn" data-cam="top">🗺️ 평면</button><button class="btn" data-cam="side">📈 종단</button><button class="btn" data-cam="near" title="표준단면 카드의 측점 앞에서 터널 축 방향으로 봄 (높이 과장 ×1)">🔍 가까이</button></span>
+      <span class="grp"><button class="btn on" data-cam="3d">🧊 3D</button><button class="btn" data-cam="top">🗺️ 평면</button><button class="btn" data-cam="side">📈 종단</button><button class="btn" data-cam="near" title="표준단면 카드의 측점 앞에서 터널 축 방향으로 봄 (높이 과장 ×1)">🔍 가까이</button></span><button class="btn" id="prtBtn" type="button" title="지금 보기 화면 그대로 인쇄 (A4 가로 한 장 · PDF로 저장도 됨)">🖨️ 인쇄</button>
       <span class="sep"></span><label class="f" title="화면 줌" style="gap:4px;align-items:center">🔍<input type="range" id="zoom" min="0.5" max="3" step="0.05" value="1"><span id="zoomV" style="font-size:11px;min-width:28px">1.0</span></label>
       <span class="sep"></span><label class="f" id="gmapL" title="도면 위치를 지도에서 찾아 평면·3D 보기 바닥에 깝니다 (지적도 도면이 없으면 처음부터 켬). 종류·좌표계는 🗂 단면층 메뉴">🛰️ <select id="gmap"><option value="">지도 끄기</option><option value="google">구글지도</option><option value="vworld">브이월드</option><option value="naver">네이버지도</option><option value="kakao">카카오지도</option></select></label>
       <span class="sep"></span>
       <details class="pmenu" id="layerMenu"><summary class="btn" title="보기 레이어 — 측점·지표면·종단 자료·지적도 필지·그리드·지보패턴 색·범례 켜고 끄기">🗂 단면층 ▾</summary><div class="pm-list">
         <label class="f" title="측점 라벨"><input type="checkbox" id="showLbl" checked> 측점</label>
+        <label class="f" title="작업구·환기구·정거장 등 부속 이름표(평면·3D 이름표와 종단 깃발)"><input type="checkbox" id="showAcc" checked> 부속 이름</label>
         <label class="f" title="지표면(GL)"><input type="checkbox" id="showGnd" checked> 지표면</label>
         <label class="f" title="종단 보기 아래 측점·지반고·계획고·토피·지보패턴·경사 표"><input type="checkbox" id="showBand" checked> 종단 자료</label>
         <label class="f" title="지적도 전체 필지(닫힌 폴리선)를 지표면 위에 옅게 깝니다"><input type="checkbox" id="landFill" checked> 지적도 필지</label>
@@ -364,7 +396,8 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffe
 const cutPlane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 view.prepend(renderer.domElement);
-const lr = new CSS2DRenderer(); lr.domElement.style.cssText = 'position:absolute;top:0;left:0;pointer-events:none;z-index:1'; view.appendChild(lr.domElement);   // z-index:1 = 라벨 z가 밖으로 새지 않음
+const lr = new CSS2DRenderer(); lr.domElement.style.cssText = 'position:absolute;top:0;left:0;pointer-events:none;z-index:1'; renderer.domElement.id = 'glc'; view.appendChild(lr.domElement);   // z-index:1 = 라벨 z가 밖으로 새지 않음
+{ const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.id = 'lead'; view.insertBefore(s, lr.domElement); }   // 🏷️ 라벨 지시선 (라벨 층 바로 밑)
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xe6edf5);
 // 테마(라이트/다크): 3D 장면 배경 [장면, 라이트 색, 다크 색] — 작은 터널 3D도 여기에 넣음
 const THEME_BG = [[scene, 0xe6edf5, 0x18212d]];
@@ -386,10 +419,10 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-1, 2, 1
 const world = new THREE.Group(); scene.add(world);
 let moved = false;   // 사용자가 화면을 돌리기 전에는 창 크기가 바뀌면 다시 맞춤
 controls.addEventListener('start', () => { moved = true; });
-function resize() { const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; renderer.setSize(w, h); lr.setSize(w, h); if (M && M.thick) M.thick.material.resolution.set(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); if (M && !moved) setCam(camMode); }
+function resize() { const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; renderer.setSize(w, h); lr.setSize(w, h); if (M && M.thick) M.thick.material.resolution.set(w, h); if (M && M.halo) M.halo.material.resolution.set(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); if (M && !moved) setCam(camMode); }
 new ResizeObserver(resize).observe(view); resize();
 applyTheme();
-(function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); lr.render(scene, camera); if (typeof drawBand === 'function') drawBand(); if (typeof pbFollow === 'function') pbFollow(); if (typeof navDraw === 'function') try { navDraw(); flagLayout(); } catch (e) { } })();
+(function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); lr.render(scene, camera); if (typeof drawBand === 'function') drawBand(); if (typeof pbFollow === 'function') pbFollow(); if (typeof navDraw === 'function') try { navDraw(); flagLayout(); lblLayout(); } catch (e) { } })();
 
 let O = { N: 0, E: 0 };   // 3D 원점(BP)
 const P3 = (N, E, z) => new THREE.Vector3(E - O.E, z, -(N - O.N));
@@ -675,11 +708,14 @@ async function build() {
     const g = tubeGeo(fine.concat([at(a), at(b)]).sort((p, q) => p.s - q.s), shapeOf, a, b, .04, null, vc);
     if (g) { const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xe8742c, side: THREE.DoubleSide, roughness: .6 })); m.userData.pick = true; world.add(m); dug += b - a; } }
   world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(fine.map(q => P3(q.N, q.E, q.B + vc))), new THREE.LineBasicMaterial({ color: 0xd32f2f })));
-  M.thick = null;
+  M.thick = null; M.halo = null;
   if (!dev && fine.length > 1) {   // 🗺️ 평면 보기에서만 굵게 (WebGL 선 굵기는 1px 고정이라 Line2 사용)
     const lg = new LineGeometry(); lg.setPositions(fine.flatMap(q => { const v = P3(q.N, q.E, q.B + vc); return [v.x, v.y, v.z]; }));
     const lm = new LineMaterial({ color: 0xff1744, linewidth: 5, depthTest: false, depthWrite: false, transparent: true }); lm.resolution.set(view.clientWidth || 1, view.clientHeight || 1);
-    const th = new Line2(lg, lm); th.computeLineDistances(); th.renderOrder = 20; th.raycast = () => {}; th.visible = camMode === 'top'; world.add(th); M.thick = th; }
+    const th = new Line2(lg, lm); th.computeLineDistances(); th.renderOrder = 20; th.raycast = () => {}; th.visible = camMode === 'top'; world.add(th); M.thick = th;
+    const hm = new LineMaterial({ color: 0xffffff, linewidth: 9, depthTest: false, depthWrite: false, transparent: true, opacity: .75 }); hm.resolution.copy(lm.resolution);   // 흰 테두리 — 지도·도면 위에서 선이 묻히지 않게
+    const ha = new Line2(lg, hm); ha.computeLineDistances(); ha.renderOrder = 19; ha.raycast = () => {}; ha.visible = th.visible; world.add(ha); M.halo = ha; }
+  { const k = Math.max(1, Math.ceil(fine.length / 1500)); M.clPts = fine.filter((q, i) => i % k === 0 || i === fine.length - 1).map(q => P3(q.N, q.E, q.B + vc)); }   // 라벨 지시선 배치용 중심선 점
   if (prof.G.length) {
     const half = Math.max(60, W * 6), pos = [], idx = [], gl = [];
     fine.forEach((q, i) => { const lx = Math.cos(q.az + Math.PI / 2), ly = Math.sin(q.az + Math.PI / 2);
@@ -763,7 +799,7 @@ async function build() {
   M.gmapArgs = !dev && fine.length > 1 ? [fine, Math.min(...fine.map(q => q.B)) - 8] : null;
   gmapRebuild();
   // 측점 라벨: 짧으면 100m, 길면 1km
-  const lstep = RL > 6000 ? 1000 : 100;
+  const lstep = 100;   // 평면·3D는 lblLayout이 겹침을 걸러 줌 → 확대하면 100m 라벨까지 보임
   if (dev) { const fs = [50, 100, 200, 250, 500, 1000, 2000, 5000].find(v => RL / v <= 20) || 10000;
     for (const s of staTicks(r0, r1, fs)) { const q = at(s), dv = Math.round(EQ ? EQ.disp(s) : s), km = dv % 1000 === 0;
       const o = flagObj(`<b>${esc(fmtS(s, 0))}</b>`, 'fs' + (km ? ' km' : ''), q.N, q.E, isFinite(q.GL) ? q.GL : q.B + HH, zSky + fH, 0x546e7a); o.userData.lbl = 'km'; } }
@@ -798,7 +834,7 @@ async function build() {
   if (isStd) { const cuts = [...new Set([r0, r1, ...PAT.flatMap(x => [x.a, x.b]), ...STY.flatMap(x => [x.a, x.b])].filter(v => v >= r0 && v <= r1))].sort((a, b) => a - b);
     for (let i = 0; i < cuts.length - 1; i++) { const a = cuts[i], b = cuts[i + 1]; if (b - a < 1e-6) continue; const q = at((a + b) / 2), v = q.sec.area * (b - a);
       vol[q.pat] = (vol[q.pat] || 0) + v; volAll += v; if (!q.sec.exact) approx += b - a; } }
-  $('patTbl').innerHTML = PAT.length ? `<tr><th>지보패턴</th><th>연장 (m)</th><th>비율</th><th>구간 수</th>${isStd ? '<th>굴착량 (m³)</th><th>평균 단면적 (m²)</th>' : ''}</tr>` +
+  $('patTbl').innerHTML = PAT.length ? `<tr><th>지보패턴</th><th>연장<br>(m)</th><th>비율</th><th>구간<br>수</th>${isStd ? '<th>굴착량<br>(m³)</th><th>평균 단면적<br>(m²)</th>' : ''}</tr>` +
     Object.entries(patLen).sort((a, b) => b[1] - a[1]).map(([p, l]) => `<tr><td class="l"><i style="display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:6px;background:${patColor(p)}"></i>${esc(p)}</td><td>${f3(l, 1)}</td><td>${(l / RL * 100).toFixed(1)}%</td><td>${PAT.filter(x => x.p === p && x.b > r0 && x.a < r1).length}</td>${isStd ? `<td>${f3(vol[p] || 0, 0)}</td><td>${f3((vol[p] || 0) / l, 2)}</td>` : ''}</tr>`).join('') +
     (isStd ? `<tr class="k"><td class="l">합계</td><td>${f3(RL, 1)}</td><td>100%</td><td></td><td>${f3(volAll, 0)}</td><td>${f3(volAll / RL, 2)}</td></tr>` + (approx > 0.5 ? `<tr><td class="l" colspan="6" style="color:var(--mut)">※ 정거장·확폭·표에 없는 패턴 ${f3(approx, 1)}m는 표준단면으로 근사한 값입니다.</td></tr>` : '') : '')
     : '<tr><td class="l" style="color:var(--mut)">지보패턴 구간이 없습니다 (③ 부속 탭).</td></tr>';
@@ -988,7 +1024,7 @@ function renderLegend() {
     const ex = (pt && pt.extra) || [];
     rows.push(`<tr><td class="l">${fmtS(a, 2)}</td><td class="l">${fmtS(b, 2)}</td><td>${f3(b - a, 1)}</td><td class="l">${pt ? `<i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${patColor(pt.p)};margin-right:4px;vertical-align:-1px"></i>${esc(pt.p)}` : '-'}</td><td class="l">${esc(st ? st.p : '-')}</td><td class="l">${esc(ex[0] || '-')}</td><td class="l">${esc(ex[1] || '-')}</td></tr>`);
   }
-  $('lgTbl').innerHTML = `<tr><th>시점 (앞)</th><th>시점 (뒤)</th><th>연장 (m)</th><th>지보패턴</th><th>적용단면</th><th>암종</th><th>암반등급</th></tr>` +
+  $('lgTbl').innerHTML = `<tr><th>시점<br>(앞)</th><th>시점<br>(뒤)</th><th>연장<br>(m)</th><th>지보패턴</th><th>적용단면</th><th>암종</th><th>암반<br>등급</th></tr>` +
     (rows.length ? rows.join('') : '<tr><td colspan="7" class="l" style="color:var(--mut)">이 구간에 지보패턴·적용단면 구간이 없습니다 (③ 부속).</td></tr>');
   renderRock();
 }
@@ -1078,6 +1114,7 @@ function drawWs(i) {
   $('wsSec').innerHTML = `<svg viewBox="${X(xL)} ${Y(sy1)} ${((xR - xL + 36) * k).toFixed(0)} ${((sy1 - sy0) * k).toFixed(0)}" xmlns="http://www.w3.org/2000/svg"><style>.t{font:22px 'Noto Sans KR',sans-serif;fill:#33404f}.c{text-anchor:middle}.e{text-anchor:end}.b{font-weight:700}.r{fill:#c62828}.g{fill:#2e6b22;font-weight:600}.bl{fill:#1565c0;font-weight:600}</style>${t}</svg>`;
   const aArea = aw * hwl + Math.PI * hw2 * hw2 / 2, eArea = (aw + .24) * hwl + Math.PI * (hw2 + .12) ** 2 / 2, clear = Lh ? Lh - Rex - hwM : 0, tunH = (isFinite(bnd) ? bnd : top) - z0;
   const row = (k2, v) => `<tr><th style="text-align:left;position:static;width:220px">${k2}</th><td class="l">${v}</td></tr>`;
+  wsFont();   // 그림 글자 크기를 표와 맞춤 (화면 폭이 바뀌면 ResizeObserver가 다시)
   $('wsTbl').innerHTML = row('본선 접속 측점', `${fmtS(a.s, 3)} · 본선 계획고 ${f3(q.EL)} · FL ${f3(q.B)} · 방위각 ${A.fmtAz(q.az)}`) +
     row('수직구 중심 X (북) · Y (동)', `${f3(g.C.N)} · ${f3(g.C.E)}` + (Lh ? ` — 본선 진행 방향 <b>${a.side > 0 ? '오른쪽' : '왼쪽'}</b> 직각 ${f3(Lh, 3)}m` : '')) +
     row('수직구', `내경 ${f3(a.D, 1)}m · 굴착경 ${f3(2 * Rex, 1)}m · 깊이 ${f3(top - z0, 2)}m (EL ${f3(z0)} ~ ${f3(top, 2)})`) +
@@ -1139,15 +1176,16 @@ $('secGo').onclick = () => { const v = parseS($('secSta').value); if (isFinite(v
 $('secSta').addEventListener('keydown', e => { if (e.key === 'Enter') $('secGo').click(); });
 /* ---------- 보기 ---------- */
 function applyEx() { world.scale.y = ex; document.querySelectorAll('[data-ex]').forEach(b => b.classList.toggle('on', +b.dataset.ex === ex)); }
-function applyShow() { const sl = $('showLbl').checked, sg = $('showGnd').checked;
-  world.traverse(o => { if (o.userData.lbl !== undefined && !String(o.userData.lbl).startsWith('acc')) { o.visible = sl; o.element.style.display = sl ? '' : 'none'; } if (o.userData.gnd) o.visible = sg; }); }
-function camLock(mode) {   // 📈 종단 보기는 돌리지 않음 — 왼쪽 끌기·한 손가락 = 옆으로 옮기기, 휠·두 손가락 = 확대
-  const side = mode === 'side'; controls.enableRotate = !side;
+function applyShow() { const sl = $('showLbl').checked, sa = $('showAcc').checked, sg = $('showGnd').checked;
+  world.traverse(o => { if (o.userData.lbl !== undefined) { const v = String(o.userData.lbl).startsWith('acc') ? sa : sl; o.visible = v; o.element.style.display = v ? '' : 'none'; } if (o.userData.gnd) o.visible = sg; });
+  lblKey = ''; flagKey = ''; }
+function camLock(mode) {   // 📈 종단·🗺️ 평면 보기는 돌리지 않음 — 왼쪽 끌기·한 손가락 = 옮기기, 휠·두 손가락 = 확대 (평면은 늘 위에서 내려다봄)
+  const side = mode === 'side' || mode === 'top'; controls.enableRotate = !side;
   controls.mouseButtons.LEFT = side ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE; controls.touches.ONE = side ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
   renderer.domElement.style.cursor = side ? 'grab' : ''; }
 function setCam(mode) {
   camMode = mode; moved = false; camLock(mode); document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === mode));
-  try { bandOut(); gmapShow(); navKey = ''; flagKey = ''; } catch (e) { console.warn('bandOut', e); }
+  try { bandOut(); gmapShow(); navKey = ''; flagKey = ''; lblKey = ''; } catch (e) { console.warn('bandOut', e); }
   if (!M) return;
   // 화면 맞춤은 터널 중심선만 기준(지표면 띠·라벨 제외)
   const pts = M.fine.map(q => world.localToWorld(P3(q.N, q.E, q.B + M.vc))).concat((M.extra || []).map(v => world.localToWorld(v.clone())), (mode === 'side' || mode === 'near' ? [] : M.brPts || []).map(v => world.localToWorld(v.clone())), (mode === 'near' ? [] : M.lnPts || []).map(v => world.localToWorld(v.clone())));
@@ -1167,7 +1205,7 @@ function setCam(mode) {
   setClip(false);
   if (M.land) M.land.traverse(o => { const v = mode === 'top' || mode === '3d'; o.visible = v; if (o.element) o.element.style.display = v ? '' : 'none'; });
   if (M.landFill) M.landFill.visible = (mode === 'top' || mode === '3d') && $('landFill').checked;
-  if (M.thick) M.thick.visible = mode === 'top';
+  if (M.thick) M.thick.visible = mode === 'top'; if (M.halo) M.halo.visible = mode === 'top'; lblKey = '';
   if (mode === 'top') { dist = fit(sz.x + 60, sz.z + 60); camera.position.set(c.x, c.y + dist, c.z + .001); }
   else if (mode === 'side') { dist = fit(Math.abs(sz.x * dir.x) + Math.abs(sz.z * dir.z), sz.y + 80 * ex); camera.position.copy(c).addScaledVector(side, -dist); }
   else { dist = fit(Math.max(sz.x, sz.z) * 1.05, Math.max(sz.x, sz.z) * .62); camera.position.copy(c).addScaledVector(side, -dist * .62).addScaledVector(dir, -dist * .35).add(new THREE.Vector3(0, dist * .55, 0)); }
@@ -1186,6 +1224,117 @@ function setCam(mode) {
   }
   camera.near = dist / 1000; camera.far = dist * 20; camera.updateProjectionMatrix(); controls.update(); bandKey = '';
 }
+/* ---------- 🏗️ 작업구 일반도: 평면도·단면도 그림 글자를 화면에서 아래 표 글자(12.5px)와 같은 크기로 (두 그림의 축척이 달라 글자 크기가 달라 보이던 것) ---------- */
+function wsFont() {
+  const px = parseFloat(getComputedStyle($('wsTbl').querySelector('td') || $('wsTbl')).fontSize) || 12.5;
+  document.querySelectorAll('.wswrap svg').forEach(s => { const vb = s.viewBox.baseVal, w = s.clientWidth; if (!vb || !vb.width || !w) return;
+    let f = Math.min(30, px * vb.width / w); s.style.setProperty('--wsfs', f.toFixed(2) + 'px');
+    const R = s.getBoundingClientRect(), over = () => [...s.querySelectorAll('text.t')].some(t => { const b = t.getBoundingClientRect(); return b.width && (b.left < R.left - 1 || b.right > R.right + 1); });
+    for (let k = 0; k < 6 && f > 14 && over(); k++) { f *= .9; s.style.setProperty('--wsfs', f.toFixed(2) + 'px'); } });   // 좁은 화면에서 글자가 그림 밖으로 나가면 조금씩 줄임
+}
+new ResizeObserver(() => wsFont()).observe(document.querySelector('.wswrap'));
+
+/* ---------- 🏷️ 평면·3D 라벨 지시선 배치 ----------
+   라벨을 중심선 좌우(선에 수직 방향)로 비켜 놓고 지시선으로 잇는다. 선 위·다른 라벨과 겹치면 더 멀리 → 반대쪽 → 그래도 없으면 숨김.
+   중요도 순(파정·부속 > 구간 > km > 주요점 > 지보패턴 > 500m > 100m)으로 자리를 잡으므로 축소하면 덜 중요한 라벨부터 사라지고 선이 드러남. */
+let lblKey = '', lblOn = false;
+const LPRI = c => c.startsWith('hl') ? 9 : c.startsWith('acc') ? 8 : c === 'zone' || c === 'zb' || c === 'ln' ? 7 : c === 'km' ? 6 : c === 'key' ? 5 : c === 'pat' ? 4 : c === '' ? 3 : c === 'sm' ? 1 : -1;
+function lblLayout() {
+  const svg = $('lead'); if (!svg) return;
+  const on = !!M && (camMode === 'top' || camMode === '3d') && !!M.clPts;
+  const L = []; if (M) world.traverse(o => { if (o.isCSS2DObject && o.element && o.userData.lbl !== undefined && !o.userData.sflag && LPRI(String(o.userData.lbl)) >= 0) L.push(o); });
+  if (!on) { if (lblOn) { L.forEach(o => { o.element.style.translate = ''; o.element.classList.remove('loff'); }); svg.innerHTML = ''; lblOn = false; } return; }
+  camera.updateMatrixWorld(); world.updateMatrixWorld();
+  const W = view.clientWidth, H = view.clientHeight;
+  const key = [...camera.matrixWorld.elements, camera.zoom, W, H, L.length, $('showLbl').checked, $('showAcc').checked].map(v => (+v).toFixed(3)).join(); if (key === lblKey) return; lblKey = key; lblOn = true;
+  const V = new THREE.Vector3(), scr = (p, loc) => { V.copy(p); if (loc) world.localToWorld(V); V.project(camera); return V.z > 1 ? null : [(V.x + 1) / 2 * W, (1 - V.y) / 2 * H]; };
+  // 중심선 화면 점 + 8px 칸(선이 지나가는 칸엔 라벨을 놓지 않음)
+  const P = M.clPts.map(p => scr(p, true)), G = 8, cell = new Set(), mark = (x, y) => cell.add(((x / G) | 0) + ',' + ((y / G) | 0));
+  let scrLen = 0, visLen = 0;
+  for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; if (!a || !b) continue; const d = Math.hypot(b[0] - a[0], b[1] - a[1]); scrLen += d; if ((a[0] >= 0 && a[0] <= W && a[1] >= 0 && a[1] <= H) || (b[0] >= 0 && b[0] <= W && b[1] >= 0 && b[1] <= H)) visLen += d; if (d > 4000) continue;
+    const n = Math.max(1, Math.ceil(d / 4)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n; if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) mark(x + dx * 5, y + dy * 5); } }
+  // 축소하면 굵은 선을 3D 보기에서도 (1km가 화면에서 140px보다 작을 때)
+  const pxKm = scrLen / Math.max(1, M.r1 - M.r0) * 1000, far = pxKm < 140;
+  if (M.thick) { const v = camMode === 'top' || far; M.thick.visible = v; if (M.halo) M.halo.visible = v; }
+  const vr = view.getBoundingClientRect(), items = [];
+  for (const o of L) { const el = o.element; el.style.translate = ''; el.classList.remove('loff');
+    if (!o.visible || el.style.display === 'none' || el.style.visibility === 'hidden') continue;
+    const a = scr(o.getWorldPosition(new THREE.Vector3())); if (!a || a[0] < -40 || a[1] < -40 || a[0] > W + 40 || a[1] > H + 40) { el.classList.add('loff'); continue; }
+    const r = (el.firstElementChild && el.classList.contains('flagw') ? el.firstElementChild : el).getBoundingClientRect();
+    if (!r.width) continue;
+    items.push({ o, el, a, w: r.width, h: r.height, cx: r.left - vr.left + r.width / 2, cy: r.top - vr.top + r.height / 2, pr: LPRI(String(o.userData.lbl)) }); }
+  // 기준점끼리 화면에서 가까우면(축소해서 몰리면) 덜 중요한 쪽을 숨김 → 축소하면 선이 드러나고, 확대하면 기준점이 벌어져 라벨이 다시 나옴
+  const anc = [], GAP = pr => pr >= 8 ? 26 : pr >= 6 ? 54 : 64;
+  items.sort((p, q) => q.pr - p.pr);
+  const placed = [], segs = [], hitR = (x0, y0, x1, y1) => placed.some(r => x0 < r[2] + 3 && r[0] - 3 < x1 && y0 < r[3] + 3 && r[1] - 3 < y1),
+    hitL = (x0, y0, x1, y1) => { for (let x = Math.floor(x0 / G); x <= Math.floor(x1 / G); x++) for (let y = Math.floor(y0 / G); y <= Math.floor(y1 / G); y++) if (cell.has(x + ',' + y)) return true; return false; };
+  // 화면 위 버튼·범례·좌표 상자 자리는 비움
+  ['legend', 'mouseInfo', 'miniBtn', 'miniView', 'accPanel', 'gmAttr', 'pick'].forEach(id => { const e = $(id); if (!e || e.hidden || e.offsetParent === null) return; const r = e.getBoundingClientRect(); if (r.width) placed.push([r.left - vr.left, r.top - vr.top, r.right - vr.left, r.bottom - vr.top]); });
+  let side = 1; const why = { gap: 0, room: 0, ok: 0, n: items.length };
+  for (const it of items) {
+    { if (anc.some(q => { const g = q[2] === it.pr ? GAP(it.pr) : 22; return Math.abs(q[0] - it.a[0]) < g && Math.abs(q[1] - it.a[1]) < g; })) { it.el.classList.add('loff'); why.gap++; continue; } }
+    // 가장 가까운 중심선 구간의 방향 → 수직(좌우) 방향
+    let best = 1e18, t = [1, 0];
+    for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; if (!a || !b) continue; const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1, u = Math.max(0, Math.min(1, ((it.a[0] - a[0]) * dx + (it.a[1] - a[1]) * dy) / l2)), ex = a[0] + dx * u - it.a[0], ey = a[1] + dy * u - it.a[1], d = ex * ex + ey * ey;
+      if (d < best) { best = d; const l = Math.sqrt(l2); t = [dx / l, dy / l]; } }
+    const n = [-t[1], t[0]], hx = it.w / 2, hy = it.h / 2, ext = Math.abs(n[0]) * hx + Math.abs(n[1]) * hy;
+    let ok = null;
+    for (const d of [22, 46, 76, 110]) { for (const sg of [side, -side]) { const cx = it.a[0] + n[0] * sg * (d + ext), cy = it.a[1] + n[1] * sg * (d + ext), x0 = cx - hx, y0 = cy - hy, x1 = cx + hx, y1 = cy + hy;
+        if (x0 < 2 || y0 < 2 || x1 > W - 2 || y1 > H - 2) continue; if (hitR(x0, y0, x1, y1) || hitL(x0, y0, x1, y1)) continue; ok = [cx, cy, x0, y0, x1, y1]; break; } if (ok) break; }
+    if (!ok) { it.el.classList.add('loff'); why.room++; continue; }
+    why.ok++;
+    side = -side; anc.push([it.a[0], it.a[1], it.pr]);
+    it.el.style.translate = `${(ok[0] - it.cx).toFixed(1)}px ${(ok[1] - it.cy).toFixed(1)}px`;
+    placed.push([ok[2], ok[3], ok[4], ok[5]]);
+    const ex2 = Math.max(ok[2], Math.min(ok[4], it.a[0])), ey2 = Math.max(ok[3], Math.min(ok[5], it.a[1]));   // 라벨 상자에서 기준점에 가장 가까운 점
+    segs.push(`<line x1="${it.a[0].toFixed(1)}" y1="${it.a[1].toFixed(1)}" x2="${ex2.toFixed(1)}" y2="${ey2.toFixed(1)}"/><circle cx="${it.a[0].toFixed(1)}" cy="${it.a[1].toFixed(1)}" r="2.2"/>`);
+  }
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = segs.join(''); svg.dataset.st = JSON.stringify(why);   // 배치 결과 수(점검용)
+}
+
+/* ---------- 🖨️ 보기 화면 그대로 인쇄 ----------
+   3D 그림(WebGL)은 인쇄 때 비는 브라우저가 있어 지금 그림을 사진(PNG)으로 떠서 그 자리에 깔고, 라벨·지시선·범례(HTML)는 그대로 인쇄.
+   보기 창을 잠시 인쇄용 상자로 옮겨 A4 가로 한 장에 맞게 줄였다가, 인쇄 창이 닫히면 제자리로 되돌림. */
+function prtView() {
+  if (!M) { alert('먼저 선형을 그려 주세요.'); return; }
+  const W = view.clientWidth, H = view.clientHeight;
+  controls.update(); renderer.render(scene, camera); lr.render(scene, camera); lblKey = ''; flagKey = ''; navKey = ''; try { lblLayout(); flagLayout(); navDraw(); } catch (e) { }
+  let src = ''; try { src = renderer.domElement.toDataURL('image/png'); } catch (e) { alert('지도 그림을 사진으로 뜰 수 없어 인쇄하지 못했습니다: ' + e.message); return; }
+  const img = document.createElement('img'); img.id = 'prtImg'; img.src = src; view.insertBefore(img, view.firstChild);
+  // 종단 보기: 지금 화면에 보이는 구간의 종단 자료 표(아래 📈 종단 자료와 같은 칸)를 같이 인쇄
+  let pbHtml = '', nRow = 0;
+  const port = H > W * 1.05, PWb = port ? 733 : 1062, maxC = Math.floor((PWb - 56) / 40);   // 세로로 긴 화면(휴대폰)은 A4 세로
+  if (camMode === 'side' && $('pbTbl') && PBS.length) { try { bandOut(); } catch (e) { }
+    let sa = staAtX(-1), sb = staAtX(1); if (sa > sb) [sa, sb] = [sb, sa];
+    let idx = PBS.map((s, i) => s >= sa - 1e-6 && s <= sb + 1e-6 ? i : -1).filter(i => i >= 0);
+    if (idx.length > maxC) { const st = Math.ceil(idx.length / maxC); idx = idx.filter((_, j) => j % st === 0); }
+    if (idx.length) { const rowsE = [...$('pbTbl').rows]; nRow = rowsE.length;
+      pbHtml = `<div id="prtPbW"><p id="prtPbT">📈 종단 자료 · ${esc(fmtS(PBS[idx[0]], 0))} ~ ${esc(fmtS(PBS[idx[idx.length - 1]], 0))} (보기 화면 구간)</p><table id="prtPb">` +
+        rowsE.map(r => `<tr class="${r.className}">${r.cells[0].outerHTML}${idx.map(i => r.cells[i + 1] ? r.cells[i + 1].outerHTML.replace(/ class="cur"/, '') : '<td></td>').join('')}</tr>`).join('') + '</table></div>'; } }
+  const tblH = pbHtml ? 22 + nRow * 14 : 0;
+  const PW = PWb, PH = (port ? 1062 : 733) - 52 - tblH, k = Math.min(PW / W, PH / H);   // A4(여백 8mm) ≈ 1062×733px
+  let pg = $('prtPage'); if (!pg) { pg = document.createElement('style'); pg.id = 'prtPage'; document.head.appendChild(pg); } pg.textContent = `@media print{@page{size:A4 ${port ? 'portrait' : 'landscape'};margin:8mm}}`;
+  const wrap = document.createElement('div'); wrap.id = 'prtWrap'; wrap.style.cssText = `--tw:${Math.max(W * k, pbHtml ? PW : 0).toFixed(0)}px;--pw:${(W * k).toFixed(0)}px;--ph:${(H * k).toFixed(0)}px;--pk:${k.toFixed(4)}`;
+  const mode = { '3d': '🧊 3D', top: '🗺️ 평면', side: '📈 종단', near: '🔍 가까이' }[camMode] || camMode;
+  const where = [ME && ME.site ? ME.site.name : '', PROJ ? '프로젝트 ' + pjName(PROJ) : ''].filter(Boolean).join(' · ');
+  wrap.innerHTML = `<div id="prtHead"><span><b>🚇 터널관리</b> ${esc(where)}</span><span>${esc(mode)} · ${esc(fmtS(M.r0, 0))} ~ ${esc(fmtS(M.r1, 0))} (${esc(f3(M.r1 - M.r0, 1))}m)</span></div><div id="prtBox"></div>${pbHtml}
+    <div id="prtFoot"><span>${esc($('gmAttr') && !$('gmAttr').hidden ? $('gmAttr').textContent : '')}</span><span>${esc(new Date().toLocaleString('ko-KR'))} · ${esc(ME && ME.user ? (ME.user.displayName || ME.user.username) : '')}</span></div>`;
+  // 인쇄 용지 폭이 화면과 달라 휴대폰용(@media) 모양이 풀리는 것 막기 — 보기 창 안 요소의 지금 모양을 그대로 고정
+  const FZ = ['display', 'position', 'top', 'right', 'bottom', 'left', 'width', 'height', 'max-width', 'max-height', 'min-width', 'min-height', 'font-size', 'line-height', 'padding', 'margin', 'gap', 'overflow', 'flex-direction', 'white-space'];
+  const frozen = [view, ...view.querySelectorAll('*')].filter(e => !(e instanceof SVGElement && e.ownerSVGElement) && e.tagName !== 'CANVAS' && e.id !== 'prtImg').map(e => { const cs = getComputedStyle(e), old = e.getAttribute('style');
+    e.style.cssText += ';' + FZ.map(k => `${k}:${cs.getPropertyValue(k)}`).join(';'); return [e, old]; });
+  const home = document.createComment('view'); view.parentNode.insertBefore(home, view);
+  const keep = [view.style.width, view.style.height]; view.style.width = W + 'px'; view.style.height = H + 'px';
+  wrap.querySelector('#prtBox').appendChild(view); document.body.appendChild(wrap); document.body.classList.add('prt');
+  let done = false;
+  const back = () => { if (done) return; done = true; home.parentNode.insertBefore(view, home); home.remove(); wrap.remove(); img.remove();
+    view.style.width = keep[0]; view.style.height = keep[1]; frozen.forEach(([e, old]) => old === null ? e.removeAttribute('style') : e.setAttribute('style', old)); document.body.classList.remove('prt'); resize(); lblKey = ''; flagKey = ''; };
+  addEventListener('afterprint', back, { once: true });
+  const mq = matchMedia('print'), mqf = e => { if (!e.matches && done === false && printed) back(); }; let printed = false; mq.addEventListener('change', mqf);
+  setTimeout(() => { window.print(); printed = true; setTimeout(() => addEventListener('pointerdown', back, { once: true, capture: true }), 800); }, 60);   // afterprint가 안 오는 브라우저(일부 휴대폰)는 다음에 화면을 누를 때 되돌림
+}
+$('prtBtn').onclick = prtView;
+
 /* ---------- 종단 보기 깃발 배치 (겹치지 않게 단을 나눔) ---------- */
 let flagKey = '';
 function flagLayout() {
@@ -1461,7 +1610,10 @@ document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { ex = +b.
   document.addEventListener('click', e => { const d = $('lyMenu'); if (d.open && !d.contains(e.target)) d.open = false; }); }
 $('showLeg').onchange = () => { $('legend').hidden = !$('showLeg').checked; localStorage.setItem(KEY + '.leg', $('showLeg').checked ? '1' : '0'); };
 if (localStorage.getItem(KEY + '.leg') === '0') { $('showLeg').checked = false; $('legend').hidden = true; }
-$('showLbl').onchange = applyShow; $('showGnd').onchange = applyShow; $('colPat').onchange = build; $('vApply').onclick = build;
+document.querySelectorAll('details.pmenu').forEach(d => d.addEventListener('toggle', () => { const L = d.querySelector('.pm-list'); if (!d.open || !L) return;   // 드롭메뉴가 화면 오른쪽 밖으로 나가면 오른쪽 끝에 맞춤
+  L.style.left = ''; L.style.right = ''; L.style.maxWidth = ''; const r = L.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+  if (r.right > vw - 6) { const sr = d.getBoundingClientRect(); L.style.left = Math.max(6 - sr.left, vw - 6 - r.width - sr.left) + 'px'; L.style.maxWidth = (vw - 12) + 'px'; } }));
+$('showLbl').onchange = applyShow; $('showAcc').onchange = () => { localStorage.setItem(KEY + '.accLbl', $('showAcc').checked ? '1' : '0'); applyShow(); }; if (localStorage.getItem(KEY + '.accLbl') === '0') $('showAcc').checked = false; $('showGnd').onchange = applyShow; $('colPat').onchange = build; $('vApply').onclick = build;
 $('jump').onchange = () => { const v = $('jump').value; if (v[0] === 'z') { const [a, b] = v.slice(1).split('~').map(Number); $('vFrom').value = fmtS(a, 2); $('vTo').value = fmtS(b, 2); sel = null; camMode = 'top'; build(); return; } if (v === '') { $('vFrom').value = ''; $('vTo').value = ''; } else { $('vFrom').value = fmtS(+v - 1000, 0); $('vTo').value = fmtS(+v + 1000, 0); } build(); };
 ['vFrom', 'vTo'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') build(); }));
 $('step').onchange = renderTable;
@@ -1498,8 +1650,12 @@ const API = (u, o = {}, base = '/api/tunnel') => fetch(base + u, { ...o, headers
 let ME = null, DRW = null, drwAt = null, drwInit = false, autoUse = false, autoWait = 0;   // DRW = 이 현장의 도면 추출 결과 {model, report, at}   // 로그인한 사용자·현장 (없으면 도면 올리기 못 함)
 async function loadMe() {
   try { ME = await API('/me', {}, '/api'); } catch (e) { ME = null; }
+  { const b = $('authBtn'), who = $('hdWho'); b.hidden = false;
+    if (ME) { who.textContent = '👤 ' + (ME.user.displayName || ME.user.username); who.title = who.textContent; b.textContent = '🚪 로그아웃'; b.title = '로그아웃';
+      b.onclick = async () => { if (!confirm('로그아웃할까요?')) return; try { await fetch('/api/logout', { method: 'POST', headers: { 'X-Requested-With': 'fetch' } }); } catch (e) { } location.href = '/login?next=/tunnel'; }; }
+    else { who.textContent = ''; b.textContent = '🔐 로그인'; b.title = '로그인'; b.onclick = () => { location.href = '/login?next=/tunnel'; }; } }
   const w = $('drwWho');
-  if (!ME) { w.innerHTML = `<b>로그인 정보 :</b> 🔐 도면 올리기·현장 도면 목록은 로그인한 사용자만 쓸 수 있습니다. <a class="btn" href="/login?next=/tunnel" style="height:26px">로그인</a>`; $('drwAdd').hidden = true; FL = []; renderFiles(); $('drwList').innerHTML = ''; $('drwApply').disabled = true; $('capInfo').textContent = '로그인이 필요합니다.'; return; }
+  if (!ME) { w.innerHTML = `<b>로그인 정보 :</b> 🔐 도면 올리기·현장 도면 목록은 로그인한 사용자만 쓸 수 있습니다 (오른쪽 위 🔐 로그인).`; $('drwAdd').hidden = true; FL = []; renderFiles(); $('drwList').innerHTML = ''; $('drwApply').disabled = true; $('capInfo').textContent = '로그인이 필요합니다.'; return; }
   const staff = ['admin', 'pmanager'].includes(ME.user.role);
   let siteHtml = esc(ME.site ? ME.site.name : '현장 없음');
   if (staff) { try { const j = await API('/admin/sites', {}, '/api'); siteHtml = `<select id="drwSite"><option value="">현장을 고르세요</option>${j.sites.filter(x => x.is_active).map(x => `<option value="${x.id}" ${ME.site && ME.site.id === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`; } catch (e) {} }
@@ -1557,7 +1713,7 @@ async function convRun() {
 }
 async function loadFiles() {
   if (!ME || !ME.site) { FL = []; $('drwList').innerHTML = ME ? '<p class="hint" style="margin:0">현장을 고르면 그 현장의 도면 목록이 나옵니다.</p>' : ''; $('drwApply').disabled = true; return; }
-  try { const j = await API('/files'); FL = j.files; if (j && j.max) $('capInfo').innerHTML = capTxt(j) + (j.site ? ` · 현장 #${esc(String(j.site).replace(/p.*/, ''))}${PROJ ? ' · 프로젝트 ' + esc(pjName(PROJ)) : ''}` : ''); renderFiles(); $('drwHint').dataset.err = '';
+  try { const j = await API('/files'); FL = j.files; if (j && j.max) $('capInfo').innerHTML = capFull(j); renderFiles(); $('drwHint').dataset.err = '';
     $('drwDelAll').hidden = !FL.length;
     if (!drwInit && j.modelAt === drwAt) drwInit = true;
     if (j.modelAt !== drwAt) {   // 도면이 추가·삭제돼 서버가 다시 뽑음
@@ -1581,6 +1737,15 @@ function capTxt(j) {
   if (!max) return '도면 폴더 전체 —';
   return `전체 용량 <b>${MB(max)}</b> · 사용 <b>${MB(used)}</b> · <b>${(used / max * 100).toFixed(1)}%</b> 이용중`;
 }
+function capFull(j, tail = '') {   // 📊 용량 글자 + 막대그래프 (도면·측량 같이 씀)
+  if (!j || !j.max) return '';
+  const used = j.used || 0, max = j.max, me = Math.min(j.siteUsed ?? used, used), r = used / max;
+  const cc = r >= .9 ? '#c62828' : r >= .7 ? '#ef8f00' : '#2e7d32', pc = v => Math.max(0, Math.min(100, v / max * 100)).toFixed(2) + '%';
+  const site = j.site ? ` · 현장 #${esc(String(j.site).replace(/p.*/, ''))}${PROJ ? ' · 프로젝트 ' + esc(pjName(PROJ)) : ''}` : '';
+  return `<span class="cap" style="--cc:${cc}">${capTxt(j)}${site}${r > 1 ? ' · ⚠️ 용량 초과' : ''}${tail}
+    <span class="capbar" title="이 현장 ${MB(me)} · 다른 현장 ${MB(used - me)} · 남은 용량 ${MB(Math.max(0, max - used))}"><i class="me" style="width:${pc(me)}"></i><i class="ot" style="width:${pc(used - me)}"></i></span>
+    <span class="caplg"><span><s></s>이 현장 <b>${MB(me)}</b></span><span><s class="ot"></s>다른 현장 <b>${MB(used - me)}</b></span><span><s class="fr"></s>남음 <b>${MB(Math.max(0, max - used))}</b></span></span></span>`;
+}
 function fldStage(f) {
   if (f.status === 'done') return `✅ 완료${f.convSec ? ` · DWG→DXF ${f.convSec}초` : ''}${f.readSec ? ` · 읽기 ${f.readSec}초` : ''}${(f.kindsKo || []).length ? ` · ${f.kindsKo.map(esc).join(', ')}` : ''}`;
   if (f.status === 'error') return `⚠️ ${esc(f.error || '오류')}`;
@@ -1589,28 +1754,28 @@ function fldStage(f) {
 }
 function renderFolder() {
   const list = $('fldList');
-  if (!FLD.length) { list.innerHTML = '<p class="hint" style="margin:0">불러온 도면이 없습니다.</p>'; $('fldDelSel').disabled = true; return; }
+  if (!FLD.length) { list.innerHTML = '<p class="hint" style="margin:0">불러온 도면이 없습니다.</p>'; selSync('fld'); return; }
   list.innerHTML = FLD.map(f => `<div class="fldi ${f.status === 'done' ? 'done' : f.status === 'error' ? 'err' : ''}">
-    <input type="checkbox" data-fid="${esc(f.id)}" ${f.canDel === false ? 'disabled' : ''} title="${f.canDel === false ? '다른 사람이 올린 도면이라 지울 수 없습니다' : '이 도면 선택'}">
+    <input type="checkbox" data-fid="${esc(f.id)}" data-cd="${f.canDel === false ? 0 : 1}" title="${f.canDel === false ? '이 도면 선택 (다른 사람이 올린 도면이라 내려받기만 됩니다)' : '이 도면 선택'}">
     <div class="nm">${f.ext === 'dwg' || f.ext === 'dxf' ? '📐' : /xls|csv/.test(f.ext) ? '📊' : f.ext === 'pdf' ? '📕' : /hwp/.test(f.ext) ? '📝' : '📄'} ${esc(f.name)} <span class="hint" style="font-weight:400">${MB(f.size)}${f.uname ? ' · ' + esc(f.uname) : ''}</span></div>
     <div class="acts">${f.status === 'done' && (f.ext === 'dwg' || f.ext === 'dxf') ? `<a class="btn" href="/api/tunnel/files/${esc(f.id)}/dxf${PROJ ? '?project=' + PROJ : ''}" download>⬇️ DXF</a>` : ''}${f.canDel !== false ? `<button class="btn" data-fdel="${esc(f.id)}">🗑</button>` : ''}</div>
     <div class="st">${fldStage(f)}</div>
   </div>`).join('');
-  $('fldDelSel').disabled = !list.querySelector('input[data-fid]:checked');
+  selSync('fld');
 }
 async function loadFolder() {
   const cap = $('fldCap'), list = $('fldList');
   if (!ME || !ME.site) {
     cap.innerHTML = '<span style="color:#c0392b">🔐 로그인이 필요합니다.</span>';
     list.innerHTML = '<p class="hint" style="margin:0">로그인하면 도면 폴더를 보고 올리고 지울 수 있습니다.</p>';
-    $('fldDelAll').hidden = true; $('fldDelSel').disabled = true; $('fldUp').disabled = true;
+    $('fldDelAll').hidden = true; $('fldDelSel').disabled = true; $('fldUp').disabled = true; $('fldDl').disabled = true;
     return;
   }
   $('fldUp').disabled = false;
   try {
     const j = await API('/files');
     FLD = j.files || [];
-    cap.innerHTML = capTxt(j) + (j.site ? ` · 현장 #${esc(String(j.site).replace(/p.*/, ''))}${PROJ ? ' · 프로젝트 ' + esc(pjName(PROJ)) : ''}` : '') + (j.used > j.max ? ' · ⚠️ 용량 초과' : '');
+    cap.innerHTML = capFull(j);
     $('fldDelAll').hidden = !FLD.length;
     renderFolder();
   } catch (e) {
@@ -1628,7 +1793,22 @@ $('fldFile').onchange = async e => {
   let n = 0; for (const f of fs) { try { await uploadOne(f); n++; } catch (err) { alert(`${f.name}: ${err.message}`); } }
   await Promise.all([loadFolder(), loadFiles()]); upDone(n);
 };
-$('fldList').addEventListener('change', e => { if (e.target.matches('input[data-fid]')) $('fldDelSel').disabled = !$('fldList').querySelector('input[data-fid]:checked'); });
+/* ⬇️ 폴더 창 선택 내려받기 — 1개 = 원본 그대로, 여러 개 = ZIP 하나 (도면: /files/<id>/src, 측량: /survey/<id>/src, 묶음: /zip) */
+function selSync(k) {
+  const box = $(k === 'fld' ? 'fldList' : 'sfList'), on = [...box.querySelectorAll('input[type=checkbox]:checked')], all = box.querySelectorAll('input[type=checkbox]');
+  $(k + 'Dl').disabled = !on.length; $(k + 'DelSel').disabled = !on.some(c => c.dataset.cd === '1');
+  $(k + 'All').checked = !!all.length && on.length === all.length; $(k + 'SelN').textContent = on.length ? `${on.length}개 선택` : '';
+}
+function selDownload(kind, ids) {
+  if (!ids.length) return;
+  const pj = PROJ ? 'project=' + PROJ : '';
+  const u = ids.length === 1 ? `/api/tunnel/${kind}/${ids[0]}/src${pj ? '?' + pj : ''}` : `/api/tunnel/zip?kind=${kind}&ids=${ids.join(',')}${pj ? '&' + pj : ''}`;
+  const a = document.createElement('a'); a.href = u; a.download = ''; document.body.appendChild(a); a.click(); a.remove();
+}
+$('fldAll').onchange = () => { $('fldList').querySelectorAll('input[data-fid]').forEach(c => c.checked = $('fldAll').checked); selSync('fld'); };
+$('fldDl').onclick = () => selDownload('files', [...$('fldList').querySelectorAll('input[data-fid]:checked')].map(c => c.dataset.fid));
+$('sfDl').onclick = () => selDownload('survey', [...$('sfList').querySelectorAll('input[data-sfid]:checked')].map(c => c.dataset.sfid));
+$('fldList').addEventListener('change', e => { if (e.target.matches('input[data-fid]')) selSync('fld'); });
 $('fldList').addEventListener('click', async e => {
   const b = e.target.closest('[data-fdel]'); if (!b) return;
   const f = FLD.find(x => x.id === b.dataset.fdel); if (!f) return;
@@ -1637,7 +1817,7 @@ $('fldList').addEventListener('click', async e => {
   await Promise.all([loadFolder(), loadFiles()]);
 });
 $('fldDelSel').onclick = async () => {
-  const ids = [...$('fldList').querySelectorAll('input[data-fid]:checked')].map(x => x.dataset.fid);
+  const ids = [...$('fldList').querySelectorAll('input[data-fid][data-cd="1"]:checked')].map(x => x.dataset.fid);
   if (!ids.length) return;
   const names = FLD.filter(f => ids.includes(f.id)).map(f => f.name);
   if (!confirm(`선택한 ${ids.length}개 도면을 서버 저장소에서 지울까요?\n\n${names.join('\n')}`)) return;
@@ -1891,7 +2071,7 @@ function renderSv() {
 }
 async function loadSv() {
   if (!ME || !ME.site) { SV = []; $('svList').innerHTML = ME ? '<p class="hint" style="margin:0">현장을 고르면 그 현장의 측량데이터가 나옵니다.</p>' : ''; $('svHint').textContent = ''; $('svDelAll').hidden = true; miniSync(); return; }
-  try { SV = (await API('/survey')).files || []; } catch (e) { SV = []; $('svList').innerHTML = `<p class="hint" style="margin:0;color:#c0392b">⚠️ ${esc(e.message)}</p>`; miniSync(); return; }
+  try { const j = await API('/survey'); SV = j.files || []; SVCAP = j; } catch (e) { SV = []; SVCAP = null; $('svList').innerHTML = `<p class="hint" style="margin:0;color:#c0392b">⚠️ ${esc(e.message)}</p>`; miniSync(); return; }
   renderSv(); if ($('svvDlg').open) svPickFill(); if ($('svFolderDlg').open) renderSvFolder(); miniSync();
   await Promise.all(svTpf().map(tpfLoad)); miniSync(); tpfCheckShow(); setTimeout(tpfCheckShow, 1500); if ($('svvDlg').open && svCur) svDraw();   // TPF 상세가 오면 3D·성과표 단면을 다시
 }
@@ -2109,21 +2289,23 @@ async function svUpload(fs) { let ok = 0, last = null;
 /* ---------- 📁 측량폴더 열기 (도면 폴더 창과 같은 모양: 내려받기·올리기·선택/전체 삭제) ---------- */
 const svBytes = () => SV.reduce((a, x) => a + (+x.size || 0), 0);
 const KB = b => b < 1048576 ? `${(b / 1024).toFixed(1)}KB` : MB(b);
+let SVCAP = null;   // 측량데이터 용량 {used, siteUsed, max, site}
 function svCapTxt() { if (!ME || !ME.site) return '측량 폴더 —'; const T = svTpf().length, N = svTmf().length;
-  return `측량 폴더 · <b>${SV.length}</b>개 (단면 TMF ${N} · 터널 TPF ${T}) · <b>${KB(svBytes())}</b>`; }
+  const tail = ` · 이 폴더 <b>${SV.length}</b>개 (단면 TMF ${N} · 터널 TPF ${T}) ${KB(svBytes())}`;
+  return SVCAP && SVCAP.max ? capFull(SVCAP, tail) : `측량 폴더 · <b>${SV.length}</b>개 (단면 TMF ${N} · 터널 TPF ${T}) · <b>${KB(svBytes())}</b>`; }
 function renderSvFolder() {
   const list = $('sfList'), pj = PROJ ? '?project=' + PROJ : '';
-  $('sfCap').innerHTML = svCapTxt() + (ME && ME.site ? ` · 현장 #${esc(String(ME.site.id || ME.site).replace(/p.*/, ''))}${PROJ ? ' · 프로젝트 ' + esc(pjName(PROJ)) : ''}` : '');
+  $('sfCap').innerHTML = svCapTxt();
   $('sfDelAll').hidden = !SV.some(x => x.canDel !== false); $('sfAll').checked = false;
-  if (!SV.length) { list.innerHTML = '<p class="hint" style="margin:0">불러온 측량데이터가 없습니다.</p>'; $('sfDelSel').disabled = true; return; }
+  if (!SV.length) { list.innerHTML = '<p class="hint" style="margin:0">불러온 측량데이터가 없습니다.</p>'; selSync('sf'); return; }
   list.innerHTML = SV.map(x => { const t = x.tpf, tp = svIsTpf(x);
     const st = tp ? `🛤 터널 선형 · ${stTxt(t.s0 ?? 0)} ~ ${stTxt(t.s1 ?? t.L)} (${rnd(t.L, 3)}m)` : `📏 단면 측량 · STA ${svSta(x)} · ${x.n}점 · 여굴평균 ${x.devAvg !== undefined ? rnd(x.devAvg, 4) : '-'}`;
     const dt = x.created ? new Date(x.created * 1000).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' }) : '';
-    return `<div class="fldi done"><input type="checkbox" data-sfid="${esc(x.id)}" ${x.canDel === false ? 'disabled title="다른 사람이 올린 파일이라 지울 수 없습니다"' : 'title="이 파일 선택"'}>
+    return `<div class="fldi done"><input type="checkbox" data-sfid="${esc(x.id)}" data-cd="${x.canDel === false ? 0 : 1}" title="${x.canDel === false ? '이 파일 선택 (다른 사람이 올린 파일이라 내려받기만 됩니다)' : '이 파일 선택'}">
     <div class="nm">${tp ? '🛤' : '📏'} ${esc(x.name)} <span class="hint" style="font-weight:400">${KB(+x.size || 0)}${x.uname ? ' · ' + esc(x.uname) : ''}${dt ? ' · ' + esc(dt) : ''}</span></div>
     <div class="acts">${tp ? `<button class="btn" data-sfmini="${esc(x.id)}" title="3D 화면 오른쪽 위 작은 화면에 띄움">🧊 3D</button>` : `<button class="btn" data-sfv="${esc(x.id)}" title="측량 성과표 보기">👁 보기</button>`}<a class="btn" href="/api/tunnel/survey/${esc(x.id)}/src${pj}" download title="원본 파일 내려받기">⬇️ 원본</a>${x.canDel !== false ? `<button class="btn" data-sfdel="${esc(x.id)}" title="지우기">🗑</button>` : ''}</div>
     <div class="st">${st}</div></div>`; }).join('');
-  $('sfDelSel').disabled = !list.querySelector('input[data-sfid]:checked');
+  selSync('sf');
 }
 async function svDel(ids) { let n = 0; for (const id of ids) { try { await API('/survey/' + id, { method: 'DELETE' }); n++; if (svSel === id) svSel = null; } catch (err) { alert(err.message); } } return n; }
 $('svFolderBtn').onclick = async () => { if (!ME || !ME.site) { alert(ME ? '현장을 먼저 고르세요.' : '로그인이 필요합니다.'); return; } $('svFolderDlg').showModal(); renderSvFolder(); await loadSv(); };
@@ -2131,13 +2313,13 @@ $('sfX').onclick = () => $('svFolderDlg').close();
 $('svFolderDlg').addEventListener('click', e => { if (e.target === $('svFolderDlg')) $('svFolderDlg').close(); });
 $('sfUp').onclick = () => $('sfFile').click();
 $('sfFile').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; await svUpload(fs); };
-$('sfAll').onchange = () => { $('sfList').querySelectorAll('input[data-sfid]:not(:disabled)').forEach(c => c.checked = $('sfAll').checked); $('sfDelSel').disabled = !$('sfList').querySelector('input[data-sfid]:checked'); };
-$('sfList').addEventListener('change', e => { if (e.target.matches('input[data-sfid]')) $('sfDelSel').disabled = !$('sfList').querySelector('input[data-sfid]:checked'); });
+$('sfAll').onchange = () => { $('sfList').querySelectorAll('input[data-sfid]').forEach(c => c.checked = $('sfAll').checked); selSync('sf'); };
+$('sfList').addEventListener('change', e => { if (e.target.matches('input[data-sfid]')) selSync('sf'); });
 $('sfList').addEventListener('click', async e => {
   const d = e.target.closest('[data-sfdel]'); if (d) { const x = SV.find(s => s.id === d.dataset.sfdel); if (!confirm(`'${x ? x.name : '이 파일'}'을(를) 서버 저장소에서 지울까요?`)) return; await svDel([d.dataset.sfdel]); return loadSv(); }
   const mn = e.target.closest('[data-sfmini]'); if (mn) { miniId = mn.dataset.sfmini; localStorage.removeItem(KEY + '.mini'); $('svFolderDlg').close(); return miniSync(); }
   const v = e.target.closest('[data-sfv]'); if (v) { $('svFolderDlg').close(); openSvv(v.dataset.sfv); } });
-$('sfDelSel').onclick = async () => { const ids = [...$('sfList').querySelectorAll('input[data-sfid]:checked')].map(c => c.dataset.sfid); if (!ids.length) return;
+$('sfDelSel').onclick = async () => { const ids = [...$('sfList').querySelectorAll('input[data-sfid][data-cd="1"]:checked')].map(c => c.dataset.sfid); if (!ids.length) return;
   if (!confirm(`선택한 ${ids.length}개 측량데이터를 서버 저장소에서 지울까요?\n\n${SV.filter(x => ids.includes(x.id)).map(x => x.name).join('\n')}`)) return;
   await svDel(ids); loadSv(); };
 $('sfDelAll').onclick = async () => { const L = SV.filter(x => x.canDel !== false); if (!L.length) return;
@@ -2151,6 +2333,26 @@ $('svList').addEventListener('click', async e => {
   const mn = e.target.closest('[data-svmini]'); if (mn) { miniId = mn.dataset.svmini; localStorage.removeItem(KEY + '.mini'); return miniSync(); }
   const v = e.target.closest('[data-svv]') || e.target.closest('[data-sv]'); if (v) { const x = SV.find(s => s.id === (v.dataset.svv || v.dataset.sv)); if (x && svIsTpf(x)) { miniId = x.id; localStorage.removeItem(KEY + '.mini'); miniSync(); } else openSvv(v.dataset.svv || v.dataset.sv); } });
 loadMe();
+/* ---------- 🎨 터널관리 아이콘 고르기 (서버에 저장 — 전체 관리자만 바꿈, 모든 사용자에게 같은 아이콘) ---------- */
+async function icoOpen() {
+  const d = $('icoDlg'); if (!d.open) d.showModal();
+  let j; try { j = await API('/tunnel-icon', {}, '/api'); } catch (e) { $('icoGrid').textContent = '❌ 아이콘 목록을 못 읽었습니다: ' + e.message; return; }
+  const adm = ME && ME.user && ME.user.role === 'admin';
+  $('icoNote').textContent = adm ? '고른 아이콘은 브라우저 탭·즐겨찾기·휴대폰 홈 화면에 쓰입니다.' : '아이콘은 전체 관리자만 바꿀 수 있습니다.';
+  $('icoGrid').innerHTML = j.sets.map(s => { const u = `/static/tunnel/icons/${s.id}/`;
+    return `<div class="icoC${s.id === j.current ? ' on' : ''}"><b>${esc(s.id)} · ${esc(s.name)}${s.id === j.current ? ' ✅ 사용 중' : ''}</b>
+      <div class="sz">${[16, 32, 64, 96].map(n => `<img src="${u}favicon.svg" width="${n}" height="${n}" alt="">`).join('')}</div>
+      <small><a href="${u}favicon.svg" download="tunnel-${s.id}.svg">SVG</a> · <a href="${u}favicon.ico" download="tunnel-${s.id}.ico">ICO</a> · <a href="${u}icon-512.png" download="tunnel-${s.id}-512.png">PNG 512</a></small>
+      ${adm && s.id !== j.current ? `<button class="btn pri" data-ico="${esc(s.id)}">이 아이콘으로 바꾸기</button>` : ''}</div>`; }).join('');
+  $('icoGrid').querySelectorAll('[data-ico]').forEach(b => b.onclick = async () => {
+    const s = j.sets.find(x => x.id === b.dataset.ico);
+    if (!confirm(`터널관리 아이콘을 "${s.id} · ${s.name}"(으)로 바꿀까요?\n모든 사용자의 브라우저 탭·홈 화면 아이콘이 바뀝니다(이미 열린 화면은 몇 분 뒤 또는 새로고침 때).`)) return;
+    try { await API('/tunnel-icon', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: s.id }) }, '/api'); }
+    catch (e) { alert('❌ 못 바꿨습니다: ' + e.message); return; }
+    const v = '?v=' + Date.now(); $('icoIco').href = '/tunnel/icon/favicon.ico' + v; $('icoSvg').href = '/tunnel/icon/favicon.svg' + v; $('icoApple').href = '/tunnel/icon/apple-touch-icon.png' + v;
+    icoOpen(); });
+}
+$('icoBtn').onclick = icoOpen; $('icoX').onclick = () => $('icoDlg').close();
 /* ---------- 버튼 ---------- */
 // 점검·나중 통합용: 측점 → 화면 좌표
 window.TUNNEL = { get model() { return M; }, toScreen(sta) { camera.updateMatrixWorld(); const q = M.at(sta), v = world.localToWorld(P3(q.N, q.E, q.EL + M.H / 2)).project(camera), r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; } };
@@ -2375,6 +2577,8 @@ $('xlFrom').onclick = async () => { const box = $('xlPick'); if (!box.hidden) { 
 
 loadSet(localStorage.getItem(KEY + '.set') || 'drw').then(build);
 </script>
+<dialog id="icoDlg" class="dlg" style="width:min(1100px,98vw)"><div class="dlgH"><b>🎨 터널관리 아이콘 (파비콘·홈 화면)</b><span class="hint" id="icoNote"></span><span style="flex:1"></span><button class="btn" id="icoX">✖ 닫기</button></div>
+  <div id="icoGrid"></div></dialog>
 <dialog id="repDlg" class="dlg"><div class="dlgH"><b>📑 도면 추출 결과</b><span class="hint" id="repAt"></span><span style="flex:1"></span><button class="btn" id="repUse">📐 이 결과로 그리기</button><button class="btn" id="repX">✖ 닫기</button></div>
   <div id="repSum" style="margin:6px 0;display:flex;gap:4px;flex-wrap:wrap"></div>
   <div class="tw" style="max-height:none"><table id="repTbl" class="rep"></table></div>
@@ -2389,8 +2593,8 @@ loadSet(localStorage.getItem(KEY + '.set') || 'drw').then(build);
   <div id="gdList" style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0"></div>
   <div id="gdView" style="border:1px solid var(--line);border-radius:8px;background:#fff;overflow:auto"></div></dialog>
 <dialog id="pickDlg" class="dlg" style="width:min(1200px,96vw)"><div class="dlgH"><b>🧭 레이어 고르기 — 중심선</b><span class="hint" id="pkAt"></span><span style="flex:1"></span><button class="btn" id="pkX">✖ 닫기</button></div><div id="pkC"></div></dialog>
-<dialog id="folderDlg" class="dlg" style="width:min(1100px,96vw)"><div class="dlgH"><b>📁 도면 폴더</b><span class="hint" id="fldSite"></span><span style="flex:1"></span><button class="btn" id="fldUp" title="도면을 서버 폴더에 올리기">⬆️ 올리기</button><button class="btn" id="fldDelSel" title="선택한 도면 지우기">🗑 선택 삭제</button><button class="btn" id="fldDelAll" title="이 현장의 도면을 서버 저장소에서 모두 지우기">🗑 도면전체삭제</button><button class="btn" id="fldX">✖ 닫기</button></div><div class="hint" id="fldCap" style="margin:4px 0 6px">—</div><div id="fldList" class="fl" style="max-height:58vh"></div><input type="file" id="fldFile" accept=".dwg,.dxf,.xlsx,.xlsm,.xls,.csv,.txt,.pdf,.hwp,.hwpx" multiple hidden></dialog>
-<dialog id="svFolderDlg" class="dlg" style="width:min(1100px,96vw)"><div class="dlgH"><b>📁 측량 폴더</b><span style="flex:1"></span><button class="btn" id="sfUp" title="TMF·TPF 파일을 서버 측량 폴더에 올리기">⬆️ 올리기</button><button class="btn" id="sfDelSel" title="선택한 측량데이터 지우기">🗑 선택 삭제</button><button class="btn" id="sfDelAll" title="이 현장(프로젝트)의 측량데이터를 서버 저장소에서 모두 지우기">🗑 측량전체삭제</button><button class="btn" id="sfX">✖ 닫기</button></div><div class="hint" id="sfCap" style="margin:4px 0 6px">—</div><div class="row" style="margin:0 0 6px"><label class="f" style="gap:4px"><input type="checkbox" id="sfAll"> 전체 선택</label></div><div id="sfList" class="fl" style="max-height:58vh"></div><input type="file" id="sfFile" accept=".tmf,.tpf,.TMF,.TPF" multiple hidden></dialog>
+<dialog id="folderDlg" class="dlg" style="width:min(1100px,96vw)"><div class="dlgH"><b>📁 도면 폴더</b><span class="hint" id="fldSite"></span><span style="flex:1"></span><button class="btn" id="fldUp" title="도면을 서버 폴더에 올리기">⬆️ 올리기</button><button class="btn" id="fldDl" disabled title="선택한 도면 원본 내려받기 (여러 개면 ZIP 하나로)">⬇️ 다운받기</button><button class="btn" id="fldDelSel" title="선택한 도면 지우기">🗑 선택 삭제</button><button class="btn" id="fldDelAll" title="이 현장의 도면을 서버 저장소에서 모두 지우기">🗑 도면전체삭제</button><button class="btn" id="fldX">✖ 닫기</button></div><div class="hint" id="fldCap" style="margin:4px 0 6px">—</div><div class="row" style="margin:0 0 6px"><label class="f" style="gap:4px"><input type="checkbox" id="fldAll"> 전체 선택</label><span class="hint" id="fldSelN" style="margin:0"></span></div><div id="fldList" class="fl" style="max-height:58vh"></div><input type="file" id="fldFile" accept=".dwg,.dxf,.xlsx,.xlsm,.xls,.csv,.txt,.pdf,.hwp,.hwpx" multiple hidden></dialog>
+<dialog id="svFolderDlg" class="dlg" style="width:min(1100px,96vw)"><div class="dlgH"><b>📁 측량 폴더</b><span style="flex:1"></span><button class="btn" id="sfUp" title="TMF·TPF 파일을 서버 측량 폴더에 올리기">⬆️ 올리기</button><button class="btn" id="sfDl" disabled title="선택한 측량데이터 원본 내려받기 (여러 개면 ZIP 하나로)">⬇️ 다운받기</button><button class="btn" id="sfDelSel" title="선택한 측량데이터 지우기">🗑 선택 삭제</button><button class="btn" id="sfDelAll" title="이 현장(프로젝트)의 측량데이터를 서버 저장소에서 모두 지우기">🗑 측량전체삭제</button><button class="btn" id="sfX">✖ 닫기</button></div><div class="hint" id="sfCap" style="margin:4px 0 6px">—</div><div class="row" style="margin:0 0 6px"><label class="f" style="gap:4px"><input type="checkbox" id="sfAll"> 전체 선택</label><span class="hint" id="sfSelN" style="margin:0"></span></div><div id="sfList" class="fl" style="max-height:58vh"></div><input type="file" id="sfFile" accept=".tmf,.tpf,.TMF,.TPF" multiple hidden></dialog>
 <dialog id="manDlg" class="dlg" style="width:min(760px,96vw)"><div class="dlgH"><b>✏️ 수동입력</b><span class="hint">입력방법이 '직접 입력'으로 바뀌고 이 브라우저에 저장됩니다</span><span style="flex:1"></span><button class="btn" id="manX">✖ 닫기</button></div>
 <div class="manbody">
     <div class="tabs" role="tablist">

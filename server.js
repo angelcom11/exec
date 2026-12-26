@@ -3,6 +3,7 @@
    - 현장(site)별 데이터 분리, 세션 로그인
    - 역할: admin(전체 관리자) / manager(현장 관리자) / worker(일일 입력) */
 const path = require('path');
+const fs = require('fs');
 const crypto = require('crypto');
 const express = require('express');
 const session = require('express-session');
@@ -876,6 +877,31 @@ app.get('/data', wrap(async (req, res) => {
 }));
 app.get('/help', (req, res) => res.sendFile(path.join(__dirname, 'public', 'help.html')));   // 로그인 없이 누구나
 app.get('/about', (req, res) => res.sendFile(path.join(__dirname, 'public', 'about.html')));   // 프로그램 소개 (로그인 없이)
+// 터널관리 아이콘(파비콘·홈 화면 아이콘): public/static/tunnel/icons/<세트>/ 에 여러 벌 저장, 쓰는 세트는 app_settings 'tunnel_icon' (전체 관리자가 바꿈)
+const TICON_DIR = path.join(__dirname, 'public', 'static', 'tunnel', 'icons');
+const TICON = JSON.parse(fs.readFileSync(path.join(TICON_DIR, 'sets.json'), 'utf8'));
+const TICON_FILES = new Set(['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png']);
+let ticonCur = null;
+const ticonGet = async () => { if (ticonCur) return ticonCur; let v = TICON.default;
+  try { const [[r]] = await pool.query("SELECT v FROM app_settings WHERE k = 'tunnel_icon'"); if (r && TICON.sets.some(x => x.id === r.v)) v = r.v; } catch (e) { }
+  return (ticonCur = v); };
+app.get('/tunnel/icon/:f', wrap(async (req, res) => {
+  if (!TICON_FILES.has(req.params.f)) throw new HttpError(404, '없는 파일입니다.');
+  res.set('Cache-Control', 'public, max-age=300'); res.sendFile(path.join(TICON_DIR, await ticonGet(), req.params.f));
+}));
+app.get('/tunnel/manifest.webmanifest', wrap(async (req, res) => {
+  res.set('Cache-Control', 'public, max-age=300'); res.type('application/manifest+json');
+  res.send(JSON.stringify({ name: '터널관리', short_name: '터널관리', start_url: '/tunnel', display: 'standalone', background_color: '#13294b', theme_color: '#13294b',
+    icons: [{ src: '/tunnel/icon/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/tunnel/icon/icon-512.png', sizes: '512x512', type: 'image/png' }] }));
+}));
+app.get('/api/tunnel-icon', wrap(async (req, res) => res.json({ current: await ticonGet(), sets: TICON.sets })));
+app.put('/api/tunnel-icon', admin, wrap(async (req, res) => {
+  const id = String((req.body || {}).id || '');
+  if (!TICON.sets.some(x => x.id === id)) throw new HttpError(400, '없는 아이콘입니다.');
+  await pool.query("INSERT INTO app_settings (k, v) VALUES ('tunnel_icon', ?) ON DUPLICATE KEY UPDATE v = VALUES(v)", [id]);
+  ticonCur = id; await audit(req, 'tunnel_icon', `터널관리 아이콘 → ${id} (${TICON.sets.find(x => x.id === id).name})`, null);
+  res.json({ current: id, sets: TICON.sets });
+}));
 app.get('/tunnel', (req, res) => res.sendFile(path.join(__dirname, 'public', 'tunnel.html')));   // 터널관리 선형 3D 시험판 (로그인 없이, 입력은 브라우저에만 저장)
 app.get('/login', (req, res) => res.sendFile(path.join(__dirname, 'public', 'login.html')));
 app.get('/admin', wrap(async (req, res) => {

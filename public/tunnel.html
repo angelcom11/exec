@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>터널관리 v1.0.1</title>
+<title>터널관리 v1.0.2</title>
 <script>(()=>{let t;try{t=localStorage.getItem('tunnel.v1.theme')}catch(e){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
 <style>
 :root{--pri:#1f5fbf;--pri2:#e8f0fc;--line:#d5dce6;--line2:#e6ebf1;--ink:#1d2733;--mut:#6a7686;--bg:#f4f6f9;--ok:#2e7d32;--bad:#c62828;--card:#fff;--card2:#f7f9fc;--th:#f0f4fa;--glass:rgba(255,255,255,.92);--viewbg:linear-gradient(#dfe9f5,#f6f8fb);color-scheme:light}
@@ -66,6 +66,11 @@ details.pmenu{position:relative}details.pmenu>summary{list-style:none;cursor:poi
 #view canvas{display:block}
 #mouseInfo{position:absolute;left:10px;top:10px;z-index:6;pointer-events:none;background:var(--glass);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:11.5px 'Noto Sans KR',sans-serif;line-height:1.5;color:var(--ink);max-width:560px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 #mouseInfo b{color:#1a56c4}
+.sflag{position:relative;width:0;height:0;pointer-events:none}.sflag i{position:absolute;left:-1px;bottom:0;width:2px;height:var(--h,34px);background:var(--c,#37474f)}.sflag .flag{position:absolute;left:-1px;top:auto;bottom:var(--h,34px);border-left:0;border-radius:0 5px 5px 0}.sflag.off{visibility:hidden}
+.flag.fs{background:#37474f}.flag.fs.km{background:#1565c0}.flag.fa{background:#e65100}.flag.fa.vent{background:#0277bd}.flag.fa.sta{background:#546e7a}.flag.fa.cross{background:#6a4fb0}
+#nav{position:absolute;right:8px;bottom:8px;z-index:4;width:280px;height:118px;background:var(--glass);border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 8px #0003;cursor:crosshair;touch-action:none}
+#navH{position:absolute;right:8px;z-index:4;font-size:10.5px;color:var(--ink);opacity:.8;pointer-events:none;background:var(--glass);border-radius:4px;padding:0 4px}
+@media (max-width:600px){#nav{width:190px;height:86px;right:6px}}
 .lbl{font-size:11px;color:var(--ink);background:var(--glass);border:1px solid #c8d3e0;border-radius:4px;padding:1px 4px;white-space:nowrap;pointer-events:none}
 .lbl.sm{font-size:10px;padding:0 3px;opacity:.85}.lbl.km{font-weight:700;color:var(--pri);border-color:#8fb3e8}
 .lbl.acc{background:#fff4e0;border-color:#f0b860;color:#7a4a00;font-weight:600;font-size:12px}
@@ -119,8 +124,13 @@ table.sel tr[data-i]{cursor:pointer}table.sel tr[data-i]:hover td{background:var
 dialog.dlg{width:min(1100px,96vw);max-height:90vh;border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 20px 60px #0004}dialog.dlg::backdrop{background:#0006}
 .dlgH{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:-12px;background:var(--card);padding:4px 0;z-index:2}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
+main .vbar{flex-wrap:wrap}#pbOut{margin-top:10px}#pbOut h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#pbWrap{overflow:auto;max-height:420px}
+#pbTbl{border-collapse:separate;border-spacing:0;font-size:12px}#pbTbl th,#pbTbl td{white-space:nowrap;padding:3px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+#pbTbl th{position:sticky;left:0;z-index:1;background:var(--th);text-align:left}#pbTbl td{text-align:center}#pbTbl tr.sta td{font-weight:700;position:sticky;top:0;background:var(--card2)}#pbTbl tr.sta th{top:0;z-index:2}
+#pbTbl td.cur{background:rgba(255,193,7,.28)}#pbTbl tr.sta td.cur{background:#ffe08a;color:#5a4300}#pbTbl .g{color:#4c7d3c}#pbTbl .r{color:#c62828}#pbTbl .k{color:#8d5a3b}#pbTbl .pt{display:inline-block;min-width:44px;border-radius:4px;color:#fff;font-weight:700;text-shadow:0 0 2px #0008;padding:0 4px}
+#gmAttr{position:absolute;right:6px;bottom:4px;z-index:3;font-size:10.5px;color:#fff;background:#0007;border-radius:3px;padding:1px 5px;pointer-events:none}
 @media (max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}#view{height:min(72vh,680px);min-height:420px}}
-@media (max-width:600px){.wrap,.out{padding-left:8px;padding-right:8px}.wrap{padding-top:8px;gap:8px}.out{gap:8px}header{padding:8px 10px;gap:6px 8px}header h1{font-size:16px}header h1 small{display:none}header .tag{display:none}.tabs button{font-size:12px;padding:0 4px}#view{height:64vh;min-height:360px}#miniView{width:calc(100% - 20px);height:200px}#miniView.big{width:calc(100% - 20px);height:calc(100% - 20px)}.legend{max-height:34%;overflow:auto}#view:has(#miniView:not([hidden])) .legend{top:218px;max-height:min(140px,calc(100% - 228px))}#mouseInfo{font-size:10.5px;padding:4px 6px}.pick{min-width:0;max-width:calc(100% - 24px)}dialog.dlg{width:100vw;max-width:100vw;max-height:100dvh;height:auto;margin:auto 0 0;border-radius:12px 12px 0 0;padding:10px}.dlgH{top:-10px}.card{padding:8px}.card h2{font-size:14px}aside{padding:10px}.legend{font-size:10.5px;padding:4px 6px;line-height:1.5}}
+@media (max-width:600px){#pband{display:none!important}#pbWrap{max-height:none}.wrap,.out{padding-left:8px;padding-right:8px}.wrap{padding-top:8px;gap:8px}.out{gap:8px}header{padding:8px 10px;gap:6px 8px}header h1{font-size:16px}header h1 small{display:none}header .tag{display:none}.tabs button{font-size:12px;padding:0 4px}#view{height:64vh;min-height:360px}#miniView{width:calc(100% - 20px);height:200px}#miniView.big{width:calc(100% - 20px);height:calc(100% - 20px)}.legend{max-height:34%;overflow:auto}#view:has(#miniView:not([hidden])) .legend{top:218px;max-height:min(140px,calc(100% - 228px))}#mouseInfo{font-size:10.5px;padding:4px 6px}.pick{min-width:0;max-width:calc(100% - 24px)}dialog.dlg{width:100vw;max-width:100vw;max-height:100dvh;height:auto;margin:auto 0 0;border-radius:12px 12px 0 0;padding:10px}.dlgH{top:-10px}.card{padding:8px}.card h2{font-size:14px}aside{padding:10px}.legend{font-size:10.5px;padding:4px 6px;line-height:1.5}}
 #lgTbl td.l{white-space:normal}
 @media (min-width:1001px) and (max-width:1400px){.wrap{grid-template-columns:340px minmax(0,1fr)}}@media (max-width:1400px){.vbar{flex-wrap:wrap}}
 #accPanel .ar .st{white-space:normal}
@@ -129,7 +139,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
 </head>
 <body>
 <header>
-  <h1>🚇 터널관리 <small>v1.0.1</small></h1>
+  <h1>🚇 터널관리 <small>v1.0.2</small></h1>
   <span class="tag">시험판 · 입력은 이 브라우저에 저장 · 도면은 현장별로 서버에 저장(로그인)</span>
   <button class="btn" id="themeBtn" type="button" title="다크모드 / 라이트모드 전환">🌙 다크모드</button>
     <a href="/">← 굴착관리도</a>
@@ -142,12 +152,13 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
     <div class="row"><button class="btn pri" id="pjBtn" title="프로젝트 명을 정하고 그 프로젝트의 도면을 올려 자료를 추출합니다">🗂️ 프로젝트 등록</button><span class="hint" id="pjHint" style="margin:0"></span></div>
     <div class="files">
       <div class="row"><b style="font-size:13.5px">📁 도면 파일</b><span class="sp" style="flex:1"></span>
-        <label class="btn pri" id="drwAdd" title="DWG·DXF 도면 또는 제원 문서(엑셀·CSV·PDF·한글 HWP/HWPX)를 서버로 올립니다. DWG는 자동으로 DXF로 바꾸고, 문서는 표(IP 제원·종단 VIP·지보패턴 구간·부속·파정)를 읽습니다." hidden>📂 도면 불러오기<input type="file" id="drwFile" accept=".dwg,.dxf,.xlsx,.xlsm,.xls,.csv,.txt,.pdf,.hwp,.hwpx" multiple hidden></label><button class="btn" id="drwDelAll" hidden title="이 현장의 도면을 모두 지웁니다">🗑 전체 삭제</button></div>
+        <label class="btn pri" id="drwAdd" title="DWG·DXF 도면 또는 제원 문서(엑셀·CSV·PDF·한글 HWP/HWPX)를 서버로 올립니다. 올리기만 하고, 변환·자료 추출은 ⚙️ 변환 및 추출을 눌러야 시작합니다." hidden>📂 도면 불러오기<input type="file" id="drwFile" accept=".dwg,.dxf,.xlsx,.xlsm,.xls,.csv,.txt,.pdf,.hwp,.hwpx" multiple hidden></label><button class="btn" id="drwDelAll" hidden title="이 현장의 도면을 모두 지웁니다">🗑 전체 삭제</button></div>
       <div id="drwList"></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" id="convBtn" disabled title="올림 완료된 도면을 DXF로 바꾸고(DWG) 평면선형·종단·지보패턴·부속·표준단면 자료를 추출합니다 — 시작 전에 확인을 묻습니다">⚙️ 변환 및 추출</button><span class="hint" id="convHint" style="margin:0"></span></div>
       <div class="row"><button class="btn" id="repBtn" disabled title="도면에서 뽑은 내용과 대조 결과를 창으로 봅니다">📑 추출결과 보기</button><span class="hint" id="repHint"></span></div>
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:4px"><span class="hint" id="capInfo">도면 폴더 —</span><button class="btn" id="folderBtn" title="서버에 업로드된 도면 폴더를 열어 읽기/쓰기/삭제">📁 도면 폴더열기</button><button class="btn pri" id="drwApply" title="불러온 도면에서 평면선형·종단·지보패턴·부속·공구·표준단면을 뽑아 바로 그립니다 (입력칸은 그대로)">📐 도면기준 선형 그리기</button><span class="hint" id="capNote" style="margin:0"></span></div>
       <div id="pickBox" class="pickbox" hidden></div>
-      <p class="hint" id="drwHint" style="margin:2px 0 0">선형개요도 · 종단면도 · 지보패턴개요도 · 평면도 · 작업구 일반도를 올리고 <b>📐 도면기준 선형 그리기</b>. 인식 못 한 도면은 <b>🧭 레이어 고르기</b>로 중심선을 직접 고릅니다.</p>
+      <p class="hint" id="drwHint" style="margin:2px 0 0">선형개요도 · 종단면도 · 지보패턴개요도 · 평면도 · 작업구 일반도를 올린 뒤(올리기만 함) <b>⚙️ 변환 및 추출</b> → <b>📐 도면기준 선형 그리기</b>. 인식 못 한 도면은 <b>🧭 레이어 고르기</b>로 중심선을 직접 고릅니다.</p>
     </div>
     <div class="row"><button class="btn" id="manBtn" title="평면선형·종단선형·부속·단면·선형 추가를 직접 입력하는 창">✏️ 수동입력</button><span class="hint" id="manHint" style="margin:0"></span></div>
     <div class="files" id="svBox">
@@ -165,12 +176,15 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
     <div class="vbar">
       <span class="grp"><button class="btn on" data-cam="3d">🧊 3D</button><button class="btn" data-cam="top">🗺️ 평면</button><button class="btn" data-cam="side">📈 종단</button><button class="btn" data-cam="near" title="표준단면 카드의 측점 앞에서 터널 축 방향으로 봄 (높이 과장 ×1)">🔍 가까이</button></span>
       <span class="sep"></span><label class="f" title="화면 줌" style="gap:4px;align-items:center">🔍<input type="range" id="zoom" min="0.5" max="3" step="0.05" value="1"><span id="zoomV" style="font-size:11px;min-width:28px">1.0</span></label>
+      <span class="sep"></span><label class="f" id="gmapL" title="도면 위치를 지도에서 찾아 평면·3D 보기 바닥에 깝니다 (지적도 도면이 없으면 처음부터 켬). 종류·좌표계는 🗂 단면층 메뉴">🛰️ <select id="gmap"><option value="">지도 끄기</option><option value="google">구글지도</option><option value="vworld">브이월드</option><option value="naver">네이버지도</option><option value="kakao">카카오지도</option></select></label>
       <span class="sep"></span>
       <details class="pmenu" id="layerMenu"><summary class="btn" title="보기 레이어 — 측점·지표면·종단 자료·지적도 필지·그리드·지보패턴 색·범례 켜고 끄기">🗂 단면층 ▾</summary><div class="pm-list">
         <label class="f" title="측점 라벨"><input type="checkbox" id="showLbl" checked> 측점</label>
         <label class="f" title="지표면(GL)"><input type="checkbox" id="showGnd" checked> 지표면</label>
         <label class="f" title="종단 보기 아래 측점·지반고·계획고·토피·지보패턴·경사 표"><input type="checkbox" id="showBand" checked> 종단 자료</label>
         <label class="f" title="지적도 전체 필지(닫힌 폴리선)를 지표면 위에 옅게 깝니다"><input type="checkbox" id="landFill" checked> 지적도 필지</label>
+        <label class="f" title="지도 종류"><span style="font-size:12px">지도</span><select id="gmType"><option value="y">위성+이름</option><option value="s">위성</option><option value="m">일반 지도</option></select></label>
+        <label class="f" title="도면 좌표계 — 우리나라 측량 좌표(TM). 지도가 어긋나면 바꿔 보세요"><span style="font-size:12px">좌표계</span><select id="gmCrs"><option value="5186">중부원점 (EPSG:5186)</option><option value="5185">서부원점 (5185)</option><option value="5187">동부원점 (5187)</option><option value="5188">동해원점 (5188)</option><option value="5181">중부원점 50만 (5181)</option></select></label>
         <label class="f" title="종단 보기 수직(측점)·수평(표고) 그리드"><input type="checkbox" id="showGrid" checked> 그리드</label>
         <label class="f" title="지보패턴 색"><input type="checkbox" id="colPat" checked> 지보패턴 색</label>
         <label class="f" title="보기 창 오른쪽 위 범례"><input type="checkbox" id="showLeg" checked> 범례</label>
@@ -186,7 +200,11 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
       <div id="accPanel" hidden><div class="apH"><b>🗹 구조물</b><span style="flex:1"></span><button class="btn" id="apAll">전체 켜기</button><button class="btn" id="apOff">전체 끄기</button></div><div class="apL" id="apList"></div></div>
       <div class="legend" id="legend"><div><i style="background:#9fb7d6"></i>계획 터널</div><div><i style="background:#e8742c"></i>굴착 완료</div><div><i style="background:#d32f2f;height:3px"></i>중심선</div><div><i style="background:#6b9e5a"></i>지표면(GL)</div><div><i style="background:#f0a020"></i>수직구·환기구</div></div>
       <div class="pick" id="pick"></div>
+      <div id="gmAttr" hidden></div>
+      <canvas id="nav" hidden title="위치 · 줌 — 누르거나 끌면 그 자리로 옮기고, 휠로 확대·축소"></canvas><div id="navH" hidden></div>
     </div>
+    <div class="card" id="pbOut" hidden><h2>📈 종단 자료 <span class="hint" id="pbCap" style="margin:0;font-weight:400"></span><span class="sp" style="flex:1"></span><label class="f" style="font-size:12px;font-weight:400">간격 <select id="pbStep"><option value="">자동</option><option>10</option><option>20</option><option>50</option><option>100</option><option>200</option><option>500</option><option>1000</option></select> m</label></h2>
+      <div class="tw" id="pbWrap"><table id="pbTbl"></table></div></div>
   </main>
 </div>
 
@@ -216,6 +234,9 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { Line2 } from 'three/addons/lines/Line2.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import * as A from '/static/tunnel/align.js?v=5';
 
 const $ = id => document.getElementById(id);
@@ -365,10 +386,10 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-1, 2, 1
 const world = new THREE.Group(); scene.add(world);
 let moved = false;   // 사용자가 화면을 돌리기 전에는 창 크기가 바뀌면 다시 맞춤
 controls.addEventListener('start', () => { moved = true; });
-function resize() { const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; renderer.setSize(w, h); lr.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); if (M && !moved) setCam(camMode); }
+function resize() { const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; renderer.setSize(w, h); lr.setSize(w, h); if (M && M.thick) M.thick.material.resolution.set(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); if (M && !moved) setCam(camMode); }
 new ResizeObserver(resize).observe(view); resize();
 applyTheme();
-(function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); lr.render(scene, camera); if (typeof drawBand === 'function') drawBand(); })();
+(function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); lr.render(scene, camera); if (typeof drawBand === 'function') drawBand(); if (typeof pbFollow === 'function') pbFollow(); if (typeof navDraw === 'function') try { navDraw(); flagLayout(); } catch (e) { } })();
 
 let O = { N: 0, E: 0 };   // 3D 원점(BP)
 const P3 = (N, E, z) => new THREE.Vector3(E - O.E, z, -(N - O.N));
@@ -654,6 +675,11 @@ async function build() {
     const g = tubeGeo(fine.concat([at(a), at(b)]).sort((p, q) => p.s - q.s), shapeOf, a, b, .04, null, vc);
     if (g) { const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xe8742c, side: THREE.DoubleSide, roughness: .6 })); m.userData.pick = true; world.add(m); dug += b - a; } }
   world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(fine.map(q => P3(q.N, q.E, q.B + vc))), new THREE.LineBasicMaterial({ color: 0xd32f2f })));
+  M.thick = null;
+  if (!dev && fine.length > 1) {   // 🗺️ 평면 보기에서만 굵게 (WebGL 선 굵기는 1px 고정이라 Line2 사용)
+    const lg = new LineGeometry(); lg.setPositions(fine.flatMap(q => { const v = P3(q.N, q.E, q.B + vc); return [v.x, v.y, v.z]; }));
+    const lm = new LineMaterial({ color: 0xff1744, linewidth: 5, depthTest: false, depthWrite: false, transparent: true }); lm.resolution.set(view.clientWidth || 1, view.clientHeight || 1);
+    const th = new Line2(lg, lm); th.computeLineDistances(); th.renderOrder = 20; th.raycast = () => {}; th.visible = camMode === 'top'; world.add(th); M.thick = th; }
   if (prof.G.length) {
     const half = Math.max(60, W * 6), pos = [], idx = [], gl = [];
     fine.forEach((q, i) => { const lx = Math.cos(q.az + Math.PI / 2), ly = Math.sin(q.az + Math.PI / 2);
@@ -665,6 +691,12 @@ async function build() {
     gnd.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(gl), new THREE.LineBasicMaterial({ color: 0x4c7d3c })));
     world.add(gnd);
   }
+  // 종단 보기 깃발 높이: 보는 구간 지표면(없으면 터널 위)보다 위 — 측점 깃발 1단, 부속 깃발 2단(가까우면 3단으로 엇갈림)
+  const zSky = Math.max(...fine.map(q => isFinite(q.GL) ? q.GL : q.B + HH)), fH = Math.max(6, Math.min(160, RL / 35)) / ex, accLast = [];
+  const flagObj = (html, cls, N, E, z0, z1, col, ud) => {   // z0 = 깃대 밑(지표면) — 깃대 높이는 화면 픽셀(flagLayout)
+    const d = document.createElement('div'); d.className = 'sflag ' + (cls.startsWith('fa') ? 'acc' : 'sta'); d.style.setProperty('--c', '#' + col.toString(16).padStart(6, '0'));
+    const f = document.createElement('span'); f.className = 'flag ' + cls; f.innerHTML = html; d.append(document.createElement('i'), f);
+    const o = new CSS2DObject(d); o.position.copy(P3(N, E, z0)); o.userData.lbl = cls.startsWith('fa') ? 'acc' : 'flag'; o.userData.sflag = cls.includes('km') ? 3 : cls.startsWith('fa') ? 2 : 1; Object.assign(o.userData, ud || {}); world.add(o); return o; };
   acc.forEach((a, ai) => { if (a.s < r0 || a.s > r1) return; if (!onAcc(ai)) return;
     const via = BR.find(b => b.J && Math.abs(b.J.s - a.s) < 20 && (/경사갱/.test(a.name) ? b.kind === '경사갱' : /연결통로|횡갱/.test(a.name) && b.kind === '연결통로'));
     if (via) { const e = via.far; world.add(label(`${a.name} — ${via.name} ${f3(via.len, 1)}m로 연결`, 'acc', P3(e.N, e.E, (isFinite(e.GL) ? e.GL : e.B + 10) + 6))); return; }   // 수직 원통 대신 갈래 구간으로
@@ -684,8 +716,13 @@ async function build() {
       const A0 = { N: q.N + cA * Math.min(hw0, a.Lh / 2), E: q.E + sA * Math.min(hw0, a.Lh / 2), Z: g.bot }, B0 = { N: g.C.N - cA * Math.min(r2, a.Lh / 2), E: g.C.E - sA * Math.min(r2, a.Lh / 2), Z: g.bot };
       const m = new THREE.Mesh(extrude(prof, A0, B0), mat(hsel ? 0xd04a9a : 0x8a6ad0)); m.userData.acc = ai; world.add(m);
     }
+    if (dev) {   // 종단: 깃발 (도면·지표면에 가리지 않게 위로 올림)
+      const near = accLast.filter(x => Math.abs(x - a.s) < RL / 18).length, z1 = zSky + fH * (2.2 + (near % 2) * 1.1); accLast.push(a.s);
+      const k = a.kind.includes('정거장') ? 'sta' : a.kind.includes('환기') ? 'vent' : a.kind.includes('횡갱') ? 'cross' : '';
+      flagObj(`<b>${esc(RL > 6000 ? a.name.replace('본선 ', '') : a.name)}</b><small>${esc(fmtS(a.s, 0))}${RL <= 6000 ? ` · 깊이 ${(top - g.bot).toFixed(1)}m` : ''}</small>`, 'fa ' + k + (hsel ? ' hl' : ''), g.C.N, g.C.E, top, z1, 0xe65100, { acc: ai });
+    } else {
     const lb = label(RL > 6000 ? a.name.replace('본선 ', '') : `${a.name} · ${fmtS(a.s, 0)} · 깊이 ${(top - g.bot).toFixed(1)}m${a.Lh ? ` · 횡갱 ${a.Lh}m` : ''}`, 'acc' + (hsel ? ' hl' : ''), P3(g.C.N, g.C.E, top + 4));
-    lb.userData.acc = ai; world.add(lb);
+    lb.userData.acc = ai; world.add(lb); }
   });
   drawZones(ZON, r0, r1, RL);
   drawHighlight(fine, r0, r1, RL);
@@ -720,9 +757,17 @@ async function build() {
     gf.visible = $('landFill') ? $('landFill').checked : true;
     gf.userData.landFill = true; world.add(gf); M.landFill = gf;
   }
+  // 구글 지도: 도면 좌표(TM) → 위경도 → 지도 조각을 선형 주변에만 깔아 둠 (평면·3D 보기, 다른 물체 뒤에 그림)
+  M.gmap = null;
+  $('gmap').value = gmapPick();
+  M.gmapArgs = !dev && fine.length > 1 ? [fine, Math.min(...fine.map(q => q.B)) - 8] : null;
+  gmapRebuild();
   // 측점 라벨: 짧으면 100m, 길면 1km
   const lstep = RL > 6000 ? 1000 : 100;
-  for (const s of staTicks(r0, r1, lstep)) { const q = at(s), dv = Math.round(EQ ? EQ.disp(s) : s), km = dv % 1000 === 0; world.add(label(km ? `${fmtS(s, 0)} (${dv / 1000}km)` : dv % 500 === 0 ? fmtS(s, 0) : '+' + String(dv % 1000).padStart(3, '0'), km ? 'km' : dv % 500 === 0 ? '' : 'sm', P3(q.N, q.E, q.B + HH + 2))); }
+  if (dev) { const fs = [50, 100, 200, 250, 500, 1000, 2000, 5000].find(v => RL / v <= 20) || 10000;
+    for (const s of staTicks(r0, r1, fs)) { const q = at(s), dv = Math.round(EQ ? EQ.disp(s) : s), km = dv % 1000 === 0;
+      const o = flagObj(`<b>${esc(fmtS(s, 0))}</b>`, 'fs' + (km ? ' km' : ''), q.N, q.E, isFinite(q.GL) ? q.GL : q.B + HH, zSky + fH, 0x546e7a); o.userData.lbl = 'km'; } }
+  else for (const s of staTicks(r0, r1, lstep)) { const q = at(s), dv = Math.round(EQ ? EQ.disp(s) : s), km = dv % 1000 === 0; world.add(label(km ? `${fmtS(s, 0)} (${dv / 1000}km)` : dv % 500 === 0 ? fmtS(s, 0) : '+' + String(dv % 1000).padStart(3, '0'), km ? 'km' : dv % 500 === 0 ? '' : 'sm', P3(q.N, q.E, q.B + HH + 2))); }
   if (EQ) EQ.E.forEach(e => { if (e.p < r0 - 1 || e.p > r1 + 1) return; const q = at(Math.max(plan.s0, Math.min(plan.s1, e.p))), z0 = q.B - 4, z1 = q.B + HH + 14;
     world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([P3(q.N, q.E, z0), P3(q.N, q.E, z1)]), new THREE.LineBasicMaterial({ color: 0xd32f2f })));
     const o = label(`파정 ${A.fmtSta(e.bk, 3)} = ${A.fmtSta(e.ah, 3)} (${e.d > 0 ? '단절' : '중복'} ${f3(Math.abs(e.d), 3)}m)`, 'hl', P3(q.N, q.E, z1)); world.add(o); });
@@ -1096,8 +1141,13 @@ $('secSta').addEventListener('keydown', e => { if (e.key === 'Enter') $('secGo')
 function applyEx() { world.scale.y = ex; document.querySelectorAll('[data-ex]').forEach(b => b.classList.toggle('on', +b.dataset.ex === ex)); }
 function applyShow() { const sl = $('showLbl').checked, sg = $('showGnd').checked;
   world.traverse(o => { if (o.userData.lbl !== undefined && !String(o.userData.lbl).startsWith('acc')) { o.visible = sl; o.element.style.display = sl ? '' : 'none'; } if (o.userData.gnd) o.visible = sg; }); }
+function camLock(mode) {   // 📈 종단 보기는 돌리지 않음 — 왼쪽 끌기·한 손가락 = 옆으로 옮기기, 휠·두 손가락 = 확대
+  const side = mode === 'side'; controls.enableRotate = !side;
+  controls.mouseButtons.LEFT = side ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE; controls.touches.ONE = side ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+  renderer.domElement.style.cursor = side ? 'grab' : ''; }
 function setCam(mode) {
-  camMode = mode; moved = false; document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === mode));
+  camMode = mode; moved = false; camLock(mode); document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === mode));
+  try { bandOut(); gmapShow(); navKey = ''; flagKey = ''; } catch (e) { console.warn('bandOut', e); }
   if (!M) return;
   // 화면 맞춤은 터널 중심선만 기준(지표면 띠·라벨 제외)
   const pts = M.fine.map(q => world.localToWorld(P3(q.N, q.E, q.B + M.vc))).concat((M.extra || []).map(v => world.localToWorld(v.clone())), (mode === 'side' || mode === 'near' ? [] : M.brPts || []).map(v => world.localToWorld(v.clone())), (mode === 'near' ? [] : M.lnPts || []).map(v => world.localToWorld(v.clone())));
@@ -1117,6 +1167,7 @@ function setCam(mode) {
   setClip(false);
   if (M.land) M.land.traverse(o => { const v = mode === 'top' || mode === '3d'; o.visible = v; if (o.element) o.element.style.display = v ? '' : 'none'; });
   if (M.landFill) M.landFill.visible = (mode === 'top' || mode === '3d') && $('landFill').checked;
+  if (M.thick) M.thick.visible = mode === 'top';
   if (mode === 'top') { dist = fit(sz.x + 60, sz.z + 60); camera.position.set(c.x, c.y + dist, c.z + .001); }
   else if (mode === 'side') { dist = fit(Math.abs(sz.x * dir.x) + Math.abs(sz.z * dir.z), sz.y + 80 * ex); camera.position.copy(c).addScaledVector(side, -dist); }
   else { dist = fit(Math.max(sz.x, sz.z) * 1.05, Math.max(sz.x, sz.z) * .62); camera.position.copy(c).addScaledVector(side, -dist * .62).addScaledVector(dir, -dist * .35).add(new THREE.Vector3(0, dist * .55, 0)); }
@@ -1128,13 +1179,216 @@ function setCam(mode) {
     if (m < .95 && m > .75) break;
     const nd = dist * Math.min(4, Math.max(.4, m / .88)); camera.position.sub(c).multiplyScalar(nd / dist).add(c); dist = nd;
   }
-  if (mode === 'side' && $('showBand').checked) {   // 아래 종단 자료 표 자리만큼 터널을 위로
+  if (mode === 'side' && $('showBand').checked && !matchMedia('(max-width:600px)').matches) {   // 아래 종단 자료 표 자리만큼 터널을 위로 (휴대폰은 띠를 숨기고 보기 밑 표만)
     const B = bandH(), h = view.clientHeight;
     if (h > B * 2.2) { const f = h / (h - B); camera.position.sub(c).multiplyScalar(f).add(c); dist *= f;
       const shy = 2 * dist * Math.tan(vf) * (B / 2) / h; camera.position.y -= shy; controls.target.y -= shy; }
   }
   camera.near = dist / 1000; camera.far = dist * 20; camera.updateProjectionMatrix(); controls.update(); bandKey = '';
 }
+/* ---------- 종단 보기 깃발 배치 (겹치지 않게 단을 나눔) ---------- */
+let flagKey = '';
+function flagLayout() {
+  if (!M || camMode !== 'side') return;
+  camera.updateMatrixWorld(); const key = [...camera.matrixWorld.elements, camera.zoom, view.clientWidth].map(v => (+v).toFixed(3)).join(); if (key === flagKey) return; flagKey = key;
+  const F = []; world.traverse(o => { if (o.userData.sflag && o.visible && o.element.style.display !== 'none') F.push(o); });
+  const W = view.clientWidth, H = view.clientHeight, rows = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+  const P = F.map(o => { const v = o.getWorldPosition(new THREE.Vector3()).project(camera); return { o, x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, w: o.element.querySelector('.flag').offsetWidth + 6, pr: o.userData.sflag }; })
+    .filter(p => p.x > -50 && p.x < W + 50).sort((a, b) => b.pr - a.pr || a.x - b.x);
+  F.forEach(o => o.element.classList.add('off'));
+  const free = (r, p) => !rows[r].some(q => p.x < q.x + q.w && q.x < p.x + p.w);
+  for (const p of P) { const tiers = p.pr === 2 ? [2, 3, 4, 5] : [1];
+    const r = tiers.find(t => free(t, p)); if (!r) continue; rows[r].push(p);
+    p.o.element.style.setProperty('--h', (r === 1 ? 30 : 28 + (r - 1) * 36) + 'px'); p.o.element.classList.remove('off'); }   // 부속 깃발은 두 줄이라 단 간격 36px
+}
+
+/* ---------- 🧭 종단 보기 위치·줌 네비 (오른쪽 아래) ---------- */
+let navKey = '', navBg = null, navBgKey = '', navDrag = false;
+function navGeom() { const c = $('nav'), W = c.clientWidth, H = c.clientHeight, F = M.fine, base = M.base || 0;
+  let lo = Infinity, hi = -Infinity; for (const q of F) { lo = Math.min(lo, q.B + base); hi = Math.max(hi, isFinite(q.GL) ? q.GL : q.B + base + M.H); }
+  const pad = (hi - lo) * .12 + 1; lo -= pad; hi += pad;
+  return { W, H, base, lo, hi, X: s => 6 + (s - M.r0) / Math.max(1, M.r1 - M.r0) * (W - 12), Y: e => H - 14 - (e - lo) / (hi - lo) * (H - 22), S: x => M.r0 + (x - 6) / (W - 12) * (M.r1 - M.r0), E: y => lo + (H - 14 - y) / (H - 22) * (hi - lo) }; }
+function staAtX(nx) { const F = M.fine, px = q => world.localToWorld(P3(q.N, q.E, q.B + M.vc)).project(camera).x - nx;   // 화면 x(−1~1)에 오는 측점
+  let a = 0, b = F.length - 1, xa = px(F[a]), xb = px(F[b]); if ((xa > 0) === (xb > 0)) return Math.abs(xa) < Math.abs(xb) ? F[a].s : F[b].s;
+  while (b - a > 1) { const m = (a + b) >> 1, xm = px(F[m]); if ((xm > 0) === (xa > 0)) { a = m; xa = xm; } else b = m; } return F[a].s; }
+function navDraw() {
+  const c = $('nav'), on = !!M && camMode === 'side'; if (c.hidden === on) { c.hidden = !on; $('navH').hidden = !on; navKey = ''; } if (!on) return;
+  const pb = $('pband'), bot = pb.hidden || getComputedStyle(pb).display === 'none' ? 8 : pb.offsetHeight + 8; if (c.style.bottom !== bot + 'px') { c.style.bottom = bot + 'px'; $('navH').style.bottom = (bot + c.offsetHeight + 2) + 'px'; }
+  camera.updateMatrixWorld();
+  const key = [...camera.matrixWorld.elements, camera.zoom, c.clientWidth, M.r0, M.r1, M.fine.length].map(v => (+v).toFixed(3)).join(); if (key === navKey) return; navKey = key;
+  const G = navGeom(), dpr = devicePixelRatio || 1; if (c.width !== Math.round(G.W * dpr)) { c.width = Math.round(G.W * dpr); c.height = Math.round(G.H * dpr); navBgKey = ''; }
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const bk = [M.r0, M.r1, M.fine.length, G.W, G.H, document.documentElement.dataset.theme].join();
+  if (bk !== navBgKey) { navBgKey = bk; navBg = document.createElement('canvas'); navBg.width = c.width; navBg.height = c.height; const b = navBg.getContext('2d'); b.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const F = M.fine, st = Math.max(1, Math.floor(F.length / 600));
+    b.beginPath(); F.forEach((q, i) => { if (i % st && i < F.length - 1) return; const y = G.Y(isFinite(q.GL) ? q.GL : G.lo); i ? b.lineTo(G.X(q.s), y) : b.moveTo(G.X(q.s), y); }); b.lineTo(G.X(M.r1), G.H - 14); b.lineTo(G.X(M.r0), G.H - 14); b.closePath(); b.fillStyle = 'rgba(143,191,122,.35)'; b.fill();
+    b.beginPath(); F.forEach((q, i) => { if (i % st && i < F.length - 1) return; i ? b.lineTo(G.X(q.s), G.Y(q.B + G.base)) : b.moveTo(G.X(q.s), G.Y(q.B + G.base)); }); b.strokeStyle = '#d32f2f'; b.lineWidth = 1.6; b.stroke();
+    (M.acc || []).forEach(a => { if (a.s < M.r0 || a.s > M.r1) return; b.fillStyle = '#e65100'; b.fillRect(G.X(a.s) - 1, 2, 2, 6); });
+    b.fillStyle = getComputedStyle(document.body).getPropertyValue('--ink') || '#667'; b.font = '9.5px sans-serif'; b.textAlign = 'left'; b.fillText(fmtS(M.r0, 0), 4, G.H - 3); b.textAlign = 'right'; b.fillText(fmtS(M.r1, 0), G.W - 4, G.H - 3); }
+  ctx.clearRect(0, 0, G.W, G.H); ctx.drawImage(navBg, 0, 0, G.W, G.H);
+  // 지금 보이는 범위 상자: 화면 왼쪽·오른쪽 끝 측점, 위·아래 끝 표고
+  const s0 = staAtX(-1), s1 = staAtX(1), dist = camera.position.distanceTo(controls.target), hh = dist * Math.tan(camera.fov * Math.PI / 360) / camera.zoom;
+  const e0 = (controls.target.y - hh) / world.scale.y + G.base, e1 = (controls.target.y + hh) / world.scale.y + G.base;
+  const x0 = G.X(Math.min(s0, s1)), x1 = G.X(Math.max(s0, s1)), y0 = G.Y(Math.min(e1, G.hi + 1e6)), y1 = G.Y(Math.max(e0, G.lo - 1e6));
+  const cx0 = Math.max(1, x0), cx1 = Math.min(G.W - 1, Math.max(x1, x0 + 3)), cy0 = Math.max(1, y0), cy1 = Math.min(G.H - 1, Math.max(y1, y0 + 3));
+  ctx.fillStyle = 'rgba(21,101,192,.14)'; ctx.fillRect(cx0, cy0, cx1 - cx0, cy1 - cy0); ctx.strokeStyle = '#1565c0'; ctx.lineWidth = 1.6; ctx.strokeRect(cx0, cy0, cx1 - cx0, cy1 - cy0);
+  $('navH').textContent = `🧭 ${fmtS(Math.min(s0, s1), 0)} ~ ${fmtS(Math.max(s0, s1), 0)} · ×${camera.zoom.toFixed(2)}`;
+}
+function navGo(ev) { if (!M || camMode !== 'side') return; const c = $('nav'), r = c.getBoundingClientRect(), G = navGeom();
+  const s = Math.max(M.r0, Math.min(M.r1, G.S(ev.clientX - r.left))), e = G.E(ev.clientY - r.top), q = M.at(s);
+  const w = world.localToWorld(P3(q.N, q.E, e - G.base)), d = w.sub(controls.target), dir = new THREE.Vector3().subVectors(controls.target, camera.position).normalize();
+  d.addScaledVector(dir, -d.dot(dir)); camera.position.add(d); controls.target.add(d); controls.update(); bandKey = ''; }
+$('nav').addEventListener('pointerdown', e => { navDrag = true; $('nav').setPointerCapture(e.pointerId); navGo(e); e.preventDefault(); });
+$('nav').addEventListener('pointermove', e => { if (navDrag) navGo(e); });
+$('nav').addEventListener('pointerup', () => { navDrag = false; });
+$('nav').addEventListener('wheel', e => { e.preventDefault(); const z = $('zoom'), v = Math.max(+z.min, Math.min(+z.max, +z.value * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); z.value = v.toFixed(2); z.dispatchEvent(new Event('input')); }, { passive: false });
+
+/* ---------- 보기 밑 종단 자료 표 (📈 종단 보기일 때 — 보기창 안 띠와 같은 줄, 휴대폰에서도 보임) ---------- */
+let pbKey = '', PBS = [], pbLockT = 0, pbLockV = 0, pbCamKey = '', pbCur = -1;
+// 보기 가운데에 오는 측점 (종단 보기는 선형을 펴서 그리므로 화면 x가 측점 따라 한 방향)
+function pbCenterSta() { camera.updateMatrixWorld(); const F = M.fine, px = q => world.localToWorld(P3(q.N, q.E, q.B + M.vc)).project(camera).x;
+  let a = 0, b = F.length - 1, xa = px(F[a]), xb = px(F[b]); if ((xa > 0) === (xb > 0)) return Math.abs(xa) < Math.abs(xb) ? F[a].s : F[b].s;
+  while (b - a > 1) { const m = (a + b) >> 1, xm = px(F[m]); if ((xm > 0) === (xa > 0)) { a = m; xa = xm; } else b = m; }
+  const xb2 = px(F[b]); return F[a].s + (F[b].s - F[a].s) * (xa / (xa - xb2)); }
+function pbMark(s) { if (!PBS.length) return; let k = 0; for (let i = 1; i < PBS.length; i++) if (Math.abs(PBS[i] - s) < Math.abs(PBS[k] - s)) k = i;
+  if (k === pbCur) return k; pbCur = k; document.querySelectorAll('#pbTbl td.cur').forEach(td => td.classList.remove('cur')); document.querySelectorAll('#pbTbl tr').forEach(tr => tr.cells[k + 1] && tr.cells[k + 1].classList.add('cur')); return k; }
+// 보기 → 표: 보기를 끌거나 확대하면 가운데 측점 칸이 표 가운데로 오게 표를 넘김
+function pbFollow() {
+  if (!M || camMode !== 'side' || $('pbOut').hidden || !PBS.length || Date.now() - pbLockT < 250) return;
+  const key = [...camera.matrixWorld.elements, camera.zoom].map(v => v.toFixed(3)).join(); if (key === pbCamKey) return; pbCamKey = key;
+  const s = pbCenterSta(), w = $('pbWrap'), row = $('pbTbl').rows[0]; if (!row || !isFinite(s)) return;
+  pbMark(s); let k = 0; while (k < PBS.length - 2 && PBS[k + 1] < s) k++;
+  const c0 = row.cells[k + 1], c1 = row.cells[Math.min(k + 2, row.cells.length - 1)], f = PBS[k + 1] > PBS[k] ? Math.max(0, Math.min(1, (s - PBS[k]) / (PBS[k + 1] - PBS[k]))) : 0;
+  const x = c0.offsetLeft + c0.offsetWidth / 2 + f * ((c1.offsetLeft + c1.offsetWidth / 2) - (c0.offsetLeft + c0.offsetWidth / 2)), th = row.cells[0].offsetWidth;
+  const sl = Math.round(x - th - (w.clientWidth - th) / 2); if (Math.abs(w.scrollLeft - sl) > 1) { pbLockV = Date.now(); w.scrollLeft = sl; } }
+// 표 → 보기: 표를 옆으로 넘기면 표 가운데 측점이 보기 가운데로 오게 보기를 옆으로 옮김 (확대 배율은 그대로)
+$('pbWrap').addEventListener('scroll', () => {
+  if (!M || camMode !== 'side' || !PBS.length || Date.now() - pbLockV < 250) return;
+  const w = $('pbWrap'), row = $('pbTbl').rows[0]; if (!row) return; const th = row.cells[0].offsetWidth, x = w.scrollLeft + th + (w.clientWidth - th) / 2;
+  let k = 0; while (k < PBS.length - 2 && row.cells[k + 2].offsetLeft + row.cells[k + 2].offsetWidth / 2 < x) k++;
+  const a = row.cells[k + 1], b = row.cells[k + 2] || a, xa = a.offsetLeft + a.offsetWidth / 2, xb = b.offsetLeft + b.offsetWidth / 2;
+  const s = Math.max(M.r0, Math.min(M.r1, PBS[k] + (xb > xa ? Math.max(0, Math.min(1, (x - xa) / (xb - xa))) : 0) * ((PBS[k + 1] ?? PBS[k]) - PBS[k])));
+  pbMark(s); camera.updateMatrixWorld();
+  const q = M.at(s), v = world.localToWorld(P3(q.N, q.E, q.B + M.vc)).project(camera), right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+  const dist = camera.position.distanceTo(controls.target), hw = dist * Math.tan(camera.fov * Math.PI / 360) * camera.aspect / camera.zoom;
+  const sh = right.multiplyScalar(v.x * hw); camera.position.add(sh); controls.target.add(sh); controls.update(); pbLockT = Date.now(); bandKey = '';
+}, { passive: true });
+function bandOut() {
+  const box = $('pbOut');
+  if (!M || camMode !== 'side') { if (!box.hidden) { box.hidden = true; pbKey = ''; } return; }
+  const lo = M.r0, hi = M.r1, R = hi - lo, us = +$('pbStep').value;
+  const step = us || [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find(v => R / v <= 60) || 10000;
+  const rows = bandRows().filter(k => !((k === 'rock' || k === 'grade') && !(M.rock || []).length));
+  const key = [M.fine.length, M.fine[0].N, lo, hi, step, rows.join()].join('|');
+  box.hidden = false; if (key === pbKey) return; pbKey = key; pbCur = -1; pbCamKey = '';
+  let S = [...staTicks(lo, hi, step)]; if (!S.length || S[0] - lo > 1e-6) S.unshift(lo); if (hi - S[S.length - 1] > 1e-6) S.push(hi);
+  if (S.length > 400) S = S.filter((_, i) => i % Math.ceil(S.length / 400) === 0);
+  const cutD = M.profx && M.profx['절성고'], cutM = cutD ? new Map(Object.entries(cutD).map(([k, v]) => [Math.round(+k * 10), v])) : null;
+  const V = M.prof.V, gr = M.prof.g, els = M.plan.els || [];
+  const cell = (k, s) => { const q = M.at(s), cd = cutM && cutM.get(Math.round(s * 10)), cut = cd ?? (isFinite(q.GL) ? q.GL - q.EL : NaN), cv = isFinite(q.GL) ? q.GL - q.B - M.H : NaN;
+    if (k === 'sta') return esc(fmtS(s, step < 1 ? 1 : 0));
+    if (k === 'gl') return isFinite(q.GL) ? `<span class="g">${q.GL.toFixed(2)}</span>` : '-';
+    if (k === 'el') return `<span class="r">${q.EL.toFixed(3)}</span>`;
+    if (k === 'cut') return isFinite(cut) && cut >= 0 ? `<span class="k">${cut.toFixed(2)}</span>` : '-';
+    if (k === 'fill') return isFinite(cut) && cut < 0 ? `<span class="k">${(-cut).toFixed(2)}</span>` : '-';
+    if (k === 'cov') return isFinite(cv) ? cv.toFixed(1) : '-';
+    if (k === 'pat') return q.pat ? `<span class="pt" style="background:${patColor(q.pat)}">${esc(q.pat)}</span>` : '-';
+    if (k === 'gr') { let i = V.findIndex((v, j) => j < V.length - 1 && s >= v.s && s < V[j + 1].s); if (i < 0) i = s < V[0].s ? 0 : V.length - 2; return isFinite(gr[i]) ? (gr[i] * 100).toFixed(3) + '%' : '-'; }
+    if (k === 'aln') { const e = els.find(e => s >= e.s0 - 1e-6 && s <= e.s0 + e.L + 1e-6); return !e ? '-' : e.type === 'arc' ? `원곡선 R=${f3(e.R, 0)}` : e.type === 'tr' ? '완화곡선' : '직선'; }
+    if (k === 'rock' || k === 'grade') { const r = (M.rock || []).find(r => r.sta === fmtS(s, 2)); return r ? esc(r[k] || '-') : '-'; }
+    return '-'; };
+  // 여기 넣는 값은 숫자·측점 글자·esc()한 패턴/암반 이름뿐
+  PBS = S;
+  $('pbTbl').innerHTML = rows.map(k => `<tr class="${k === 'sta' ? 'sta' : ''}"><th>${BAND_T[k]}</th>${S.map(s => `<td>${cell(k, s)}</td>`).join('')}</tr>`).join('');
+  $('pbCap').textContent = `${fmtS(lo, 0)} ~ ${fmtS(hi, 0)} · ${f3(R, 0)}m · 간격 ${step}m · ${S.length}칸`;
+}
+$('pbStep').value = localStorage.getItem(KEY + '.pbStep') || '';
+$('pbStep').onchange = () => { localStorage.setItem(KEY + '.pbStep', $('pbStep').value); pbKey = ''; bandOut(); };
+
+/* ---------- 🛰️ 구글지도 (지적도 도면이 없을 때 위치 참고) ---------- */
+const TMC = { 5185: [125, 600000], 5186: [127, 600000], 5187: [129, 600000], 5188: [131, 600000], 5181: [127, 500000] };   // [중앙 경선, 가산 북], 위도 원점 38°, 가산 동 200000, k0 1, GRS80
+const GA = 6378137, GF = 1 / 298.257222101, GE2 = GF * (2 - GF), GEP2 = GE2 / (1 - GE2), RAD = Math.PI / 180;
+const mArc = f => GA * ((1 - GE2 / 4 - 3 * GE2 ** 2 / 64 - 5 * GE2 ** 3 / 256) * f - (3 * GE2 / 8 + 3 * GE2 ** 2 / 32 + 45 * GE2 ** 3 / 1024) * Math.sin(2 * f) + (15 * GE2 ** 2 / 256 + 45 * GE2 ** 3 / 1024) * Math.sin(4 * f) - (35 * GE2 ** 3 / 3072) * Math.sin(6 * f));
+function tmFwd(lat, lon, crs) { const [l0, FN] = TMC[crs] || TMC[5186], f = lat * RAD, n = GA / Math.sqrt(1 - GE2 * Math.sin(f) ** 2), T = Math.tan(f) ** 2, C = GEP2 * Math.cos(f) ** 2, a = (lon - l0) * RAD * Math.cos(f);
+  const E = 200000 + n * (a + (1 - T + C) * a ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * GEP2) * a ** 5 / 120);
+  const N = FN + (mArc(f) - mArc(38 * RAD)) + n * Math.tan(f) * (a * a / 2 + (5 - T + 9 * C + 4 * C * C) * a ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * GEP2) * a ** 6 / 720);
+  return { N, E }; }
+function tmInv(N, E, crs) { const [l0, FN] = TMC[crs] || TMC[5186], m = mArc(38 * RAD) + (N - FN), mu = m / (GA * (1 - GE2 / 4 - 3 * GE2 ** 2 / 64 - 5 * GE2 ** 3 / 256)), e1 = (1 - Math.sqrt(1 - GE2)) / (1 + Math.sqrt(1 - GE2));
+  const f1 = mu + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * Math.sin(2 * mu) + (21 * e1 ** 2 / 16 - 55 * e1 ** 4 / 32) * Math.sin(4 * mu) + (151 * e1 ** 3 / 96) * Math.sin(6 * mu) + (1097 * e1 ** 4 / 512) * Math.sin(8 * mu);
+  const C1 = GEP2 * Math.cos(f1) ** 2, T1 = Math.tan(f1) ** 2, s2 = 1 - GE2 * Math.sin(f1) ** 2, N1 = GA / Math.sqrt(s2), R1 = GA * (1 - GE2) / s2 ** 1.5, D = (E - 200000) / N1;
+  const lat = f1 - (N1 * Math.tan(f1) / R1) * (D * D / 2 - (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * GEP2) * D ** 4 / 24 + (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * GEP2 - 3 * C1 * C1) * D ** 6 / 720);
+  const lon = l0 * RAD + (D - (1 + 2 * T1 + C1) * D ** 3 / 6 + (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * GEP2 + 24 * T1 * T1) * D ** 5 / 120) / Math.cos(f1);
+  return { lat: lat / RAD, lon: lon / RAD }; }
+const tileXY = (lat, lon, z) => { const n = 2 ** z, f = lat * RAD; return [(lon + 180) / 360 * n, (1 - Math.log(Math.tan(f) + 1 / Math.cos(f)) / Math.PI) / 2 * n]; };
+const tileLL = (x, y, z) => { const n = 2 ** z; return { lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) / RAD, lon: x / n * 360 - 180 }; };
+const GTEX = new Map(), gLoader = new THREE.TextureLoader(); gLoader.setCrossOrigin('anonymous');
+function gTex(url) { let t = GTEX.get(url); if (!t) { t = gLoader.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; GTEX.set(url, t); if (GTEX.size > 900) { const k = GTEX.keys().next().value; GTEX.get(k).dispose(); GTEX.delete(k); } } return t; }
+// 지도 공급자: merc = 웹 메르카토르 XYZ 조각(zmax = 종류별 가장 큰 줌), tm = 카카오(EPSG:5181 TM 격자, L1 = 0.25m/px … L14) — 레이어 여러 개면 위로 겹침(이름 글자 등)
+let NAVER_V = '1798104054';
+fetch('https://map.pstatic.net/nrb/styles/satellite.json?fmt=png').then(r => r.json()).then(j => { if (/^\d+$/.test(j.version)) NAVER_V = j.version; }).catch(() => {});
+const MAPS = {
+  google: { name: '구글지도', attr: '지도 © Google', zmax: { y: 15, s: 15, m: 19 },   // 구글 위성은 우리나라에서 줌 15까지만
+    url: (t, x, y, z) => [`https://mt${(x + y) % 4}.google.com/vt/lyrs=${t}&hl=ko&gl=KR&x=${x}&y=${y}&z=${z}`] },
+  vworld: { name: '브이월드', attr: '지도 © 국토교통부 브이월드', zmax: { y: 19, s: 19, m: 19 }, zmin: 6,
+    url: (t, x, y, z) => t === 'm' ? [`https://xdworld.vworld.kr/2d/Base/service/${z}/${x}/${y}.png`] : [`https://xdworld.vworld.kr/2d/Satellite/service/${z}/${x}/${y}.jpeg`].concat(t === 'y' ? [`https://xdworld.vworld.kr/2d/Hybrid/service/${z}/${x}/${y}.png`] : []) },
+  naver: { name: '네이버지도', attr: '지도 © NAVER Corp.', zmax: { y: 19, s: 19, m: 19 },
+    url: (t, x, y, z) => t === 'm' ? [`https://map.pstatic.net/nrb/styles/basic/${NAVER_V}/${z}/${x}/${y}.png?mt=bg.ol.sw.ar.lko`] : [`https://map.pstatic.net/nrb/styles/satellite/${NAVER_V}/${z}/${x}/${y}.png?mt=bg`].concat(t === 'y' ? [`https://map.pstatic.net/nrb/styles/satellite/${NAVER_V}/${z}/${x}/${y}.png?mt=ol.sw.ar.lko`] : []) },
+  kakao: { name: '카카오지도', attr: '지도 © Kakao', tm: true,   // 카카오 조각 서버는 CORS 머리글이 없어 우리 서버(/api/tile/kakao)를 거침
+    url: (t, x, y, L) => t === 'm' ? [`/api/tile/kakao/map_2d/${L}/${y}/${x}`] : [`/api/tile/kakao/map_skyview/${L}/${y}/${x}`].concat(t === 'y' ? [`/api/tile/kakao/map_hybrid/${L}/${y}/${x}`] : []) },
+};
+function gmapBuild(fine, zMap, prov) {
+  const P = MAPS[prov]; if (!P) return null;
+  const crs = $('gmCrs').value, typ = $('gmType').value;
+  const S = fine.filter((_, i) => i % Math.max(1, Math.floor(fine.length / 600)) === 0).concat([fine[fine.length - 1]]).map(q => ({ ...tmInv(q.N, q.E, crs), N: q.N, E: q.E }));
+  if (!S.every(p => p.lat > 32 && p.lat < 40 && p.lon > 123 && p.lon < 133)) { M.gmapErr = '도면 좌표가 우리나라 측량 좌표(TM)가 아니라 지도 위치를 찾지 못했습니다'; return null; }
+  M.gmapErr = '';
+  let L = 0; for (let i = 1; i < S.length; i++) L += Math.hypot(S[i].N - S[i - 1].N, S[i].E - S[i - 1].E);
+  const buf = Math.max(400, Math.min(3000, L * .12)), lat0 = S[0].lat, MAXT = 140;
+  let pick = null, cornerTM;
+  if (P.tm) {   // 카카오: 5181 TM 격자 — 원점 (-30000, -60000), 줄 번호는 아래에서 위로
+    const K = S.map(p => tmFwd(p.lat, p.lon, 5181));
+    for (let lv = 1; lv <= 14; lv++) { const ts = 256 * 2 ** (lv - 3), b = buf / ts, T = new Set();
+      for (const k of K) { const x = (k.E + 30000) / ts, y = (k.N + 60000) / ts; for (let i = Math.floor(x - b); i <= Math.floor(x + b); i++) for (let j = Math.floor(y - b); j <= Math.floor(y + b); j++) T.add(i + ',' + j); if (T.size > MAXT) break; }
+      if (T.size <= MAXT) { pick = { z: lv, T }; break; } }
+    if (!pick) return null;
+    const ts = 256 * 2 ** (pick.z - 3);
+    cornerTM = (x, y, u, v) => { const ll = tmInv(-60000 + (y + 1 - v) * ts, -30000 + (x + u) * ts, 5181); return tmFwd(ll.lat, ll.lon, crs); };   // u: 왼→오, v: 위→아래
+  } else {
+    const zmax = (P.zmax || {})[typ] || 18, zmin = P.zmin || 7;
+    for (let z = zmax; z >= zmin; z--) { const tm = 40075016.7 * Math.cos(lat0 * RAD) / 2 ** z, b = buf / tm, T = new Set();
+      for (const p of S) { const [x, y] = tileXY(p.lat, p.lon, z); for (let i = Math.floor(x - b); i <= Math.floor(x + b); i++) for (let j = Math.floor(y - b); j <= Math.floor(y + b); j++) T.add(i + ',' + j); if (T.size > MAXT) break; }
+      if (T.size <= MAXT) { pick = { z, T }; break; } }
+    if (!pick) return null;
+    cornerTM = (x, y, u, v) => { const ll = tileLL(x + u, y + v, pick.z); return tmFwd(ll.lat, ll.lon, crs); };
+  }
+  const g = new THREE.Group(), n = 4;
+  for (const k of pick.T) { const [x, y] = k.split(',').map(Number), pos = [], uv = [], idx = [];
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const t = cornerTM(x, y, i / n, j / n), v = P3(t.N, t.E, zMap); pos.push(v.x, v.y, v.z); uv.push(i / n, 1 - j / n); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+    P.url(typ, x, y, pick.z).forEach((u, li) => {
+      const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: gTex(u), side: THREE.DoubleSide, depthWrite: false, depthTest: false, transparent: li > 0 }));
+      mesh.renderOrder = -10 + li; mesh.raycast = () => {}; g.add(mesh); }); }
+  g.userData.gmap = { z: pick.z, n: pick.T.size, prov }; return g;
+}
+function gmapPick() { const v = localStorage.getItem(KEY + '.gmap');   // 사용자가 정하지 않았으면 지적도(용지도) 도면이 없을 때 브이월드
+  if (v === null) return M && M.land ? '' : 'vworld'; if (v === '1') return 'google'; if (v === '0') return ''; return MAPS[v] ? v : ''; }
+function gmapRebuild() {
+  if (!M) return;
+  if (M.gmap) { M.gmap.traverse(o => { if (o.isMesh) o.material.dispose(); }); const gs = new Set(); M.gmap.traverse(o => { if (o.geometry) gs.add(o.geometry); }); gs.forEach(x => x.dispose()); world.remove(M.gmap); M.gmap = null; }
+  const prov = $('gmap').value;
+  if (prov && M.gmapArgs) { try { M.gmap = gmapBuild(...M.gmapArgs, prov); if (M.gmap) world.add(M.gmap); } catch (e) { console.warn('gmap', e); } }
+  gmapShow();
+}
+function gmapShow() { const prov = $('gmap').value, vis = !!(M && M.gmap) && !!prov && (camMode === 'top' || camMode === '3d');
+  if (M && M.gmap) M.gmap.visible = vis; $('gmAttr').hidden = !vis; $('gmAttr').textContent = prov && MAPS[prov] ? MAPS[prov].attr : '';
+  $('gmapL').title = M && M.gmapErr ? '⚠️ ' + M.gmapErr : M && M.gmap ? `${MAPS[prov].name} 조각 ${M.gmap.userData.gmap.n}개 (${MAPS[prov].tm ? '레벨' : '줌'} ${M.gmap.userData.gmap.z}) · 평면·3D 보기에서 보임 · 종류·좌표계는 🗂 단면층 메뉴` : '도면 위치를 지도에서 찾아 평면·3D 보기 바닥에 깝니다'; }
+$('gmType').value = localStorage.getItem(KEY + '.gmType') || 'y';
+$('gmCrs').value = localStorage.getItem(KEY + '.gmCrs') || '5186';
+$('gmap').onchange = () => { localStorage.setItem(KEY + '.gmap', $('gmap').value || '0'); gmapRebuild(); };
+$('gmType').onchange = () => { localStorage.setItem(KEY + '.gmType', $('gmType').value); gmapRebuild(); };
+$('gmCrs').onchange = () => { localStorage.setItem(KEY + '.gmCrs', $('gmCrs').value); gmapRebuild(); };
+
 /* ---------- 종단 보기 아래 종단 자료 (측점 · 지반고 · 계획고 · 토피 · 지보패턴 · 경사) ---------- */
 let bandKey = '';
 const BAND_T = { sta: '측점', gl: '지반고 GL', el: '계획고 EL', cut: '절성고', fill: '성토고', aln: '선형', cov: '토피 (m)', pat: '지보패턴', gr: '종단 경사', rock: '암반', grade: 'RMR' };
@@ -1267,7 +1521,7 @@ function renderFiles() {
     const pct = st ? st.pct : f.status === 'upload' ? (f.progress || 0) : f.progress || 0;
     const stage = st ? `올리는 중 ${pct.toFixed(0)}% · ${MB(st.sent)} / ${MB(f.size)}${st.speed ? ` · ${MB(st.speed)}/초` : ''}` :
       f.status === 'done' ? `${(f.dupRemoved || []).length ? `♻️ 중복 ${f.dupRemoved.length}개 지움 · ` : ''}✅ 완료${f.convSec ? ` · DWG→DXF ${f.convSec}초 (${MB(f.dxfSize)})` : ''}${f.readSec ? ` · 읽기 ${f.readSec}초` : ''}` :
-      f.status === 'error' ? `⚠️ ${esc(f.error || '오류')}` : `${esc(f.stage || '')} ${f.status === 'work' || f.status === 'queued' ? (f.progress || 0).toFixed(0) + '%' : ''}${f.detail ? ' · ' + esc(f.detail) : ''}`;
+      f.status === 'error' ? `⚠️ ${esc(f.error || '오류')}` : f.status === 'ready' ? '📥 올림 완료 — ⚙️ 변환 및 추출 대기' : `${esc(f.stage || '')} ${f.status === 'work' || f.status === 'queued' ? (f.progress || 0).toFixed(0) + '%' : ''}${f.detail ? ' · ' + esc(f.detail) : ''}`;
     const kinds = (f.kindsKo || []).map(k => `<span class="kb">${esc(k)}${k === '평면선형' && f.manual ? ' (직접 고름)' : ''}</span>`).join('') || (f.status === 'done' ? '<span class="kb" style="background:#fdeceb;color:#c0392b">인식 못 함</span>' : '');
     return `<div class="fi ${f.status === 'done' ? 'done' : f.status === 'error' ? 'err' : ''}" title="${esc((f.log || []).join('\n'))}">
       <div class="nm">${f.ext === 'dwg' || f.ext === 'dxf' ? '📐' : /xls|csv/.test(f.ext) ? '📊' : f.ext === 'pdf' ? '📕' : /hwp/.test(f.ext) ? '📝' : '📄'} ${esc(f.name)} <span class="hint" style="font-weight:400">${MB(f.size)}${f.uname ? ' · ' + esc(f.uname) : ''}</span></div>
@@ -1275,7 +1529,31 @@ function renderFiles() {
       <div class="st">${stage} ${kinds}${f.status === 'done' && f.ext === 'dwg' ? ` <a href="/api/tunnel/files/${esc(f.id)}/dxf${PROJ ? '?project=' + PROJ : ''}" download>⬇️ DXF</a>` : ''}</div>
       <div class="bar"><i style="width:${Math.max(2, pct)}%"></i></div></div>`; }).join('') : '<p class="hint" style="margin:0">불러온 도면이 없습니다.</p>';
   $('drwApply').disabled = !FL.some(f => f.status === 'done');
+  convSync();
   if ($('pjDlg').open) renderPj();
+}
+/* ---------- ⚙️ 변환 및 추출 (올리기와 따로 — 사용자가 확인한 뒤 시작) ---------- */
+function convState() { const R = FL.filter(f => f.status === 'ready'), W = FL.filter(f => ['queued', 'work'].includes(f.status)), D = FL.filter(f => f.status === 'done');
+  return { R, W, D, U: Object.keys(upl).length }; }
+function convSync() {
+  const { R, W, D, U } = convState(), t = U ? `⬆️ 올리는 중 ${U}개 — 다 올린 뒤 누르세요` : W.length ? `⏳ 변환 중 ${W.length}개 — 끝나면 자동으로 추출합니다` : R.length ? `📥 변환 대기 ${R.length}개` : D.length ? (DRW ? '' : '변환된 도면에서 자료를 추출할 수 있습니다') : '';
+  for (const [b, hn] of [['convBtn', 'convHint'], ['pjExt', null]]) { const el = $(b); if (!el) continue; el.disabled = !!U || !!W.length || !(R.length || D.length); el.textContent = R.length ? `⚙️ 변환 및 추출 (${R.length})` : '⚙️ 변환 및 추출'; if (hn) $(hn).textContent = t; }
+  return t;
+}
+async function convRun() {
+  const { R, W, D, U } = convState();
+  if (U) { alert('아직 올리는 중인 도면이 있습니다. 업로드가 끝난 뒤 눌러 주세요.'); return; }
+  if (W.length) { alert(`변환 중인 도면이 ${W.length}개 있습니다. 끝나면 자동으로 추출합니다.`); return; }
+  const where = `현장 ${ME && ME.site ? ME.site.name : ''}${PROJ ? ' · 프로젝트 ' + pjName(PROJ) : ' (프로젝트 없음)'}`;
+  const nD = R.filter(f => f.ext === 'dwg').length, list = R.slice(0, 15).map(f => '· ' + f.name).join('\n') + (R.length > 15 ? `\n… 외 ${R.length - 15}개` : '');
+  const ask = R.length ? `${where}\n\n올린 도면 ${R.length}개를 변환하고 자료를 추출할까요?\n${nD ? `(DWG ${nD}개는 DXF로 변환합니다 — 파일마다 수십 초~몇 분 걸릴 수 있습니다)\n` : ''}\n${list}\n\n변환이 끝나면 평면선형·종단·지보패턴·부속·표준단면 자료를 자동으로 추출해 3D에 적용합니다.`
+    : `${where}\n\n변환이 끝난 도면 ${D.length}개에서 자료를 다시 추출할까요?\n(지금 3D에 그린 도면 기준 선형이 새 추출 결과로 바뀝니다)`;
+  if (!confirm(ask)) return;
+  try { const r = await API('/convert', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+    if (r.queued) { autoUse = true; autoWait = 0; $('convHint').textContent = `⏳ ${r.queued}개 변환을 시작했습니다 — 끝나면 자동으로 추출합니다`; if ($('pjDlg').open) $('pjMsg').textContent = $('convHint').textContent; }
+    else if (r.model) { DRW = r.model; drwAt = DRW.at; await useDrw(); const t = `✅ 자료를 추출해 3D에 적용했습니다 (${DRW.files}개 도면)`; $('convHint').textContent = t; if ($('pjDlg').open) $('pjMsg').textContent = t; }
+  } catch (e) { alert(e.message); }
+  loadFiles(); if ($('folderDlg').open) loadFolder();
 }
 async function loadFiles() {
   if (!ME || !ME.site) { FL = []; $('drwList').innerHTML = ME ? '<p class="hint" style="margin:0">현장을 고르면 그 현장의 도면 목록이 나옵니다.</p>' : ''; $('drwApply').disabled = true; return; }
@@ -1306,6 +1584,7 @@ function capTxt(j) {
 function fldStage(f) {
   if (f.status === 'done') return `✅ 완료${f.convSec ? ` · DWG→DXF ${f.convSec}초` : ''}${f.readSec ? ` · 읽기 ${f.readSec}초` : ''}${(f.kindsKo || []).length ? ` · ${f.kindsKo.map(esc).join(', ')}` : ''}`;
   if (f.status === 'error') return `⚠️ ${esc(f.error || '오류')}`;
+  if (f.status === 'ready') return '📥 올림 완료 — ⚙️ 변환 및 추출 대기';
   return `${esc(f.stage || '')}${f.status === 'work' || f.status === 'queued' ? ` ${(f.progress || 0).toFixed(0)}%` : ''}${f.detail ? ' · ' + esc(f.detail) : ''}`;
 }
 function renderFolder() {
@@ -1346,8 +1625,8 @@ $('folderDlg').addEventListener('click', e => { if (e.target === $('folderDlg'))
 $('fldUp').onclick = () => $('fldFile').click();
 $('fldFile').onchange = async e => {
   const fs = [...e.target.files]; e.target.value = '';
-  for (const f of fs) { try { await uploadOne(f); } catch (err) { alert(`${f.name}: ${err.message}`); } }
-  await Promise.all([loadFolder(), loadFiles()]);
+  let n = 0; for (const f of fs) { try { await uploadOne(f); n++; } catch (err) { alert(`${f.name}: ${err.message}`); } }
+  await Promise.all([loadFolder(), loadFiles()]); upDone(n);
 };
 $('fldList').addEventListener('change', e => { if (e.target.matches('input[data-fid]')) $('fldDelSel').disabled = !$('fldList').querySelector('input[data-fid]:checked'); });
 $('fldList').addEventListener('click', async e => {
@@ -1392,15 +1671,18 @@ async function uploadOne(file) {
     if (!upl[m.id]) return;   // 올리는 중 삭제
   }
   await API(`/files/${m.id}/done`, { method: 'POST' });
-  delete upl[m.id]; autoUse = true;
+  delete upl[m.id];   // 올리기만 함 — 변환·추출은 ⚙️ 변환 및 추출을 눌러야 시작
 }
+function upDone(n) { if (!n) return; const t = `✅ ${n}개를 올렸습니다 — ⚙️ 변환 및 추출을 누르면 변환·자료 추출을 시작합니다`; $('convHint').textContent = t; if ($('pjDlg').open) $('pjMsg').textContent = t; }
 $('drwFile').onchange = async e => {
-  const fs = [...e.target.files]; e.target.value = '';
-  for (const f of fs) { try { await uploadOne(f); } catch (err) { alert(`${f.name}: ${err.message}`); Object.values(upl).filter(u => u.name === f.name).forEach(u => delete upl[u.id]); } loadFiles(); }
+  const fs = [...e.target.files]; e.target.value = ''; let n = 0;
+  for (const f of fs) { try { await uploadOne(f); n++; } catch (err) { alert(`${f.name}: ${err.message}`); Object.values(upl).filter(u => u.name === f.name).forEach(u => delete upl[u.id]); } await loadFiles(); }
+  upDone(n);
 };
+$('convBtn').onclick = convRun;
 $('drwList').addEventListener('click', async e => {
   const pk = e.target.closest('[data-pick]'); if (pk) return openPick(pk.dataset.pick);
-  const rt = e.target.closest('[data-retry]'); if (rt) { try { await API(`/files/${rt.dataset.retry}/retry`, { method: 'POST' }); } catch (err) { alert(err.message); } return loadFiles(); }
+  const rt = e.target.closest('[data-retry]'); if (rt) { const f = FL.find(x => x.id === rt.dataset.retry); if (!confirm(`'${f ? f.name : '이 도면'}'을(를) 다시 변환하고, 끝나면 자료를 다시 추출할까요?`)) return; autoUse = true; autoWait = 0; try { await API(`/files/${rt.dataset.retry}/retry`, { method: 'POST' }); } catch (err) { alert(err.message); } return loadFiles(); }
   const vv = e.target.closest('[data-view]'); if (vv) {
     const id = vv.dataset.view;
     drwInit = false; drwAt = null; DRW = null;
@@ -1477,8 +1759,12 @@ function showReport(j) {
 }
 $('apply').addEventListener('click', () => { if (isDrwSet($('dataSet').value)) { $('dataSet').value = 'mine'; localStorage.setItem(KEY + '.set', 'mine'); } }, true);
 $('drwApply').onclick = async () => {
-  const b = $('drwApply'), t = b.textContent; b.disabled = true; b.textContent = '⏳ 추출 중…';
-  try { DRW = await API('/extract', { method: 'POST' }); drwAt = DRW.at; await useDrw(); }
+  const nR = FL.filter(f => f.status === 'ready').length, nD = FL.filter(f => f.status === 'done').length;
+  if (!DRW) { if (nR && !nD) { alert(`도면 ${nR}개가 변환 대기 중입니다. 먼저 ⚙️ 변환 및 추출을 눌러 주세요.`); return; }   // 추출 결과가 있으면 그것으로 그리기만 함
+    if (!confirm(`아직 추출 결과가 없습니다. 변환이 끝난 도면 ${nD}개에서 자료를 추출해 그릴까요?`)) return; }
+  else if (nR && !confirm(`변환 대기 도면 ${nR}개는 아직 반영되지 않았습니다 (⚙️ 변환 및 추출을 눌러야 반영). 지금 추출 결과로 그릴까요?`)) return;
+  const b = $('drwApply'), t = b.textContent; b.disabled = true; b.textContent = '⏳ 그리는 중…';
+  try { if (!DRW) { DRW = await API('/extract', { method: 'POST' }); drwAt = DRW.at; } await useDrw(); }
   catch (e) { $('msg').innerHTML = `<div class="e">⚠️ ${esc(e.message)}</div>`; }
   b.textContent = t; b.disabled = !FL.some(f => f.status === 'done');
 };
@@ -1505,18 +1791,19 @@ function renderPj() {
   const on = !!PROJ; $('pjAdd').classList.toggle('dis', !on); $('pjFile').disabled = !on; $('pjDel').hidden = !on;
   $('pjSave').textContent = on ? '✔ 등록됨' : '💾 등록'; $('pjSave').disabled = on; $('pjName').disabled = on;
   $('pjPick').value = PROJ; if (on) $('pjName').value = pjName(PROJ);
-  $('pjSite').textContent = ME && ME.site ? `현장 ${ME.site.name || '#' + ME.site.id}` : '';
+  $('pjSite').textContent = ME && ME.site ? `현장 ${ME.site.name || '#' + ME.site.id} — 이 현장의 프로젝트만 보입니다` : '';
+  $('pjTbl').innerHTML = PJS.length ? '<table class="sel"><tr><th>No</th><th>프로젝트 명</th><th>도면</th><th>추출</th><th>등록</th><th></th></tr>' + PJS.map((x, i) => `<tr class="${x.id === PROJ ? 'on' : ''}" data-pjopen="${esc(x.id)}" style="cursor:pointer"><td>${i + 1}</td><td class="l"><b>🗂️ ${esc(x.name)}</b>${x.id === PROJ ? ' <span class="kb">지금 프로젝트</span>' : ''}</td><td>${x.id === PROJ ? FL.length : (x.files ?? 0)}개</td><td>${x.modelAt ? new Date(x.modelAt * 1000).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' }) : '-'}</td><td class="l">${esc(x.uname || '')} · ${new Date(x.created * 1000).toLocaleDateString('ko-KR')}</td><td>${x.id === PROJ ? '' : `<button class="btn" data-pjopen="${esc(x.id)}">열기</button>`}</td></tr>`).join('') + '</table>'
+    : '<p class="hint" style="margin:0">이 현장에 등록된 프로젝트가 없습니다. 프로젝트 명을 입력하고 💾 등록을 누르세요. 한 현장에 프로젝트를 여러 개 만들 수 있습니다.</p>';
   if (!on) { $('pjList').innerHTML = '<p class="hint" style="margin:0">프로젝트 명을 입력하고 💾 등록을 누르면 도면파일을 불러올 수 있습니다. 등록된 프로젝트는 오른쪽 목록에서 고릅니다.</p>'; $('pjExt').disabled = true; $('pjRep').disabled = true; $('pjRepHint').textContent = ''; $('pjMsg').textContent = ''; return; }
   const L = FL.concat(Object.values(upl).filter(u => !FL.some(f => f.id === u.id)));
   $('pjList').innerHTML = L.length ? '<table><tr><th>No</th><th>도면파일</th><th>크기</th><th>상태</th><th>읽은 자료</th><th></th></tr>' + L.map((f, i) => { const u = upl[f.id], up = u && !['queued', 'work', 'done', 'error'].includes(f.status);
-    const st = up ? `⬆️ 올리는 중 ${u.pct.toFixed(0)}%` : f.status === 'done' ? '✅ 완료' : f.status === 'error' ? `⚠️ ${esc(f.error || '오류')}` : `⏳ ${esc(f.stage || '')} ${(f.progress || 0).toFixed(0)}%`;
+    const st = up ? `⬆️ 올리는 중 ${u.pct.toFixed(0)}%` : f.status === 'done' ? '✅ 완료' : f.status === 'ready' ? '📥 올림 완료 — 변환 대기' : f.status === 'error' ? `⚠️ ${esc(f.error || '오류')}` : `⏳ ${esc(f.stage || '')} ${(f.progress || 0).toFixed(0)}%`;
     const k = (f.kindsKo || []).map(x => `<span class="kb">${esc(x)}</span>`).join('') || (f.status === 'done' ? '<span class="kb" style="background:#fdeceb;color:#c0392b">인식 못 함</span>' : '');
     return `<tr><td>${i + 1}</td><td class="l">${esc(f.name)}</td><td>${MB(f.size)}</td><td class="l">${st}</td><td class="l">${k}</td><td>${f.canDel !== false && !up ? `<button class="btn" data-pjdel="${esc(f.id)}" title="이 도면 지우기">🗑</button>` : ''}</td></tr>`; }).join('') + '</table>'
     : '<p class="hint" style="margin:0">📂 도면파일 불러오기로 선형개요도·평면도·종단면도·지보패턴개요도·표준단면도·부속 도면(DWG·DXF) 또는 제원 문서(엑셀·PDF·한글)를 올리세요.</p>';
-  const busy = L.some(f => ['upload', 'queued', 'work'].includes(f.status)) || Object.keys(upl).length > 0;
-  $('pjExt').disabled = busy || !FL.some(f => f.status === 'done');
-  if (busy) $('pjMsg').textContent = '⏳ 도면 처리 중 — 끝나면 자동으로 추출합니다';
-  else if (/^⏳/.test($('pjMsg').textContent)) $('pjMsg').textContent = '';
+  const t = convSync();
+  if (/^[⏳⬆️📥]/.test(t)) $('pjMsg').textContent = t;
+  else if (/^[⏳⬆️📥]/.test($('pjMsg').textContent)) $('pjMsg').textContent = '';
   $('pjRep').disabled = !DRW; $('pjRepHint').textContent = DRW ? `${new Date(DRW.at * 1000).toLocaleString('ko-KR')} 추출 · ${DRW.files}개 도면` : '아직 추출 결과가 없습니다';
 }
 $('pjBtn').onclick = async () => { if (!ME || !ME.site) { alert('현장을 먼저 고르세요.'); return; } await loadProjects(); if (!PROJ) $('pjName').value = ''; renderPj(); $('pjDlg').showModal(); if (!PROJ) $('pjName').focus(); };
@@ -1527,13 +1814,13 @@ $('pjSave').onclick = async () => { const name = $('pjName').value.trim(); if (!
 $('pjName').addEventListener('keydown', e => { if (e.key === 'Enter' && !$('pjSave').disabled) $('pjSave').click(); });
 $('pjDel').onclick = async () => { if (!PROJ || !confirm(`프로젝트 '${pjName(PROJ)}'와 올린 도면·추출 결과를 모두 지울까요?`)) return;
   const id = PROJ; try { await API('/projects/' + id, { method: 'DELETE' }); await loadProjects(); await setProj(''); $('pjName').value = ''; $('pjMsg').textContent = ''; } catch (e) { alert(e.message); await loadProjects(); } renderPj(); };
-$('pjFile').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (!PROJ) return;
-  for (const f of fs) { try { await uploadOne(f); } catch (err) { alert(`${f.name}: ${err.message}`); Object.values(upl).filter(u => u.name === f.name).forEach(u => delete upl[u.id]); } loadFiles(); } };
+$('pjFile').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (!PROJ) return; let n = 0;
+  for (const f of fs) { try { await uploadOne(f); n++; } catch (err) { alert(`${f.name}: ${err.message}`); Object.values(upl).filter(u => u.name === f.name).forEach(u => delete upl[u.id]); } await loadFiles(); }
+  upDone(n); renderPj(); };
 $('pjList').addEventListener('click', async e => { const b = e.target.closest('[data-pjdel]'); if (!b) return; const f = FL.find(x => x.id === b.dataset.pjdel); if (!confirm(`${f ? f.name : '이 도면'}을(를) 지울까요?`)) return;
   try { await API('/files/' + b.dataset.pjdel, { method: 'DELETE' }); } catch (err) { alert(err.message); } loadFiles(); });
-$('pjExt').onclick = async () => { const b = $('pjExt'), t = b.textContent; b.disabled = true; b.textContent = '⏳ 추출 중…';
-  try { DRW = await API('/extract', { method: 'POST' }); drwAt = DRW.at; await useDrw(); $('pjMsg').textContent = `✅ 자료를 추출해 3D에 적용했습니다 (${DRW.files}개 도면)`; } catch (e) { $('pjMsg').textContent = '⚠️ ' + e.message; }
-  b.textContent = t; renderPj(); };
+$('pjExt').onclick = async () => { await convRun(); renderPj(); };
+$('pjTbl').addEventListener('click', async e => { const r = e.target.closest('[data-pjopen]'); if (!r || r.dataset.pjopen === PROJ) return; await setProj(r.dataset.pjopen); await loadProjects(); renderPj(); });
 $('pjRep').onclick = () => { if (DRW) showReport(DRW); };
 /* ---------- ✏️ 수동입력 창 ---------- */
 $('manBtn').onclick = () => { $('manDlg').showModal(); };
@@ -2165,7 +2452,8 @@ loadSet(localStorage.getItem(KEY + '.set') || 'drw').then(build);
 </dialog>
 <dialog id="pjDlg" class="dlg" style="width:min(980px,96vw)"><div class="dlgH"><b>🗂️ 프로젝트 등록</b><span class="hint" id="pjSite"></span><span style="flex:1"></span><button class="btn" id="pjX">✖ 닫기</button></div>
   <div class="pjrow"><label class="f" style="flex:1;min-width:0"><span style="min-width:0">프로젝트 명</span><input type="text" id="pjName" maxlength="100" placeholder="예: GTX-B 2공구 본선"></label><select id="pjPick" title="등록된 프로젝트 고르기"><option value="">＋ 새 프로젝트</option></select><button class="btn pri" id="pjSave">💾 등록</button><button class="btn" id="pjDel" hidden title="이 프로젝트와 도면을 모두 지움">🗑 프로젝트 삭제</button></div>
-  <div class="pjrow"><label class="btn" id="pjAdd">📂 도면파일 불러오기<input type="file" id="pjFile" accept=".dwg,.dxf,.xlsx,.xlsm,.xls,.csv,.txt,.pdf,.hwp,.hwpx" multiple hidden></label><button class="btn pri" id="pjExt" title="올린 도면에서 평면선형·종단·지보패턴·부속·표준단면 등 작성에 필요한 자료를 뽑습니다">⚙️ 자료 추출</button><span class="hint" id="pjMsg" style="margin:0"></span></div>
+  <div id="pjTbl" class="tw" style="max-height:220px;margin:0 0 8px"></div>
+  <div class="pjrow"><label class="btn" id="pjAdd">📂 도면파일 불러오기<input type="file" id="pjFile" accept=".dwg,.dxf,.xlsx,.xlsm,.xls,.csv,.txt,.pdf,.hwp,.hwpx" multiple hidden></label><button class="btn pri" id="pjExt" title="올림 완료된 도면을 변환(DWG→DXF)하고 평면선형·종단·지보패턴·부속·표준단면 자료를 추출합니다 — 시작 전에 확인을 묻습니다">⚙️ 변환 및 추출</button><span class="hint" id="pjMsg" style="margin:0"></span></div>
   <div id="pjList" class="fl tw"><p class="hint" style="margin:0">프로젝트 명을 입력하고 💾 등록을 누르면 도면파일을 불러올 수 있습니다.</p></div>
   <div class="pjrow"><button class="btn" id="pjRep" disabled>📑 추출결과 보기</button><span class="hint" id="pjRepHint" style="margin:0"></span></div>
 </dialog>

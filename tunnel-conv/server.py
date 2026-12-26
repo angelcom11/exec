@@ -128,6 +128,9 @@ def used_bytes():
 
 
 # ------------------------------------------------------------------ 처리 (한 번에 하나)
+WANT = set()   # ⚙️ 변환 및 추출을 눌러 변환이 끝나면 추출할 현장(프로젝트)
+
+
 def worker():
     while True:
         sid, i = Q.get()
@@ -137,7 +140,8 @@ def worker():
             traceback.print_exc()
             update(sid, i, status='error', stage='오류', error=str(e)[:300])
         gc.collect()
-        if not any(x[0] == sid for x in list(Q.queue)):   # 이 현장 차례가 다 끝나면 자동 추출
+        if not any(x[0] == sid for x in list(Q.queue)) and (sid in WANT or os.path.exists(os.path.join(SITES, sid, 'last.json'))):   # ⚙️ 변환 및 추출을 누른 현장(또는 이미 추출한 현장)만, 차례가 다 끝나면 추출
+            WANT.discard(sid)
             try:
                 auto_merge(sid)
             except Exception:
@@ -623,13 +627,31 @@ class H(BaseHTTPRequestHandler):
         src = os.path.join(fdir(sid, m['id']), 'src.' + m['ext'])
         if not os.path.exists(src) or os.path.getsize(src) != m['size']:
             raise Bad(400, '파일이 다 올라오지 않았습니다.')
-        m = update(sid, m['id'], status='queued', stage='차례 기다림', progress=0)
-        Q.put((sid, m['id']))
+        m = update(sid, m['id'], status='ready', stage='올림 완료 — 변환 대기', progress=100)
         return self.send(200, m)
+
+    def POST_convert(self, sid, me, m, q):   # ⚙️ 변환 및 추출: 올림 완료(ready) 도면을 차례에 넣고, 다 끝나면 worker 가 자동 추출
+        b = self.body_json()
+        ids = set(b.get('ids') or [])
+        L = all_meta(sid)
+        R = [x for x in L if x.get('status') == 'ready' and (not ids or x['id'] in ids)]
+        if R:
+            WANT.add(sid)
+            for x in R:
+                update(sid, x['id'], status='queued', stage='차례 기다림', progress=0, error='')
+                Q.put((sid, x['id']))
+            return self.send(200, {'queued': len(R), 'names': [x['name'] for x in R]})
+        if any(x.get('status') in ('queued', 'work') for x in L):
+            raise Bad(409, '변환 중인 도면이 있습니다. 끝나면 자동으로 추출합니다.')
+        out = do_merge(sid, me['uname'])   # 변환할 것이 없으면 추출만
+        if not out:
+            raise Bad(400, '변환할 도면이 없습니다. 도면을 올린 뒤 다시 눌러 주세요.')
+        return self.send(200, {'queued': 0, 'model': out})
 
     def POST_files_retry(self, sid, me, m, q):
         if m['status'] not in ('error', 'done'):
             raise Bad(409, '처리 중인 파일입니다.')
+        WANT.add(sid)   # 다시 처리도 사용자가 누른 것 → 끝나면 추출
         m = update(sid, m['id'], status='queued', stage='차례 기다림', progress=0, error='')
         Q.put((sid, m['id']))
         return self.send(200, m)
@@ -784,7 +806,9 @@ def main():
                 update(sid, m['id'], status='queued', stage='차례 기다림', progress=0); Q.put((sid, m['id']))
             elif m['status'] == 'upload' and time.time() - m['created'] > 6 * 3600:
                 shutil.rmtree(fdir(sid, m['id']), ignore_errors=True)
-    for sid in all_sites():   # 다시 켜질 때 추출 결과가 없거나 낡았으면(규칙 변경·이전 오류) 다시 합침
+    for sid in all_sites():   # 다시 켜질 때 이미 추출한 현장만 낡은 결과를 다시 합침 (추출 안 한 현장은 사용자가 ⚙️ 변환 및 추출을 눌러야 함)
+        if not os.path.exists(os.path.join(SITES, sid, 'last.json')):
+            continue
         try:
             auto_merge(sid)
         except Exception:

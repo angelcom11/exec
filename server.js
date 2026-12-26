@@ -102,6 +102,17 @@ const needSite = wrap(async (req, res, next) => {
   next();
 });
 
+// 터널관리 지도: 카카오 지도 조각은 CORS 머리글이 없어 3D(WebGL) 텍스처로 못 씀 → 이 서버가 받아서 넘김. 레이어·숫자만 받아 다른 주소로는 못 감
+const KAKAO_TILE = { map_skyview: (L, y, x) => `map_skyview/L${L}/${y}/${x}.jpg?v=160114`, map_hybrid: (L, y, x) => `map_hybrid/2106wof/L${L}/${y}/${x}.png`, map_2d: (L, y, x) => `map_2d/2106wof/L${L}/${y}/${x}.png` };
+app.get('/api/tile/kakao/:lay/:L/:y/:x', auth(), wrap(async (req, res) => {
+  const { lay, L, y, x } = req.params;
+  if (!KAKAO_TILE[lay] || !/^([1-9]|1[0-4])$/.test(L) || !/^\d{1,6}$/.test(y) || !/^\d{1,6}$/.test(x)) throw new HttpError(400, '잘못된 지도 조각입니다.');
+  const r = await fetch(`https://map${(+x + +y) % 4}.daumcdn.net/${KAKAO_TILE[lay](L, y, x)}`, { headers: { Referer: 'https://map.kakao.com/' }, signal: AbortSignal.timeout(10000) });
+  if (!r.ok) return res.status(r.status === 404 ? 404 : 502).end();
+  res.set('Content-Type', r.headers.get('content-type') || 'image/png'); res.set('Cache-Control', 'private, max-age=604800');
+  res.send(Buffer.from(await r.arrayBuffer()));
+}));
+
 // 터널관리 도면 서비스(tunnel-conv: DWG→DXF 변환·선형 추출)로 넘김 — 로그인한 사용자만, 현장마다 따로.
 // 현장·사용자는 여기서 머리글로 붙임(tunnel-conv는 포트를 밖으로 열지 않아 이 머리글은 이 서버만 붙일 수 있음). 본문은 그대로 흘려보냄(큰 파일은 조각으로 옴)
 const TUNNEL_CONV = process.env.TUNNEL_CONV_URL || 'http://tunnel-conv:8790';
@@ -119,7 +130,7 @@ app.use('/api/tunnel', auth(), needSite, (req, res) => {
     res.writeHead(r.statusCode, out); r.pipe(res);
     // 올리기·지우기·추출은 감사 기록
     const path = u.pathname, act = req.method === 'POST' && path === '/files' ? 'tunnel_upload' : req.method === 'DELETE' && path === '/files' ? 'tunnel_delete_all' : req.method === 'DELETE' && /^\/files\/[^/]+$/.test(path) ? 'tunnel_delete'
-      : req.method === 'POST' && /\/pick$/.test(path) ? 'tunnel_pick' : req.method === 'POST' && path === '/extract' ? 'tunnel_extract'
+      : req.method === 'POST' && /\/pick$/.test(path) ? 'tunnel_pick' : req.method === 'POST' && path === '/extract' ? 'tunnel_extract' : req.method === 'POST' && path === '/convert' ? 'tunnel_convert'
       : req.method === 'POST' && path === '/survey' ? 'tunnel_survey_add' : req.method === 'DELETE' && /^\/survey\/[^/]+$/.test(path) ? 'tunnel_survey_delete'
       : req.method === 'POST' && path === '/projects' ? 'tunnel_project_add' : req.method === 'DELETE' && /^\/projects\/[^/]+$/.test(path) ? 'tunnel_project_delete' : '';
     if (act && r.statusCode < 300) audit(req, act, act === 'tunnel_upload' ? `${str(req.body?.name, 200)} (${Math.round((+req.body?.size || 0) / 1048576)}MB)${h['x-project'] ? ' · 프로젝트 ' + h['x-project'] : ''}` : act === 'tunnel_project_add' ? str(req.body?.name, 100) : act === 'tunnel_survey_add' ? String(u.searchParams.get('name') || '').slice(0, 200) : path, req.siteId);

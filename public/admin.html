@@ -371,10 +371,19 @@ body>main{width:100%;max-width:none;margin:0;box-sizing:border-box;padding:18px 
   </div>
 
   <div class="card admOnly" id="hcCard">
-    <h2>🩺 서비스 상태 <span class="hint">— 앱 · DB · 도면 서비스 · 자동 백업 (1분마다 새로 고침)</span></h2>
+    <h2>🩺 서비스 상태 <span class="hint">— 앱 · DB · 자동 백업 · 터널관리 연동 (1분마다 새로 고침)</span></h2>
     <div class="hc-grid" id="hcGrid"><div class="hint">불러오는 중…</div></div>
-    <div class="acts" style="margin-top:10px;justify-content:flex-start;align-items:center;gap:8px"><button class="btn" id="hcReload" type="button">↻ 새로 고침</button><button class="btn" id="hcRestart" type="button" title="도면 변환이 멈춘 것 같을 때 — 처리 중이던 도면은 차례로 다시 처리됩니다">🔄 도면 서비스 다시 켜기</button><span class="hint" id="hcMsg"></span></div>
+    <div class="acts" style="margin-top:10px;justify-content:flex-start;align-items:center;gap:8px"><button class="btn" id="hcReload" type="button">↻ 새로 고침</button><span class="hint" id="hcMsg"></span></div>
     <details class="tg-help" id="hcErrBox" hidden><summary>최근 오류</summary><div id="hcErr" class="tbl-wrap"></div></details>
+  </div>
+
+  <div class="card admOnly" id="tlCard">
+    <h2>🔗 터널관리 연동 키 <span class="hint">— 터널관리 프로그램이 방향·누계 굴진만 읽어 가는 전용 키 (금액·작업내용·사용자는 보내지 않음)</span></h2>
+    <div class="acts" style="justify-content:flex-start;align-items:center;gap:8px"><span id="tlState" class="hint">불러오는 중…</span><span style="flex:1"></span>
+      <button class="btn pri" id="tlNew" type="button">🔑 새 키 만들기</button><button class="btn" id="tlOff" type="button">⛔ 연동 끄기</button></div>
+    <div id="tlKeyBox" hidden style="margin-top:10px"><p class="hint">아래 키를 터널관리 → 관리자 화면 → <b>🔗 굴착관리 연동</b>에 붙여 넣으세요. <b>이 키는 지금 한 번만 보입니다.</b> 새 키를 만들면 예전 키는 바로 못 씁니다.</p>
+      <div class="acts" style="justify-content:flex-start;gap:8px"><input id="tlKey" readonly style="flex:1;min-width:0;font-family:monospace"><button class="btn" id="tlCopy" type="button">📋 복사</button></div></div>
+    <p class="hint" style="margin-top:8px">굴착관리도 주소(터널관리에 넣을 값): <code id="tlUrl"></code></p>
   </div>
 
   <div class="card" id="allData">
@@ -400,7 +409,7 @@ const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('o
 const fail = e => alert(e.message);
 let sites = [], users = [], me = null, curSite = null;
 
-const ACTIONS = { tunnel_restart: '도면 서비스 다시 켜기', tunnel_dem_add: '정밀 지형 올림', tunnel_dem_delete: '정밀 지형 지움', tunnel_extra: '터널 굴착 연동·공구 경계 저장', tunnel_mapkey: '지적도 인증키', tunnel_icon: '터널관리 아이콘', telegram_settings: '텔레그램 알림 설정', login: '로그인', login_fail: '로그인 실패', login_pending: '로그인(승인 대기)', register: '직원 등록', user_approve: '직원 승인', staff: '현장 직원 저장', cycle_settings: '사이클 타임 항목 저장', cycle_sheet: '사이클 타임 저장', password_change: '비밀번호 변경', save_settings: '설정 저장', setup_done: '초기 설정 완료', save_units: '단위수량 저장',
+const ACTIONS = { tunnel_link_key: '터널관리 연동 키', tunnel_restart: '도면 서비스 다시 켜기', tunnel_dem_add: '정밀 지형 올림', tunnel_dem_delete: '정밀 지형 지움', tunnel_extra: '터널 굴착 연동·공구 경계 저장', tunnel_mapkey: '지적도 인증키', tunnel_icon: '터널관리 아이콘', telegram_settings: '텔레그램 알림 설정', login: '로그인', login_fail: '로그인 실패', login_pending: '로그인(승인 대기)', register: '직원 등록', user_approve: '직원 승인', staff: '현장 직원 저장', cycle_settings: '사이클 타임 항목 저장', cycle_sheet: '사이클 타임 저장', password_change: '비밀번호 변경', save_settings: '설정 저장', setup_done: '초기 설정 완료', save_units: '단위수량 저장',
   save_days: '작업내용 입력 저장', project_create: '공사명 추가', project_update: '공사명 수정', project_delete: '공사명 삭제', site_create: '현장 추가', site_update: '현장 수정', site_delete: '현장 삭제', user_create: '사용자 추가',
   user_update: '사용자 수정', user_reset_pw: '임시 비밀번호 발급', user_set_pw: '비밀번호 지정', user_delete: '사용자 삭제' };
 
@@ -605,30 +614,36 @@ const fmtUp = s => s >= 86400 ? `${Math.floor(s / 86400)}일 ${Math.floor(s % 86
 const fmtT = t => t ? new Date(t * 1000).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
 async function loadHealth() {
   let h; try { h = await api('GET', '/api/admin/health'); } catch (err) { $('hcGrid').innerHTML = `<div class="hc bad"><b>⚠️ 상태를 읽지 못했습니다</b><span>${esc(err.message)}</span></div>`; return; }
-  const c = h.conv || {}, b = h.backup, bAge = b ? h.now - b.t : Infinity, cOk = c.code === 200 && c.ok;
+  const L = h.link || {}, b = h.backup, bAge = b ? h.now - b.t : Infinity;
   const bar = (u, m) => { const p = m ? Math.min(100, u / m * 100) : 0; return `<i class="hc-bar"><i style="width:${p.toFixed(1)}%;background:${p >= 90 ? '#d32f2f' : p >= 70 ? '#ef6c00' : '#2e7d32'}"></i></i>${fmtB(u)} / ${fmtB(m)} (${p.toFixed(0)}%)`; };
   const box = (ok, title, rows) => `<div class="hc ${ok === true ? 'ok' : ok === false ? 'bad' : 'warn'}"><b>${ok === true ? '✅' : ok === false ? '❌' : '⚠️'} ${title}</b>${rows.map(([k, v]) => `<span><em>${k}</em>${v}</span>`).join('')}</div>`;
   $('hcGrid').innerHTML = [
     box(true, '앱 서비스', [['버전', esc(h.app.version)], ['켜진 시간', fmtUp(h.app.uptime)], ['메모리', fmtB(h.app.rss)], ['Node', esc(h.app.node)], ['최근 오류', h.app.errors.length + '건']]),
     box(h.db.ok, 'DB (MySQL)', h.db.ok ? [['응답', h.db.ms + ' ms'], ['크기', fmtB(h.db.bytes)], ['사용자 · 현장', `${h.db.users}명 · ${h.db.sites}곳`], ['작업 기록', h.db.daily + '건'], ['로그인 세션', h.db.sessions + '개']] : [['오류', esc(h.db.error || '')]]),
-    box(cOk, '도면 서비스', cOk ? [['켜진 시간', fmtUp(c.uptime)], ['처리 중', c.busy && c.busy.id ? `현장 ${esc(c.busy.sid)} · ${fmtUp(h.now - c.busy.t)}째` : '없음'], ['차례', c.queue + '개'], ['도면 저장소', bar(c.used, c.max)], ['측량 저장소', bar(c.svUsed, c.svMax)], ['최근 오류', (c.errors || []).length + '건']] : [['상태', '응답 없음'], ['오류', esc(c.error || String(c.code))]]),
+    box(L.on ? (L.lastUse && h.now - L.lastUse < 2 * 3600 ? true : null) : null, '🔗 터널관리 연동', L.on ? [['키', esc(L.hint)], ['마지막으로 읽어 감', L.lastUse ? fmtT(L.lastUse) : '아직 없음'], ['읽어 간 곳', esc(L.lastIp || '-')]] : [['상태', '꺼짐 (키 없음)']]),
     box(!b ? false : bAge < 36 * 3600 ? (b.ok ? true : false) : null, '자동 백업 (매일 03:30)', b ? [['마지막', fmtT(b.t) + (bAge >= 36 * 3600 ? ' — 하루 넘게 안 됨' : '')], ['결과', b.ok ? '정상' : '⚠️ ' + esc(b.error || '실패')], ['DB 덤프', fmtB(b.db)], ['도면 저장소', fmtB(b.files)], ['보관', `${b.keep}일 · ${b.count}벌 · ${fmtB(b.total)}`], ['위치', esc(b.dir || '')]] : [['상태', '아직 백업 기록이 없습니다']]),
   ].join('');
-  const errs = [...h.app.errors.map(e => ['앱', e]), ...(c.errors || []).map(e => ['도면 서비스', e])].sort((x, y) => y[1].t - x[1].t);
+  const errs = h.app.errors.map(e => ['앱', e]).sort((x, y) => y[1].t - x[1].t);
   $('hcErrBox').hidden = !errs.length;
   $('hcErr').innerHTML = `<table><thead><tr><th>시각</th><th>어디</th><th>내용</th></tr></thead><tbody>${errs.map(([w, e]) => `<tr><td>${fmtT(e.t)}</td><td>${w}${e.where ? ' · ' + esc(e.where) : ''}</td><td>${esc(e.msg)}</td></tr>`).join('')}</tbody></table>`;
   $('hcMsg').textContent = '확인 ' + new Date().toLocaleTimeString('ko-KR');
 }
 $('hcReload').onclick = () => loadHealth();
-$('hcRestart').onclick = async () => { if (!confirm('도면 서비스를 다시 켤까요?\n처리 중이던 도면은 다시 켜진 뒤 차례로 다시 처리됩니다 (약 10초).')) return;
-  try { $('hcMsg').textContent = '다시 켜는 중…'; await api('POST', '/api/admin/conv-restart', {}); setTimeout(loadHealth, 8000); } catch (err) { fail(err); } };
+// 🔗 터널관리 연동 키
+const tlShow = i => { $('tlState').textContent = i.on ? `✅ 켜짐 · 키 ${i.hint} · 만든 사람 ${i.by || '-'} · 마지막으로 읽어 감 ${i.lastUse ? fmtT(i.lastUse) : '아직 없음'}` : '⛔ 꺼짐 — 키를 만들면 터널관리가 방향·누계 굴진을 읽어 갈 수 있습니다'; $('tlOff').disabled = !i.on; $('tlNew').textContent = i.on ? '🔑 새 키로 바꾸기' : '🔑 새 키 만들기'; };
+async function loadTl() { $('tlUrl').textContent = location.origin; try { tlShow(await api('GET', '/api/admin/tunnel-link')); } catch (err) { $('tlState').textContent = '⚠️ ' + err.message; } }
+$('tlNew').onclick = async () => { if ($('tlOff').disabled === false && !confirm('새 키를 만들까요?\n지금 키는 바로 못 쓰게 되어, 터널관리에 새 키를 다시 넣어야 합니다.')) return;
+  try { const r = await api('POST', '/api/admin/tunnel-link', {}); $('tlKey').value = r.key; $('tlKeyBox').hidden = false; tlShow(r); toast('새 연동 키를 만들었습니다.'); } catch (err) { fail(err); } };
+$('tlOff').onclick = async () => { if (!confirm('터널관리 연동을 끌까요?\n터널관리는 마지막으로 가져온 값만 보여 줍니다.')) return;
+  try { tlShow(await api('DELETE', '/api/admin/tunnel-link')); $('tlKeyBox').hidden = true; $('tlKey').value = ''; toast('연동을 껐습니다.'); } catch (err) { fail(err); } };
+$('tlCopy').onclick = async () => { try { await navigator.clipboard.writeText($('tlKey').value); toast('복사했습니다.'); } catch (e) { $('tlKey').select(); document.execCommand('copy'); toast('복사했습니다.'); } };
 let hcTimer = null;
 
 async function loadAll() {
   const [s, u, l] = await Promise.all([api('GET', '/api/admin/sites'), api('GET', '/api/admin/users'), api('GET', '/api/admin/audit')]);
   sites = s.sites; projects = s.projects || []; curSite = s.currentSiteId; users = u.users;
   renderSites(); renderUsers(); if (!TG && !isPM()) loadTg();
-  if (!isPM() && !hcTimer) { loadHealth(); hcTimer = setInterval(() => { if (!document.hidden) loadHealth(); }, 60e3); }
+  if (!isPM() && !hcTimer) { loadHealth(); loadTl(); hcTimer = setInterval(() => { if (!document.hidden) loadHealth(); }, 60e3); }
   $('tLog').innerHTML = `<thead><tr><th>시각</th><th>현장</th><th>사용자</th><th>작업</th><th>내용</th><th>IP</th></tr></thead><tbody>${
     l.logs.map(x => `<tr><td>${esc(x.created_at)}</td><td>${esc(x.site || '')}</td><td>${esc(x.username)}</td><td>${esc(ACTIONS[x.action] || x.action)}</td><td>${esc(x.detail)}</td><td>${esc(x.ip)}</td></tr>`).join('')}</tbody>`;
 }

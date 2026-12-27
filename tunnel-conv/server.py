@@ -14,6 +14,10 @@
   GET    /model                    마지막 추출 결과
   GET    /files/<id>/layers        인식 못 한 도면: 레이어·선 후보 (중심선 직접 고르기)
   POST   /files/<id>/pick          {i, rev, xe, sta0} 고른 선을 평면 중심선으로 / DELETE 는 되돌리기
+  GET    /status                   🩺 상태판 (켜진 시간·차례·처리 중·저장소·최근 오류) — 관리자 화면용
+  POST   /restart                  도면 서비스 다시 켜기 (전체 관리자만, compose restart 로 바로 다시 뜸)
+  GET/PUT /extra                   현장·프로젝트 공유 설정 (🔗 굴착 연동 · 🚧 공구 경계)
+  GET/POST/DELETE /dem, GET /dem/bin  ⛰️ 정밀 지형(수치표고) — 앱이 줄인 격자(Float32)를 저장
 """
 import json, os, re, shutil, subprocess, threading, time, uuid, queue, gc, traceback, urllib.parse
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -36,6 +40,14 @@ os.makedirs(SITES, exist_ok=True)
 LOCK = threading.Lock()
 EXTRACT_VER = 12   # extract.py 규칙이 바뀌면 올림 → 켜질 때 다시 처리
 Q = queue.Queue()
+STARTED = time.time()
+ERRS = []   # 최근 오류 (상태판)
+BUSY = {}   # 지금 처리 중인 파일
+
+
+def err_note(where, e):
+    ERRS.append({'t': time.time(), 'where': where, 'msg': str(e)[:300]})
+    del ERRS[:-30]
 
 
 def fdir(sid, i=''):
@@ -147,11 +159,13 @@ WANT = set()   # ⚙️ 변환 및 추출을 눌러 변환이 끝나면 추출�
 def worker():
     while True:
         sid, i = Q.get()
+        BUSY.update(sid=sid, id=i, t=time.time())
         try:
             process(sid, i)
         except Exception as e:
-            traceback.print_exc()
+            traceback.print_exc(); err_note(f'처리 {sid}/{i}', e)
             update(sid, i, status='error', stage='오류', error=str(e)[:300])
+        BUSY.clear()
         gc.collect()
         if not any(x[0] == sid for x in list(Q.queue)) and (sid in WANT or os.path.exists(os.path.join(SITES, sid, 'last.json'))):   # ⚙️ 변환 및 추출을 누른 현장(또는 이미 추출한 현장)만, 차례가 다 끝나면 추출
             WANT.discard(sid)
@@ -408,6 +422,18 @@ class H(BaseHTTPRequestHandler):
         try:
             if P == ['healthz']:
                 return self.send(200, {'ok': True})
+            if P == ['status']:
+                if urllib.parse.unquote(self.headers.get('X-User-Role', '')) not in ('admin', 'pmanager', 'manager'):
+                    raise Bad(403, '관리자만 볼 수 있습니다.')
+                tot = used_bytes(); svt = sv_used_bytes()
+                return self.send(200, {'ok': True, 'uptime': round(time.time() - STARTED), 'queue': Q.qsize(), 'busy': dict(BUSY),
+                                       'used': tot, 'max': MAX_TOTAL, 'svUsed': svt, 'svMax': SV_MAX, 'sites': len(all_sites()), 'errors': ERRS[-10:], 'extractVer': EXTRACT_VER})
+            if P == ['restart'] and method == 'POST':
+                if urllib.parse.unquote(self.headers.get('X-User-Role', '')) != 'admin':
+                    raise Bad(403, '전체 관리자만 다시 켤 수 있습니다.')
+                self.send(200, {'ok': True}); self.wfile.flush()
+                print('상태판에서 다시 켜기', flush=True)
+                threading.Timer(0.5, lambda: os._exit(1)).start(); return
             sid, me = self.who()
             self._P, self._base = P, sid
             if P and P[0] != 'projects':   # 프로젝트를 고르면 그 프로젝트의 도면 폴더(현장 안에 따로)
@@ -429,7 +455,7 @@ class H(BaseHTTPRequestHandler):
         except Bad as e:
             return self.send(e.code, {'error': str(e)})
         except Exception as e:
-            traceback.print_exc()
+            traceback.print_exc(); err_note(f'{method} {u.path}', e)
             return self.send(500, {'error': '처리 중 오류: ' + str(e)[:200]})
 
     def do_GET(self): self.handle_any('GET')
@@ -831,6 +857,67 @@ class H(BaseHTTPRequestHandler):
             raise Bad(404, '이 현장은 아직 도면에서 추출한 결과가 없습니다.')
         with open(p, 'rb') as f:
             return self.send(200, raw=f.read())
+
+
+    # ---- 공유 설정 (🔗 굴착 연동 · 🚧 공구 경계) — 현장·프로젝트마다 하나
+    def GET_extra(self, sid, me, m, q):
+        p = os.path.join(SITES, sid, 'extra.json')
+        try:
+            with open(p, encoding='utf-8') as f: return self.send(200, json.load(f))
+        except FileNotFoundError: return self.send(200, {})
+
+    def PUT_extra(self, sid, me, m, q):
+        if me.get('role') not in ('admin', 'pmanager', 'manager'):
+            raise Bad(403, '관리자만 바꿀 수 있습니다.')
+        b = self.body_json()
+        if not isinstance(b, dict): raise Bad(400, '잘못된 설정입니다.')
+        p = os.path.join(SITES, sid, 'extra.json'); os.makedirs(os.path.dirname(p), exist_ok=True)
+        try:
+            with open(p, encoding='utf-8') as f: cur = json.load(f)
+        except FileNotFoundError: cur = {}
+        for k in ('dig', 'bound'):
+            if k in b: cur[k] = b[k]
+        cur['by'] = me.get('uname', ''); cur['at'] = time.time()
+        with open(p + '.tmp', 'w', encoding='utf-8') as f: json.dump(cur, f, ensure_ascii=False)
+        os.replace(p + '.tmp', p)
+        return self.send(200, cur)
+
+    # ---- ⛰️ 정밀 지형: 브라우저가 수치표고 파일(.asc·.xyz)을 읽어 줄인 격자(Float32, 북→남 줄)를 보냄
+    def GET_dem(self, sid, me, m, q):
+        p = os.path.join(SITES, sid, 'dem', 'meta.json')
+        try:
+            with open(p, encoding='utf-8') as f: return self.send(200, json.load(f))
+        except FileNotFoundError: return self.send(200, {})
+
+    def GET_dem_bin(self, sid, me, m, q):
+        p = os.path.join(SITES, sid, 'dem', 'grid.bin')
+        if not os.path.exists(p): raise Bad(404, '정밀 지형이 없습니다.')
+        with open(p, 'rb') as f: return self.send(200, raw=f.read(), ctype='application/octet-stream')
+
+    def POST_dem(self, sid, me, m, q):
+        if me.get('role') not in ('admin', 'pmanager', 'manager'):
+            raise Bad(403, '관리자만 올릴 수 있습니다.')
+        g = lambda k, d='': (q.get(k) or [d])[0]
+        try:
+            nx, ny = int(g('nx')), int(g('ny')); x0, y1, cell = float(g('x0')), float(g('y1')), float(g('cell'))
+        except ValueError:
+            raise Bad(400, '격자 정보가 잘못되었습니다.')
+        n = int(self.headers.get('Content-Length') or 0)
+        if not (2 <= nx <= 4000 and 2 <= ny <= 4000 and n == nx * ny * 4 and 0 < cell < 1000):
+            raise Bad(400, '격자 크기가 맞지 않습니다.')
+        self._read = True; buf = self.rfile.read(n)
+        d = os.path.join(SITES, sid, 'dem'); os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, 'grid.bin'), 'wb') as f: f.write(buf)
+        meta = {'nx': nx, 'ny': ny, 'x0': x0, 'y1': y1, 'cell': cell, 'axis': g('axis', 'en'), 'name': g('name')[:200], 'src': g('src')[:40],
+                'srcCell': g('srcCell'), 'zmin': g('zmin'), 'zmax': g('zmax'), 'by': me.get('uname', ''), 'at': time.time(), 'size': n}
+        with open(os.path.join(d, 'meta.json'), 'w', encoding='utf-8') as f: json.dump(meta, f, ensure_ascii=False)
+        return self.send(200, meta)
+
+    def DELETE_dem(self, sid, me, m, q):
+        if me.get('role') not in ('admin', 'pmanager', 'manager'):
+            raise Bad(403, '관리자만 지울 수 있습니다.')
+        shutil.rmtree(os.path.join(SITES, sid, 'dem'), ignore_errors=True)
+        return self.send(200, {})
 
 
 def can_del(me, m):

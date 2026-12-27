@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>터널관리 v1.0.3</title>
+<title>터널관리 v1.0.4</title>
 <link rel="icon" id="icoIco" href="/tunnel/icon/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" id="icoSvg" type="image/svg+xml" href="/tunnel/icon/favicon.svg">
 <link rel="apple-touch-icon" id="icoApple" href="/tunnel/icon/apple-touch-icon.png">
@@ -171,13 +171,14 @@ main .vbar{flex-wrap:wrap}#pbOut{margin-top:10px}#pbOut h2{display:flex;align-it
 @media (min-width:1001px) and (max-width:1400px){.wrap{grid-template-columns:340px minmax(0,1fr)}}@media (max-width:1400px){.vbar{flex-wrap:wrap}}
 #accPanel .ar .st{white-space:normal}
 </style>
+<script src="/static/calc.js?v=14"></script>
 <script type="importmap">{"imports":{"three":"/static/vendor/three/three.module.min.js","three/addons/":"/static/vendor/three/addons/"}}</script>
 </head>
 <body>
 <header>
-  <h1><button id="icoBtn" title="🎨 터널관리 아이콘 보기·바꾸기">🚇</button> 터널관리 <small id="verBtn" role="button" tabindex="0" title="누르면 📖 사용법 · 시험판 · 입력은 이 브라우저에 저장 · 도면은 현장별로 서버에 저장(로그인)">v1.0.3</small></h1>
-  <div id="verPop" hidden><b>🚇 터널관리 v1.0.3</b><a class="btn pri" href="/tunnel/help" target="_blank" rel="noopener">📖 사용법</a><a class="btn" href="/tunnel/help#quick" target="_blank" rel="noopener">⚡ 5분 만에 시작하기</a><a class="btn" href="/about" target="_blank" rel="noopener">📝 바뀐 점 · 소개</a></div>
-  <div id="hdR"><span id="hdWho"></span><button class="btn" id="authBtn" type="button" hidden>🔐 로그인</button><span class="sep"></span><button class="btn" id="themeBtn" type="button" title="다크모드 / 라이트모드 전환">🌙 다크모드</button><span class="sep"></span><a class="home" href="/">← 굴착관리도</a></div>
+  <h1><button id="icoBtn" title="🎨 터널관리 아이콘 보기·바꾸기">🚇</button> 터널관리 <small id="verBtn" role="button" tabindex="0" title="누르면 📖 사용법 · 시험판 · 입력은 이 브라우저에 저장 · 도면은 현장별로 서버에 저장(로그인)">v1.0.4</small></h1>
+  <div id="verPop" hidden><b>🚇 터널관리 v1.0.4</b><a class="btn pri" href="/tunnel/help" target="_blank" rel="noopener">📖 사용법</a><a class="btn" href="/tunnel/help#quick" target="_blank" rel="noopener">⚡ 5분 만에 시작하기</a><a class="btn" href="/about" target="_blank" rel="noopener">📝 바뀐 점 · 소개</a></div>
+  <div id="hdR"><span id="hdWho"></span><button class="btn" id="authBtn" type="button" hidden>🔐 로그인</button><span class="sep"></span><button class="btn" id="themeBtn" type="button" title="다크모드 / 라이트모드 전환">🌙 다크모드</button><span class="sep"></span><a class="home" href="/" title="굴착관리도로">←<span class="tx"> 굴착관리도</span></a></div>
 </header>
 
 <div class="wrap">
@@ -219,11 +220,14 @@ main .vbar{flex-wrap:wrap}#pbOut{margin-top:10px}#pbOut h2{display:flex;align-it
         <label class="f" title="지적도 전체 필지(닫힌 폴리선)를 지표면 위에 옅게 깝니다"><input type="checkbox" id="landFill" checked> 지적도 필지</label>
         <label class="f" title="지도 종류"><span style="font-size:12px">지도</span><select id="gmType"><option value="y">위성+이름</option><option value="s">위성</option><option value="m">일반 지도</option></select></label>
         <label class="f" id="gmYearL" hidden title="국토정보플랫폼 항공사진 촬영 연도"><span style="font-size:12px">사진 연도</span><select id="gmYear"><option value="">최신</option></select></label>
-        <label class="f" title="3D 보기에서 땅의 높낮이(산·골짜기)를 지도에 입혀 보여 줍니다 — 공개 수치표고(SRTM 30m). 평면 보기는 그대로 평평"><input type="checkbox" id="gmTerr" checked> ⛰️ 지형 높이(3D)</label>
+        <label class="f" title="3D 보기에서 땅의 높낮이(산·골짜기)를 지도에 입혀 보여 줍니다 — 공개 수치표고(SRTM 30m). 평면 보기는 그대로 평평"><input type="checkbox" id="gmTerr" checked> ⛰️ 지형 높이(3D)</label> <button type="button" class="btn" id="demBtn" style="height:24px;padding:0 8px;font-size:11.5px" title="국토지리정보원 수치표고(5m 등) 파일(.asc · .xyz · .txt · .csv)을 올려 3D 지형을 정밀하게">📥 정밀 지형</button><input type="file" id="demFile" accept=".asc,.xyz,.txt,.csv,.dat" hidden><span class="hint" id="demInfo" style="font-size:11px"></span>
         <label class="f" id="gmCadL"><input type="checkbox" id="gmCad"> 🧾 지적도(연속지적)</label> <button type="button" class="btn" id="gmKey" hidden style="height:24px;padding:0 8px;font-size:11.5px">🔑 인증키 넣기</button>
         <label class="f" title="도면 좌표계 — 우리나라 측량 좌표(TM). 지도가 어긋나면 바꿔 보세요"><span style="font-size:12px">좌표계</span><select id="gmCrs"><option value="5186">중부원점 (EPSG:5186)</option><option value="5185">서부원점 (5185)</option><option value="5187">동부원점 (5187)</option><option value="5188">동해원점 (5188)</option><option value="5181">중부원점 50만 (5181)</option></select></label>
         <label class="f" title="종단 보기 수직(측점)·수평(표고) 그리드"><input type="checkbox" id="showGrid" checked> 그리드</label>
         <label class="f" title="지보패턴 색"><input type="checkbox" id="colPat" checked> 지보패턴 색</label>
+        <label class="f" title="터널을 암반등급(RMR Ⅰ~Ⅴ) 색으로 — 암반분류표가 있으면 그 표, 없으면 지보패턴 번호(PD-1 = Ⅰ등급 …)로 어림"><input type="checkbox" id="colRock"> 🪨 암반등급 색</label>
+        <label class="f" title="공구 경계 측점을 3D·평면·종단에 세로 선과 이름표로 보여 줍니다"><input type="checkbox" id="showBound" checked> 🚧 공구 경계</label> <button type="button" class="btn" id="boundBtn" style="height:24px;padding:0 8px;font-size:11.5px">✏️ 경계</button>
+        <label class="f" title="굴착관리도의 방향별 누계 굴진을 이 터널의 굴착 완료 구간(주황)으로 매일 자동 반영"><input type="checkbox" id="digLink"> 🔗 굴착관리도 연동</label> <button type="button" class="btn" id="digBtn" style="height:24px;padding:0 8px;font-size:11.5px">⚙️ 연동</button>
         <label class="f" title="보기 창 오른쪽 위 범례"><input type="checkbox" id="showLeg" checked> 범례</label>
       </div></details><details class="pmenu" id="lyMenu"><summary class="btn" title="터널 단면 층을 켜고 끔 (표준단면 자료일 때)">🧱 단면층(표준) ▾</summary><div class="pm-list" id="lyList"></div></details><details class="pmenu" id="lnMenu"><summary class="btn" title="본선 말고 도면·입력에 있는 다른 선형(상선·하선·경사갱 등)을 켜고 끔">🛤️ 선형 ▾</summary><div class="pm-list" id="lnList"><span class="hint" style="font-size:11px;padding:2px 6px">다른 선형이 없습니다</span></div></details>
       <span class="sep"></span><button class="btn" id="qtyBtn" title="구간(공구·보기 구간·갈래)별 지보패턴 종류·구간 수·연장과 굴진 횟수·강지보·록볼트 개수, 숏크리트·라이닝·굴착량">📊 지보 수량</button><button class="btn" id="gdBtn" title="시점·종점·분할 간격으로 나눈 터널 일반도(평면·종단·종단 자료·주요 구조물·터널 표준단면)">📄 일반도</button><span class="sep"></span><select id="jump" title="바로 가기" style="max-width:118px"><option value="">전체</option></select>
@@ -410,7 +414,7 @@ const isDark = () => document.documentElement.dataset.theme === 'dark';
 function applyTheme(t) {
   if (t) { document.documentElement.dataset.theme = t; try { localStorage.setItem(KEY0 + '.theme', t); } catch (e) { } }
   const d = isDark(); THEME_BG.forEach(([s, l, k]) => s.background = new THREE.Color(d ? k : l));
-  const b = document.getElementById('themeBtn'); if (b) b.textContent = d ? '☀️ 라이트모드' : '🌙 다크모드';
+  const b = document.getElementById('themeBtn'); if (b) b.innerHTML = d ? '☀️<span class="tx"> 라이트모드</span>' : '🌙<span class="tx"> 다크모드</span>';
   try { renderer.render(scene, camera); } catch (e) { }
 }
 const KEY0 = 'tunnel.v1';
@@ -486,6 +490,95 @@ function prepBranches(defs, plan, mainAt, isStd, msg) {
   }
   return out;
 }
+/* ---------- 🪨 암반등급 색: 암반분류표(패턴 → 등급, 가장 많은 것) 또는 지보패턴 번호(PD-1 = Ⅰ … PD-5 = Ⅴ, PD-6 = Ⅴ) ---------- */
+const RG_ORD = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'], RG_COL = { 'Ⅰ': '#1565c0', 'Ⅱ': '#2e7d32', 'Ⅲ': '#f9a825', 'Ⅳ': '#ef6c00', 'Ⅴ': '#c62828' };
+let RGRADE = new Map(), COLF = null;
+function rockGrades(rows) { const c = new Map(); for (const r of rows) { if (!r.grade || !r.pattern) continue; const k = r.pattern.trim(), m = c.get(k) || {}; m[r.grade] = (m[r.grade] || 0) + 1; c.set(k, m); }
+  return new Map([...c].map(([k, m]) => [k, Object.entries(m).sort((a, b) => b[1] - a[1])[0][0]])); }
+function rockGrade(p) { p = String(p || '').trim(); if (!p) return ''; if (RGRADE.has(p)) return RGRADE.get(p);
+  const m = p.match(/^P[A-Z]{0,2}-?(\d)/i); return m ? RG_ORD[Math.min(5, Math.max(1, +m[1])) - 1] : ''; }
+const rockColor = p => RG_COL[rockGrade(p)] || '#b0bec5';
+
+/* ---------- 현장·프로젝트 공유 설정 (도면 서비스 extra.json): 🔗 굴착 연동 · 🚧 공구 경계 ---------- */
+let EXTRA = {}, extraKey = null, EXST = null, exAt = 0;
+async function extraLoad(force) { if (!ME) { EXTRA = {}; return; } const k = String(PROJ || '') + '|' + (ME.site ? ME.site.id : '');
+  if (!force && k === extraKey) return; try { EXTRA = await API('/extra'); extraKey = k; } catch (e) { EXTRA = {}; } }
+async function extraSave(part) { const r = await fetch('/api/tunnel/extra', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch', ...(PROJ ? { 'X-Project': PROJ } : {}) }, body: JSON.stringify(part) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || '저장하지 못했습니다'); EXTRA = j; return j; }
+async function exState(force) { if (!ME || !window.ExCalc) return null; if (EXST && !force && Date.now() - exAt < 5 * 60e3) return EXST;
+  try { const r = await fetch('/api/state', { headers: { 'X-Requested-With': 'fetch' } }); const j = r.ok ? await r.json() : null; EXST = j && j.state ? j.state : null; exAt = Date.now(); } catch (e) { EXST = null; } return EXST; }
+function digDirs(S) { const C = ExCalc.make(S), today = ExCalc.iso(new Date()), cfg = (EXTRA.dig || {}).dirs || {};
+  return Object.keys(S.dirs).filter(k => S.dirs[k].enabled).map(k => { const D = S.dirs[k], t = C.dirTitle(k), st = C.sta(k, today), s0u = ExCalc.num(D.staStart.u) || 0, s0l = ExCalc.num(D.staStart.l) || 0;
+    const Lu = Math.abs(st.u - s0u), Ll = Math.abs(st.l - s0l), c = cfg[k] || {}, dec = String(t).replace(/\s+/g, '') === '시점방향';
+    return { k, title: t, name: D.name || '', s0u, Lu, Ll, last: C.lastDate(k), use: c.use ?? (s0u > 100), sta: c.sta ?? (s0u > 100 ? fmtS(s0u, 2) : ''), inc: c.inc ?? !dec }; }); }
+async function digRows() { const S = await exState(); if (!S) return []; const out = [];
+  for (const x of digDirs(S)) { const s0 = parseS(x.sta); if (!x.use || !isFinite(s0) || !(x.Lu > 0)) continue;
+    out.push({ a: x.inc ? s0 : s0 - x.Lu, b: x.inc ? s0 + x.Lu : s0, name: `${x.title}${x.name && x.name !== x.title ? ' ' + x.name : ''} 상반 ${x.Lu.toFixed(1)}m${x.Ll > 0 ? ' · 하반 ' + x.Ll.toFixed(1) + 'm' : ''} (굴착관리도 ${x.last || ''})` }); }
+  return out; }
+const canMgr = () => !!(ME && ME.user && ['admin', 'pmanager', 'manager'].includes(ME.user.role));
+async function digOpen() { $('digMsg').textContent = '⏳ 굴착관리도 기록을 읽는 중…'; $('digDlg').showModal(); await extraLoad(true); const S = await exState(true);
+  if (!S) { $('digTbl').innerHTML = ''; $('digMsg').textContent = '⚠️ 이 현장의 굴착관리도 기록을 읽지 못했습니다 (현장 선택·로그인 확인).'; return; }
+  const L = digDirs(S), ro = canMgr() ? '' : 'disabled';
+  $('digTbl').innerHTML = '<tr><th>사용</th><th>방향</th><th>굴착관리도<br>시작 STA</th><th>누계 굴진<br>상반 / 하반</th><th>마지막 기록</th><th>터널 시작 STA</th><th>진행</th></tr>' + (L.length ? L.map(x => `<tr data-k="${x.k}"><td><input type="checkbox" data-f="use" ${x.use ? 'checked' : ''} ${ro}></td><td class="l">${esc(x.title)}${x.name ? '<br><small>' + esc(x.name) + '</small>' : ''}</td><td>${esc(String(x.s0u))}</td><td>${x.Lu.toFixed(1)} / ${x.Ll.toFixed(1)} m</td><td>${esc(x.last || '-')}</td><td><input data-f="sta" value="${esc(x.sta)}" placeholder="예: 24+300" style="width:110px" ${ro}></td><td><select data-f="inc" ${ro}><option value="1" ${x.inc ? 'selected' : ''}>STA 증가 ▶</option><option value="0" ${x.inc ? '' : 'selected'}>◀ STA 감소</option></select></td></tr>`).join('') : '<tr><td colspan="7" class="l">켜 둔 방향이 없습니다 (굴착관리도 ⚙️ 설정 → 방향 설정).</td></tr>');
+  $('digSave').hidden = !canMgr(); $('digMsg').textContent = canMgr() ? (EXTRA.at ? `마지막 저장: ${esc(EXTRA.by || '')} · ${new Date(EXTRA.at * 1000).toLocaleString('ko-KR')}` : '') : '보기 전용 — 현장 관리자 이상이 바꿀 수 있습니다.'; }
+$('digBtn').onclick = () => digOpen().catch(e => $('digMsg').textContent = '⚠️ ' + e.message); $('digX').onclick = () => $('digDlg').close();
+$('digSave').onclick = async () => { const dirs = {}; $('digTbl').querySelectorAll('tr[data-k]').forEach(tr => { const g = f => tr.querySelector(`[data-f=${f}]`); dirs[tr.dataset.k] = { use: g('use').checked, sta: g('sta').value.trim(), inc: g('inc').value === '1' }; });
+  try { await extraSave({ dig: { dirs } }); $('digDlg').close(); if (!$('digLink').checked) { $('digLink').checked = true; localStorage.setItem(KEY + '.digLink', '1'); } build(); } catch (e) { $('digMsg').textContent = '⚠️ ' + e.message; } };
+$('digLink').checked = localStorage.getItem(KEY + '.digLink') === '1'; $('digLink').onchange = () => { localStorage.setItem(KEY + '.digLink', $('digLink').checked ? '1' : '0'); build(); };
+$('boundBtn').onclick = async () => { await extraLoad(true); $('boundTxt').value = EXTRA.bound || ''; $('boundTxt').readOnly = !canMgr(); $('boundSave').hidden = !canMgr(); $('boundMsg').textContent = canMgr() ? '' : '보기 전용 — 현장 관리자 이상이 바꿀 수 있습니다.'; $('boundDlg').showModal(); };
+$('boundX').onclick = () => $('boundDlg').close();
+$('boundSave').onclick = async () => { const bad = boundRows($('boundTxt').value).filter(r => !isFinite(parseS(r[0]))); if (bad.length) { $('boundMsg').textContent = `⚠️ 측점을 읽지 못한 줄: ${bad.map(r => r.join(', ')).join(' / ')}`; return; }
+  try { await extraSave({ bound: $('boundTxt').value }); $('boundDlg').close(); $('showBound').checked = true; build(); } catch (e) { $('boundMsg').textContent = '⚠️ ' + e.message; } };
+$('showBound').onchange = applyShow;
+$('colRock').checked = localStorage.getItem(KEY + '.colRock') === '1'; if ($('colRock').checked) $('colPat').checked = false;
+$('colRock').addEventListener('change', () => { if ($('colRock').checked) $('colPat').checked = false; localStorage.setItem(KEY + '.colRock', $('colRock').checked ? '1' : '0'); build(); });
+$('colPat').addEventListener('change', () => { if ($('colPat').checked && $('colRock').checked) { $('colRock').checked = false; localStorage.setItem(KEY + '.colRock', '0'); } });
+const toastMsg = t => { const m = $('msg'); if (m) m.insertAdjacentHTML('afterbegin', `<div class="e">${t}</div>`); };
+
+/* ---------- ⛰️ 정밀 지형(수치표고 파일) — 브라우저에서 읽어 선형 둘레만 줄인 격자(Float32)를 도면 서비스에 저장 ---------- */
+let DEMG = null, demKey = null;
+async function demLoad(force) { const k = String(PROJ || '') + '|' + (ME && ME.site ? ME.site.id : ''); if (!ME) { DEMG = null; demUi(); return; } if (!force && k === demKey) return; demKey = k; DEMG = null;
+  try { const m = await API('/dem'); if (m && m.nx) { const r = await fetch('/api/tunnel/dem/bin', { headers: { 'X-Requested-With': 'fetch', ...(PROJ ? { 'X-Project': PROJ } : {}) } }); if (r.ok) DEMG = { ...m, z: new Float32Array(await r.arrayBuffer()) }; } } catch (e) { }
+  demUi(); }
+function demUi() { $('demInfo').textContent = DEMG ? `정밀 지형: ${DEMG.name || ''} · ${(+DEMG.cell).toFixed(1)}m 격자${DEMG.srcCell ? ' (원본 ' + DEMG.srcCell + 'm)' : ''}` : '';
+  $('demBtn').textContent = DEMG ? '🗑 정밀 지형' : '📥 정밀 지형'; $('demBtn').hidden = !canMgr() && !DEMG; }
+function demAt(N, E) { const G = DEMG; if (!G) return NaN; const a = G.axis === 'ne' ? N : E, b = G.axis === 'ne' ? E : N, fx = (a - G.x0) / G.cell - .5, fy = (G.y1 - b) / G.cell - .5;
+  const x0 = Math.floor(fx), y0 = Math.floor(fy); if (x0 < 0 || y0 < 0 || x0 + 1 >= G.nx || y0 + 1 >= G.ny) return NaN; const u = fx - x0, v = fy - y0, z = G.z, i = y0 * G.nx + x0;
+  const p = z[i], q = z[i + 1], r = z[i + G.nx], s = z[i + G.nx + 1]; if (![p, q, r, s].every(Number.isFinite)) { const w = [p, q, r, s].filter(Number.isFinite); return w.length ? w[0] : NaN; }
+  return (p * (1 - u) + q * u) * (1 - v) + (r * (1 - u) + s * u) * v; }
+async function demParse(file) {   // .asc (ESRI ASCII 격자) 또는 x y z 줄 — 선형 둘레 ±2km 만 남겨 3,000칸 이하로 줄임
+  if (!M) throw new Error('먼저 선형을 그리세요 (도면 위치와 맞춰 잘라 냅니다).');
+  const L = M.plan, B = [1e18, -1e18, 1e18, -1e18], PAD = 2000; for (let s = L.s0; s <= L.s1; s += Math.max(5, (L.s1 - L.s0) / 2000)) { const q = A.planAt(L, s); B[0] = Math.min(B[0], q.N); B[1] = Math.max(B[1], q.N); B[2] = Math.min(B[2], q.E); B[3] = Math.max(B[3], q.E); }
+  const inEN = (x, y) => x >= B[2] - PAD && x <= B[3] + PAD && y >= B[0] - PAD && y <= B[1] + PAD, inNE = (x, y) => inEN(y, x);
+  const txt = await file.text(); let hd = {}, pos = 0; const lines = txt.split(/\r?\n/), pts = { en: [], ne: [] }; let cnt = 0, zmin = 1e9, zmax = -1e9;
+  for (; pos < Math.min(8, lines.length); pos++) { const m = lines[pos].trim().match(/^([a-z_]+)\s+([-\d.eE+]+)$/i); if (!m) break; hd[m[1].toLowerCase()] = +m[2]; }
+  if (hd.ncols && hd.nrows && hd.cellsize) {   // ESRI ASCII
+    const nc = hd.ncols, nr = hd.nrows, c = hd.cellsize, xl = (hd.xllcorner ?? (hd.xllcenter - c / 2)), yl = (hd.yllcorner ?? (hd.yllcenter - c / 2)), nd = hd.nodata_value ?? -9999;
+    let r = 0; for (; pos < lines.length && r < nr; pos++) { const t = lines[pos].trim(); if (!t) continue; const v = t.split(/\s+/); const y = yl + (nr - r - .5) * c;
+      for (let k = 0; k < nc && k < v.length; k++) { const z = +v[k]; if (z === nd || !isFinite(z)) continue; const x = xl + (k + .5) * c; cnt++; if (inEN(x, y)) pts.en.push(x, y, z); if (inNE(x, y)) pts.ne.push(x, y, z); } r++; }
+    hd.src = 'asc'; hd.cell0 = c;
+  } else {   // x y z (공백·쉼표·탭)
+    for (const t of lines) { const v = t.trim().split(/[\s,;]+/); if (v.length < 3) continue; const x = +v[0], y = +v[1], z = +v[2]; if (!isFinite(x) || !isFinite(y) || !isFinite(z)) continue; cnt++; if (inEN(x, y)) pts.en.push(x, y, z); if (inNE(x, y)) pts.ne.push(x, y, z); }
+    hd.src = 'xyz'; }
+  const axis = pts.en.length >= pts.ne.length ? 'en' : 'ne', P = pts[axis];
+  if (P.length < 30) throw new Error(`이 파일(${cnt.toLocaleString()}점)은 도면 선형 둘레와 겹치지 않습니다 — 좌표계(도면과 같은 TM 좌표)를 확인하세요.`);
+  let ax = 1e18, bx = -1e18, ay = 1e18, by = -1e18; for (let i = 0; i < P.length; i += 3) { ax = Math.min(ax, P[i]); bx = Math.max(bx, P[i]); ay = Math.min(ay, P[i + 1]); by = Math.max(by, P[i + 1]); zmin = Math.min(zmin, P[i + 2]); zmax = Math.max(zmax, P[i + 2]); }
+  let c0 = hd.cell0; if (!c0) { const xs = []; for (let i = 0; i < Math.min(P.length, 30000); i += 3) xs.push(P[i]); xs.sort((a, b) => a - b); const dd = new Map(); for (let i = 1; i < xs.length; i++) { const d = +(xs[i] - xs[i - 1]).toFixed(3); if (d > .01) dd.set(d, (dd.get(d) || 0) + 1); } c0 = [...dd].sort((a, b) => b[1] - a[1])[0]?.[0] || 5; }
+  const cell = Math.max(c0, Math.ceil(Math.max((bx - ax) / 3000, (by - ay) / 3000, Math.sqrt((bx - ax) * (by - ay) / 6e6)) * 10) / 10), nx = Math.max(2, Math.ceil((bx - ax) / cell) + 1), ny = Math.max(2, Math.ceil((by - ay) / cell) + 1);
+  const sum = new Float64Array(nx * ny), n = new Uint32Array(nx * ny), x0 = ax - cell / 2, y1 = by + cell / 2;
+  for (let i = 0; i < P.length; i += 3) { const gx = Math.min(nx - 1, Math.floor((P[i] - x0) / cell)), gy = Math.min(ny - 1, Math.floor((y1 - P[i + 1]) / cell)), j = gy * nx + gx; sum[j] += P[i + 2]; n[j]++; }
+  const z = new Float32Array(nx * ny); for (let j = 0; j < z.length; j++) z[j] = n[j] ? sum[j] / n[j] : NaN;
+  return { nx, ny, x0, y1, cell, axis, z, src: hd.src, srcCell: c0, zmin, zmax, n: P.length / 3 }; }
+$('demBtn').onclick = async () => { if (DEMG) { if (!confirm(`정밀 지형 '${DEMG.name}'을(를) 지울까요? (3D 지형은 공개 수치표고로 돌아갑니다)`)) return;
+    try { const r = await fetch('/api/tunnel/dem', { method: 'DELETE', headers: { 'X-Requested-With': 'fetch', ...(PROJ ? { 'X-Project': PROJ } : {}) } }); if (!r.ok) throw new Error((await r.json()).error); await demLoad(true); terrReset(); } catch (e) { alert('⚠️ ' + e.message); } return; }
+  $('demFile').value = ''; $('demFile').click(); };
+$('demFile').onchange = async () => { const f = $('demFile').files[0]; if (!f) return; $('demInfo').textContent = `⏳ ${f.name} 읽는 중… (${(f.size / 1048576).toFixed(0)}MB)`;
+  try { const g = await demParse(f), q = new URLSearchParams({ nx: g.nx, ny: g.ny, x0: g.x0, y1: g.y1, cell: g.cell, axis: g.axis, name: f.name, src: g.src, srcCell: g.srcCell, zmin: g.zmin.toFixed(1), zmax: g.zmax.toFixed(1) });
+    $('demInfo').textContent = `⏳ 저장 중… (${g.nx}×${g.ny}칸)`;
+    const r = await fetch('/api/tunnel/dem?' + q, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Requested-With': 'fetch', ...(PROJ ? { 'X-Project': PROJ } : {}) }, body: g.z.buffer });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || '저장하지 못했습니다'); await demLoad(true); $('gmTerr').checked = true; localStorage.setItem(KEY + '.terr', '1'); terrReset();
+  } catch (e) { $('demInfo').textContent = '⚠️ ' + e.message; } };
+function terrReset() { for (const g of terrGeos()) { delete g.userData.hz; } terrUpdate(); }
 function drawBranches(BR, r0, r1, LY, usePat, isStd) {
   M.brPts = [];
   for (const b of BR) {
@@ -493,7 +586,7 @@ function drawBranches(BR, r0, r1, LY, usePat, isStd) {
     const F = b.fine, vc = F[0].sec ? F[0].sec.sl : 3, dec = 2, dm = f => q => f(q).filter((_, i) => i % dec === 0);
     if (!isStd) continue;
     const inner = LY.sc || LY.ln;
-    if (LY.ex || !inner) { const g = tubeGeo(F, dm(q => q.sec.ex), b.a, b.z, 0, usePat ? q => patColor(q.pat) : null, vc);
+    if (LY.ex || !inner) { const g = tubeGeo(F, dm(q => q.sec.ex), b.a, b.z, 0, usePat ? COLF : null, vc);
       if (g) { const m = new THREE.Mesh(g, usePat ? new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: inner ? .42 : .82, side: THREE.DoubleSide, roughness: .7, depthWrite: !inner }) : new THREE.MeshStandardMaterial({ color: 0x9fb7d6, transparent: true, opacity: .45, side: THREE.DoubleSide, depthWrite: false }));
         m.userData.layer = 'ex'; m.renderOrder = 3; world.add(m); } }
     const lay2 = (f, color, op, ro) => { const g = tubeGeo(F, dm(f), b.a, b.z, 0, null, vc); if (g) { const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, transparent: op < 1, opacity: op, side: THREE.DoubleSide, roughness: .8, depthWrite: op >= 1 })); m.renderOrder = ro; world.add(m); } };
@@ -557,15 +650,22 @@ function lnMenu(BR, XL) {
   const it = [...BR.map(b => ({ k: 'br:' + b.name, on: lnOn(b), c: '#9fb7d6', t: `${b.name} · ${f3(b.len, 1)}m${b.J ? ` · 본선 ${fmtS(b.J.s, 1)} 접속` : ''}` })),
     ...XL.map(l => ({ k: l.key, on: lnOn(l), c: l.color, t: `${l.name} · ${f3(l.len, 0)}m · ${fmtS(l.s0, 0)}~${fmtS(l.s1, 0)}${l.same ? ' · 본선과 같은 자리' : l.cont ? ' · 본선 끝에서 이어짐' : ''}` }))];
   $('lnList').innerHTML = '<label><input type="checkbox" checked disabled><i style="background:#d32f2f"></i>본선</label>' + (it.length ? it.map(x => `<label title="${esc(x.t)}"><input type="checkbox" data-k="${esc(x.k)}" ${x.on ? 'checked' : ''}><i style="background:${x.c}"></i>${esc(x.t)}</label>`).join('') : '<span class="hint" style="font-size:11px;padding:2px 6px">다른 선형이 없습니다 — 도면의 상선·하선 같은 선이나 ⑤ 선형 추가</span>');
+  $('lnList').insertAdjacentHTML('beforeend', `<div style="border-top:1px solid var(--line2,#dde3ea);margin-top:4px;padding:6px 4px 2px;display:flex;flex-wrap:wrap;gap:4px;align-items:center" title="종단이 없는 상선·하선(단선병렬)을 본선 종단 높이에 터널로 그림 — 단선 터널 단면 폭·높이(m)를 넣어야 그립니다"><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="lnTube" ${localStorage.getItem(KEY + '.lnTube') === '1' ? 'checked' : ''}> 🚇 상·하선 터널로</label><span style="font-size:11px">폭</span><input id="lnW" type="number" step="0.01" min="0" style="width:58px" placeholder="m" value="${esc(localStorage.getItem(KEY + '.lnW') || '')}"><span style="font-size:11px">높이</span><input id="lnH" type="number" step="0.01" min="0" style="width:58px" placeholder="m" value="${esc(localStorage.getItem(KEY + '.lnH') || '')}"></div>`);
   $('lnMenu').querySelector('summary').textContent = `🛤️ 선형 ${1 + it.filter(x => x.on).length}/${1 + it.length} ▾`;
 }
-$('lnList').addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; const st = lnState(); st[k] = e.target.checked; localStorage.setItem(KEY + '.lnShow', JSON.stringify(st)); build(); });
+$('lnList').addEventListener('change', e => { if (['lnTube', 'lnW', 'lnH'].includes(e.target.id)) { localStorage.setItem(KEY + '.lnTube', $('lnTube').checked ? '1' : '0'); localStorage.setItem(KEY + '.lnW', $('lnW').value); localStorage.setItem(KEY + '.lnH', $('lnH').value);
+    if ($('lnTube').checked && !(+$('lnW').value > 0 && +$('lnH').value > 0)) toastMsg('🚇 단선 터널 폭·높이(m)를 넣으면 상·하선을 터널로 그립니다'); build(); return; }
+  const k = e.target.dataset.k; if (!k) return; const st = lnState(); st[k] = e.target.checked; localStorage.setItem(KEY + '.lnShow', JSON.stringify(st)); build(); });
 document.addEventListener('click', e => { const d = $('lnMenu'); if (d.open && !d.contains(e.target)) d.open = false; });
-function drawLines(XL, vf, vt, dev, p00, plan) {
-  M.lnPts = [];
+function drawLines(XL, vf, vt, dev, p00, plan, vc = 0) {
+  M.lnPts = []; const tw = +$('lnW').value, th = +$('lnH').value, tube = $('lnTube').checked && tw > 0 && th > 0 && !dev, tsh = tube ? A.sectionShape('horse', tw, th) : null;
   for (const l of XL) {
     const P = l.pts.filter(q => (!isFinite(vf) || q.s >= vf - 1) && (!isFinite(vt) || q.s <= vt + 1));
     if (P.length < 2) continue;
+    if (tube) {   // 🚇 상·하선 터널: 그 선 위에 단선 단면(마제형 폭×높이)을 씌움 — 바닥 = 본선 계획고 − 레일면 (같은 측점)
+      const S = P.map((q, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)]; return { s: q.s, N: q.N, E: q.E, az: Math.atan2(b.E - a.E, b.N - a.N), B: q.Z - vc }; });
+      const g = tubeGeo(S, () => tsh, S[0].s, S[S.length - 1].s, 0, null, th / 2);
+      if (g) { const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: l.color, transparent: true, opacity: .38, side: THREE.DoubleSide, depthWrite: false, roughness: .7 })); m.renderOrder = 3; m.userData.layer = 'ln'; world.add(m); } }
     const V = P.map(q => dev ? P3(p00.N, p00.E + (q.s - plan.s0), q.Z) : P3(q.N, q.E, q.Z));
     const g = new THREE.Line(new THREE.BufferGeometry().setFromPoints(V), new THREE.LineBasicMaterial({ color: l.color })); g.renderOrder = 5; world.add(g);
     const tag = (q, v, t) => { const o = label(t, 'ln', v.clone().add(new THREE.Vector3(0, 3, 0))); o.element.style.background = l.color; world.add(o); };
@@ -573,6 +673,15 @@ function drawLines(XL, vf, vt, dev, p00, plan) {
     tag(P[P.length - 1], V[V.length - 1], `${l.name} ${fmtS(P[P.length - 1].s, 1)}`);
     V.forEach((v, i) => { if (i % Math.max(1, Math.floor(V.length / 60)) === 0 || i === V.length - 1) M.lnPts.push(v); });
   }
+}
+const boundRows = t => String(t || '').split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')).map(l => { const m = l.match(/^([^,\t]+)[,\t]\s*(.*)$/); return m ? [m[1].trim(), m[2].trim()] : [l, '']; });   // 'STA, 이름' (이름에 쉼표·| 가능)
+function drawBounds(r0, r1, at, HH, dev) {   // 🚧 공구 경계: 바닥 아래 ~ 지표면 위 세로 선 + 이름표
+  M.bounds = [];
+  for (const r of boundRows(EXTRA.bound)) { const s = parseS(r[0]); if (!isFinite(s)) continue; M.bounds.push({ s, name: (r[1] || '공구 경계').trim() });
+    if (s < r0 || s > r1) continue; const q = at(s), z0 = q.B - 3, z1 = (isFinite(q.GL) ? q.GL : q.B + HH + 20) + 18;
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([P3(q.N, q.E, z0), P3(q.N, q.E, z1)]), new THREE.LineDashedMaterial({ color: 0xc2185b, dashSize: 2, gapSize: 1.2, depthTest: false }));
+    ln.computeLineDistances(); ln.renderOrder = 22; ln.userData.bound = true; world.add(ln);
+    const o = label(`🚧 ${r[1] ? r[1].trim() : '공구 경계'} · ${fmtS(s, 1)}`, 'acc', P3(q.N, q.E, z1 + 2)); o.element.style.background = '#c2185b'; o.element.style.color = '#fff'; o.element.style.borderColor = '#c2185b'; o.userData.lbl = 'bound'; o.userData.keepClip = true; world.add(o); }
 }
 function drawGrid(fine, r0, r1, RL, px) {   // 종단 보기 그리드: 수직(측점) · 수평(표고)
   const nice = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000];
@@ -595,6 +704,8 @@ async function build() {
   $('inNote').hidden = !fromDrw;
   if ($('dataSet').value === 'mine') { localStorage.setItem(KEY, JSON.stringify(d)); saved = d; }
   if (d.lines || true) d = { ...d, lines: (d.lines || []).concat(xlGet()) };   // ⑤ 선형 추가 카드는 어느 자료에도 더해 그림
+  await extraLoad(); const digAuto = $('digLink').checked ? await digRows() : [];
+  if (digAuto.length) d = { ...d, dig: (d.dig || '') + '\n' + digAuto.map(r => `${r.a.toFixed(3)}, ${r.b.toFixed(3)}, ${r.name}`).join('\n') };
   EQ = makeEq(d.eq);
   if (EQ) d = { ...d, prof: cvtSta(d.prof, [0]), pat: cvtSta(d.pat, [0, 1]), stype: cvtSta(d.stype, [0, 1]), acc: cvtSta(d.acc, [1]), dig: cvtSta(d.dig, [0, 1]), zone: cvtSta(d.zone, [1, 2]), plan: d.mode === 'pts' ? cvtSta(d.plan, [0]) : d.plan };
   const sta0 = A.parseSta(d.sta0);
@@ -609,7 +720,11 @@ async function build() {
   if (prof.V[0].s > plan.s0 + 1e-6 || prof.V[prof.V.length - 1].s < plan.s1 - 1e-6) msg.push(`<div class="e">⚠️ 종단 표(${fmtS(prof.V[0].s, 0)}~${fmtS(prof.V[prof.V.length - 1].s, 0)})가 평면 선형(${fmtS(plan.s0, 0)}~${fmtS(plan.s1, 0)})을 다 덮지 못해 끝 경사로 늘려 계산했습니다.</div>`);
   let isStd = d.sec.kind === 'std';
   if (isStd && !(await loadStd(d.std))) { isStd = false; msg.push(`<div class="e">⚠️ 표준단면도가 없어 단순 마제형(폭 ${d.sec.W > 0 ? d.sec.W : 10}m × 높이 ${d.sec.H > 0 ? d.sec.H : 8}m)으로 그렸습니다 — 표준단면도·표준지보패턴도를 올리면 지보패턴별 단면으로 그립니다.</div>`); }
-  const W = isStd ? 11.34 : d.sec.W > 0 ? d.sec.W : 10, H = isStd ? 7.97 : d.sec.H > 0 ? d.sec.H : 8, base = d.sec.base || 0;
+  const nzs = v => v === '' || v == null || !isFinite(+v) ? NaN : +v, sh0 = isStd ? Object.values(STD.sheets).find(v => v.gen || v.inv) || Object.values(STD.sheets).find(v => v.byPat) : null;
+  const ex0 = sh0 ? (sh0.gen || sh0.inv || Object.values(sh0.byPat || {})[0] || {}).ex || [] : [], span = (P, k) => P.length ? Math.max(...P.map(p => p[k])) - Math.min(...P.map(p => p[k])) : NaN;
+  // 표준단면도가 있으면 폭·높이 = 그 굴착선, 계획고(EL)에서 단면 바닥까지 = 도면 레일면 높이(std.rl) — 앱이 정해 둔 기본값은 쓰지 않음
+  const W = isStd ? (nzs(d.sec.W) > 0 ? +d.sec.W : span(ex0, 0) || 10) : nzs(d.sec.W) > 0 ? +d.sec.W : 10, H = isStd ? (nzs(d.sec.H) > 0 ? +d.sec.H : span(ex0, 1) || 8) : nzs(d.sec.H) > 0 ? +d.sec.H : 8;
+  const base = isFinite(nzs(d.sec.base)) ? +d.sec.base : isStd && isFinite(+STD.rl) ? +STD.rl : 0;
   const HH = d.sec.kind === 'circle' ? W : H, sk = isStd || d.sec.kind !== 'std' ? d.sec.kind : 'horse';
   const shape = isStd ? null : A.sectionShape(sk, W, HH); let vc = isStd ? STD.sl : HH / 2;
   const PAT = A.parsePatterns(A.parseTable(d.pat || '')), STY = A.parsePatterns(A.parseTable(d.stype || ''));
@@ -643,17 +758,19 @@ async function build() {
   const dig = A.parseTable(d.dig).map(r => ({ a: A.parseSta(r[0]), b: A.parseSta(r[1]), name: r[2] || '' })).filter(x => isFinite(x.a) && isFinite(x.b)).map(x => x.a > x.b ? { ...x, a: x.b, b: x.a } : x);
   const ZON = A.parseTable(d.zone || '').map(r => ({ name: r[0], a: A.parseSta(r[1]), b: A.parseSta(r[2]), kind: r[3] || '공구' })).filter(z => isFinite(z.a) && isFinite(z.b)).map(z => z.a > z.b ? { ...z, a: z.b, b: z.a } : z);
   acc.forEach(a => { if (a.s < plan.s0 || a.s > plan.s1) msg.push(`<div class="e">⚠️ ${esc(a.name)}(${fmtS(a.s, 0)})이 선형 밖에 있습니다.</div>`); });
-  M = { plan, prof, fine, at, acc, dig, W, H: HH, shape, PAT, STY, r0, r1, base, isStd, vc, profx: d.profx || null };
+  M = { plan, prof, fine, at, acc, dig, W, H: HH, shape, PAT, STY, r0, r1, base, isStd, vc, profx: d.profx || null, rock: d.rock || [], digAuto };
+  RGRADE = rockGrades(d.rock || []);
   M.accGeo = accGeo; M.extra = []; M.ZON = ZON;
   renderLegend();
 
   clearWorld();
   O = { N: fine[0].N, E: fine[0].E };
   // 터널 (지보패턴 색 또는 단색) — 표준단면이면 층(굴착선 · 숏크리트 · 라이닝 · 배수관)을 따로
-  const usePat = PAT.length && $('colPat').checked, LY = lay(), inner = isStd && (LY.sc || LY.ln);
+  const useRock = PAT.length && $('colRock').checked, usePat = PAT.length && ($('colPat').checked || useRock), LY = lay(), inner = isStd && (LY.sc || LY.ln);
+  COLF = useRock ? q => rockColor(q.pat) : q => patColor(q.pat);
   const dec = RL > 3000 ? 4 : RL > 800 ? 2 : 1, decim = f => dec === 1 ? f : q => f(q).filter((_, i) => i % dec === 0);   // 긴 구간은 단면 점을 줄임
   if (!isStd || LY.ex || !inner) {
-    const gAll = tubeGeo(fine, isStd ? decim(shapeOf) : shapeOf, r0, r1, 0, usePat ? q => patColor(q.pat) : null, vc);
+    const gAll = tubeGeo(fine, isStd ? decim(shapeOf) : shapeOf, r0, r1, 0, usePat ? COLF : null, vc);
     const tun = new THREE.Mesh(gAll, usePat ? new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: inner ? .42 : .82, side: THREE.DoubleSide, roughness: .7, depthWrite: !inner })
       : new THREE.MeshStandardMaterial({ color: 0x9fb7d6, transparent: true, opacity: .45, side: THREE.DoubleSide, depthWrite: false, roughness: .7 }));
     tun.userData.pick = true; tun.userData.layer = 'ex'; tun.renderOrder = 3; world.add(tun);
@@ -706,7 +823,8 @@ async function build() {
       const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(P), new THREE.LineBasicMaterial({ color: patColor(x.p) })); world.add(l); } });
   }
   M.branches = BR; drawBranches(BR, r0, r1, LY, usePat, isStd);
-  M.lines = XLs; drawLines(XLs, vf, vt, dev, p00, plan);
+  M.lines = XLs; drawLines(XLs, vf, vt, dev, p00, plan, vc);
+  drawBounds(r0, r1, at, HH, dev);
   if (dev && $('showGrid').checked) drawGrid(fine, r0, r1, RL, d.profx);
   let dug = 0;
   for (const x of dig) { const a = Math.max(x.a, r0), b = Math.min(x.b, r1); if (b <= a) continue;
@@ -801,7 +919,8 @@ async function build() {
   // 구글 지도: 도면 좌표(TM) → 위경도 → 지도 조각을 선형 주변에만 깔아 둠 (평면·3D 보기, 다른 물체 뒤에 그림)
   M.gmap = null;
   $('gmap').value = gmapPick();
-  M.gmapArgs = !dev && fine.length > 1 ? [fine, Math.min(...fine.map(q => q.B)) - 8] : null;
+  M.gnd = gndFn(fine);   // 🛰️ 지도·🧾 지적도 기준 높이 = 지표면(GL, 선형에서 가장 가까운 측점 — 측점 사이는 보간)
+  M.gmapArgs = !dev && fine.length > 1 ? [fine, M.gnd ? Math.min(...fine.filter(q => isFinite(q.GL)).map(q => q.GL)) : Math.max(...fine.map(q => q.B + HH)) + 20] : null;
   gmapRebuild();
   // 측점 라벨: 짧으면 100m, 길면 1km
   const lstep = 100;   // 평면·3D는 lblLayout이 겹침을 걸러 줌 → 확대하면 100m 라벨까지 보임
@@ -819,7 +938,9 @@ async function build() {
   $('landFill').onchange = () => { if (M.landFill) M.landFill.visible = $('landFill').checked && camMode !== 'side'; };
   // 범례
   const used = [...new Set(fine.map(q => q.pat).filter(Boolean))].sort();
-  $('legend').innerHTML = (usePat ? used.map(p => `<div><i style="background:${patColor(p)}"></i>${esc(p)}</div>`).join('') : '<div><i style="background:#9fb7d6"></i>계획 터널</div>') +
+  const gUsed = [...new Set(used.map(rockGrade))].sort((a, b) => (RG_ORD.indexOf(a) + 99 * (RG_ORD.indexOf(a) < 0)) - (RG_ORD.indexOf(b) + 99 * (RG_ORD.indexOf(b) < 0)));
+  $('legend').innerHTML = (useRock ? gUsed.map(g => `<div><i style="background:${RG_COL[g] || '#b0bec5'}"></i>${g ? '암반 ' + esc(g) + '등급' : '등급 모름'}</div>`).join('') + `<div style="font-size:10.5px;color:#78909c">${(d.rock || []).some(r => r.grade) ? '암반분류표 + ' : ''}지보패턴 번호로 어림</div>`
+    : usePat ? used.map(p => `<div><i style="background:${patColor(p)}"></i>${esc(p)}</div>`).join('') : '<div><i style="background:#9fb7d6"></i>계획 터널</div>') +
     (isStd && LY.sc ? '<div><i style="background:#7da443"></i>숏크리트(안쪽 면)</div>' : '') + (isStd && LY.ln ? '<div><i style="background:#c5cdd8"></i>라이닝(내공 면)</div>' : '') +
     (isStd && LY.pipe ? '<div><i style="background:#1976d2"></i>유공관(맹암거) · <span style="color:#00a0b0">■</span>측방배수관</div>' : '') +
     (isStd && LY.trough ? '<div><i style="background:#e07b00"></i>공동구</div>' : '') + (isStd && LY.slab ? '<div><i style="background:#9e8a6e"></i>보조도상·채움 콘크리트</div>' : '') +
@@ -1182,7 +1303,8 @@ $('secSta').addEventListener('keydown', e => { if (e.key === 'Enter') $('secGo')
 /* ---------- 보기 ---------- */
 function applyEx() { world.scale.y = ex; document.querySelectorAll('[data-ex]').forEach(b => b.classList.toggle('on', +b.dataset.ex === ex)); }
 function applyShow() { const sl = $('showLbl').checked, sa = $('showAcc').checked, sg = $('showGnd').checked;
-  world.traverse(o => { if (o.userData.lbl !== undefined) { const v = String(o.userData.lbl).startsWith('acc') ? sa : sl; o.visible = v; o.element.style.display = v ? '' : 'none'; } if (o.userData.gnd) o.visible = sg; });
+  const sb = $('showBound').checked;
+  world.traverse(o => { if (o.userData.lbl !== undefined) { const v = o.userData.lbl === 'bound' ? sb : String(o.userData.lbl).startsWith('acc') ? sa : sl; o.visible = v; o.element.style.display = v ? '' : 'none'; } if (o.userData.gnd) o.visible = sg; if (o.userData.bound) o.visible = sb; });
   lblKey = ''; flagKey = ''; }
 function camLock(mode) {   // 📈 종단·🗺️ 평면 보기는 돌리지 않음 — 왼쪽 끌기·한 손가락 = 옮기기, 휠·두 손가락 = 확대 (평면은 늘 위에서 내려다봄)
   const side = mode === 'side' || mode === 'top'; controls.enableRotate = !side;
@@ -1539,10 +1661,21 @@ function gmapBuild(fine, zMap, prov) {
   g.userData.gmap = { z: pick.z, n: pick.T.size, prov }; return g;
 }
 /* ---------- ⛰️ 지형 높이(3D) — 공개 수치표고(Terrarium, SRTM 30m) · 🧾 지적도(브이월드 연속지적) ---------- */
-function terrGeo(pos, uv, idx, ll, zMap) { const geo = new THREE.BufferGeometry();
+// 선형 측점 값(GL 등)을 평면 위치 (N, E)로 넓힘: 가장 가까운 측점 구간에 수선을 내려 보간 (선형 밖은 그 측점 값 그대로)
+function lineFn(pts, vals) { if (pts.length < 2) return null; const k = Math.max(1, Math.floor(pts.length / 600)), I = [];
+  for (let i = 0; i < pts.length; i += k) I.push(i); if (I[I.length - 1] !== pts.length - 1) I.push(pts.length - 1);
+  const S = I.map(i => pts[i]), V = I.map(i => vals[i]);
+  return (N, E) => { let bi = 0, bd = 1e30; for (let i = 0; i < S.length; i++) { const d = (S[i].N - N) ** 2 + (S[i].E - E) ** 2; if (d < bd) { bd = d; bi = i; } }
+    let best = V[bi], bdd = bd;
+    for (const j of [bi - 1, bi]) { const a = S[j], b = S[j + 1]; if (!a || !b) continue; const dx = b.E - a.E, dy = b.N - a.N, L2 = dx * dx + dy * dy; if (!L2) continue;
+      const t = Math.max(0, Math.min(1, ((E - a.E) * dx + (N - a.N) * dy) / L2)), d = (a.E + t * dx - E) ** 2 + (a.N + t * dy - N) ** 2; if (d <= bdd) { bdd = d; best = V[j] + (V[j + 1] - V[j]) * t; } }
+    return best; }; }
+function gndFn(fine) { const F = fine.filter(q => isFinite(q.GL)); if (F.length < 2) return null; const f = lineFn(F, F.map(q => q.GL)); f.pts = F; return f; }
+function terrGeo(pos, uv, idx, ll, zMap, off = 0) { const geo = new THREE.BufferGeometry(), nv = pos.length / 3, zf = new Float32Array(nv);
+  for (let i = 0; i < nv; i++) { const g = M && M.gnd ? M.gnd(O.N - pos[3 * i + 2], pos[3 * i] + O.E) : NaN; zf[i] = (isFinite(g) ? g : zMap) + off; pos[3 * i + 1] = zf[i]; }
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length).fill(1), 3)); geo.setIndex(idx);
-  geo.userData.ll = ll; geo.userData.zf = zMap; return geo; }
+  geo.userData.ll = ll; geo.userData.zf = zf; geo.userData.off = off; return geo; }
 const DEM = new Map();
 function demTile(z, x, y) { const k = `${z}/${x}/${y}`; if (!DEM.has(k)) { DEM.set(k, new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous';
     im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); res(g.getImageData(0, 0, 256, 256).data); } catch (e) { res(null); } };
@@ -1559,25 +1692,31 @@ async function demSampler(lls) {   // lls: [위도, 경도, …] → (위도, �
     const a = hp(x0, y0), b = hp(x0 + 1, y0), c = hp(x0, y0 + 1), d = hp(x0 + 1, y0 + 1); return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v; };
 }
 const terrGeos = () => [...(M && M.gmap ? M.gmap.userData.geos : []), ...(M && M.gcad ? M.gcad.userData.geos : [])];
-async function terrUpdate() { if (!M) return; const geos = terrGeos().filter(g => !g.userData.hz); if (!geos.length) { terrApply(); return; }
+async function terrUpdate() { if (!M) return; await demLoad(); const geos = terrGeos().filter(g => !g.userData.hz); if (!geos.length) { terrApply(); return; }
   if (!$('gmTerr').checked) { terrApply(); return; }
   const tok = M.terrTok = (M.terrTok || 0) + 1; let f;
   try { f = await demSampler(geos.flatMap(g => g.userData.ll)); } catch (e) { console.warn('dem', e); return; }
   if (M.terrTok !== tok) return;
+  let corr = null; const crs = $('gmCrs').value;
+  if (M.gnd) { const F = M.gnd.pts, k = Math.max(1, Math.floor(F.length / 400)), P0 = F.filter((_, i) => i % k === 0), d0 = P0.map(q => { const l = tmInv(q.N, q.E, crs), v = f(l.lat, l.lon); return Number.isFinite(v) && v > -50 && v < 2000 ? q.GL - v : NaN; });
+    const W = 7, dm = d0.map((_, i) => { const w = d0.slice(Math.max(0, i - W), i + W + 1).filter(Number.isFinite).sort((a, b) => a - b); return w.length ? w[w.length >> 1] : NaN; }), ok0 = dm.map(Number.isFinite);
+    const P1 = P0.filter((_, i) => ok0[i]), D1 = dm.filter((_, i) => ok0[i]); if (P1.length >= 2) corr = lineFn(P1, D1); else if (P1.length === 1) corr = () => D1[0];
+    M.terrCorr = D1.length ? D1.reduce((a, b) => a + b, 0) / D1.length : 0; }
   const sun = new THREE.Vector3(-.55, .75, -.35).normalize(), nv = new THREE.Vector3(); let ok = 0, hmin = 1e9, hmax = -1e9;
   for (const g of geos) { const ll = g.userData.ll, P = g.attributes.position, hz = new Float32Array(P.count);
-    for (let i = 0; i < P.count; i++) { const v = f(ll[2 * i], ll[2 * i + 1]); hz[i] = Number.isFinite(v) && v > -50 && v < 2000 ? v : NaN; if (!isNaN(hz[i])) { ok++; hmin = Math.min(hmin, hz[i]); hmax = Math.max(hmax, hz[i]); } }
-    for (let i = 0; i < P.count; i++) if (isNaN(hz[i])) hz[i] = g.userData.zf;
+    for (let i = 0; i < P.count; i++) { const N0 = O.N - P.getZ(i), E0 = P.getX(i) + O.E, dz = demAt(N0, E0); if (Number.isFinite(dz)) { hz[i] = dz + g.userData.off; ok++; hmin = Math.min(hmin, hz[i]); hmax = Math.max(hmax, hz[i]); continue; }
+      const v = f(ll[2 * i], ll[2 * i + 1]), c = corr ? corr(N0, E0) : 0; hz[i] = Number.isFinite(v) && v > -50 && v < 2000 ? v + c + g.userData.off : NaN; if (!isNaN(hz[i])) { ok++; hmin = Math.min(hmin, hz[i]); hmax = Math.max(hmax, hz[i]); } }
+    for (let i = 0; i < P.count; i++) if (isNaN(hz[i])) hz[i] = g.userData.zf[i];
     const keep = Float32Array.from(P.array); for (let i = 0; i < P.count; i++) P.setY(i, hz[i]); g.computeVertexNormals();   // 그늘(언덕 음영)은 표고로 한 번 계산
     const N = g.attributes.normal, sh = new Float32Array(P.count * 3);
     for (let i = 0; i < P.count; i++) { nv.fromBufferAttribute(N, i); const s = .62 + .48 * Math.max(0, nv.dot(sun)); sh[3 * i] = sh[3 * i + 1] = sh[3 * i + 2] = Math.min(1.08, s); }
     P.array.set(keep); P.needsUpdate = true; g.userData.hz = hz; g.userData.sh = sh; }
-  M.terrInfo = ok ? `지형 표고 ${hmin.toFixed(0)}~${hmax.toFixed(0)} m` : '지형 표고를 받지 못했습니다';
+  if (DEMG) M.terrSrc = 'dem'; M.terrInfo = ok ? `지형 표고 ${hmin.toFixed(0)}~${hmax.toFixed(0)} m` : '지형 표고를 받지 못했습니다';
   terrApply(); }
 function terrApply() { if (!M) return; const on = $('gmTerr').checked && camMode === '3d';
   M.terrOn = false;
   for (const g of terrGeos()) { const P = g.attributes.position, C = g.attributes.color, use = on && g.userData.hz;
-    for (let i = 0; i < P.count; i++) { P.setY(i, use ? g.userData.hz[i] : g.userData.zf); const s = use ? g.userData.sh[3 * i] : 1; C.setXYZ(i, s, s, s); }
+    for (let i = 0; i < P.count; i++) { P.setY(i, use ? g.userData.hz[i] : g.userData.zf[i]); const s = use ? g.userData.sh[3 * i] : 1; C.setXYZ(i, s, s, s); }
     P.needsUpdate = true; C.needsUpdate = true; g.computeBoundingSphere(); if (use) M.terrOn = true; }
   for (const grp of [M.gmap, M.gcad]) if (grp) grp.traverse(o => { if (!o.isMesh) return; const base = o.userData.gBase || o.userData.gCad;
     o.material.depthTest = M.terrOn && base; o.material.depthWrite = M.terrOn && !!o.userData.gBase; o.material.needsUpdate = true; });
@@ -1593,7 +1732,7 @@ function cadBuild(fine, zMap) {   // 🧾 지적도: 선형 좌우 400m 안을 �
   for (const k of C) { const [i0, j0] = k.split(',').map(Number), E0 = i0 * cs, N0 = j0 * cs, pos = [], uv = [], idx = [], ll = [];
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const E = E0 + cs * i / n, N = N0 + cs * (1 - j / n), v = P3(N, E, zMap), q = tmInv(N, E, crs); pos.push(v.x, v.y + .05, v.z); uv.push(i / n, 1 - j / n); ll.push(q.lat, q.lon); }
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
-    const geo = terrGeo(pos, uv, idx, ll, zMap + .05); g.userData.geos.push(geo);
+    const geo = terrGeo(pos, uv, idx, ll, zMap, .05); g.userData.geos.push(geo);
     const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: gTex(`/api/tile/cadastral?crs=${crs}&bbox=${E0},${N0},${E0 + cs},${N0 + cs}&w=512`), side: THREE.DoubleSide, transparent: false, alphaTest: .25, depthWrite: false, depthTest: false, depthFunc: THREE.LessEqualDepth, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     mesh.userData.gCad = true; mesh.renderOrder = -9; mesh.raycast = () => {}; g.add(mesh); }
   return g; }
@@ -1752,11 +1891,11 @@ renderer.domElement.addEventListener('pointermove', e => { if (!M) { $('mouseInf
 const API = (u, o = {}, base = '/api/tunnel') => fetch(base + u, { ...o, headers: { 'X-Requested-With': 'fetch', ...(base === '/api/tunnel' && PROJ ? { 'X-Project': PROJ } : {}), ...(o.headers || {}) } }).then(async r => { const j = r.headers.get('content-type')?.includes('json') ? await r.json() : {}; if (!r.ok) throw Object.assign(new Error(j.error || r.status), { status: r.status, needSite: j.needSite }); return j; });
 let ME = null, DRW = null, drwAt = null, drwInit = false, autoUse = false, autoWait = 0;   // DRW = 이 현장의 도면 추출 결과 {model, report, at}   // 로그인한 사용자·현장 (없으면 도면 올리기 못 함)
 async function loadMe() {
-  try { ME = await API('/me', {}, '/api'); } catch (e) { ME = null; } try { cadUi(); } catch (e) { }
+  try { ME = await API('/me', {}, '/api'); } catch (e) { ME = null; } try { cadUi(); demUi(); } catch (e) { }
   { const b = $('authBtn'), who = $('hdWho'); b.hidden = false;
-    if (ME) { who.textContent = '👤 ' + (ME.user.displayName || ME.user.username); who.title = who.textContent; b.textContent = '🚪 로그아웃'; b.title = '로그아웃';
+    if (ME) { who.textContent = '👤 ' + (ME.user.displayName || ME.user.username); who.title = who.textContent; b.innerHTML = '🚪<span class="tx"> 로그아웃</span>'; b.title = '로그아웃';
       b.onclick = async () => { if (!confirm('로그아웃할까요?')) return; try { await fetch('/api/logout', { method: 'POST', headers: { 'X-Requested-With': 'fetch' } }); } catch (e) { } location.href = '/login?next=/tunnel'; }; }
-    else { who.textContent = ''; b.textContent = '🔐 로그인'; b.title = '로그인'; b.onclick = () => { location.href = '/login?next=/tunnel'; }; } }
+    else { who.textContent = ''; b.innerHTML = '🔐<span class="tx"> 로그인</span>'; b.title = '로그인'; b.onclick = () => { location.href = '/login?next=/tunnel'; }; } }
   const w = $('drwWho');
   if (!ME) { w.innerHTML = `<b>로그인 정보 :</b> 🔐 도면 올리기·현장 도면 목록은 로그인한 사용자만 쓸 수 있습니다 (오른쪽 위 🔐 로그인).`; $('drwAdd').hidden = true; FL = []; renderFiles(); $('drwList').innerHTML = ''; $('drwApply').disabled = true; $('capInfo').textContent = '로그인이 필요합니다.'; return; }
   const staff = ['admin', 'pmanager'].includes(ME.user.role);
@@ -2680,6 +2819,20 @@ $('xlFrom').onclick = async () => { const box = $('xlPick'); if (!box.hidden) { 
 
 loadSet(localStorage.getItem(KEY + '.set') || 'drw').then(build);
 </script>
+<dialog id="digDlg" style="max-width:760px;width:calc(100vw - 24px)">
+  <div class="dlgH"><b>🔗 굴착관리도 연동</b><button class="btn" id="digX">✖ 닫기</button></div>
+  <p class="hint" style="margin:8px 0">이 현장의 굴착관리도 방향마다 <b>누계 굴진(상반)</b>을 이 터널의 <b>굴착 완료 구간</b>(주황)으로 그립니다. <b>터널 시작 STA</b>는 그 방향이 굴착을 시작한 본선 측점, <b>진행</b>은 굴착하면서 측점이 커지는지 작아지는지입니다. 저장하면 이 현장(프로젝트)을 보는 모든 사람에게 같이 적용됩니다.</p>
+  <div class="tw"><table class="tbl" id="digTbl"></table></div>
+  <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px"><button class="btn pri" id="digSave">💾 저장</button></div>
+  <p id="digMsg" class="hint" style="margin:6px 0 0"></p>
+</dialog>
+<dialog id="boundDlg" style="max-width:520px;width:calc(100vw - 24px)">
+  <div class="dlgH"><b>🚧 공구 경계</b><button class="btn" id="boundX">✖ 닫기</button></div>
+  <p class="hint" style="margin:8px 0">한 줄에 <b>STA, 이름</b> — 예: <code>24+580, 2-1공구 | 2-2공구</code>. 3D·평면·종단 보기에 세로 선과 이름표로 나옵니다. 저장하면 이 현장(프로젝트)을 보는 모든 사람에게 같이 보입니다.</p>
+  <textarea id="boundTxt" rows="7" spellcheck="false" style="width:100%;font-family:ui-monospace,monospace" placeholder="24+580, 2-1공구 | 2-2공구"></textarea>
+  <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px"><button class="btn pri" id="boundSave">💾 저장</button></div>
+  <p id="boundMsg" class="hint" style="margin:6px 0 0"></p>
+</dialog>
 <dialog id="mapKeyDlg" style="max-width:520px;width:calc(100vw - 24px)">
   <div class="dlgH"><b>🔑 지적도 인증키 (브이월드)</b><button class="btn" id="mkX">✖ 닫기</button></div>
   <p class="hint" style="margin:8px 0">국토정보플랫폼 지적도는 국토교통부 <b>브이월드</b>의 연속지적도를 씁니다. <a href="https://www.vworld.kr/dev/v4dv_apikey_s001.do" target="_blank" rel="noopener">브이월드 오픈API</a>에서 인증키(무료)를 받을 때 <b>서비스 URL</b>에 이 사이트 주소를 적고, 받은 키를 아래에 넣으세요. 키는 서버에만 저장되고 화면에는 다시 보이지 않습니다.</p>

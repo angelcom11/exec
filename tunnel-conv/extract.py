@@ -1263,7 +1263,7 @@ def merge(files):
     if mp:
         out, r = _merge_one(main_f); rep += r
     else:
-        out, r = _merge_one(main_f) if main_f else ({'name': '도면에서 추출', 'mode': 'ip', 'sta0': '0+000.000', 'plan': '', 'prof': '', 'acc': '', 'dig': '# 굴착 완료 구간: 시작 STA, 끝 STA, 이름', 'pat': '', 'stype': '', 'zone': '', 'sec': {'kind': 'std', 'W': 11.34, 'H': 7.97, 'base': 0.85}}, [])
+        out, r = _merge_one(main_f) if main_f else ({'name': '도면에서 추출', 'mode': 'ip', 'sta0': '0+000.000', 'plan': '', 'prof': '', 'acc': '', 'dig': '# 굴착 완료 구간: 시작 STA, 끝 STA, 이름', 'pat': '', 'stype': '', 'zone': '', 'sec': {'kind': 'std', 'W': '', 'H': '', 'base': ''}}, [])
         rep += [x for x in r if x[0] not in ('평면선형', '종단선형')]
         out['mainRef'] = 'gtxb8'
         rep.insert(0, ('본선', '-', '본선 평면 도면이 없어 앱 기본 본선(GTX-B 실시8차 선형·종단·지보패턴)에 갈래 구간을 붙여 그립니다', 'ok'))
@@ -1325,7 +1325,7 @@ def land_near(land, plans, lim=30000.0):
 def _merge_one(files):
     """files: [{name, res}] (올린 순서). 같은 종류가 여럿이면 범위가 넓은 것을 바탕으로, 나중 파일이 겹치는 범위를 대조."""
     rep = []
-    out = {'name': '도면에서 추출', 'mode': 'ip', 'sta0': '0+000.000', 'plan': '', 'prof': '', 'acc': '', 'dig': '# 굴착 완료 구간: 시작 STA, 끝 STA, 이름', 'pat': '', 'stype': '', 'zone': '', 'sec': {'kind': 'std', 'W': 11.34, 'H': 7.97, 'base': 0.85}}
+    out = {'name': '도면에서 추출', 'mode': 'ip', 'sta0': '0+000.000', 'plan': '', 'prof': '', 'acc': '', 'dig': '# 굴착 완료 구간: 시작 STA, 끝 STA, 이름', 'pat': '', 'stype': '', 'zone': '', 'sec': {'kind': 'std', 'W': '', 'H': '', 'base': ''}}
     P = [(f, f['res']['plan']) for f in files if 'plan' in f['res']]
     P_rng = None
     if P:

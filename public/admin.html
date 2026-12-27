@@ -305,6 +305,7 @@ body>main{width:100%;max-width:none;margin:0;box-sizing:border-box;padding:18px 
 .pc.open{flex-basis:min(340px,86vw);gap:12px;padding:14px}
 .pc.open .pc-h{padding-bottom:2px}
 #tree{align-items:flex-start}
+.hc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.hc{border:1px solid var(--line,#dde3ea);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;font-size:13px}.hc b{font-size:14px;margin-bottom:3px}.hc span{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hc em{font-style:normal;color:#78909c;min-width:76px}.hc.ok{border-left:4px solid #2e7d32}.hc.bad{border-left:4px solid #d32f2f}.hc.warn{border-left:4px solid #ef6c00}.hc-bar{display:inline-block;width:70px;height:7px;border-radius:4px;background:#e3e8ee;overflow:hidden}.hc-bar>i{display:block;height:100%}
 </style>
 </head>
 <body>
@@ -369,6 +370,13 @@ body>main{width:100%;max-width:none;margin:0;box-sizing:border-box;padding:18px 
       <p class="hint">토큰은 서버 DB에만 저장되고 화면에는 끝 4자리만 보입니다.</p></details>
   </div>
 
+  <div class="card admOnly" id="hcCard">
+    <h2>🩺 서비스 상태 <span class="hint">— 앱 · DB · 도면 서비스 · 자동 백업 (1분마다 새로 고침)</span></h2>
+    <div class="hc-grid" id="hcGrid"><div class="hint">불러오는 중…</div></div>
+    <div class="acts" style="margin-top:10px;justify-content:flex-start;align-items:center;gap:8px"><button class="btn" id="hcReload" type="button">↻ 새로 고침</button><button class="btn" id="hcRestart" type="button" title="도면 변환이 멈춘 것 같을 때 — 처리 중이던 도면은 차례로 다시 처리됩니다">🔄 도면 서비스 다시 켜기</button><span class="hint" id="hcMsg"></span></div>
+    <details class="tg-help" id="hcErrBox" hidden><summary>최근 오류</summary><div id="hcErr" class="tbl-wrap"></div></details>
+  </div>
+
   <div class="card" id="allData">
     <h2>🗂️ 전체 데이터 <span class="hint">— 모든 현장의 작업내용 입력·단위수량·설정</span></h2>
     <iframe id="dataFrame" src="/data?embed=1" title="전체 데이터" loading="lazy" style="display:block;width:100%;height:600px;border:0"></iframe>
@@ -392,7 +400,7 @@ const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('o
 const fail = e => alert(e.message);
 let sites = [], users = [], me = null, curSite = null;
 
-const ACTIONS = { telegram_settings: '텔레그램 알림 설정', login: '로그인', login_fail: '로그인 실패', login_pending: '로그인(승인 대기)', register: '직원 등록', user_approve: '직원 승인', staff: '현장 직원 저장', cycle_settings: '사이클 타임 항목 저장', cycle_sheet: '사이클 타임 저장', password_change: '비밀번호 변경', save_settings: '설정 저장', setup_done: '초기 설정 완료', save_units: '단위수량 저장',
+const ACTIONS = { tunnel_restart: '도면 서비스 다시 켜기', tunnel_dem_add: '정밀 지형 올림', tunnel_dem_delete: '정밀 지형 지움', tunnel_extra: '터널 굴착 연동·공구 경계 저장', tunnel_mapkey: '지적도 인증키', tunnel_icon: '터널관리 아이콘', telegram_settings: '텔레그램 알림 설정', login: '로그인', login_fail: '로그인 실패', login_pending: '로그인(승인 대기)', register: '직원 등록', user_approve: '직원 승인', staff: '현장 직원 저장', cycle_settings: '사이클 타임 항목 저장', cycle_sheet: '사이클 타임 저장', password_change: '비밀번호 변경', save_settings: '설정 저장', setup_done: '초기 설정 완료', save_units: '단위수량 저장',
   save_days: '작업내용 입력 저장', project_create: '공사명 추가', project_update: '공사명 수정', project_delete: '공사명 삭제', site_create: '현장 추가', site_update: '현장 수정', site_delete: '현장 삭제', user_create: '사용자 추가',
   user_update: '사용자 수정', user_reset_pw: '임시 비밀번호 발급', user_set_pw: '비밀번호 지정', user_delete: '사용자 삭제' };
 
@@ -591,10 +599,36 @@ $('tgFind').onclick = async () => {
 };
 $('tgChats').addEventListener('click', e => { const b = e.target.closest('[data-cid]'); if (!b) return; RC = rcFromDom(); RC.push(newRc(b.dataset.nm, b.dataset.cid)); renderRc(); b.remove(); toast('받는 사람에 넣었습니다. 저장을 누르세요.'); });
 
+// 🩺 서비스 상태판
+const fmtB = b => b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round((b || 0) / 1024) + ' KB';
+const fmtUp = s => s >= 86400 ? `${Math.floor(s / 86400)}일 ${Math.floor(s % 86400 / 3600)}시간` : s >= 3600 ? `${Math.floor(s / 3600)}시간 ${Math.floor(s % 3600 / 60)}분` : `${Math.floor(s / 60)}분`;
+const fmtT = t => t ? new Date(t * 1000).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+async function loadHealth() {
+  let h; try { h = await api('GET', '/api/admin/health'); } catch (err) { $('hcGrid').innerHTML = `<div class="hc bad"><b>⚠️ 상태를 읽지 못했습니다</b><span>${esc(err.message)}</span></div>`; return; }
+  const c = h.conv || {}, b = h.backup, bAge = b ? h.now - b.t : Infinity, cOk = c.code === 200 && c.ok;
+  const bar = (u, m) => { const p = m ? Math.min(100, u / m * 100) : 0; return `<i class="hc-bar"><i style="width:${p.toFixed(1)}%;background:${p >= 90 ? '#d32f2f' : p >= 70 ? '#ef6c00' : '#2e7d32'}"></i></i>${fmtB(u)} / ${fmtB(m)} (${p.toFixed(0)}%)`; };
+  const box = (ok, title, rows) => `<div class="hc ${ok === true ? 'ok' : ok === false ? 'bad' : 'warn'}"><b>${ok === true ? '✅' : ok === false ? '❌' : '⚠️'} ${title}</b>${rows.map(([k, v]) => `<span><em>${k}</em>${v}</span>`).join('')}</div>`;
+  $('hcGrid').innerHTML = [
+    box(true, '앱 서비스', [['버전', esc(h.app.version)], ['켜진 시간', fmtUp(h.app.uptime)], ['메모리', fmtB(h.app.rss)], ['Node', esc(h.app.node)], ['최근 오류', h.app.errors.length + '건']]),
+    box(h.db.ok, 'DB (MySQL)', h.db.ok ? [['응답', h.db.ms + ' ms'], ['크기', fmtB(h.db.bytes)], ['사용자 · 현장', `${h.db.users}명 · ${h.db.sites}곳`], ['작업 기록', h.db.daily + '건'], ['로그인 세션', h.db.sessions + '개']] : [['오류', esc(h.db.error || '')]]),
+    box(cOk, '도면 서비스', cOk ? [['켜진 시간', fmtUp(c.uptime)], ['처리 중', c.busy && c.busy.id ? `현장 ${esc(c.busy.sid)} · ${fmtUp(h.now - c.busy.t)}째` : '없음'], ['차례', c.queue + '개'], ['도면 저장소', bar(c.used, c.max)], ['측량 저장소', bar(c.svUsed, c.svMax)], ['최근 오류', (c.errors || []).length + '건']] : [['상태', '응답 없음'], ['오류', esc(c.error || String(c.code))]]),
+    box(!b ? false : bAge < 36 * 3600 ? (b.ok ? true : false) : null, '자동 백업 (매일 03:30)', b ? [['마지막', fmtT(b.t) + (bAge >= 36 * 3600 ? ' — 하루 넘게 안 됨' : '')], ['결과', b.ok ? '정상' : '⚠️ ' + esc(b.error || '실패')], ['DB 덤프', fmtB(b.db)], ['도면 저장소', fmtB(b.files)], ['보관', `${b.keep}일 · ${b.count}벌 · ${fmtB(b.total)}`], ['위치', esc(b.dir || '')]] : [['상태', '아직 백업 기록이 없습니다']]),
+  ].join('');
+  const errs = [...h.app.errors.map(e => ['앱', e]), ...(c.errors || []).map(e => ['도면 서비스', e])].sort((x, y) => y[1].t - x[1].t);
+  $('hcErrBox').hidden = !errs.length;
+  $('hcErr').innerHTML = `<table><thead><tr><th>시각</th><th>어디</th><th>내용</th></tr></thead><tbody>${errs.map(([w, e]) => `<tr><td>${fmtT(e.t)}</td><td>${w}${e.where ? ' · ' + esc(e.where) : ''}</td><td>${esc(e.msg)}</td></tr>`).join('')}</tbody></table>`;
+  $('hcMsg').textContent = '확인 ' + new Date().toLocaleTimeString('ko-KR');
+}
+$('hcReload').onclick = () => loadHealth();
+$('hcRestart').onclick = async () => { if (!confirm('도면 서비스를 다시 켤까요?\n처리 중이던 도면은 다시 켜진 뒤 차례로 다시 처리됩니다 (약 10초).')) return;
+  try { $('hcMsg').textContent = '다시 켜는 중…'; await api('POST', '/api/admin/conv-restart', {}); setTimeout(loadHealth, 8000); } catch (err) { fail(err); } };
+let hcTimer = null;
+
 async function loadAll() {
   const [s, u, l] = await Promise.all([api('GET', '/api/admin/sites'), api('GET', '/api/admin/users'), api('GET', '/api/admin/audit')]);
   sites = s.sites; projects = s.projects || []; curSite = s.currentSiteId; users = u.users;
   renderSites(); renderUsers(); if (!TG && !isPM()) loadTg();
+  if (!isPM() && !hcTimer) { loadHealth(); hcTimer = setInterval(() => { if (!document.hidden) loadHealth(); }, 60e3); }
   $('tLog').innerHTML = `<thead><tr><th>시각</th><th>현장</th><th>사용자</th><th>작업</th><th>내용</th><th>IP</th></tr></thead><tbody>${
     l.logs.map(x => `<tr><td>${esc(x.created_at)}</td><td>${esc(x.site || '')}</td><td>${esc(x.username)}</td><td>${esc(ACTIONS[x.action] || x.action)}</td><td>${esc(x.detail)}</td><td>${esc(x.ip)}</td></tr>`).join('')}</tbody>`;
 }

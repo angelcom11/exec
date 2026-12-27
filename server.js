@@ -856,7 +856,7 @@ app.get('/api/ext/tunnel/progress', wrap(async (req, res) => {
   if (!m || !c || !c.hash || !crypto.timingSafeEqual(Buffer.from(sha(m[1])), Buffer.from(c.hash))) throw new HttpError(401, '연동 키가 올바르지 않습니다.');
   const code = str(req.query.code, 40);
   const [sites] = await pool.query(`SELECT s.id, s.code, s.name, s.initialized FROM sites s LEFT JOIN projects p ON p.id = s.project_id
-    WHERE s.is_active = 1 AND (p.is_active = 1 OR p.id IS NULL) AND s.demo = 0 ${code ? 'AND s.code = ?' : ''} ORDER BY s.id`, code ? [code] : []);
+    WHERE s.is_active = 1 AND (p.is_active = 1 OR p.id IS NULL) ${code ? 'AND s.code = ?' : ''} ORDER BY s.id`, code ? [code] : []);
   const today = EXC_CALC.iso(new Date()), list = [];
   for (const s of sites) {
     const dirs = [];

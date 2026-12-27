@@ -57,8 +57,8 @@ app.use((req, res, next) => {
     'Content-Security-Policy': "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'", 'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self)' });
   next();
 });
-// 글자 응답(화면·JS·JSON) gzip 압축 — 도면 서비스 중계(/api/tunnel: 조각 올리기·zip·DXF)와 지도 그림 중계(/api/tile)는 그대로 흘려보냄
-app.use(compression({ threshold: 1024, filter: (req, res) => !/^\/api\/(tunnel|tile)(\/|$)/.test(req.path) && compression.filter(req, res) }));
+// 글자 응답(화면·JS·JSON) gzip 압축
+app.use(compression({ threshold: 1024 }));
 app.use(express.json({ limit: '8mb' }));
 
 const store = new MySQLStore({ ...dbConfig, createDatabaseTable: true, clearExpired: true,
@@ -108,44 +108,6 @@ const needSite = wrap(async (req, res, next) => {
   if (!site || (req.user.role === 'pmanager' && site.project_id !== req.user.project_id)) { delete req.session.siteId; throw new HttpError(409, '현장을 찾을 수 없습니다.', { needSite: true }); }
   req.siteId = site.id; req.site = site;
   next();
-});
-
-// 터널관리 지도: 카카오 지도 조각은 CORS 머리글이 없어 3D(WebGL) 텍스처로 못 씀 → 이 서버가 받아서 넘김. 레이어·숫자만 받아 다른 주소로는 못 감
-const KAKAO_TILE = { map_skyview: (L, y, x) => `map_skyview/L${L}/${y}/${x}.jpg?v=160114`, map_hybrid: (L, y, x) => `map_hybrid/2106wof/L${L}/${y}/${x}.png`, map_2d: (L, y, x) => `map_2d/2106wof/L${L}/${y}/${x}.png` };
-app.get('/api/tile/kakao/:lay/:L/:y/:x', auth(), wrap(async (req, res) => {
-  const { lay, L, y, x } = req.params;
-  if (!KAKAO_TILE[lay] || !/^([1-9]|1[0-4])$/.test(L) || !/^\d{1,6}$/.test(y) || !/^\d{1,6}$/.test(x)) throw new HttpError(400, '잘못된 지도 조각입니다.');
-  const r = await fetch(`https://map${(+x + +y) % 4}.daumcdn.net/${KAKAO_TILE[lay](L, y, x)}`, { headers: { Referer: 'https://map.kakao.com/' }, signal: AbortSignal.timeout(10000) });
-  if (!r.ok) return res.status(r.status === 404 ? 404 : 502).end();
-  res.set('Content-Type', r.headers.get('content-type') || 'image/png'); res.set('Cache-Control', 'private, max-age=604800');
-  res.send(Buffer.from(await r.arrayBuffer()));
-}));
-
-// 터널관리 도면 서비스(tunnel-conv: DWG→DXF 변환·선형 추출)로 넘김 — 로그인한 사용자만, 현장마다 따로.
-// 현장·사용자는 여기서 머리글로 붙임(tunnel-conv는 포트를 밖으로 열지 않아 이 머리글은 이 서버만 붙일 수 있음). 본문은 그대로 흘려보냄(큰 파일은 조각으로 옴)
-const TUNNEL_CONV = process.env.TUNNEL_CONV_URL || 'http://tunnel-conv:8790';
-app.use('/api/tunnel', auth(), needSite, (req, res) => {
-  const u = new URL(req.url, TUNNEL_CONV);
-  const h = { 'content-type': req.get('content-type') || 'application/octet-stream',
-    'x-site-id': String(req.siteId), 'x-user-id': String(req.user.id), 'x-user-role': req.user.role,
-    'x-user-name': encodeURIComponent(req.user.display_name || req.user.username) };
-  const pj = String(req.get('x-project') || '').toLowerCase(); if (/^[0-9a-f]{8}$/.test(pj)) h['x-project'] = pj;   // 터널관리 프로젝트(현장 안 도면 폴더)
-  const json = req._body ? Buffer.from(JSON.stringify(req.body || {})) : null;   // express.json 이 이미 읽은 본문
-  if (json) h['content-length'] = json.length; else if (req.get('content-length')) h['content-length'] = req.get('content-length');
-  const up = require('http').request(u, { method: req.method, headers: h, timeout: 30 * 60e3 }, r => {
-    const out = { 'content-type': r.headers['content-type'] || 'application/json', 'cache-control': 'no-store' };
-    ['content-length', 'content-disposition'].forEach(k => { if (r.headers[k]) out[k] = r.headers[k]; });
-    res.writeHead(r.statusCode, out); r.pipe(res);
-    // 올리기·지우기·추출은 감사 기록
-    const path = u.pathname, act = req.method === 'POST' && path === '/files' ? 'tunnel_upload' : req.method === 'DELETE' && path === '/files' ? 'tunnel_delete_all' : req.method === 'DELETE' && /^\/files\/[^/]+$/.test(path) ? 'tunnel_delete'
-      : req.method === 'POST' && /\/pick$/.test(path) ? 'tunnel_pick' : req.method === 'POST' && path === '/extract' ? 'tunnel_extract' : req.method === 'POST' && path === '/convert' ? 'tunnel_convert'
-      : req.method === 'POST' && path === '/survey' ? 'tunnel_survey_add' : req.method === 'DELETE' && /^\/survey\/[^/]+$/.test(path) ? 'tunnel_survey_delete'
-      : req.method === 'POST' && path === '/projects' ? 'tunnel_project_add' : req.method === 'DELETE' && /^\/projects\/[^/]+$/.test(path) ? 'tunnel_project_delete'
-      : req.method === 'POST' && path === '/dem' ? 'tunnel_dem_add' : req.method === 'DELETE' && path === '/dem' ? 'tunnel_dem_delete' : req.method === 'PUT' && path === '/extra' ? 'tunnel_extra' : '';
-    if (act && r.statusCode < 300) audit(req, act, act === 'tunnel_upload' ? `${str(req.body?.name, 200)} (${Math.round((+req.body?.size || 0) / 1048576)}MB)${h['x-project'] ? ' · 프로젝트 ' + h['x-project'] : ''}` : act === 'tunnel_project_add' ? str(req.body?.name, 100) : act === 'tunnel_survey_add' ? String(u.searchParams.get('name') || '').slice(0, 200) : path, req.siteId);
-  });
-  up.on('error', e => { if (!res.headersSent) res.status(502).json({ error: '도면 서비스에 연결하지 못했습니다: ' + e.code }); else res.end(); });
-  if (json) up.end(json); else req.pipe(up);
 });
 
 // 로그인 시도 제한: 같은 IP+아이디 15분에 10회 실패 시 잠금
@@ -796,23 +758,15 @@ app.get('/api/admin/pending-count', staff, wrap(async (req, res) => {
   const [[r]] = await pool.query(`SELECT COUNT(*) n FROM users u ${pm ? 'JOIN sites s ON s.id = u.site_id AND s.project_id = ?' : ''} WHERE u.approved = 0`, pm ? [pm] : []);
   res.json({ pending: r.n });
 }));
-// 🩺 서비스 상태판 (전체 관리자): 앱·DB·도면 서비스·자동 백업
-const convCall = (p, method = 'GET') => new Promise(resolve => {
-  const r = require('http').request(new URL(p, TUNNEL_CONV), { method, timeout: 5000, headers: { 'x-user-role': 'admin', 'content-length': 0 } }, x => {
-    let b = ''; x.on('data', c => b += c); x.on('end', () => { try { resolve({ code: x.statusCode, ...JSON.parse(b) }); } catch (e) { resolve({ code: x.statusCode, error: b.slice(0, 200) }); } }); });
-  r.on('timeout', () => r.destroy(new Error('응답 없음'))); r.on('error', e => resolve({ code: 0, error: e.message })); r.end(); });
+// 🩺 서비스 상태판 (전체 관리자): 앱·DB·자동 백업·터널관리 연동
 app.get('/api/admin/health', admin, wrap(async (req, res) => {
   const t0 = Date.now(); let db = { ok: false };
   try { const [[c]] = await pool.query("SELECT (SELECT COUNT(*) FROM users) users, (SELECT COUNT(*) FROM sites) sites, (SELECT COUNT(*) FROM daily_records) daily, (SELECT COUNT(*) FROM sessions) sessions");
     const [[z]] = await pool.query('SELECT ROUND(SUM(data_length + index_length)) b FROM information_schema.tables WHERE table_schema = DATABASE()');
     db = { ok: true, ms: Date.now() - t0, bytes: +z.b || 0, ...c }; } catch (e) { db = { ok: false, error: e.message }; }
   let backup = null; try { const [[r]] = await pool.query("SELECT v FROM app_settings WHERE k = 'backup_last'"); backup = r ? JSON.parse(r.v) : null; } catch (e) { }
-  const conv = await convCall('/status'), m = process.memoryUsage();
-  res.json({ app: { version: APP_VERSION, uptime: Math.round((Date.now() - APP_T0) / 1000), rss: m.rss, heap: m.heapUsed, node: process.version, errors: APP_ERRS.slice(-10) }, db, conv, backup, now: Date.now() / 1000 });
-}));
-app.post('/api/admin/conv-restart', admin, wrap(async (req, res) => {
-  const r = await convCall('/restart', 'POST'); if (r.code !== 200) throw new HttpError(502, '도면 서비스를 다시 켜지 못했습니다: ' + (r.error || r.code));
-  await audit(req, 'tunnel_restart', '🩺 상태판에서 도면 서비스 다시 켜기', null); res.json({ ok: true });
+  const m = process.memoryUsage(), link = await extKeyInfo();
+  res.json({ app: { version: APP_VERSION, uptime: Math.round((Date.now() - APP_T0) / 1000), rss: m.rss, heap: m.heapUsed, node: process.version, errors: APP_ERRS.slice(-10) }, db, link, backup, now: Date.now() / 1000 });
 }));
 app.get('/api/admin/telegram', admin, wrap(async (req, res) => { res.json(tgPublic(await tgConfig(true))); }));
 app.put('/api/admin/telegram', admin, wrap(async (req, res) => {
@@ -881,6 +835,57 @@ app.get('/api/admin/audit', staff, wrap(async (req, res) => {
   res.json({ logs: r });
 }));
 
+/* ------------------------------------------------------------------ 🔗 터널관리 연동 (읽기 전용 창구)
+   터널관리 프로그램(다른 DB)이 전용 키로 방향·누계 굴진만 읽어 감. 키는 만들 때 한 번만 보여 주고 DB에는 SHA-256만 저장.
+   돌려주는 값: 현장 코드·이름, 방향별 이름·시작 STA·오늘까지 누계 굴진(상반·하반)·마지막 기록일 — 금액·작업자·작업내용은 보내지 않음 */
+const EXC_CALC = (() => { const w = {}; require('vm').runInNewContext(fs.readFileSync(path.join(__dirname, 'public', 'static', 'calc.js'), 'utf8'), { window: w }); return w.ExCalc; })();
+const sha = v => crypto.createHash('sha256').update(String(v)).digest('hex');
+async function extKeyInfo() {
+  const [[r]] = await pool.query("SELECT v, updated_at FROM app_settings WHERE k = 'tunnel_link'");
+  let c = null; try { c = r ? JSON.parse(r.v) : null; } catch (e) { c = null; }
+  return c && c.hash ? { on: true, hint: c.hint, createdAt: r.updated_at, by: c.by || '', lastUse: c.lastUse || null, lastIp: c.lastIp || '' } : { on: false };
+}
+const extHits = new Map();   // 같은 IP 1분에 30번까지
+app.get('/api/ext/tunnel/progress', wrap(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const k = ip(req), h = (extHits.get(k) || []).filter(t => Date.now() - t < 60e3);
+  if (h.length >= 30) throw new HttpError(429, '요청이 많습니다.'); h.push(Date.now()); extHits.set(k, h);
+  const m = String(req.get('authorization') || '').match(/^Bearer\s+([A-Za-z0-9_-]{24,100})$/);
+  const [[r]] = await pool.query("SELECT v FROM app_settings WHERE k = 'tunnel_link'");
+  let c = null; try { c = r ? JSON.parse(r.v) : null; } catch (e) { c = null; }
+  if (!m || !c || !c.hash || !crypto.timingSafeEqual(Buffer.from(sha(m[1])), Buffer.from(c.hash))) throw new HttpError(401, '연동 키가 올바르지 않습니다.');
+  const code = str(req.query.code, 40);
+  const [sites] = await pool.query(`SELECT s.id, s.code, s.name, s.initialized FROM sites s LEFT JOIN projects p ON p.id = s.project_id
+    WHERE s.is_active = 1 AND (p.is_active = 1 OR p.id IS NULL) AND s.demo = 0 ${code ? 'AND s.code = ?' : ''} ORDER BY s.id`, code ? [code] : []);
+  const today = EXC_CALC.iso(new Date()), list = [];
+  for (const s of sites) {
+    const dirs = [];
+    if (s.initialized) {
+      const S = await loadState(s.id), C = EXC_CALC.make(S), n = v => EXC_CALC.num(v) || 0;
+      for (const d of DIR_KEYS) { const D = S.dirs[d]; if (!D.enabled) continue;
+        const st = C.sta(d, today), s0u = n(D.staStart.u), s0l = n(D.staStart.l);
+        dirs.push({ k: d, title: C.dirTitle(d), name: D.name || '', staStart: { u: EXC_CALC.num(D.staStart.u), l: EXC_CALC.num(D.staStart.l) },
+          lenU: Math.round(Math.abs(st.u - s0u) * 1000) / 1000, lenL: Math.round(Math.abs(st.l - s0l) * 1000) / 1000, last: C.lastDate(d) || '' }); }
+    }
+    list.push({ code: s.code, name: s.name, dirs });
+  }
+  c.lastUse = Date.now() / 1000; c.lastIp = k;
+  await pool.query("UPDATE app_settings SET v = ? WHERE k = 'tunnel_link'", [JSON.stringify(c)]);
+  res.json({ sites: list, at: Date.now() / 1000 });
+}));
+app.get('/api/admin/tunnel-link', admin, wrap(async (req, res) => res.json(await extKeyInfo())));
+app.post('/api/admin/tunnel-link', admin, wrap(async (req, res) => {   // 새 키 (예전 키는 바로 못 씀)
+  const key = crypto.randomBytes(30).toString('base64url');
+  await pool.query("INSERT INTO app_settings (k, v) VALUES ('tunnel_link', ?) ON DUPLICATE KEY UPDATE v = VALUES(v)", [JSON.stringify({ hash: sha(key), hint: '…' + key.slice(-4), by: req.user.username })]);
+  await audit(req, 'tunnel_link_key', '터널관리 연동 키 새로 만듦 …' + key.slice(-4), null);
+  res.json({ key, ...(await extKeyInfo()) });
+}));
+app.delete('/api/admin/tunnel-link', admin, wrap(async (req, res) => {
+  await pool.query("DELETE FROM app_settings WHERE k = 'tunnel_link'");
+  await audit(req, 'tunnel_link_key', '터널관리 연동 끔', null);
+  res.json({ on: false });
+}));
+
 /* ------------------------------------------------------------------ 페이지 */
 app.get('/', wrap(async (req, res) => {
   const u = await currentUser(req);
@@ -903,73 +908,12 @@ app.get('/data', wrap(async (req, res) => {
 }));
 app.get('/help', (req, res) => res.sendFile(path.join(__dirname, 'public', 'help.html')));   // 로그인 없이 누구나
 app.get('/about', (req, res) => res.sendFile(path.join(__dirname, 'public', 'about.html')));   // 프로그램 소개 (로그인 없이)
-// 터널관리 아이콘(파비콘·홈 화면 아이콘): public/static/tunnel/icons/<세트>/ 에 여러 벌 저장, 쓰는 세트는 app_settings 'tunnel_icon' (전체 관리자가 바꿈)
-const TICON_DIR = path.join(__dirname, 'public', 'static', 'tunnel', 'icons');
-const TICON = JSON.parse(fs.readFileSync(path.join(TICON_DIR, 'sets.json'), 'utf8'));
-const TICON_FILES = new Set(['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png']);
-let ticonCur = null;
-const ticonGet = async () => { if (ticonCur) return ticonCur; let v = TICON.default;
-  try { const [[r]] = await pool.query("SELECT v FROM app_settings WHERE k = 'tunnel_icon'"); if (r && TICON.sets.some(x => x.id === r.v)) v = r.v; } catch (e) { }
-  return (ticonCur = v); };
-app.get('/tunnel/icon/:f', wrap(async (req, res) => {
-  if (!TICON_FILES.has(req.params.f)) throw new HttpError(404, '없는 파일입니다.');
-  res.set('Cache-Control', 'public, max-age=300'); res.sendFile(path.join(TICON_DIR, await ticonGet(), req.params.f));
-}));
-app.get('/tunnel/manifest.webmanifest', wrap(async (req, res) => {
-  res.set('Cache-Control', 'public, max-age=300'); res.type('application/manifest+json');
-  res.send(JSON.stringify({ name: '터널관리', short_name: '터널관리', start_url: '/tunnel', display: 'standalone', background_color: '#13294b', theme_color: '#13294b',
-    icons: [{ src: '/tunnel/icon/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/tunnel/icon/icon-512.png', sizes: '512x512', type: 'image/png' }] }));
-}));
-// 🧾 지적도(연속지적도): 국토교통부 브이월드 WMS(국토정보플랫폼 지적도와 같은 자료) — 인증키는 전체 관리자가 넣고(app_settings), 우리 서버가 대신 받아 줌(키는 브라우저로 보내지 않음)
-let vwCache = null;
-async function vwGet() {
-  if (vwCache) return vwCache;
-  const c = { key: process.env.VWORLD_KEY || '', domain: process.env.VWORLD_DOMAIN || '', axis: 'en' };
-  try { const [rows] = await pool.query("SELECT k, v FROM app_settings WHERE k IN ('vworld_key', 'vworld_domain', 'vworld_axis')");
-    for (const r of rows) { if (r.k === 'vworld_key' && r.v) c.key = r.v; if (r.k === 'vworld_domain' && r.v) c.domain = r.v; if (r.k === 'vworld_axis' && r.v) c.axis = r.v; } } catch (e) { }
-  return (vwCache = c);
-}
-async function vwFetch(c, crs, b, w, h, axis) {   // b = [동 최소, 북 최소, 동 최대, 북 최대]
-  const bb = axis === 'ne' ? [b[1], b[0], b[3], b[2]] : b;
-  const u = `https://api.vworld.kr/req/wms?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=lp_pa_cbnd_bubun,lp_pa_cbnd_bonbun&STYLES=lp_pa_cbnd_bubun_line,lp_pa_cbnd_bonbun_line&CRS=EPSG:${crs}&BBOX=${bb.join(',')}&WIDTH=${w}&HEIGHT=${h}&FORMAT=image/png&TRANSPARENT=true&EXCEPTIONS=text/xml&KEY=${encodeURIComponent(c.key)}&DOMAIN=${encodeURIComponent(c.domain)}`;
-  const r = await fetch(u, { headers: c.domain ? { Referer: c.domain } : {}, signal: AbortSignal.timeout(15000) });
-  const ct = r.headers.get('content-type') || '', buf = Buffer.from(await r.arrayBuffer()), img = r.ok && ct.startsWith('image/');
-  return { ok: img, ct, buf, txt: img ? '' : buf.toString('utf8').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200) };
-}
-app.get('/api/tile/cadastral', auth(), wrap(async (req, res) => {
-  const c = await vwGet(); if (!c.key) throw new HttpError(404, '지적도 인증키가 없습니다.');
-  const crs = String(req.query.crs || ''), b = String(req.query.bbox || '').split(',').map(Number), w = Math.round(+req.query.w || 512);
-  if (!/^(5181|5185|5186|5187|5188)$/.test(crs) || b.length !== 4 || b.some(v => !Number.isFinite(v)) || !(b[2] > b[0] && b[3] > b[1]) || b[2] - b[0] > 6000 || b[3] - b[1] > 6000 || !(w >= 64 && w <= 1024)) throw new HttpError(400, '잘못된 지적도 범위입니다.');
-  const h = Math.round(w * (b[3] - b[1]) / (b[2] - b[0])); if (!(h >= 16 && h <= 1024)) throw new HttpError(400, '잘못된 지적도 범위입니다.');
-  const r = await vwFetch(c, crs, b, w, h, c.axis);
-  if (!r.ok) return res.status(502).type('text/plain; charset=utf-8').send(r.txt || '지적도를 받지 못했습니다.');
-  res.set('Content-Type', r.ct); res.set('Cache-Control', 'private, max-age=604800'); res.send(r.buf);
-}));
-app.get('/api/tunnel-mapkeys', auth(), wrap(async (req, res) => { const c = await vwGet(); res.json({ vworld: !!c.key, domain: c.domain }); }));
-app.put('/api/tunnel-mapkeys', admin, wrap(async (req, res) => {
-  const b = req.body || {};
-  if (b.clear) { await pool.query("DELETE FROM app_settings WHERE k IN ('vworld_key', 'vworld_domain', 'vworld_axis')"); vwCache = null; await audit(req, 'tunnel_mapkey', '지적도(브이월드) 인증키 지움', null); return res.json({ vworld: !!(await vwGet()).key }); }
-  const key = String(b.vworldKey || '').trim(), domain = String(b.domain || '').trim().replace(/\/+$/, '');
-  if (!/^[A-Za-z0-9-]{16,64}$/.test(key)) throw new HttpError(400, '브이월드 인증키 형식이 아닙니다. (예: 0A1B2C3D-…)');
-  if (!/^https?:\/\/[^\s/]+$/.test(domain)) throw new HttpError(400, '서비스 URL은 https://exec.bigpi.io 처럼 넣으세요 (인증키를 받을 때 적은 주소).');
-  const c = { key, domain }, T = [197800, 551600, 198200, 552000];   // 서울시청 주변 400m (EPSG:5186)
-  let best = null, msg = '';
-  for (const axis of ['en', 'ne']) { try { const r = await vwFetch(c, 5186, T, 256, 256, axis); if (r.ok) { if (!best || r.buf.length > best.n) best = { axis, n: r.buf.length }; } else msg = r.txt; } catch (e) { msg = e.message; } }
-  if (!best) throw new HttpError(400, '브이월드에서 지적도를 받지 못했습니다 — 인증키·서비스 URL을 확인하세요. ' + (msg ? `(${msg})` : ''));
-  for (const [k, v] of [['vworld_key', key], ['vworld_domain', domain], ['vworld_axis', best.axis]]) await pool.query("INSERT INTO app_settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)", [k, v]);
-  vwCache = null; await audit(req, 'tunnel_mapkey', `지적도(브이월드) 인증키 등록 · ${domain}`, null);
-  res.json({ vworld: true, domain, test: best.n });
-}));
-app.get('/api/tunnel-icon', wrap(async (req, res) => res.json({ current: await ticonGet(), sets: TICON.sets })));
-app.put('/api/tunnel-icon', admin, wrap(async (req, res) => {
-  const id = String((req.body || {}).id || '');
-  if (!TICON.sets.some(x => x.id === id)) throw new HttpError(400, '없는 아이콘입니다.');
-  await pool.query("INSERT INTO app_settings (k, v) VALUES ('tunnel_icon', ?) ON DUPLICATE KEY UPDATE v = VALUES(v)", [id]);
-  ticonCur = id; await audit(req, 'tunnel_icon', `터널관리 아이콘 → ${id} (${TICON.sets.find(x => x.id === id).name})`, null);
-  res.json({ current: id, sets: TICON.sets });
-}));
-app.get('/tunnel/help', (req, res) => res.sendFile(path.join(__dirname, 'public', 'tunnel-help.html')));   // 📖 터널관리 사용법 (로그인 없이)
-app.get('/tunnel', (req, res) => res.sendFile(path.join(__dirname, 'public', 'tunnel.html')));   // 터널관리 선형 3D 시험판 (로그인 없이, 입력은 브라우저에만 저장)
+// 🚇 터널관리는 따로 도는 프로그램 — 예전 주소(/tunnel…)는 TUNNEL_URL 이 있으면 그리로 보냄
+app.get(['/tunnel', '/tunnel/*'], (req, res) => {
+  const t = String(env.TUNNEL_URL || '').replace(/\/+$/, '');
+  if (/^https?:\/\/[^\s/]+$/.test(t)) return res.redirect(t + req.originalUrl);
+  res.status(404).type('text/plain; charset=utf-8').send('터널관리는 따로 도는 프로그램으로 옮겼습니다. 관리자에게 터널관리 주소를 물어보세요.');
+});
 app.get('/login', (req, res) => res.sendFile(path.join(__dirname, 'public', 'login.html')));
 app.get('/admin', wrap(async (req, res) => {
   const u = await currentUser(req);

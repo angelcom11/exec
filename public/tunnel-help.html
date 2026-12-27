@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>📖 터널관리 사용법 v1.0.3</title>
+<link rel="icon" type="image/svg+xml" href="/tunnel/icon/favicon.svg">
+<script>(()=>{let t;try{t=localStorage.getItem('tunnel.v1.theme')}catch(e){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<style>
+:root{--pri:#1f5fbf;--pri2:#e8f0fc;--line:#d5dce6;--ink:#1d2733;--mut:#5f6b7a;--bg:#f4f6f9;--card:#fff;--card2:#f7f9fc;--ok:#2e7d32;--warn:#8a5a00;--warnbg:#fff6e5;--mk:#e5383b;color-scheme:light}
+html[data-theme=dark]{--pri:#5b9bf0;--pri2:#1f3350;--line:#334155;--ink:#dde5ef;--mut:#9aa8ba;--bg:#0f141b;--card:#18202b;--card2:#1e2734;--ok:#66bb6a;--warn:#f3c97a;--warnbg:#2e2614;color-scheme:dark}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.75 "Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all}
+a{color:var(--pri)}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--card);border-bottom:1px solid var(--line);white-space:nowrap}
+header h1{font-size:18px;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis}header h1 small{font-size:12px;color:var(--pri);background:var(--pri2);border:1px solid var(--pri);border-radius:999px;padding:1px 8px;margin-left:6px}
+.hb{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--card2);color:var(--ink);border-radius:8px;padding:5px 11px;font:inherit;font-size:13px;text-decoration:none;cursor:pointer}.hb.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.lay{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;max-width:1240px;margin:0 auto;padding:20px 18px 60px}
+nav.toc{position:sticky;top:70px;align-self:start;max-height:calc(100vh - 90px);overflow:auto;font-size:13.5px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 10px}
+nav.toc b{display:block;margin:2px 6px 6px;color:var(--mut);font-size:12px}nav.toc a{display:block;padding:4px 8px;border-radius:6px;color:var(--ink);text-decoration:none}nav.toc a:hover{background:var(--pri2)}nav.toc a.on{background:var(--pri2);color:var(--pri);font-weight:700}
+main{min-width:0}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 26px;margin:0 0 18px}
+h2{font-size:21px;margin:0 0 6px;display:flex;align-items:center;gap:8px}h2 .no{display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:50%;background:var(--pri);color:#fff;font-size:15px}
+h3{font-size:16.5px;margin:22px 0 6px}
+p{margin:6px 0}.lead{color:var(--mut);margin-top:0}
+figure{margin:12px 0 16px}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 10px #0001;cursor:zoom-in;background:#fff}
+figure.sm img{max-width:460px}figure.md img{max-width:760px}figure.ph{display:flex;gap:14px;flex-wrap:wrap}figure.ph img{max-width:300px}
+figcaption{font-size:13px;color:var(--mut);margin-top:6px}
+ol.mk,ul.mk{list-style:none;padding:0;margin:8px 0}ol.mk li{position:relative;padding:4px 0 4px 36px}ol.mk li::before{content:attr(data-n);position:absolute;left:0;top:5px;width:25px;height:25px;border-radius:50%;background:var(--mk);color:#fff;font:900 13px/25px sans-serif;text-align:center}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.steps a{display:block;text-decoration:none;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.steps a:hover{border-color:var(--pri)}
+.steps .n{display:inline-block;background:var(--pri);color:#fff;border-radius:999px;padding:0 9px;font-size:12px;font-weight:800;margin-bottom:4px}.steps b{display:block;font-size:15px}.steps span{font-size:13px;color:var(--mut)}
+.tip,.warn{border-radius:10px;padding:10px 14px;margin:10px 0;font-size:14px}.tip{background:var(--pri2);border:1px solid color-mix(in srgb,var(--pri) 35%,transparent)}.warn{background:var(--warnbg);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--card2);white-space:nowrap}
+.tw{overflow-x:auto}
+kbd,.k{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;background:var(--card2);border-radius:6px;padding:0 6px;font-size:13px;line-height:1.6;white-space:nowrap}
+.cf{max-width:520px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:13.5px;white-space:pre-line;box-shadow:0 4px 18px #0002}.cf .cb{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}.cf .cb span{border:1px solid var(--line);border-radius:6px;padding:2px 14px;background:var(--card)}.cf .cb span.ok{background:var(--pri);color:#fff;border-color:var(--pri)}
+dl.faq dt{font-weight:700;margin-top:14px}dl.faq dd{margin:4px 0 0 0;color:var(--ink)}
+#lb{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;z-index:100;cursor:zoom-out;padding:12px}#lb img{max-width:100%;max-height:100%;border-radius:8px;background:#fff}#lb.on{display:flex}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:10px 0 30px}
+@media (max-width:860px){.lay{grid-template-columns:1fr;padding:12px 10px 40px;gap:12px}nav.toc{position:static;max-height:none;columns:2;column-gap:6px}nav.toc b{column-span:all}section{padding:16px 14px}h2{font-size:18px}header{padding:8px 10px}header h1{font-size:16px}.hb .t{display:none}figure.sm img,figure.md img{max-width:100%}figure.ph img{max-width:calc(50% - 7px)}}
+@media print{header,nav.toc,#lb{display:none!important}.lay{display:block;padding:0}section{break-inside:avoid-page;border:none;padding:6px 0}figure img{box-shadow:none;max-height:150mm;width:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h1>📖 터널관리 사용법 <small>v1.0.3</small></h1>
+  <a class="hb pri" href="/tunnel">🚇 <span class="t">터널관리 열기</span></a>
+  <button class="hb" id="thBtn" title="화면 모드">🌙</button>
+</header>
+<div class="lay">
+<nav class="toc" id="toc">
+  <b>목차</b>
+  <a href="#quick">⚡ 5분 만에 시작하기</a>
+  <a href="#screen">🖥️ 화면 구성</a>
+  <a href="#header">🔝 머리글</a>
+  <a href="#project">🗂️ 현장·프로젝트</a>
+  <a href="#upload">📥 도면 올리기·추출</a>
+  <a href="#folder">📁 도면 폴더·다운받기</a>
+  <a href="#survey">📏 측량데이터</a>
+  <a href="#views">🧊 보기 4가지</a>
+  <a href="#control">🖱️ 마우스·손가락 조작</a>
+  <a href="#vbar">🎛️ 보기 버튼 줄</a>
+  <a href="#profile">📈 종단 자료 표</a>
+  <a href="#print">🖨️ 인쇄</a>
+  <a href="#gd">📄 일반도</a>
+  <a href="#cards">📋 아래 자료 카드</a>
+  <a href="#manual">✏️ 직접 입력</a>
+  <a href="#mobile">📱 휴대폰에서</a>
+  <a href="#icon">🎨 아이콘 바꾸기</a>
+  <a href="#faq">❓ 자주 묻는 질문</a>
+</nav>
+<main>
+
+<section id="quick">
+  <h2>⚡ 5분 만에 시작하기</h2>
+  <p class="lead">터널관리는 <b>도면(DWG·DXF)을 올리면 터널 선형을 찾아 3D·평면·종단으로 그려 주는 프로그램</b>입니다. 처음이라면 아래 순서대로만 따라 하세요.</p>
+  <div class="steps">
+    <a href="#project"><span class="n">1</span><b>🔐 로그인·현장 고르기</b><span>굴착관리도 계정으로 로그인하고 내 현장을 고릅니다</span></a>
+    <a href="#project"><span class="n">2</span><b>🗂️ 프로젝트 만들기</b><span>"본선", "환기구"처럼 이름을 붙여 등록</span></a>
+    <a href="#upload"><span class="n">3</span><b>📂 도면 불러오기</b><span>선형개요도·종단면도 등 도면 파일을 올림</span></a>
+    <a href="#upload"><span class="n">4</span><b>⚙️ 변환 및 추출</b><span>확인을 누르면 도면을 읽어 자료를 뽑음</span></a>
+    <a href="#views"><span class="n">5</span><b>🧊 3D로 보기</b><span>3D·평면·종단을 돌려 보고 인쇄</span></a>
+  </div>
+  <div class="tip">💡 <b>로그인하지 않아도</b> 화면은 열립니다. 이때는 직접 입력한 내용이 <b>이 브라우저에만</b> 저장됩니다. 도면을 서버에 올리고 현장 사람들과 같이 보려면 로그인하세요.</div>
+</section>
+
+<section id="screen">
+  <h2>🖥️ 화면 구성</h2>
+  <p class="lead">화면은 크게 다섯 부분입니다. 그림의 빨간 번호와 아래 설명의 번호가 같습니다.</p>
+  <figure><img src="/static/tunnel/help/overview.webp" alt="터널관리 전체 화면" loading="lazy" width="1440" height="1000"><figcaption>컴퓨터 화면 (가로 1440px)</figcaption></figure>
+  <ol class="mk">
+    <li data-n="1"><b>제목</b> — 🚇 아이콘, 프로그램 이름, 버전입니다. <b>버전(v1.0.3)을 누르면 이 사용법</b>을 열 수 있습니다.</li>
+    <li data-n="2"><b>내 정보·버튼</b> — 로그인한 이름, 🔐 로그인/🚪 로그아웃, 🌙 화면 모드, ← 굴착관리도로 돌아가기.</li>
+    <li data-n="3"><b>왼쪽 작업 칸</b> — 현장·프로젝트 고르기, 📁 도면 파일, 📏 측량데이터를 다룹니다.</li>
+    <li data-n="4"><b>보기 버튼 줄</b> — 3D·평면·종단·가까이 보기, 인쇄, 줌, 지도, 단면층, 구간 지정.</li>
+    <li data-n="5"><b>보기 창</b> — 터널 선형이 그려지는 곳입니다. 마우스나 손가락으로 움직입니다.</li>
+  </ol>
+  <p>보기 창 아래에는 <b>📈 종단 자료 표</b>와 <b>📋 선형 자료·작업구 일반도·표준단면·지보패턴</b> 카드가 이어집니다.</p>
+</section>
+
+<section id="header">
+  <h2>🔝 머리글</h2>
+  <figure><img src="/static/tunnel/help/header.webp" alt="머리글" loading="lazy" width="1440" height="86"></figure>
+  <ol class="mk">
+    <li data-n="1"><b>🚇 아이콘</b> — 누르면 터널관리 아이콘 5종을 볼 수 있습니다. 바꾸는 것은 전체 관리자만 할 수 있습니다(<a href="#icon">아이콘 바꾸기</a>).</li>
+    <li data-n="2"><b>버전</b> — 누르면 📖 사용법 버튼이 나옵니다. 마우스를 올리면 시험판 안내도 보입니다.</li>
+    <li data-n="3"><b>👤 이름</b> — 지금 로그인한 사람입니다.</li>
+    <li data-n="4"><b>🔐 로그인 / 🚪 로그아웃</b> — 로그인하면 굴착관리도 로그인 화면으로 갔다가 다시 터널관리로 돌아옵니다.</li>
+    <li data-n="5"><b>🌙 / ☀️ 화면 모드</b> — 어두운 화면과 밝은 화면을 바꿉니다. 고른 모드는 기억됩니다.</li>
+  </ol>
+</section>
+
+<section id="project">
+  <h2>🗂️ 현장·프로젝트 고르기와 만들기</h2>
+  <p class="lead">도면과 측량데이터는 <b>현장별</b>로 따로 저장되고, 한 현장 안에 <b>프로젝트를 여러 개</b> 만들 수 있습니다(예: 본선, 환기구, 정거장).</p>
+  <h3>① 현장 고르기</h3>
+  <figure class="sm"><img src="/static/tunnel/help/site.webp" alt="현장·입력방법·프로젝트" loading="lazy" width="440" height="170"></figure>
+  <ol class="mk">
+    <li data-n="1"><b>현장</b> — 내가 속한 현장을 고릅니다. 현장이 하나뿐이면 자동으로 골라집니다.</li>
+    <li data-n="2"><b>입력방법</b> — 🗂️ 표시가 붙은 것이 프로젝트입니다. 고르면 그 프로젝트의 도면으로 선형을 그립니다. "직접 입력(이 브라우저)"은 도면 없이 숫자로 입력할 때 씁니다.</li>
+    <li data-n="3"><b>🗂️ 프로젝트 등록</b> — 새 프로젝트를 만들거나 프로젝트 목록을 엽니다.</li>
+  </ol>
+  <h3>② 새 프로젝트 만들기</h3>
+  <p>처음에는 프로젝트가 없습니다. <b>🗂️ 프로젝트 등록</b>을 누르세요.</p>
+  <figure class="sm"><img src="/static/tunnel/help/s1_empty.webp" alt="프로젝트가 없는 처음 화면" loading="lazy" width="440" height="720"><figcaption>처음 화면 — ① 현장 ② 프로젝트 등록 ③ 도면 불러오기</figcaption></figure>
+  <figure><img src="/static/tunnel/help/s2_newpj.webp" alt="프로젝트 이름 넣기" loading="lazy" width="1052" height="299"><figcaption>프로젝트 이름(예: GTX 샘플 본선)을 쓰고 <b>💾 등록</b></figcaption></figure>
+  <h3>③ 프로젝트 창</h3>
+  <figure><img src="/static/tunnel/help/project.webp" alt="프로젝트 창" loading="lazy" width="1052" height="776"></figure>
+  <ol class="mk">
+    <li data-n="1"><b>이름</b> — 새 프로젝트 이름을 씁니다.</li>
+    <li data-n="2"><b>💾 등록</b> — 프로젝트를 만듭니다.</li>
+    <li data-n="3"><b>⚙️ 변환 및 추출</b> — 이 프로젝트에 올린 도면을 읽습니다(<a href="#upload">다음 장</a>).</li>
+    <li data-n="4"><b>📑 추출결과 보기</b> — 도면에서 무엇을 뽑았는지 봅니다.</li>
+    <li data-n="5"><b>프로젝트 표·도면 목록</b> — 줄을 누르면 그 프로젝트를 엽니다. 아래에는 그 프로젝트의 도면이 나옵니다.</li>
+  </ol>
+  <div class="warn">⚠️ <b>🗑 프로젝트 삭제</b>를 누르면 그 프로젝트와 프로젝트에 올린 도면이 같이 지워집니다. 되돌릴 수 없으니 조심하세요.</div>
+</section>
+
+<section id="upload">
+  <h2>📥 도면 올리기와 ⚙️ 변환 및 추출</h2>
+  <p class="lead">도면은 <b>올리기</b>와 <b>변환·추출</b>이 나뉘어 있습니다. 여러 도면을 다 올린 뒤에 한 번에 추출하면 됩니다.</p>
+  <table class="tw"><tr><th>올릴 수 있는 파일</th><td>DWG · DXF 도면, 엑셀(xlsx·xls·csv), PDF, 한글(HWP·HWPX), 텍스트</td></tr>
+  <tr><th>꼭 올릴 도면</th><td><b>선형개요도</b>(평면선형 IP 표)와 <b>종단면도</b>(계획고·지반고). 이 두 가지가 있으면 3D 선형이 그려집니다.</td></tr>
+  <tr><th>있으면 좋은 도면</th><td>지보패턴개요도, 표준단면도·표준지보패턴표, 평면도(지적도), 작업구·환기구 일반도</td></tr></table>
+  <h3>① 📂 도면 불러오기</h3>
+  <p><b>📂 도면 불러오기</b>를 누르고 파일을 고릅니다. 여러 개를 한꺼번에 골라도 됩니다. 다 올라가면 <b>"📥 올림 완료 — ⚙️ 변환 및 추출 대기"</b>라고 나옵니다.</p>
+  <figure class="sm"><img src="/static/tunnel/help/s3_uploaded.webp" alt="올림 완료" loading="lazy" width="440" height="560"></figure>
+  <ol class="mk">
+    <li data-n="1">지금 고른 프로젝트입니다. 도면은 이 프로젝트에 들어갑니다.</li>
+    <li data-n="2">올린 도면 — 아직 변환 전이라 <b>대기</b>로 나옵니다.</li>
+    <li data-n="3"><b>⚙️ 변환 및 추출</b>을 누르세요.</li>
+  </ol>
+  <h3>② 확인 메시지</h3>
+  <p>시작하기 전에 어느 현장·프로젝트의 어떤 도면을 처리할지 한 번 더 묻습니다. 맞으면 <b>확인</b>을 누릅니다.</p>
+  <div class="cf">현장 ○○○ · 프로젝트 GTX 샘플 본선
+
+올린 도면 1개를 변환하고 자료를 추출할까요?
+(DWG 1개는 DXF로 변환합니다 — 파일마다 수십 초~몇 분 걸릴 수 있습니다)
+
+· qa_접속부일반도.dwg
+
+변환이 끝나면 평면선형·종단·지보패턴·부속·표준단면 자료를 자동으로 추출해 3D에 적용합니다.<div class="cb"><span>취소</span><span class="ok">확인</span></div></div>
+  <h3>③ 완료</h3>
+  <figure class="sm"><img src="/static/tunnel/help/s4_done.webp" alt="변환 완료" loading="lazy" width="440" height="600"><figcaption>✅ 완료 — 무엇을 찾았는지(예: 작업구 일반도)와 걸린 시간이 나옵니다</figcaption></figure>
+  <p>도면마다 <b>👁 보기</b>(도면 그림 보기), <b>↻ 재처리</b>(다시 읽기), <b>⬇️ DXF</b>(변환된 DXF 내려받기), <b>🗑</b>(지우기) 버튼이 있습니다.</p>
+  <h3>도면 파일 칸 전체 버튼</h3>
+  <figure class="sm"><img src="/static/tunnel/help/files.webp" alt="도면 파일 칸" loading="lazy" width="440" height="500"></figure>
+  <ol class="mk">
+    <li data-n="1"><b>📂 도면 불러오기</b> — 파일 올리기.</li>
+    <li data-n="2"><b>도면 목록</b> — 올린 도면과 상태(대기·변환 중·✅ 완료·실패).</li>
+    <li data-n="3"><b>⚙️ 변환 및 추출</b> — 대기 중인 도면을 읽습니다.</li>
+    <li data-n="4"><b>📑 추출결과 보기</b> — 도면에서 뽑은 IP·종단·지보패턴·부속과 대조 결과를 봅니다.</li>
+    <li data-n="5"><b>📐 도면기준 선형 그리기</b> — 뽑은 자료로 선형을 다시 그립니다.</li>
+    <li data-n="6"><b>✏️ 수동입력</b> — 숫자로 직접 넣거나 고칩니다(<a href="#manual">직접 입력</a>).</li>
+    <li data-n="7"><b>📁 도면 폴더열기</b> — 서버에 올린 도면 전체를 관리합니다(<a href="#folder">다음 장</a>).</li>
+    <li data-n="8"><b>용량</b> — 전체·사용 용량과 그래프입니다.</li>
+  </ol>
+  <h3>📑 추출결과 보기</h3>
+  <figure class="md"><img src="/static/tunnel/help/report.webp" alt="추출결과" loading="lazy" width="1120" height="914"><figcaption>도면별로 무엇을 찾았는지, 도면끼리 숫자가 맞는지 대조한 결과</figcaption></figure>
+  <div class="tip">💡 도면을 인식하지 못하면 도면 목록의 <b>🧭 레이어 고르기</b>로 터널 중심선 레이어를 직접 골라 주세요.</div>
+</section>
+
+<section id="folder">
+  <h2>📁 도면 폴더 — 올리기·다운받기·지우기</h2>
+  <figure><img src="/static/tunnel/help/folder.webp" alt="도면 폴더" loading="lazy" width="1172" height="773"></figure>
+  <ol class="mk">
+    <li data-n="1"><b>⬆️ 올리기</b> — 폴더 안에서 바로 도면을 올립니다.</li>
+    <li data-n="2"><b>⬇️ 다운받기</b> — 체크한 파일을 내려받습니다. <b>1개면 원본 파일, 여러 개면 ZIP 하나로</b> 받습니다.</li>
+    <li data-n="3"><b>🗑️ 선택 삭제</b> — 체크한 파일을 지웁니다(지울 권한이 있는 파일만).</li>
+    <li data-n="4"><b>전체 선택</b> — 모든 파일을 한 번에 체크합니다.</li>
+    <li data-n="5"><b>파일 줄</b> — 왼쪽 네모를 눌러 체크합니다. 오른쪽 ⬇️ DXF는 변환된 DXF입니다.</li>
+  </ol>
+  <p>맨 위 막대는 <b>용량 그래프</b>입니다. <span style="color:#2e7d32">■</span> 이 현장, <span style="color:#9bc59d">■</span> 다른 현장, 회색은 남은 용량입니다.</p>
+</section>
+
+<section id="survey">
+  <h2>📏 측량데이터 (TMF·TPF)</h2>
+  <p class="lead"><b>TMF</b>는 측점별 단면 측량(여굴·미굴), <b>TPF</b>는 터널 선형과 설계 단면입니다. 측량 프로그램에서 저장한 파일을 그대로 올리면 됩니다.</p>
+  <figure class="sm"><img src="/static/tunnel/help/survey.webp" alt="측량데이터 칸" loading="lazy" width="440" height="442"></figure>
+  <ol class="mk">
+    <li data-n="1"><b>📂 측량데이터 불러오기</b> — TMF·TPF 파일을 올립니다(여러 개 가능).</li>
+    <li data-n="2"><b>목록</b> — 파일마다 <b>🧊 3D</b>(작은 3D 창으로 터널 보기)와 🗑 버튼이 있습니다.</li>
+    <li data-n="3"><b>📁 측량폴더 열기</b> — 측량 파일 올리기·다운받기·지우기(도면 폴더와 같은 방법).</li>
+    <li data-n="4"><b>👁 측량데이터 보기</b> — 측량 프로그램과 같은 모양의 성과표로 봅니다.</li>
+    <li data-n="5"><b>용량</b> — 측량데이터 전체 1,000 MB 중 얼마를 쓰는지 그래프로 보여 줍니다.</li>
+  </ol>
+  <h3>📁 측량폴더</h3>
+  <figure><img src="/static/tunnel/help/svfolder.webp" alt="측량 폴더" loading="lazy" width="1172" height="773"><figcaption>① 올리기 ② 다운받기(여러 개는 ZIP) ③ 전체 선택 ④ 파일 줄</figcaption></figure>
+  <h3>👁 측량데이터 보기 (성과표)</h3>
+  <figure><img src="/static/tunnel/help/svview.webp" alt="측량 성과표" loading="lazy" width="1372" height="940"></figure>
+  <ol class="mk">
+    <li data-n="1"><b>측점 고르기</b> — 보고 싶은 단면의 측점을 고릅니다.</li>
+    <li data-n="2"><b>◀ 이전</b> — 앞 단면으로 넘깁니다.</li>
+    <li data-n="3"><b>다음 ▶</b> — 뒤 단면으로 넘깁니다. 성과표는 A4 가로로 인쇄할 수 있습니다.</li>
+  </ol>
+</section>
+
+<section id="views">
+  <h2>🧊 보기 4가지 — 3D · 평면 · 종단 · 가까이</h2>
+  <p class="lead">보기 버튼 줄 맨 앞의 네 버튼으로 바꿉니다.</p>
+  <h3>🧊 3D</h3>
+  <figure><img src="/static/tunnel/help/view3d.webp" alt="3D 보기" loading="lazy" width="985" height="914"></figure>
+  <ol class="mk">
+    <li data-n="1"><b>범례</b> — 지보패턴 색, 계획 터널·굴착 완료·중심선·지표면·수직구 표시입니다.</li>
+    <li data-n="2"><b>🛤 터널 3D</b> — 측량 TPF 터널을 작은 3D 창으로 다시 띄웁니다.</li>
+  </ol>
+  <p>지도 위에 선형이 빨간 선으로, 작업구·환기구·정거장은 이름표로 나옵니다. 마우스 왼쪽으로 끌면 <b>돌아갑니다</b>.</p>
+  <h3>🗺️ 평면</h3>
+  <figure><img src="/static/tunnel/help/viewtop.webp" alt="평면 보기" loading="lazy" width="985" height="910"></figure>
+  <p>위에서 내려다본 모습입니다. <b>돌아가지 않고</b> 옮기기·확대만 됩니다. 라벨은 선 좌우로 <b>지시선</b>을 달고 나오고, <b>축소하면 덜 중요한 라벨부터 숨어</b> 선형이 잘 보이고, <b>확대하면 다시 나옵니다</b>.</p>
+  <h3>📈 종단</h3>
+  <figure><img src="/static/tunnel/help/viewside.webp" alt="종단 보기" loading="lazy" width="985" height="910"></figure>
+  <ol class="mk">
+    <li data-n="1"><b>측점 깃발</b> — km 측점입니다.</li>
+    <li data-n="2"><b>부속 깃발</b> — 작업구·환기구·정거장 위치입니다. 겹치면 단을 올려서 보여 줍니다.</li>
+    <li data-n="3"><b>🧭 위치·줌 네비</b> — 전체 종단에서 지금 보는 곳이 파란 네모로 나옵니다. <b>누르거나 끌면 그 자리로 옮기고</b>, 휠로 확대·축소합니다.</li>
+    <li data-n="4"><b>보기 안 종단 띠</b> — 측점·지반고·계획고·선형·토피·지보패턴·경사.</li>
+  </ol>
+  <p>종단도 <b>돌아가지 않습니다</b>. 끌면 옆으로 옮겨지고, 휠·두 손가락으로 확대합니다.</p>
+  <h3>🔍 가까이</h3>
+  <p>표준단면 카드의 측점 앞에서 터널 축 방향으로 들여다봅니다. 단면 층과 지보를 자세히 볼 때 씁니다.</p>
+</section>
+
+<section id="control">
+  <h2>🖱️ 마우스·손가락 조작</h2>
+  <div class="tw"><table>
+    <tr><th>하고 싶은 것</th><th>🖱️ 마우스</th><th>📱 휴대폰·태블릿</th></tr>
+    <tr><td>돌리기 (🧊 3D·🔍 가까이만)</td><td>왼쪽 버튼 끌기</td><td>한 손가락 끌기</td></tr>
+    <tr><td>옮기기</td><td>오른쪽 버튼 끌기 (평면·종단은 왼쪽도)</td><td>두 손가락 끌기 (평면·종단은 한 손가락도)</td></tr>
+    <tr><td>확대·축소</td><td>휠 굴리기 또는 🔍 줌 막대</td><td>두 손가락 벌리기·오므리기</td></tr>
+    <tr><td>특정 구간으로 가기</td><td colspan="2">보기 버튼 줄의 <b>구간</b> 칸에 측점(예: 23+500 ~ 24+200)을 넣고 <b>적용</b>. 처음부터 끝까지는 칸을 비우고 적용.</td></tr>
+    <tr><td>곡선·부속 위치 보기</td><td colspan="2">아래 <b>📋 선형 자료</b> 표에서 줄을 누르면 그 자리로 옮겨 가 표시합니다.</td></tr>
+  </table></div>
+</section>
+
+<section id="vbar">
+  <h2>🎛️ 보기 버튼 줄</h2>
+  <figure><img src="/static/tunnel/help/vbar.webp" alt="보기 버튼 줄" loading="lazy" width="1010" height="156"></figure>
+  <ol class="mk">
+    <li data-n="1"><b>🧊 3D · 🗺️ 평면 · 📈 종단 · 🔍 가까이</b> — 보기 바꾸기.</li>
+    <li data-n="2"><b>🖨️ 인쇄</b> — 지금 보기 화면 그대로 인쇄합니다(<a href="#print">인쇄</a>).</li>
+    <li data-n="3"><b>🔍 줌</b> — 막대로 확대·축소합니다.</li>
+    <li data-n="4"><b>🛰️ 지도</b> — 구글·브이월드·네이버·카카오 지도와 <b>국토정보플랫폼 항공사진</b>(국토지리정보원 고배율 사진, 단면층 메뉴에서 촬영 연도 선택)을 바닥에 깝니다. 끄기도 됩니다.</li>
+    <li data-n="5"><b>🗂 단면층</b> — 측점·<b>부속 이름</b>·지표면·종단 자료·지적도 필지·그리드·지보패턴 색·범례를 켜고 끕니다. 지도 종류와 좌표계도 여기서 바꿉니다.</li>
+    <li data-n="6"><b>🧱 단면층(표준)</b> — 터널 단면 층(숏크리트·라이닝 등)을 켜고 끕니다.</li>
+    <li data-n="7"><b>🛤️ 선형</b> — 본선 말고 상선·하선·경사갱 같은 다른 선형을 켜고 끕니다.</li>
+    <li data-n="8"><b>📊 지보 수량</b> — 구간별 지보패턴 연장, 강지보·록볼트 개수, 숏크리트·라이닝·굴착량.</li>
+    <li data-n="9"><b>📄 일반도</b> — 터널 일반도 만들기(<a href="#gd">일반도</a>).</li>
+    <li data-n="10"><b>바로 가기·구간</b> — 공구·작업구 구간으로 바로 가거나, 측점을 넣어 보기 구간을 정합니다.</li>
+  </ol>
+  <h3>🗂 단면층 메뉴</h3>
+  <figure class="sm"><img src="/static/tunnel/help/layers.webp" alt="단면층 메뉴" loading="lazy" width="384" height="373"></figure>
+  <ol class="mk">
+    <li data-n="1"><b>측점</b> — km 측점 라벨 켜기·끄기.</li>
+    <li data-n="2"><b>부속 이름</b> — 작업구·환기구·정거장 이름표(평면·3D)와 종단 부속 깃발 켜기·끄기. 고른 상태는 기억됩니다.</li>
+    <li data-n="3"><b>지표면</b> — 지표면(GL) 켜기·끄기.</li>
+  </ol>
+  <div class="tip">⛰️ <b>지형 높이(3D)</b> — 단면층 메뉴에서 켜면 3D 보기의 지도에 산·골짜기의 높낮이와 그늘이 생깁니다(공개 수치표고 약 30m 간격). 평면 보기는 그대로 평평합니다. 터널·선형은 산에 가리지 않고 항상 보입니다.</div>
+  <div class="tip">🧾 <b>지적도(연속지적)</b> — 단면층 메뉴에서 켜면 선형 좌우 400m에 필지 경계가 주황 선으로 깔립니다(국토교통부 브이월드 자료). 처음 한 번 <b>전체 관리자</b>가 <b>🔑 인증키 넣기</b>로 브이월드 인증키를 넣어야 켤 수 있습니다.</div>
+  <div class="tip">💡 지도가 도면과 어긋나 보이면 단면층 메뉴의 <b>좌표계</b>를 바꿔 보세요. 대부분 <b>중부원점(EPSG:5186)</b>입니다.</div>
+</section>
+
+<section id="profile">
+  <h2>📈 종단 자료 표</h2>
+  <figure><img src="/static/tunnel/help/pbtable.webp" alt="종단 자료 표" loading="lazy" width="985" height="305"></figure>
+  <ol class="mk">
+    <li data-n="1"><b>간격</b> — 자동, 10 ~ 1000 m 중에서 고릅니다. 자동은 보는 구간에 맞춰 칸 수를 정합니다.</li>
+    <li data-n="2"><b>측점 줄</b> — 노랗게 칠해진 칸이 보기 창 가운데 측점입니다.</li>
+  </ol>
+  <p>보기 창을 옮기거나 확대하면 표도 <b>같이 움직입니다</b>. 줄은 측점·절성고·계획고 EL·지반고 GL·선형·토피·지보패턴·종단 경사입니다.</p>
+</section>
+
+<section id="print">
+  <h2>🖨️ 인쇄</h2>
+  <p class="lead">보기 버튼 줄의 <b>🖨️ 인쇄</b>를 누르면 <b>지금 화면에 보이는 그대로</b> A4 한 장에 인쇄합니다. 인쇄 창에서 "PDF로 저장"을 고르면 PDF가 됩니다.</p>
+  <table>
+    <tr><th>용지 방향</th><td>화면이 가로로 넓으면(컴퓨터) <b>A4 가로</b>, 세로로 길면(휴대폰) <b>A4 세로</b>로 자동으로 고릅니다.</td></tr>
+    <tr><th>들어가는 것</th><td>머리글(현장·보기·구간), 보기 화면(지도·선형·라벨·범례·네비), 바닥글(지도 출처·날짜·사용자)</td></tr>
+    <tr><th>📈 종단일 때</th><td>그림 밑에 <b>종단 자료 표</b>가 같이 인쇄됩니다. 화면에 보이는 구간만 담고, 칸이 많으면 일정 간격으로 줄여 용지에 맞춥니다.</td></tr>
+  </table>
+  <div class="tip">💡 모든 측점이 다 나오게 하려면 <b>확대해서 구간을 좁힌 뒤</b> 인쇄하세요. 인쇄 창의 "배경 그래픽" 옵션을 켜면 색이 더 잘 나옵니다.</div>
+</section>
+
+<section id="gd">
+  <h2>📄 일반도</h2>
+  <p class="lead">시점·종점·나눌 간격을 넣으면 평면·종단·종단 자료·주요 구조물·표준단면을 담은 <b>터널 일반도</b>를 장마다 만들어 줍니다.</p>
+  <figure><img src="/static/tunnel/help/gd.webp" alt="일반도" loading="lazy" width="1440" height="986"></figure>
+  <ol class="mk">
+    <li data-n="1"><b>시점·종점·간격</b> — 측점과 한 장에 담을 길이를 넣습니다.</li>
+    <li data-n="2"><b>나누기</b> — 장을 만듭니다.</li>
+    <li data-n="3"><b>◀ ▶</b> — 장 넘기기.</li>
+    <li data-n="4"><b>🖨️ 인쇄·PDF</b> — 모든 장을 인쇄하거나 PDF로 저장합니다.</li>
+    <li data-n="5"><b>⬇️ GeoJSON · SVG</b> — 지도 프로그램(GeoJSON)이나 그림 편집(SVG)용 파일로 내려받습니다.</li>
+  </ol>
+</section>
+
+<section id="cards">
+  <h2>📋 아래 자료 카드</h2>
+  <h3>📋 선형 자료</h3>
+  <figure><img src="/static/tunnel/help/align.webp" alt="선형 자료" loading="lazy" width="1401" height="545"></figure>
+  <p><b>📐 평면선형</b>(IP·곡선 제원), <b>📈 종단선형</b>(경사·종단곡선), <b>🏗️ 부속</b>(작업구·환기구·정거장), <b>🗂️ 공구·도면</b> 탭이 있습니다. <b>줄을 누르면 위 보기 창이 그 자리로 옮겨 가 표시</b>합니다. ✖ 선택 해제로 표시를 지웁니다.</p>
+  <h3>🏗️ 작업구 일반도</h3>
+  <figure><img src="/static/tunnel/help/worksite.webp" alt="작업구 일반도" loading="lazy" width="1401" height="860"></figure>
+  <p>보기 구간 안에 작업구 일반도 도면이 있으면 나옵니다. 왼쪽 그림과 오른쪽 제원 표의 글자 크기를 맞춰 보여 줍니다.</p>
+  <h3>🏗️ 표준단면 · 지보패턴</h3>
+  <figure><img src="/static/tunnel/help/pattern.webp" alt="표준단면" loading="lazy" width="1401" height="664"></figure>
+  <h3>🧱 지보패턴 연장 · 📍 좌표 추출</h3>
+  <figure><img src="/static/tunnel/help/patlen.webp" alt="지보패턴 연장" loading="lazy" width="1401" height="215"></figure>
+  <figure><img src="/static/tunnel/help/coords.webp" alt="좌표 추출" loading="lazy" width="1401" height="494"><figcaption>측점을 넣으면 그 자리의 X·Y 좌표와 계획고를 계산합니다</figcaption></figure>
+</section>
+
+<section id="manual">
+  <h2>✏️ 직접 입력 (수동입력)</h2>
+  <p class="lead">도면이 없거나 도면에서 빠진 값이 있을 때 숫자로 넣습니다. <b>✏️ 수동입력</b> 버튼을 누르세요.</p>
+  <figure class="md"><img src="/static/tunnel/help/manual.webp" alt="수동입력" loading="lazy" width="780" height="673"></figure>
+  <p>평면선형(IP 좌표·R·완화곡선), 종단선형(변곡점 측점·계획고·종단곡선), 부속, 단면, 선형 추가 탭이 있습니다. 엑셀에서 표를 복사해 붙여 넣어도 됩니다. 입력방법이 "직접 입력"이면 이 브라우저에만 저장됩니다.</p>
+</section>
+
+<section id="mobile">
+  <h2>📱 휴대폰에서</h2>
+  <p class="lead">휴대폰에서는 위에서 아래로 한 줄로 늘어섭니다. 조작은 <a href="#control">손가락 조작</a>을 보세요.</p>
+  <figure class="ph"><img src="/static/tunnel/help/m_top.webp" alt="휴대폰 첫 화면" loading="lazy" width="780" height="1688"><img src="/static/tunnel/help/m_view.webp" alt="휴대폰 보기 화면" loading="lazy" width="780" height="1688"></figure>
+  <div class="tip">💡 휴대폰 브라우저 메뉴의 <b>"홈 화면에 추가"</b>를 누르면 터널관리 아이콘이 생겨 앱처럼 바로 열 수 있습니다.</div>
+</section>
+
+<section id="icon">
+  <h2>🎨 아이콘 바꾸기 (전체 관리자)</h2>
+  <figure><img src="/static/tunnel/help/icon.webp" alt="아이콘 고르기" loading="lazy" width="1172" height="552"></figure>
+  <p>제목 옆 <b>🚇</b>를 누르면 아이콘 5종(A 터널 입구, B 종단면, C 3D 터널, D 평면 선형, E 🚇)이 나옵니다. 지금 쓰는 것에 ①표시가 있습니다. 전체 관리자가 고르면 브라우저 탭 아이콘과 휴대폰 홈 화면 아이콘이 모든 사람에게 바뀝니다.</p>
+</section>
+
+<section id="faq">
+  <h2>❓ 자주 묻는 질문</h2>
+  <dl class="faq">
+    <dt>Q. 도면을 올렸는데 3D에 아무것도 안 나와요.</dt>
+    <dd>올리기만 하면 처리되지 않습니다. <b>⚙️ 변환 및 추출</b>을 눌러야 합니다. 그래도 안 나오면 <b>선형개요도(평면선형)</b>와 <b>종단면도</b>를 올렸는지 확인하고, 📑 추출결과 보기에서 무엇을 찾았는지 보세요.</dd>
+    <dt>Q. 변환이 오래 걸려요.</dt>
+    <dd>큰 DWG(수십~수백 MB)는 몇 분 걸릴 수 있습니다. 화면을 닫아도 서버에서 계속 처리합니다. 나중에 다시 열면 상태가 보입니다.</dd>
+    <dt>Q. 지도와 선형이 어긋나요.</dt>
+    <dd>🗂 단면층 메뉴의 <b>좌표계</b>를 바꿔 보세요(중부원점 5186이 기본).</dd>
+    <dt>Q. 라벨 때문에 선이 안 보여요.</dt>
+    <dd>축소하면 라벨이 줄어듭니다. 🗂 단면층에서 <b>측점</b>이나 <b>부속 이름</b>을 끌 수도 있습니다.</dd>
+    <dt>Q. 화면이 빙빙 돌아서 어지러워요.</dt>
+    <dd><b>🗺️ 평면</b>이나 <b>📈 종단</b>으로 바꾸세요. 두 보기는 돌아가지 않습니다.</dd>
+    <dt>Q. 다른 현장 도면이 보여요 / 내 도면이 안 보여요.</dt>
+    <dd>왼쪽 위 <b>현장</b>과 <b>입력방법(프로젝트)</b>을 확인하세요. 도면은 현장·프로젝트별로 따로 저장됩니다.</dd>
+    <dt>Q. 용량이 꽉 찼어요.</dt>
+    <dd>📁 도면 폴더에서 안 쓰는 도면을 체크해 <b>⬇️ 다운받기</b>로 보관한 뒤 <b>🗑️ 선택 삭제</b>하세요.</dd>
+    <dt>Q. 새 기능이 안 보여요.</dt>
+    <dd>브라우저에 예전 화면이 남아 있을 수 있습니다. <kbd>Ctrl</kbd>+<kbd>F5</kbd>(휴대폰은 새로고침)를 눌러 주세요.</dd>
+  </dl>
+</section>
+<footer>터널관리 v1.0.3 · 굴착관리도 · 만든이 : 박순환 · <a href="/tunnel">🚇 터널관리 열기</a> · <a href="/help">굴착관리도 사용법</a></footer>
+</main>
+</div>
+<div id="lb"><img alt=""></div>
+<script>
+const $=s=>document.querySelector(s);
+const th=()=>{$('#thBtn').textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙'};th();
+$('#thBtn').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('tunnel.v1.theme',t)}catch(e){}th()};
+document.querySelectorAll('main figure img').forEach(i=>i.onclick=()=>{$('#lb img').src=i.src;$('#lb').classList.add('on')});
+$('#lb').onclick=()=>$('#lb').classList.remove('on');addEventListener('keydown',e=>{if(e.key==='Escape')$('#lb').classList.remove('on')});
+const links=[...document.querySelectorAll('#toc a')],secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))})},{rootMargin:'-30% 0px -60% 0px'});secs.forEach(x=>x&&io.observe(x));
+</script>
+</body>
+</html>

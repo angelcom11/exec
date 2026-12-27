@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>터널관리 v1.0.2</title>
+<title>터널관리 v1.0.3</title>
 <link rel="icon" id="icoIco" href="/tunnel/icon/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" id="icoSvg" type="image/svg+xml" href="/tunnel/icon/favicon.svg">
 <link rel="apple-touch-icon" id="icoApple" href="/tunnel/icon/apple-touch-icon.png">
@@ -30,6 +30,7 @@ body{margin:0;font-family:'Noto Sans KR','Malgun Gothic',system-ui,sans-serif;co
 header{display:flex;align-items:center;gap:12px;padding:8px 18px;min-height:50px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:nowrap;white-space:nowrap}header h1{display:flex;align-items:center;gap:4px;flex:none}
 header h1{font-size:18px;margin:0}#icoBtn{border:0;background:none;font:inherit;padding:0 2px;cursor:pointer;border-radius:6px}#icoBtn:hover{background:var(--pri2)}
 #icoGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:8px}.icoC{min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--card)}.icoC.on{outline:2px solid var(--pri)}.icoC .sz{display:flex;align-items:flex-end;gap:10px}.icoC .sz img{display:block}.icoC small{color:var(--mut)}
+header h1 small#verBtn{cursor:pointer}header h1 small#verBtn:hover{background:var(--pri);color:#fff}#verPop{position:fixed;z-index:200;display:flex;flex-direction:column;gap:6px;min-width:210px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 8px 28px #0003;font-size:13px}#verPop[hidden]{display:none}#verPop b{font-size:13px;margin:0 2px 2px}#verPop .btn{justify-content:flex-start;text-decoration:none;width:100%;margin:0;align-self:stretch}
 header h1 small{font-size:12px;font-weight:700;color:var(--pri);background:var(--pri2);border:1px solid var(--pri);border-radius:999px;padding:1px 8px;margin-left:6px;line-height:1.5;letter-spacing:.2px}
 header .tag{background:#fff4e0;color:#8a5a00;border:1px solid #f0d199;border-radius:999px;padding:2px 10px;font-size:12px}
 header a{margin-left:auto;color:var(--pri);text-decoration:none;font-size:13px}
@@ -174,7 +175,8 @@ main .vbar{flex-wrap:wrap}#pbOut{margin-top:10px}#pbOut h2{display:flex;align-it
 </head>
 <body>
 <header>
-  <h1><button id="icoBtn" title="🎨 터널관리 아이콘 보기·바꾸기">🚇</button> 터널관리 <small title="시험판 · 입력은 이 브라우저에 저장 · 도면은 현장별로 서버에 저장(로그인)">v1.0.2</small></h1>
+  <h1><button id="icoBtn" title="🎨 터널관리 아이콘 보기·바꾸기">🚇</button> 터널관리 <small id="verBtn" role="button" tabindex="0" title="누르면 📖 사용법 · 시험판 · 입력은 이 브라우저에 저장 · 도면은 현장별로 서버에 저장(로그인)">v1.0.3</small></h1>
+  <div id="verPop" hidden><b>🚇 터널관리 v1.0.3</b><a class="btn pri" href="/tunnel/help" target="_blank" rel="noopener">📖 사용법</a><a class="btn" href="/tunnel/help#quick" target="_blank" rel="noopener">⚡ 5분 만에 시작하기</a><a class="btn" href="/about" target="_blank" rel="noopener">📝 바뀐 점 · 소개</a></div>
   <div id="hdR"><span id="hdWho"></span><button class="btn" id="authBtn" type="button" hidden>🔐 로그인</button><span class="sep"></span><button class="btn" id="themeBtn" type="button" title="다크모드 / 라이트모드 전환">🌙 다크모드</button><span class="sep"></span><a class="home" href="/">← 굴착관리도</a></div>
 </header>
 
@@ -207,7 +209,7 @@ main .vbar{flex-wrap:wrap}#pbOut{margin-top:10px}#pbOut h2{display:flex;align-it
     <div class="vbar">
       <span class="grp"><button class="btn on" data-cam="3d">🧊 3D</button><button class="btn" data-cam="top">🗺️ 평면</button><button class="btn" data-cam="side">📈 종단</button><button class="btn" data-cam="near" title="표준단면 카드의 측점 앞에서 터널 축 방향으로 봄 (높이 과장 ×1)">🔍 가까이</button></span><button class="btn" id="prtBtn" type="button" title="지금 보기 화면 그대로 인쇄 (A4 가로 한 장 · PDF로 저장도 됨)">🖨️ 인쇄</button>
       <span class="sep"></span><label class="f" title="화면 줌" style="gap:4px;align-items:center">🔍<input type="range" id="zoom" min="0.5" max="3" step="0.05" value="1"><span id="zoomV" style="font-size:11px;min-width:28px">1.0</span></label>
-      <span class="sep"></span><label class="f" id="gmapL" title="도면 위치를 지도에서 찾아 평면·3D 보기 바닥에 깝니다 (지적도 도면이 없으면 처음부터 켬). 종류·좌표계는 🗂 단면층 메뉴">🛰️ <select id="gmap"><option value="">지도 끄기</option><option value="google">구글지도</option><option value="vworld">브이월드</option><option value="naver">네이버지도</option><option value="kakao">카카오지도</option></select></label>
+      <span class="sep"></span><label class="f" id="gmapL" title="도면 위치를 지도에서 찾아 평면·3D 보기 바닥에 깝니다 (지적도 도면이 없으면 처음부터 켬). 종류·좌표계는 🗂 단면층 메뉴">🛰️ <select id="gmap"><option value="">지도 끄기</option><option value="google">구글지도</option><option value="vworld">브이월드</option><option value="naver">네이버지도</option><option value="kakao">카카오지도</option><option value="ngii">국토정보플랫폼 항공사진</option></select></label>
       <span class="sep"></span>
       <details class="pmenu" id="layerMenu"><summary class="btn" title="보기 레이어 — 측점·지표면·종단 자료·지적도 필지·그리드·지보패턴 색·범례 켜고 끄기">🗂 단면층 ▾</summary><div class="pm-list">
         <label class="f" title="측점 라벨"><input type="checkbox" id="showLbl" checked> 측점</label>
@@ -216,6 +218,9 @@ main .vbar{flex-wrap:wrap}#pbOut{margin-top:10px}#pbOut h2{display:flex;align-it
         <label class="f" title="종단 보기 아래 측점·지반고·계획고·토피·지보패턴·경사 표"><input type="checkbox" id="showBand" checked> 종단 자료</label>
         <label class="f" title="지적도 전체 필지(닫힌 폴리선)를 지표면 위에 옅게 깝니다"><input type="checkbox" id="landFill" checked> 지적도 필지</label>
         <label class="f" title="지도 종류"><span style="font-size:12px">지도</span><select id="gmType"><option value="y">위성+이름</option><option value="s">위성</option><option value="m">일반 지도</option></select></label>
+        <label class="f" id="gmYearL" hidden title="국토정보플랫폼 항공사진 촬영 연도"><span style="font-size:12px">사진 연도</span><select id="gmYear"><option value="">최신</option></select></label>
+        <label class="f" title="3D 보기에서 땅의 높낮이(산·골짜기)를 지도에 입혀 보여 줍니다 — 공개 수치표고(SRTM 30m). 평면 보기는 그대로 평평"><input type="checkbox" id="gmTerr" checked> ⛰️ 지형 높이(3D)</label>
+        <label class="f" id="gmCadL"><input type="checkbox" id="gmCad"> 🧾 지적도(연속지적)</label> <button type="button" class="btn" id="gmKey" hidden style="height:24px;padding:0 8px;font-size:11.5px">🔑 인증키 넣기</button>
         <label class="f" title="도면 좌표계 — 우리나라 측량 좌표(TM). 지도가 어긋나면 바꿔 보세요"><span style="font-size:12px">좌표계</span><select id="gmCrs"><option value="5186">중부원점 (EPSG:5186)</option><option value="5185">서부원점 (5185)</option><option value="5187">동부원점 (5187)</option><option value="5188">동해원점 (5188)</option><option value="5181">중부원점 50만 (5181)</option></select></label>
         <label class="f" title="종단 보기 수직(측점)·수평(표고) 그리드"><input type="checkbox" id="showGrid" checked> 그리드</label>
         <label class="f" title="지보패턴 색"><input type="checkbox" id="colPat" checked> 지보패턴 색</label>
@@ -1455,16 +1460,16 @@ $('pbStep').value = localStorage.getItem(KEY + '.pbStep') || '';
 $('pbStep').onchange = () => { localStorage.setItem(KEY + '.pbStep', $('pbStep').value); pbKey = ''; bandOut(); };
 
 /* ---------- 🛰️ 구글지도 (지적도 도면이 없을 때 위치 참고) ---------- */
-const TMC = { 5185: [125, 600000], 5186: [127, 600000], 5187: [129, 600000], 5188: [131, 600000], 5181: [127, 500000] };   // [중앙 경선, 가산 북], 위도 원점 38°, 가산 동 200000, k0 1, GRS80
+const TMC = { 5185: [125, 600000], 5186: [127, 600000], 5187: [129, 600000], 5188: [131, 600000], 5181: [127, 500000], 5179: [127.5, 2000000, 1000000, 0.9996] };   // [중앙 경선, 가산 북, 가산 동(200000), 축척계수(1)], 위도 원점 38°, GRS80 — 5179 = 국토정보플랫폼 격자
 const GA = 6378137, GF = 1 / 298.257222101, GE2 = GF * (2 - GF), GEP2 = GE2 / (1 - GE2), RAD = Math.PI / 180;
 const mArc = f => GA * ((1 - GE2 / 4 - 3 * GE2 ** 2 / 64 - 5 * GE2 ** 3 / 256) * f - (3 * GE2 / 8 + 3 * GE2 ** 2 / 32 + 45 * GE2 ** 3 / 1024) * Math.sin(2 * f) + (15 * GE2 ** 2 / 256 + 45 * GE2 ** 3 / 1024) * Math.sin(4 * f) - (35 * GE2 ** 3 / 3072) * Math.sin(6 * f));
-function tmFwd(lat, lon, crs) { const [l0, FN] = TMC[crs] || TMC[5186], f = lat * RAD, n = GA / Math.sqrt(1 - GE2 * Math.sin(f) ** 2), T = Math.tan(f) ** 2, C = GEP2 * Math.cos(f) ** 2, a = (lon - l0) * RAD * Math.cos(f);
-  const E = 200000 + n * (a + (1 - T + C) * a ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * GEP2) * a ** 5 / 120);
-  const N = FN + (mArc(f) - mArc(38 * RAD)) + n * Math.tan(f) * (a * a / 2 + (5 - T + 9 * C + 4 * C * C) * a ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * GEP2) * a ** 6 / 720);
+function tmFwd(lat, lon, crs) { const [l0, FN, FE = 200000, k0 = 1] = TMC[crs] || TMC[5186], f = lat * RAD, n = GA / Math.sqrt(1 - GE2 * Math.sin(f) ** 2), T = Math.tan(f) ** 2, C = GEP2 * Math.cos(f) ** 2, a = (lon - l0) * RAD * Math.cos(f);
+  const E = FE + k0 * n * (a + (1 - T + C) * a ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * GEP2) * a ** 5 / 120);
+  const N = FN + k0 * ((mArc(f) - mArc(38 * RAD)) + n * Math.tan(f) * (a * a / 2 + (5 - T + 9 * C + 4 * C * C) * a ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * GEP2) * a ** 6 / 720));
   return { N, E }; }
-function tmInv(N, E, crs) { const [l0, FN] = TMC[crs] || TMC[5186], m = mArc(38 * RAD) + (N - FN), mu = m / (GA * (1 - GE2 / 4 - 3 * GE2 ** 2 / 64 - 5 * GE2 ** 3 / 256)), e1 = (1 - Math.sqrt(1 - GE2)) / (1 + Math.sqrt(1 - GE2));
+function tmInv(N, E, crs) { const [l0, FN, FE = 200000, k0 = 1] = TMC[crs] || TMC[5186], m = mArc(38 * RAD) + (N - FN) / k0, mu = m / (GA * (1 - GE2 / 4 - 3 * GE2 ** 2 / 64 - 5 * GE2 ** 3 / 256)), e1 = (1 - Math.sqrt(1 - GE2)) / (1 + Math.sqrt(1 - GE2));
   const f1 = mu + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * Math.sin(2 * mu) + (21 * e1 ** 2 / 16 - 55 * e1 ** 4 / 32) * Math.sin(4 * mu) + (151 * e1 ** 3 / 96) * Math.sin(6 * mu) + (1097 * e1 ** 4 / 512) * Math.sin(8 * mu);
-  const C1 = GEP2 * Math.cos(f1) ** 2, T1 = Math.tan(f1) ** 2, s2 = 1 - GE2 * Math.sin(f1) ** 2, N1 = GA / Math.sqrt(s2), R1 = GA * (1 - GE2) / s2 ** 1.5, D = (E - 200000) / N1;
+  const C1 = GEP2 * Math.cos(f1) ** 2, T1 = Math.tan(f1) ** 2, s2 = 1 - GE2 * Math.sin(f1) ** 2, N1 = GA / Math.sqrt(s2), R1 = GA * (1 - GE2) / s2 ** 1.5, D = (E - FE) / (N1 * k0);
   const lat = f1 - (N1 * Math.tan(f1) / R1) * (D * D / 2 - (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * GEP2) * D ** 4 / 24 + (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * GEP2 - 3 * C1 * C1) * D ** 6 / 720);
   const lon = l0 * RAD + (D - (1 + 2 * T1 + C1) * D ** 3 / 6 + (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * GEP2 + 24 * T1 * T1) * D ** 5 / 120) / Math.cos(f1);
   return { lat: lat / RAD, lon: lon / RAD }; }
@@ -1482,9 +1487,20 @@ const MAPS = {
     url: (t, x, y, z) => t === 'm' ? [`https://xdworld.vworld.kr/2d/Base/service/${z}/${x}/${y}.png`] : [`https://xdworld.vworld.kr/2d/Satellite/service/${z}/${x}/${y}.jpeg`].concat(t === 'y' ? [`https://xdworld.vworld.kr/2d/Hybrid/service/${z}/${x}/${y}.png`] : []) },
   naver: { name: '네이버지도', attr: '지도 © NAVER Corp.', zmax: { y: 19, s: 19, m: 19 },
     url: (t, x, y, z) => t === 'm' ? [`https://map.pstatic.net/nrb/styles/basic/${NAVER_V}/${z}/${x}/${y}.png?mt=bg.ol.sw.ar.lko`] : [`https://map.pstatic.net/nrb/styles/satellite/${NAVER_V}/${z}/${x}/${y}.png?mt=bg`].concat(t === 'y' ? [`https://map.pstatic.net/nrb/styles/satellite/${NAVER_V}/${z}/${x}/${y}.png?mt=ol.sw.ar.lko`] : []) },
-  kakao: { name: '카카오지도', attr: '지도 © Kakao', tm: true,   // 카카오 조각 서버는 CORS 머리글이 없어 우리 서버(/api/tile/kakao)를 거침
+  ngii: { name: '국토정보플랫폼 항공사진', attr: '항공사진 © 국토지리정보원 국토정보플랫폼', tm: true, grid: 'ngii',   // 고배율 정밀 항공사진(최대 0.06m/화소) · 일반 지도·이름은 없어 항상 사진
+    url: (t, x, y, L) => [`https://map.ngii.go.kr/airmapprime/map/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=mapprime:air_${ngiiYear()}&STYLE=&TILEMATRIXSET=NGIS_AIR&TILEMATRIX=${L}&TILEROW=${y}&TILECOL=${x}&FORMAT=image/jpeg`] },
+  kakao: { name: '카카오지도', attr: '지도 © Kakao', tm: true, grid: 'kakao',   // 카카오 조각 서버는 CORS 머리글이 없어 우리 서버(/api/tile/kakao)를 거침
     url: (t, x, y, L) => t === 'm' ? [`/api/tile/kakao/map_2d/${L}/${y}/${x}`] : [`/api/tile/kakao/map_skyview/${L}/${y}/${x}`].concat(t === 'y' ? [`/api/tile/kakao/map_hybrid/${L}/${y}/${x}`] : []) },
 };
+// TM 격자 지도: 카카오(5181, 원점 -30000,-60000, 줄은 아래→위) · 국토정보플랫폼(5179, 원점 -200000,4000000, 줄은 위→아래)
+const NGII_RES = [66846.72, 33423.36, 16711.68, 8355.84, 4177.92, 2088.96, 1044.48, 522.24, 261.12, 130.56, 65.28, 32.64, 16.32, 8.16, 4.08, 2.04, 1.02, 0.51, 0.255, 0.1275, 0.06375];
+const TMGRID = { kakao: { crs: 5181, x0: -30000, y0: -60000, up: true, lv: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], ts: lv => 256 * 2 ** (lv - 3) },
+  ngii: { crs: 5179, x0: -200000, y0: 4000000, up: false, lv: [20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8], ts: lv => 256 * NGII_RES[lv] } };
+let NGII_YEARS = [], NGII_Y0 = 2024;
+const ngiiYear = () => +($('gmYear') && $('gmYear').value) || NGII_Y0;
+fetch('https://map.ngii.go.kr/openapi/AirPhotoYearList.do', { method: 'POST' }).then(r => r.json()).then(j => { const ys = (j.RESULT || []).map(x => +x.year).filter(Boolean).sort((a, b) => b - a); if (!ys.length) return;
+  NGII_YEARS = ys; NGII_Y0 = ys[0]; const sel = $('gmYear'), keep = localStorage.getItem(KEY + '.gmYear');
+  sel.innerHTML = `<option value="">최신 (${ys[0]})</option>` + ys.map(y => `<option value="${y}">${y}년</option>`).join(''); sel.value = ys.includes(+keep) ? keep : ''; }).catch(() => {});
 function gmapBuild(fine, zMap, prov) {
   const P = MAPS[prov]; if (!P) return null;
   const crs = $('gmCrs').value, typ = $('gmType').value;
@@ -1494,14 +1510,14 @@ function gmapBuild(fine, zMap, prov) {
   let L = 0; for (let i = 1; i < S.length; i++) L += Math.hypot(S[i].N - S[i - 1].N, S[i].E - S[i - 1].E);
   const buf = Math.max(400, Math.min(3000, L * .12)), lat0 = S[0].lat, MAXT = 140;
   let pick = null, cornerTM;
-  if (P.tm) {   // 카카오: 5181 TM 격자 — 원점 (-30000, -60000), 줄 번호는 아래에서 위로
-    const K = S.map(p => tmFwd(p.lat, p.lon, 5181));
-    for (let lv = 1; lv <= 14; lv++) { const ts = 256 * 2 ** (lv - 3), b = buf / ts, T = new Set();
-      for (const k of K) { const x = (k.E + 30000) / ts, y = (k.N + 60000) / ts; for (let i = Math.floor(x - b); i <= Math.floor(x + b); i++) for (let j = Math.floor(y - b); j <= Math.floor(y + b); j++) T.add(i + ',' + j); if (T.size > MAXT) break; }
+  if (P.tm) {   // TM 격자 (카카오 5181 · 국토정보플랫폼 5179)
+    const G = TMGRID[P.grid], K = S.map(p => tmFwd(p.lat, p.lon, G.crs));
+    for (const lv of G.lv) { const ts = G.ts(lv), b = buf / ts, T = new Set();
+      for (const k of K) { const x = (k.E - G.x0) / ts, y = G.up ? (k.N - G.y0) / ts : (G.y0 - k.N) / ts; for (let i = Math.floor(x - b); i <= Math.floor(x + b); i++) for (let j = Math.floor(y - b); j <= Math.floor(y + b); j++) T.add(i + ',' + j); if (T.size > MAXT) break; }
       if (T.size <= MAXT) { pick = { z: lv, T }; break; } }
     if (!pick) return null;
-    const ts = 256 * 2 ** (pick.z - 3);
-    cornerTM = (x, y, u, v) => { const ll = tmInv(-60000 + (y + 1 - v) * ts, -30000 + (x + u) * ts, 5181); return tmFwd(ll.lat, ll.lon, crs); };   // u: 왼→오, v: 위→아래
+    const ts = G.ts(pick.z);
+    cornerTM = (x, y, u, v) => { const ll = tmInv(G.up ? G.y0 + (y + 1 - v) * ts : G.y0 - (y + v) * ts, G.x0 + (x + u) * ts, G.crs); return tmFwd(ll.lat, ll.lon, crs); };   // u: 왼→오, v: 위→아래
   } else {
     const zmax = (P.zmax || {})[typ] || 18, zmin = P.zmin || 7;
     for (let z = zmax; z >= zmin; z--) { const tm = 40075016.7 * Math.cos(lat0 * RAD) / 2 ** z, b = buf / tm, T = new Set();
@@ -1510,16 +1526,84 @@ function gmapBuild(fine, zMap, prov) {
     if (!pick) return null;
     cornerTM = (x, y, u, v) => { const ll = tileLL(x + u, y + v, pick.z); return tmFwd(ll.lat, ll.lon, crs); };
   }
-  const g = new THREE.Group(), n = 4;
-  for (const k of pick.T) { const [x, y] = k.split(',').map(Number), pos = [], uv = [], idx = [];
-    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const t = cornerTM(x, y, i / n, j / n), v = P3(t.N, t.E, zMap); pos.push(v.x, v.y, v.z); uv.push(i / n, 1 - j / n); }
+  const g = new THREE.Group(), [x00, y00] = pick.T.values().next().value.split(',').map(Number), c0 = cornerTM(x00, y00, 0, 0), c1 = cornerTM(x00, y00, 1, 0);
+  const n = Math.max(4, Math.min(24, Math.round(Math.hypot(c1.N - c0.N, c1.E - c0.E) / 40)));   // 지형 높이를 얹을 격자 (약 40m 간격)
+  g.userData.geos = [];
+  for (const k of pick.T) { const [x, y] = k.split(',').map(Number), pos = [], uv = [], idx = [], ll = [];
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const t = cornerTM(x, y, i / n, j / n), v = P3(t.N, t.E, zMap), q = tmInv(t.N, t.E, crs); pos.push(v.x, v.y, v.z); uv.push(i / n, 1 - j / n); ll.push(q.lat, q.lon); }
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+    const geo = terrGeo(pos, uv, idx, ll, zMap); g.userData.geos.push(geo);
     P.url(typ, x, y, pick.z).forEach((u, li) => {
-      const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: gTex(u), side: THREE.DoubleSide, depthWrite: false, depthTest: false, transparent: li > 0 }));
-      mesh.renderOrder = -10 + li; mesh.raycast = () => {}; g.add(mesh); }); }
+      const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: gTex(u), side: THREE.DoubleSide, depthWrite: false, depthTest: false, transparent: li > 0, vertexColors: true }));
+      mesh.userData.gBase = li === 0; mesh.renderOrder = -10 + li; mesh.raycast = () => {}; g.add(mesh); }); }
   g.userData.gmap = { z: pick.z, n: pick.T.size, prov }; return g;
 }
+/* ---------- ⛰️ 지형 높이(3D) — 공개 수치표고(Terrarium, SRTM 30m) · 🧾 지적도(브이월드 연속지적) ---------- */
+function terrGeo(pos, uv, idx, ll, zMap) { const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length).fill(1), 3)); geo.setIndex(idx);
+  geo.userData.ll = ll; geo.userData.zf = zMap; return geo; }
+const DEM = new Map();
+function demTile(z, x, y) { const k = `${z}/${x}/${y}`; if (!DEM.has(k)) { DEM.set(k, new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); res(g.getImageData(0, 0, 256, 256).data); } catch (e) { res(null); } };
+    im.onerror = () => res(null); im.src = `https://elevation-tiles-prod.s3.amazonaws.com/terrarium/${z}/${x}/${y}.png`; })); if (DEM.size > 300) DEM.delete(DEM.keys().next().value); }
+  return DEM.get(k); }
+async function demSampler(lls) {   // lls: [위도, 경도, …] → (위도, 경도) => 표고(m)
+  let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180; for (let i = 0; i < lls.length; i += 2) { la0 = Math.min(la0, lls[i]); la1 = Math.max(la1, lls[i]); lo0 = Math.min(lo0, lls[i + 1]); lo1 = Math.max(lo1, lls[i + 1]); }
+  let z = 13, A, B; for (; z > 8; z--) { A = tileXY(la1, lo0, z); B = tileXY(la0, lo1, z); if ((Math.floor(B[0]) - Math.floor(A[0]) + 1) * (Math.floor(B[1]) - Math.floor(A[1]) + 1) <= 64) break; }
+  A = tileXY(la1, lo0, z); B = tileXY(la0, lo1, z); const T = new Map(), P = [];
+  for (let x = Math.floor(A[0]); x <= Math.floor(B[0]); x++) for (let y = Math.floor(A[1]); y <= Math.floor(B[1]); y++) P.push(demTile(z, x, y).then(d => T.set(x + ',' + y, d)));
+  await Promise.all(P);
+  const hp = (px, py) => { const tx = Math.floor(px / 256), ty = Math.floor(py / 256), d = T.get(tx + ',' + ty); if (!d) return NaN; const i = ((py - ty * 256) * 256 + (px - tx * 256)) * 4; return d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768; };
+  return (lat, lon) => { const [fx, fy] = tileXY(lat, lon, z), X = fx * 256 - .5, Y = fy * 256 - .5, x0 = Math.floor(X), y0 = Math.floor(Y), u = X - x0, v = Y - y0;
+    const a = hp(x0, y0), b = hp(x0 + 1, y0), c = hp(x0, y0 + 1), d = hp(x0 + 1, y0 + 1); return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v; };
+}
+const terrGeos = () => [...(M && M.gmap ? M.gmap.userData.geos : []), ...(M && M.gcad ? M.gcad.userData.geos : [])];
+async function terrUpdate() { if (!M) return; const geos = terrGeos().filter(g => !g.userData.hz); if (!geos.length) { terrApply(); return; }
+  if (!$('gmTerr').checked) { terrApply(); return; }
+  const tok = M.terrTok = (M.terrTok || 0) + 1; let f;
+  try { f = await demSampler(geos.flatMap(g => g.userData.ll)); } catch (e) { console.warn('dem', e); return; }
+  if (M.terrTok !== tok) return;
+  const sun = new THREE.Vector3(-.55, .75, -.35).normalize(), nv = new THREE.Vector3(); let ok = 0, hmin = 1e9, hmax = -1e9;
+  for (const g of geos) { const ll = g.userData.ll, P = g.attributes.position, hz = new Float32Array(P.count);
+    for (let i = 0; i < P.count; i++) { const v = f(ll[2 * i], ll[2 * i + 1]); hz[i] = Number.isFinite(v) && v > -50 && v < 2000 ? v : NaN; if (!isNaN(hz[i])) { ok++; hmin = Math.min(hmin, hz[i]); hmax = Math.max(hmax, hz[i]); } }
+    for (let i = 0; i < P.count; i++) if (isNaN(hz[i])) hz[i] = g.userData.zf;
+    const keep = Float32Array.from(P.array); for (let i = 0; i < P.count; i++) P.setY(i, hz[i]); g.computeVertexNormals();   // 그늘(언덕 음영)은 표고로 한 번 계산
+    const N = g.attributes.normal, sh = new Float32Array(P.count * 3);
+    for (let i = 0; i < P.count; i++) { nv.fromBufferAttribute(N, i); const s = .62 + .48 * Math.max(0, nv.dot(sun)); sh[3 * i] = sh[3 * i + 1] = sh[3 * i + 2] = Math.min(1.08, s); }
+    P.array.set(keep); P.needsUpdate = true; g.userData.hz = hz; g.userData.sh = sh; }
+  M.terrInfo = ok ? `지형 표고 ${hmin.toFixed(0)}~${hmax.toFixed(0)} m` : '지형 표고를 받지 못했습니다';
+  terrApply(); }
+function terrApply() { if (!M) return; const on = $('gmTerr').checked && camMode === '3d';
+  M.terrOn = false;
+  for (const g of terrGeos()) { const P = g.attributes.position, C = g.attributes.color, use = on && g.userData.hz;
+    for (let i = 0; i < P.count; i++) { P.setY(i, use ? g.userData.hz[i] : g.userData.zf); const s = use ? g.userData.sh[3 * i] : 1; C.setXYZ(i, s, s, s); }
+    P.needsUpdate = true; C.needsUpdate = true; g.computeBoundingSphere(); if (use) M.terrOn = true; }
+  for (const grp of [M.gmap, M.gcad]) if (grp) grp.traverse(o => { if (!o.isMesh) return; const base = o.userData.gBase || o.userData.gCad;
+    o.material.depthTest = M.terrOn && base; o.material.depthWrite = M.terrOn && !!o.userData.gBase; o.material.needsUpdate = true; });
+  if (!M.gclr) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3));   // 지형을 그린 뒤 깊이를 지워 터널·선형이 산에 가리지 않게
+    M.gclr = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false })); M.gclr.frustumCulled = false; M.gclr.renderOrder = -8; M.gclr.raycast = () => {};
+    M.gclr.onBeforeRender = r => { if (M && M.terrOn) r.clearDepth(); }; world.add(M.gclr); } }
+function cadBuild(fine, zMap) {   // 🧾 지적도: 선형 좌우 400m 안을 도면 좌표 네모 칸으로 나눠 브이월드 WMS 그림을 깜
+  const crs = $('gmCrs').value, S = fine.filter((_, i) => i % Math.max(1, Math.floor(fine.length / 800)) === 0).concat([fine[fine.length - 1]]);
+  const bufM = 400; let cs = 250, C;
+  for (; cs <= 4000; cs *= 2) { C = new Set(); for (const q of S) { for (let i = Math.floor((q.E - bufM) / cs); i <= Math.floor((q.E + bufM) / cs); i++) for (let j = Math.floor((q.N - bufM) / cs); j <= Math.floor((q.N + bufM) / cs); j++) C.add(i + ',' + j); if (C.size > 160) break; } if (C.size <= 160) break; }
+  if (C.size > 160) return null;
+  const g = new THREE.Group(), n = Math.max(4, Math.min(16, Math.round(cs / 40))); g.userData.geos = []; g.userData.cad = { cs, n: C.size };
+  for (const k of C) { const [i0, j0] = k.split(',').map(Number), E0 = i0 * cs, N0 = j0 * cs, pos = [], uv = [], idx = [], ll = [];
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const E = E0 + cs * i / n, N = N0 + cs * (1 - j / n), v = P3(N, E, zMap), q = tmInv(N, E, crs); pos.push(v.x, v.y + .05, v.z); uv.push(i / n, 1 - j / n); ll.push(q.lat, q.lon); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const geo = terrGeo(pos, uv, idx, ll, zMap + .05); g.userData.geos.push(geo);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: gTex(`/api/tile/cadastral?crs=${crs}&bbox=${E0},${N0},${E0 + cs},${N0 + cs}&w=512`), side: THREE.DoubleSide, transparent: false, alphaTest: .25, depthWrite: false, depthTest: false, depthFunc: THREE.LessEqualDepth, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    mesh.userData.gCad = true; mesh.renderOrder = -9; mesh.raycast = () => {}; g.add(mesh); }
+  return g; }
+let MAPKEY = { vworld: false };
+const mapKeyLoad = () => fetch('/api/tunnel-mapkeys', { headers: { 'X-Requested-With': 'fetch' } }).then(r => r.ok ? r.json() : { vworld: false }).catch(() => ({ vworld: false })).then(j => { MAPKEY = j; cadUi(); return j; });
+function cadUi() { const c = $('gmCad'), on = !!MAPKEY.vworld; c.disabled = !on; $('gmCadL').title = on ? '국토정보플랫폼과 같은 연속지적도(필지 경계·지번)를 선형 좌우 400m에 깝니다 — 자료 © 국토교통부 브이월드' : '지적도를 보려면 전체 관리자가 🔑 브이월드 인증키를 넣어야 합니다';
+  $('gmKey').hidden = !(ME && ME.user && ME.user.role === 'admin'); $('gmKey').textContent = on ? '🔑 키 바꾸기' : '🔑 인증키 넣기'; }
+function cadRebuild() { if (!M) return;
+  if (M.gcad) { M.gcad.traverse(o => { if (o.isMesh) { o.material.dispose(); o.geometry.dispose(); } }); world.remove(M.gcad); M.gcad = null; }
+  if ($('gmCad').checked && MAPKEY.vworld && M.gmapArgs) { try { M.gcad = cadBuild(...M.gmapArgs); if (M.gcad) world.add(M.gcad); } catch (e) { console.warn('cad', e); } } }
 function gmapPick() { const v = localStorage.getItem(KEY + '.gmap');   // 사용자가 정하지 않았으면 지적도(용지도) 도면이 없을 때 브이월드
   if (v === null) return M && M.land ? '' : 'vworld'; if (v === '1') return 'google'; if (v === '0') return ''; return MAPS[v] ? v : ''; }
 function gmapRebuild() {
@@ -1527,16 +1611,29 @@ function gmapRebuild() {
   if (M.gmap) { M.gmap.traverse(o => { if (o.isMesh) o.material.dispose(); }); const gs = new Set(); M.gmap.traverse(o => { if (o.geometry) gs.add(o.geometry); }); gs.forEach(x => x.dispose()); world.remove(M.gmap); M.gmap = null; }
   const prov = $('gmap').value;
   if (prov && M.gmapArgs) { try { M.gmap = gmapBuild(...M.gmapArgs, prov); if (M.gmap) world.add(M.gmap); } catch (e) { console.warn('gmap', e); } }
-  gmapShow();
+  $('gmYearL').hidden = prov !== 'ngii';
+  cadRebuild(); gmapShow(); terrUpdate();
 }
 function gmapShow() { const prov = $('gmap').value, vis = !!(M && M.gmap) && !!prov && (camMode === 'top' || camMode === '3d');
-  if (M && M.gmap) M.gmap.visible = vis; $('gmAttr').hidden = !vis; $('gmAttr').textContent = prov && MAPS[prov] ? MAPS[prov].attr : '';
+  if (M && M.gmap) M.gmap.visible = vis; if (M && M.gcad) M.gcad.visible = camMode === 'top' || camMode === '3d'; try { terrApply(); } catch (e) { } $('gmAttr').hidden = !vis; $('gmAttr').textContent = prov && MAPS[prov] ? MAPS[prov].attr : '';
   $('gmapL').title = M && M.gmapErr ? '⚠️ ' + M.gmapErr : M && M.gmap ? `${MAPS[prov].name} 조각 ${M.gmap.userData.gmap.n}개 (${MAPS[prov].tm ? '레벨' : '줌'} ${M.gmap.userData.gmap.z}) · 평면·3D 보기에서 보임 · 종류·좌표계는 🗂 단면층 메뉴` : '도면 위치를 지도에서 찾아 평면·3D 보기 바닥에 깝니다'; }
 $('gmType').value = localStorage.getItem(KEY + '.gmType') || 'y';
 $('gmCrs').value = localStorage.getItem(KEY + '.gmCrs') || '5186';
 $('gmap').onchange = () => { localStorage.setItem(KEY + '.gmap', $('gmap').value || '0'); gmapRebuild(); };
 $('gmType').onchange = () => { localStorage.setItem(KEY + '.gmType', $('gmType').value); gmapRebuild(); };
 $('gmCrs').onchange = () => { localStorage.setItem(KEY + '.gmCrs', $('gmCrs').value); gmapRebuild(); };
+$('gmYear').onchange = () => { localStorage.setItem(KEY + '.gmYear', $('gmYear').value); gmapRebuild(); };
+$('gmTerr').checked = localStorage.getItem(KEY + '.terr') !== '0'; $('gmTerr').onchange = () => { localStorage.setItem(KEY + '.terr', $('gmTerr').checked ? '1' : '0'); terrUpdate(); };
+$('gmCad').checked = localStorage.getItem(KEY + '.cad') === '1'; $('gmCad').onchange = () => { localStorage.setItem(KEY + '.cad', $('gmCad').checked ? '1' : '0'); cadRebuild(); gmapShow(); terrUpdate(); };
+$('gmKey').onclick = () => { $('mkKey').value = ''; $('mkDom').value = MAPKEY.domain || location.origin; $('mkMsg').textContent = ''; $('mkClr').hidden = !MAPKEY.vworld; $('mapKeyDlg').showModal(); };
+$('mkX').onclick = () => $('mapKeyDlg').close();
+const mkPut = async body => { $('mkMsg').textContent = '⏳ 브이월드에 시험 요청 중…';
+  const r = await fetch('/api/tunnel-mapkeys', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({}));
+  if (!r.ok) { $('mkMsg').textContent = '⚠️ ' + (j.error || '저장하지 못했습니다'); return; }
+  $('mkKey').value = ''; await mapKeyLoad(); $('mapKeyDlg').close(); if (MAPKEY.vworld) { $('gmCad').checked = true; localStorage.setItem(KEY + '.cad', '1'); } cadRebuild(); gmapShow(); terrUpdate(); };
+$('mkSave').onclick = () => mkPut({ vworldKey: $('mkKey').value, domain: $('mkDom').value });
+$('mkClr').onclick = () => { if (confirm('지적도 인증키를 지울까요?')) mkPut({ clear: true }); };
+mapKeyLoad();
 
 /* ---------- 종단 보기 아래 종단 자료 (측점 · 지반고 · 계획고 · 토피 · 지보패턴 · 경사) ---------- */
 let bandKey = '';
@@ -1613,6 +1710,12 @@ if (localStorage.getItem(KEY + '.leg') === '0') { $('showLeg').checked = false; 
 document.querySelectorAll('details.pmenu').forEach(d => d.addEventListener('toggle', () => { const L = d.querySelector('.pm-list'); if (!d.open || !L) return;   // 드롭메뉴가 화면 오른쪽 밖으로 나가면 오른쪽 끝에 맞춤
   L.style.left = ''; L.style.right = ''; L.style.maxWidth = ''; const r = L.getBoundingClientRect(), vw = document.documentElement.clientWidth;
   if (r.right > vw - 6) { const sr = d.getBoundingClientRect(); L.style.left = Math.max(6 - sr.left, vw - 6 - r.width - sr.left) + 'px'; L.style.maxWidth = (vw - 12) + 'px'; } }));
+{ const vb = $('verBtn'), vp = $('verPop');   // 버전 뱃지 → 📖 사용법 메뉴
+  const vt = e => { e.stopPropagation(); if (!vp.hidden) { vp.hidden = true; return; } const r = vb.getBoundingClientRect(); vp.hidden = false;
+    vp.style.left = Math.max(6, Math.min(r.left, innerWidth - vp.offsetWidth - 6)) + 'px'; vp.style.top = (r.bottom + 6) + 'px'; };
+  vb.onclick = vt; vb.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vt(e); } };
+  document.addEventListener('click', e => { if (!vp.hidden && !vp.contains(e.target)) vp.hidden = true; });
+  addEventListener('scroll', () => { vp.hidden = true; }, { passive: true }); }
 $('showLbl').onchange = applyShow; $('showAcc').onchange = () => { localStorage.setItem(KEY + '.accLbl', $('showAcc').checked ? '1' : '0'); applyShow(); }; if (localStorage.getItem(KEY + '.accLbl') === '0') $('showAcc').checked = false; $('showGnd').onchange = applyShow; $('colPat').onchange = build; $('vApply').onclick = build;
 $('jump').onchange = () => { const v = $('jump').value; if (v[0] === 'z') { const [a, b] = v.slice(1).split('~').map(Number); $('vFrom').value = fmtS(a, 2); $('vTo').value = fmtS(b, 2); sel = null; camMode = 'top'; build(); return; } if (v === '') { $('vFrom').value = ''; $('vTo').value = ''; } else { $('vFrom').value = fmtS(+v - 1000, 0); $('vTo').value = fmtS(+v + 1000, 0); } build(); };
 ['vFrom', 'vTo'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') build(); }));
@@ -1649,7 +1752,7 @@ renderer.domElement.addEventListener('pointermove', e => { if (!M) { $('mouseInf
 const API = (u, o = {}, base = '/api/tunnel') => fetch(base + u, { ...o, headers: { 'X-Requested-With': 'fetch', ...(base === '/api/tunnel' && PROJ ? { 'X-Project': PROJ } : {}), ...(o.headers || {}) } }).then(async r => { const j = r.headers.get('content-type')?.includes('json') ? await r.json() : {}; if (!r.ok) throw Object.assign(new Error(j.error || r.status), { status: r.status, needSite: j.needSite }); return j; });
 let ME = null, DRW = null, drwAt = null, drwInit = false, autoUse = false, autoWait = 0;   // DRW = 이 현장의 도면 추출 결과 {model, report, at}   // 로그인한 사용자·현장 (없으면 도면 올리기 못 함)
 async function loadMe() {
-  try { ME = await API('/me', {}, '/api'); } catch (e) { ME = null; }
+  try { ME = await API('/me', {}, '/api'); } catch (e) { ME = null; } try { cadUi(); } catch (e) { }
   { const b = $('authBtn'), who = $('hdWho'); b.hidden = false;
     if (ME) { who.textContent = '👤 ' + (ME.user.displayName || ME.user.username); who.title = who.textContent; b.textContent = '🚪 로그아웃'; b.title = '로그아웃';
       b.onclick = async () => { if (!confirm('로그아웃할까요?')) return; try { await fetch('/api/logout', { method: 'POST', headers: { 'X-Requested-With': 'fetch' } }); } catch (e) { } location.href = '/login?next=/tunnel'; }; }
@@ -2577,6 +2680,14 @@ $('xlFrom').onclick = async () => { const box = $('xlPick'); if (!box.hidden) { 
 
 loadSet(localStorage.getItem(KEY + '.set') || 'drw').then(build);
 </script>
+<dialog id="mapKeyDlg" style="max-width:520px;width:calc(100vw - 24px)">
+  <div class="dlgH"><b>🔑 지적도 인증키 (브이월드)</b><button class="btn" id="mkX">✖ 닫기</button></div>
+  <p class="hint" style="margin:8px 0">국토정보플랫폼 지적도는 국토교통부 <b>브이월드</b>의 연속지적도를 씁니다. <a href="https://www.vworld.kr/dev/v4dv_apikey_s001.do" target="_blank" rel="noopener">브이월드 오픈API</a>에서 인증키(무료)를 받을 때 <b>서비스 URL</b>에 이 사이트 주소를 적고, 받은 키를 아래에 넣으세요. 키는 서버에만 저장되고 화면에는 다시 보이지 않습니다.</p>
+  <label class="f" style="display:flex;gap:6px;align-items:center;margin:6px 0"><span style="width:84px">인증키</span><input id="mkKey" type="password" autocomplete="off" spellcheck="false" placeholder="0A1B2C3D-…" style="flex:1"></label>
+  <label class="f" style="display:flex;gap:6px;align-items:center;margin:6px 0"><span style="width:84px">서비스 URL</span><input id="mkDom" type="url" placeholder="https://exec.bigpi.io" style="flex:1"></label>
+  <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px"><button class="btn" id="mkClr" hidden>🗑 키 지우기</button><button class="btn pri" id="mkSave">💾 시험 후 저장</button></div>
+  <p id="mkMsg" class="hint" style="margin:6px 0 0"></p>
+</dialog>
 <dialog id="icoDlg" class="dlg" style="width:min(1100px,98vw)"><div class="dlgH"><b>🎨 터널관리 아이콘 (파비콘·홈 화면)</b><span class="hint" id="icoNote"></span><span style="flex:1"></span><button class="btn" id="icoX">✖ 닫기</button></div>
   <div id="icoGrid"></div></dialog>
 <dialog id="repDlg" class="dlg"><div class="dlgH"><b>📑 도면 추출 결과</b><span class="hint" id="repAt"></span><span style="flex:1"></span><button class="btn" id="repUse">📐 이 결과로 그리기</button><button class="btn" id="repX">✖ 닫기</button></div>

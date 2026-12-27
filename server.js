@@ -894,6 +894,46 @@ app.get('/tunnel/manifest.webmanifest', wrap(async (req, res) => {
   res.send(JSON.stringify({ name: '터널관리', short_name: '터널관리', start_url: '/tunnel', display: 'standalone', background_color: '#13294b', theme_color: '#13294b',
     icons: [{ src: '/tunnel/icon/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/tunnel/icon/icon-512.png', sizes: '512x512', type: 'image/png' }] }));
 }));
+// 🧾 지적도(연속지적도): 국토교통부 브이월드 WMS(국토정보플랫폼 지적도와 같은 자료) — 인증키는 전체 관리자가 넣고(app_settings), 우리 서버가 대신 받아 줌(키는 브라우저로 보내지 않음)
+let vwCache = null;
+async function vwGet() {
+  if (vwCache) return vwCache;
+  const c = { key: process.env.VWORLD_KEY || '', domain: process.env.VWORLD_DOMAIN || '', axis: 'en' };
+  try { const [rows] = await pool.query("SELECT k, v FROM app_settings WHERE k IN ('vworld_key', 'vworld_domain', 'vworld_axis')");
+    for (const r of rows) { if (r.k === 'vworld_key' && r.v) c.key = r.v; if (r.k === 'vworld_domain' && r.v) c.domain = r.v; if (r.k === 'vworld_axis' && r.v) c.axis = r.v; } } catch (e) { }
+  return (vwCache = c);
+}
+async function vwFetch(c, crs, b, w, h, axis) {   // b = [동 최소, 북 최소, 동 최대, 북 최대]
+  const bb = axis === 'ne' ? [b[1], b[0], b[3], b[2]] : b;
+  const u = `https://api.vworld.kr/req/wms?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=lp_pa_cbnd_bubun,lp_pa_cbnd_bonbun&STYLES=lp_pa_cbnd_bubun_line,lp_pa_cbnd_bonbun_line&CRS=EPSG:${crs}&BBOX=${bb.join(',')}&WIDTH=${w}&HEIGHT=${h}&FORMAT=image/png&TRANSPARENT=true&EXCEPTIONS=text/xml&KEY=${encodeURIComponent(c.key)}&DOMAIN=${encodeURIComponent(c.domain)}`;
+  const r = await fetch(u, { headers: c.domain ? { Referer: c.domain } : {}, signal: AbortSignal.timeout(15000) });
+  const ct = r.headers.get('content-type') || '', buf = Buffer.from(await r.arrayBuffer()), img = r.ok && ct.startsWith('image/');
+  return { ok: img, ct, buf, txt: img ? '' : buf.toString('utf8').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200) };
+}
+app.get('/api/tile/cadastral', auth(), wrap(async (req, res) => {
+  const c = await vwGet(); if (!c.key) throw new HttpError(404, '지적도 인증키가 없습니다.');
+  const crs = String(req.query.crs || ''), b = String(req.query.bbox || '').split(',').map(Number), w = Math.round(+req.query.w || 512);
+  if (!/^(5181|5185|5186|5187|5188)$/.test(crs) || b.length !== 4 || b.some(v => !Number.isFinite(v)) || !(b[2] > b[0] && b[3] > b[1]) || b[2] - b[0] > 6000 || b[3] - b[1] > 6000 || !(w >= 64 && w <= 1024)) throw new HttpError(400, '잘못된 지적도 범위입니다.');
+  const h = Math.round(w * (b[3] - b[1]) / (b[2] - b[0])); if (!(h >= 16 && h <= 1024)) throw new HttpError(400, '잘못된 지적도 범위입니다.');
+  const r = await vwFetch(c, crs, b, w, h, c.axis);
+  if (!r.ok) return res.status(502).type('text/plain; charset=utf-8').send(r.txt || '지적도를 받지 못했습니다.');
+  res.set('Content-Type', r.ct); res.set('Cache-Control', 'private, max-age=604800'); res.send(r.buf);
+}));
+app.get('/api/tunnel-mapkeys', auth(), wrap(async (req, res) => { const c = await vwGet(); res.json({ vworld: !!c.key, domain: c.domain }); }));
+app.put('/api/tunnel-mapkeys', admin, wrap(async (req, res) => {
+  const b = req.body || {};
+  if (b.clear) { await pool.query("DELETE FROM app_settings WHERE k IN ('vworld_key', 'vworld_domain', 'vworld_axis')"); vwCache = null; await audit(req, 'tunnel_mapkey', '지적도(브이월드) 인증키 지움', null); return res.json({ vworld: !!(await vwGet()).key }); }
+  const key = String(b.vworldKey || '').trim(), domain = String(b.domain || '').trim().replace(/\/+$/, '');
+  if (!/^[A-Za-z0-9-]{16,64}$/.test(key)) throw new HttpError(400, '브이월드 인증키 형식이 아닙니다. (예: 0A1B2C3D-…)');
+  if (!/^https?:\/\/[^\s/]+$/.test(domain)) throw new HttpError(400, '서비스 URL은 https://exec.bigpi.io 처럼 넣으세요 (인증키를 받을 때 적은 주소).');
+  const c = { key, domain }, T = [197800, 551600, 198200, 552000];   // 서울시청 주변 400m (EPSG:5186)
+  let best = null, msg = '';
+  for (const axis of ['en', 'ne']) { try { const r = await vwFetch(c, 5186, T, 256, 256, axis); if (r.ok) { if (!best || r.buf.length > best.n) best = { axis, n: r.buf.length }; } else msg = r.txt; } catch (e) { msg = e.message; } }
+  if (!best) throw new HttpError(400, '브이월드에서 지적도를 받지 못했습니다 — 인증키·서비스 URL을 확인하세요. ' + (msg ? `(${msg})` : ''));
+  for (const [k, v] of [['vworld_key', key], ['vworld_domain', domain], ['vworld_axis', best.axis]]) await pool.query("INSERT INTO app_settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)", [k, v]);
+  vwCache = null; await audit(req, 'tunnel_mapkey', `지적도(브이월드) 인증키 등록 · ${domain}`, null);
+  res.json({ vworld: true, domain, test: best.n });
+}));
 app.get('/api/tunnel-icon', wrap(async (req, res) => res.json({ current: await ticonGet(), sets: TICON.sets })));
 app.put('/api/tunnel-icon', admin, wrap(async (req, res) => {
   const id = String((req.body || {}).id || '');
@@ -902,6 +942,7 @@ app.put('/api/tunnel-icon', admin, wrap(async (req, res) => {
   ticonCur = id; await audit(req, 'tunnel_icon', `터널관리 아이콘 → ${id} (${TICON.sets.find(x => x.id === id).name})`, null);
   res.json({ current: id, sets: TICON.sets });
 }));
+app.get('/tunnel/help', (req, res) => res.sendFile(path.join(__dirname, 'public', 'tunnel-help.html')));   // 📖 터널관리 사용법 (로그인 없이)
 app.get('/tunnel', (req, res) => res.sendFile(path.join(__dirname, 'public', 'tunnel.html')));   // 터널관리 선형 3D 시험판 (로그인 없이, 입력은 브라우저에만 저장)
 app.get('/login', (req, res) => res.sendFile(path.join(__dirname, 'public', 'login.html')));
 app.get('/admin', wrap(async (req, res) => {

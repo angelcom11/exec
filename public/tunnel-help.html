@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>📖 터널관리 사용법 v1.0.3</title>
+<title>📖 터널관리 사용법 v1.0.4</title>
 <link rel="icon" type="image/svg+xml" href="/tunnel/icon/favicon.svg">
 <script>(()=>{let t;try{t=localStorage.getItem('tunnel.v1.theme')}catch(e){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
 <style>
@@ -44,7 +44,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:10px 0 30px}
 </head>
 <body>
 <header>
-  <h1>📖 터널관리 사용법 <small>v1.0.3</small></h1>
+  <h1>📖 터널관리 사용법 <small>v1.0.4</small></h1>
   <a class="hb pri" href="/tunnel">🚇 <span class="t">터널관리 열기</span></a>
   <button class="hb" id="thBtn" title="화면 모드">🌙</button>
 </header>
@@ -66,6 +66,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:10px 0 30px}
   <a href="#gd">📄 일반도</a>
   <a href="#cards">📋 아래 자료 카드</a>
   <a href="#manual">✏️ 직접 입력</a>
+  <a href="#more">🔗 굴착 연동·경계·암반·지형</a>
   <a href="#mobile">📱 휴대폰에서</a>
   <a href="#icon">🎨 아이콘 바꾸기</a>
   <a href="#faq">❓ 자주 묻는 질문</a>
@@ -90,7 +91,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:10px 0 30px}
   <p class="lead">화면은 크게 다섯 부분입니다. 그림의 빨간 번호와 아래 설명의 번호가 같습니다.</p>
   <figure><img src="/static/tunnel/help/overview.webp" alt="터널관리 전체 화면" loading="lazy" width="1440" height="1000"><figcaption>컴퓨터 화면 (가로 1440px)</figcaption></figure>
   <ol class="mk">
-    <li data-n="1"><b>제목</b> — 🚇 아이콘, 프로그램 이름, 버전입니다. <b>버전(v1.0.3)을 누르면 이 사용법</b>을 열 수 있습니다.</li>
+    <li data-n="1"><b>제목</b> — 🚇 아이콘, 프로그램 이름, 버전입니다. <b>버전(v1.0.4)을 누르면 이 사용법</b>을 열 수 있습니다.</li>
     <li data-n="2"><b>내 정보·버튼</b> — 로그인한 이름, 🔐 로그인/🚪 로그아웃, 🌙 화면 모드, ← 굴착관리도로 돌아가기.</li>
     <li data-n="3"><b>왼쪽 작업 칸</b> — 현장·프로젝트 고르기, 📁 도면 파일, 📏 측량데이터를 다룹니다.</li>
     <li data-n="4"><b>보기 버튼 줄</b> — 3D·평면·종단·가까이 보기, 인쇄, 줌, 지도, 단면층, 구간 지정.</li>
@@ -276,7 +277,8 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:10px 0 30px}
     <li data-n="2"><b>부속 이름</b> — 작업구·환기구·정거장 이름표(평면·3D)와 종단 부속 깃발 켜기·끄기. 고른 상태는 기억됩니다.</li>
     <li data-n="3"><b>지표면</b> — 지표면(GL) 켜기·끄기.</li>
   </ol>
-  <div class="tip">⛰️ <b>지형 높이(3D)</b> — 단면층 메뉴에서 켜면 3D 보기의 지도에 산·골짜기의 높낮이와 그늘이 생깁니다(공개 수치표고 약 30m 간격). 평면 보기는 그대로 평평합니다. 터널·선형은 산에 가리지 않고 항상 보입니다.</div>
+  <div class="tip">📏 <b>지도·지적도 높이 기준 = 지표면(GL)</b> — 지도와 지적도는 종단도의 지표면 높이에 맞춰 깔립니다(선형에서 가장 가까운 측점의 GL). 종단 자료가 없으면 터널 천단보다 20m 위에 깝니다.</div>
+  <div class="tip">⛰️ <b>지형 높이(3D)</b> — 단면층 메뉴에서 켜면 3D 보기의 지도에 산·골짜기의 높낮이와 그늘이 생깁니다(공개 수치표고 약 30m 간격) — 선형 위에서는 도면 지표면(GL)과 맞도록 높이를 보정합니다. 평면 보기는 그대로 평평합니다. 터널·선형은 산에 가리지 않고 항상 보입니다.</div>
   <div class="tip">🧾 <b>지적도(연속지적)</b> — 단면층 메뉴에서 켜면 선형 좌우 400m에 필지 경계가 주황 선으로 깔립니다(국토교통부 브이월드 자료). 처음 한 번 <b>전체 관리자</b>가 <b>🔑 인증키 넣기</b>로 브이월드 인증키를 넣어야 켤 수 있습니다.</div>
   <div class="tip">💡 지도가 도면과 어긋나 보이면 단면층 메뉴의 <b>좌표계</b>를 바꿔 보세요. 대부분 <b>중부원점(EPSG:5186)</b>입니다.</div>
 </section>
@@ -350,6 +352,30 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:10px 0 30px}
   <p>제목 옆 <b>🚇</b>를 누르면 아이콘 5종(A 터널 입구, B 종단면, C 3D 터널, D 평면 선형, E 🚇)이 나옵니다. 지금 쓰는 것에 ①표시가 있습니다. 전체 관리자가 고르면 브라우저 탭 아이콘과 휴대폰 홈 화면 아이콘이 모든 사람에게 바뀝니다.</p>
 </section>
 
+<section id="more">
+  <h2>🔗 굴착 연동 · 🚧 공구 경계 · 🪨 암반등급 · ⛰️ 정밀 지형 · 🚇 상·하선</h2>
+  <p>모두 보기 버튼 줄의 <b>🗂 단면층</b> 메뉴(상·하선은 <b>🛤️ 선형</b> 메뉴)에 있습니다. 설정을 <b>저장</b>하는 것은 현장 관리자 이상이고, 저장한 설정은 그 현장(프로젝트)을 보는 모든 사람에게 같이 보입니다.</p>
+  <h3>🔗 굴착관리도 연동</h3>
+  <ol>
+    <li><b>⚙️ 연동</b>을 누르면 이 현장 굴착관리도의 방향(시점방향·종점방향 …)과 <b>누계 굴진(상반/하반)</b>, 마지막 기록 날짜가 나옵니다.</li>
+    <li>방향마다 <b>터널 시작 STA</b>(그 방향이 굴착을 시작한 본선 측점)와 <b>진행</b>(STA 증가 ▶ / ◀ STA 감소)을 맞추고 <b>사용</b>에 체크한 뒤 💾 저장합니다. 굴착관리도 시작 STA가 본선 측점(예: 20884.48)이면 처음부터 채워져 있습니다.</li>
+    <li><b>🔗 굴착관리도 연동</b>을 켜면 그 길이만큼 <b>굴착 완료(주황)</b>로 그려지고, 작업내용을 입력할 때마다 다음 그림부터 늘어납니다. 터널을 누르면 "굴착 완료 (시점방향 상반 123.4m …)"로 나옵니다.</li>
+  </ol>
+  <h3>🚧 공구 경계</h3>
+  <p><b>✏️ 경계</b>에 한 줄에 <code>STA, 이름</code>(예: <code>24+580, 2-1공구 | 2-2공구</code>)을 넣고 저장하면 3D·평면·종단에 분홍 점선과 이름표가 나옵니다. <b>🚧 공구 경계</b> 체크로 켜고 끕니다.</p>
+  <h3>🪨 암반등급 색</h3>
+  <p>켜면 터널 색이 지보패턴 대신 <b>암반등급 Ⅰ(파랑) · Ⅱ(초록) · Ⅲ(노랑) · Ⅳ(주황) · Ⅴ(빨강)</b>으로 바뀝니다. 암반분류표 도면이 있으면 그 표의 패턴별 등급을, 없으면 지보패턴 번호(PD-1 = Ⅰ등급 … PD-5·PD-6 = Ⅴ등급)로 어림합니다. 범례에 어느 쪽인지 적힙니다.</p>
+  <h3>⛰️ 정밀 지형 (수치표고 파일)</h3>
+  <ol>
+    <li>국토지리정보원 국토정보플랫폼 등에서 받은 <b>수치표고(DEM)</b> 파일 — <code>.asc</code>(ESRI ASCII 격자) 또는 <code>x y z</code> 줄 파일(<code>.xyz · .txt · .csv</code>) — 을 준비합니다. 좌표는 도면과 같은 TM 좌표(대부분 EPSG:5186)여야 합니다.</li>
+    <li>선형을 그린 상태에서 <b>📥 정밀 지형</b>을 눌러 파일을 고릅니다. 브라우저가 파일을 읽어 <b>선형 둘레 2km</b>만 남기고 3,000칸 이하로 줄여 저장합니다(원본은 올리지 않음).</li>
+    <li><b>⛰️ 지형 높이(3D)</b>가 켜져 있으면 그 범위는 정밀 지형으로, 밖은 공개 수치표고(약 30m)로 그립니다. 지우려면 <b>🗑 정밀 지형</b>.</li>
+  </ol>
+  <h3>🚇 상·하선(단선병렬) 터널</h3>
+  <p><b>🛤️ 선형</b> 메뉴 맨 아래 <b>🚇 상·하선 터널로</b>에 체크하고 단선 터널 단면 <b>폭·높이(m)</b>를 넣으면, 종단이 없는 상선·하선을 본선 종단 높이(같은 측점)에 마제형 터널로 그립니다. 폭·높이를 비우면 지금처럼 중심선만 나옵니다. 종단 보기에서는 중심선만 그립니다.</p>
+  <div class="tip">🩺 전체 관리자는 <b>관리자 화면 → 🩺 서비스 상태</b>에서 앱·DB·도면 서비스 상태, 저장소 용량, 최근 오류, <b>자동 백업</b>(매일 03:30, 30일 보관) 결과를 보고, 도면 변환이 멈춘 것 같으면 <b>🔄 도면 서비스 다시 켜기</b>를 누를 수 있습니다.</div>
+</section>
+
 <section id="faq">
   <h2>❓ 자주 묻는 질문</h2>
   <dl class="faq">
@@ -371,7 +397,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:10px 0 30px}
     <dd>브라우저에 예전 화면이 남아 있을 수 있습니다. <kbd>Ctrl</kbd>+<kbd>F5</kbd>(휴대폰은 새로고침)를 눌러 주세요.</dd>
   </dl>
 </section>
-<footer>터널관리 v1.0.3 · 굴착관리도 · 만든이 : 박순환 · <a href="/tunnel">🚇 터널관리 열기</a> · <a href="/help">굴착관리도 사용법</a></footer>
+<footer>터널관리 v1.0.4 · 굴착관리도 · 만든이 : 박순환 · <a href="/tunnel">🚇 터널관리 열기</a> · <a href="/help">굴착관리도 사용법</a></footer>
 </main>
 </div>
 <div id="lb"><img alt=""></div>

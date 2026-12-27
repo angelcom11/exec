@@ -6,6 +6,9 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const express = require('express');
+const compression = require('compression');
+const APP_ERRS = [], APP_T0 = Date.now();   // 🩺 상태판: 최근 서버 오류
+{ const ce = console.error.bind(console); console.error = (...a) => { APP_ERRS.push({ t: Date.now() / 1000, msg: a.map(x => x instanceof Error ? x.message : String(x)).join(' ').slice(0, 300) }); APP_ERRS.splice(0, APP_ERRS.length - 30); ce(...a); }; }
 const session = require('express-session');
 const MySQLStore = require('express-mysql-session')(session);
 const bcrypt = require('bcryptjs');
@@ -49,9 +52,13 @@ const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use((req, res, next) => {
-  res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' });
+  res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin',
+    // 다른 사이트가 이 화면을 품거나(<iframe>), <base>·<object>·다른 곳으로 폼을 보내는 것을 막음 (지도 그림·스크립트 출처는 그대로)
+    'Content-Security-Policy': "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'", 'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self)' });
   next();
 });
+// 글자 응답(화면·JS·JSON) gzip 압축 — 도면 서비스 중계(/api/tunnel: 조각 올리기·zip·DXF)와 지도 그림 중계(/api/tile)는 그대로 흘려보냄
+app.use(compression({ threshold: 1024, filter: (req, res) => !/^\/api\/(tunnel|tile)(\/|$)/.test(req.path) && compression.filter(req, res) }));
 app.use(express.json({ limit: '8mb' }));
 
 const store = new MySQLStore({ ...dbConfig, createDatabaseTable: true, clearExpired: true,
@@ -133,7 +140,8 @@ app.use('/api/tunnel', auth(), needSite, (req, res) => {
     const path = u.pathname, act = req.method === 'POST' && path === '/files' ? 'tunnel_upload' : req.method === 'DELETE' && path === '/files' ? 'tunnel_delete_all' : req.method === 'DELETE' && /^\/files\/[^/]+$/.test(path) ? 'tunnel_delete'
       : req.method === 'POST' && /\/pick$/.test(path) ? 'tunnel_pick' : req.method === 'POST' && path === '/extract' ? 'tunnel_extract' : req.method === 'POST' && path === '/convert' ? 'tunnel_convert'
       : req.method === 'POST' && path === '/survey' ? 'tunnel_survey_add' : req.method === 'DELETE' && /^\/survey\/[^/]+$/.test(path) ? 'tunnel_survey_delete'
-      : req.method === 'POST' && path === '/projects' ? 'tunnel_project_add' : req.method === 'DELETE' && /^\/projects\/[^/]+$/.test(path) ? 'tunnel_project_delete' : '';
+      : req.method === 'POST' && path === '/projects' ? 'tunnel_project_add' : req.method === 'DELETE' && /^\/projects\/[^/]+$/.test(path) ? 'tunnel_project_delete'
+      : req.method === 'POST' && path === '/dem' ? 'tunnel_dem_add' : req.method === 'DELETE' && path === '/dem' ? 'tunnel_dem_delete' : req.method === 'PUT' && path === '/extra' ? 'tunnel_extra' : '';
     if (act && r.statusCode < 300) audit(req, act, act === 'tunnel_upload' ? `${str(req.body?.name, 200)} (${Math.round((+req.body?.size || 0) / 1048576)}MB)${h['x-project'] ? ' · 프로젝트 ' + h['x-project'] : ''}` : act === 'tunnel_project_add' ? str(req.body?.name, 100) : act === 'tunnel_survey_add' ? String(u.searchParams.get('name') || '').slice(0, 200) : path, req.siteId);
   });
   up.on('error', e => { if (!res.headersSent) res.status(502).json({ error: '도면 서비스에 연결하지 못했습니다: ' + e.code }); else res.end(); });
@@ -787,6 +795,24 @@ app.get('/api/admin/pending-count', staff, wrap(async (req, res) => {
   const pm = PM(req);
   const [[r]] = await pool.query(`SELECT COUNT(*) n FROM users u ${pm ? 'JOIN sites s ON s.id = u.site_id AND s.project_id = ?' : ''} WHERE u.approved = 0`, pm ? [pm] : []);
   res.json({ pending: r.n });
+}));
+// 🩺 서비스 상태판 (전체 관리자): 앱·DB·도면 서비스·자동 백업
+const convCall = (p, method = 'GET') => new Promise(resolve => {
+  const r = require('http').request(new URL(p, TUNNEL_CONV), { method, timeout: 5000, headers: { 'x-user-role': 'admin', 'content-length': 0 } }, x => {
+    let b = ''; x.on('data', c => b += c); x.on('end', () => { try { resolve({ code: x.statusCode, ...JSON.parse(b) }); } catch (e) { resolve({ code: x.statusCode, error: b.slice(0, 200) }); } }); });
+  r.on('timeout', () => r.destroy(new Error('응답 없음'))); r.on('error', e => resolve({ code: 0, error: e.message })); r.end(); });
+app.get('/api/admin/health', admin, wrap(async (req, res) => {
+  const t0 = Date.now(); let db = { ok: false };
+  try { const [[c]] = await pool.query("SELECT (SELECT COUNT(*) FROM users) users, (SELECT COUNT(*) FROM sites) sites, (SELECT COUNT(*) FROM daily_records) daily, (SELECT COUNT(*) FROM sessions) sessions");
+    const [[z]] = await pool.query('SELECT ROUND(SUM(data_length + index_length)) b FROM information_schema.tables WHERE table_schema = DATABASE()');
+    db = { ok: true, ms: Date.now() - t0, bytes: +z.b || 0, ...c }; } catch (e) { db = { ok: false, error: e.message }; }
+  let backup = null; try { const [[r]] = await pool.query("SELECT v FROM app_settings WHERE k = 'backup_last'"); backup = r ? JSON.parse(r.v) : null; } catch (e) { }
+  const conv = await convCall('/status'), m = process.memoryUsage();
+  res.json({ app: { version: APP_VERSION, uptime: Math.round((Date.now() - APP_T0) / 1000), rss: m.rss, heap: m.heapUsed, node: process.version, errors: APP_ERRS.slice(-10) }, db, conv, backup, now: Date.now() / 1000 });
+}));
+app.post('/api/admin/conv-restart', admin, wrap(async (req, res) => {
+  const r = await convCall('/restart', 'POST'); if (r.code !== 200) throw new HttpError(502, '도면 서비스를 다시 켜지 못했습니다: ' + (r.error || r.code));
+  await audit(req, 'tunnel_restart', '🩺 상태판에서 도면 서비스 다시 켜기', null); res.json({ ok: true });
 }));
 app.get('/api/admin/telegram', admin, wrap(async (req, res) => { res.json(tgPublic(await tgConfig(true))); }));
 app.put('/api/admin/telegram', admin, wrap(async (req, res) => {
